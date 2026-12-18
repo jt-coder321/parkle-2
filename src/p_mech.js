@@ -74,10 +74,25 @@ async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;r
  nameChecked=true;if(save.lbName)submitLeader()}
 function persistLocal(){try{localStorage.setItem('parkle2',JSON.stringify(save))}catch(e){}}
 (async()=>{try{if(window.claude&&window.claude.use){DB=await window.claude.use('db');USR=await window.claude.use('user');if(DB&&USR)cloudPull();else{DB=null;USR=null}}}catch(e){DB=null;USR=null}})();
+// the shared board on the GitHub version: Supabase, anonymous sign-in, no account needed (the same project Parkle 1 uses)
+const SB=(!window.claude&&window.PARKLE2_SB&&window.PARKLE2_SB.url&&window.PARKLE2_SB.key)?{url:String(window.PARKLE2_SB.url).replace(/\/+$/,''),key:window.PARKLE2_SB.key}:null;
+let sbSess=null;
+async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60)return sbSess;let st=sbSess;if(!st){try{st=JSON.parse(localStorage.getItem('parkle2.sb')||'null')}catch(e){}}
+ if(st&&st.exp>now_+60){sbSess=st;return st}
+ const H={apikey:SB.key,'Content-Type':'application/json'};let r=null;
+ if(st&&st.refresh){try{r=await fetch(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:H,body:JSON.stringify({refresh_token:st.refresh})})}catch(e){r=null}}
+ if(!r||!r.ok)r=await fetch(SB.url+'/auth/v1/signup',{method:'POST',headers:H,body:'{}'});
+ if(!r.ok)throw new Error('sign-in '+r.status);const j=await r.json();
+ sbSess={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(st&&st.uid)||null};try{localStorage.setItem('parkle2.sb',JSON.stringify(sbSess))}catch(e){}return sbSess}
+async function sbUpsert(name,level){const a=await sbAuth();if(!a.uid)throw new Error('no id');
+ const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:a.uid,name,level,updated_at:new Date().toISOString()})});
+ if(!r.ok)throw new Error('save '+r.status)}
+async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=100',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);return r.json()}
+if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader()},1500);
 function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},3000)}
-async function submitLeader(){if(!DB||!USR||!save.lbName)return;try{const id=await USR.id();if(!id)return;const lvl=myLevel();
+async function submitLeader(){if(!save.lbName)return;if((!DB||!USR)&&SB){try{const lvl=myLevel();if(save.lbSent&&save.lbSent.sb&&save.lbSent.l===lvl&&save.lbSent.n===save.lbName)return;await sbUpsert(save.lbName,lvl);save.lbSent={l:lvl,n:save.lbName,sb:1};persistLocal()}catch(e){}return}if(!DB||!USR)return;try{const id=await USR.id();if(!id)return;const lvl=myLevel();
  if(save.lbSent&&save.lbSent.l===lvl&&save.lbSent.n===save.lbName)return;await DB.doc('leaders/'+id).set({name:save.lbName,level:lvl,at:Date.now()});save.lbSent={l:lvl,n:save.lbName};persistLocal()}catch(e){}}
-const boardOn=()=>!!(DB&&USR);
+const boardOn=()=>!!(DB&&USR)||!!SB;
 function leaderMenu(back){const wasPlay=state==='play';if(wasPlay)state='paused';
  modal(`<h2>Leaderboard</h2><p class="ldme"></p><div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="ldsave">Save name</button></div><div class="ldlist" id="ldList"><div class="bdrow muted">Loading players…</div></div><div class="btns"><button class="big" data-a="ldback">Back</button></div>`,
   a=>{if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader().then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
@@ -87,8 +102,8 @@ function leaderMenu(back){const wasPlay=state==='play';if(wasPlay)state='paused'
 async function loadLeaders(){const list=$('ldList');if(!list)return;
  if(!boardOn()){list.innerHTML='<div class="bdrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';return}
  const timer=setTimeout(()=>{if($('ldList'))$('ldList').innerHTML='<div class="bdrow muted">The board is taking too long to load. Try again in a moment.</div>'},10000);
- try{const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();const me=await USR.id();clearTimeout(timer);
-  const rows=snap.docs.map(d=>{const v=d.data()||{};return{id:d.id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),at:+v.at||0}}).sort((a,b)=>b.level-a.level||a.at-b.at).slice(0,50);
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader();raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
+  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),at:+v.at||0}}).sort((a,b)=>b.level-a.level||a.at-b.at).slice(0,50);
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML='<div class="bdrow muted">Nobody is on the board yet. Save your name to be first!</div>';return}
   L_.innerHTML='';rows.forEach((r,i)=>{const row=document.createElement('div');row.className='bdrow'+(r.id===me?' me':'');const a=document.createElement('b');a.textContent=i<3?['🥇','🥈','🥉'][i]:(i+1)+'.';const n=document.createElement('span');n.textContent=r.name+(r.id===me?' (you)':'');const l=document.createElement('em');l.textContent='Level '+r.level;row.append(a,n,l);L_.appendChild(row)})}
@@ -100,8 +115,8 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
- {v:'1.4',d:'Dec 18',items:['Riders now walk onto the loop smoothly, no stop and go','Roads and the crowd loop now match the real flow','Smaller riders, packed tighter','Wider beach track','Bigger vehicles on the board']},
- {v:'1.3',d:'Dec 18',items:['8 new challenges: groups, luggage, paint, tandems, lights, heavy buses, ferry, second gate','Colors change each try','Progress saves to your Claude account','Name leaderboard']},
+ {v:'1.4',d:'Dec 18',items:['Riders now walk onto the loop smoothly, no stop and go','Shared leaderboard, no account needed','Roads and the crowd loop now match the real flow','Smaller riders, packed tighter','Wider beach track','Bigger vehicles on the board']},
+ {v:'1.3',d:'Dec 18',items:['8 new challenges: groups, luggage, paint, tandems, lights, heavy buses, ferry, second gate','Colors change each try','Progress saves on your phone','Name leaderboard']},
  {v:'1.2',d:'Dec 18',items:['Coin shop with boosters, colors and hats','Daily deal']},
 ];
 function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].v;persist();
