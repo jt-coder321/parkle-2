@@ -4,7 +4,17 @@ A mobile web puzzle game. Tap a vehicle to send it along its arrow into the park
 
 ## Play
 
-Open `index.html` in a phone or desktop browser. The whole game is in that one file, with no downloads and no server.
+- **In a browser (iPhone or Android):** https://jt-coder321.github.io/parkle-2/ . After the first visit it also works offline. To keep it on your home screen, use the browser's Add to Home screen.
+- **Android app:** download `parkle2.apk` from the latest release: https://github.com/jt-coder321/parkle-2/releases/latest/download/parkle2.apk . It plays offline, and updates itself from the web version when online.
+
+Progress saves on your own device. The shared leaderboard needs no account.
+
+The whole game is in `index.html`, with no downloads and no server.
+
+## How shipping works
+
+- GitHub Pages serves `index.html` from the `main` branch, so every push updates the web link.
+- `.github/workflows/android.yml` builds a new APK on every push that changes the game or the app, and attaches it to a new release.
 
 ## Build
 

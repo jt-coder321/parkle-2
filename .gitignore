@@ -2,3 +2,10 @@ node_modules/
 tests/game.js
 *.png
 *.jpg
+!/icon-192.png
+!/icon-512.png
+!android/app/src/main/res/**/*.png
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/game/

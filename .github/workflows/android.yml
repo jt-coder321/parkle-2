@@ -1,0 +1,33 @@
+name: Build Android app
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'index.html', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Put a copy of the game inside the app for offline play
+        run: mkdir -p android/app/src/main/assets/game && cp index.html android/app/src/main/assets/game/index.html
+      - name: Build APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../parkle2.apk
+      - name: Publish the APK as the latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ github.run_number }}
+          name: Parkle 2 app ${{ github.run_number }}
+          body: Install parkle2.apk on Android. The game inside updates itself from GitHub Pages and works offline.
+          files: parkle2.apk
+          make_latest: true
