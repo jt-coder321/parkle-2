@@ -139,7 +139,45 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .wheel .hub{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(#fff,#ffd25a);border:3px solid #f5b82e}
 '.shopb{cursor:pointer;padding-right:4px}.shopb .plus{width:20px;height:20px;border-radius:50%;background:#3fc94b;box-shadow:0 2px 0 #23892c;color:#fff;font:700 17px/20px var(--display);text-align:center;margin-left:1px}
 .card.shopc{width:min(400px,100%);padding:16px 14px 14px;max-height:calc(100dvh - 70px);display:flex;flex-direction:column}
-.card.shopc h2{margin:0 0 8px}
+.card.shopc h2{margin:0}
+.card.shopc{width:min(420px,100%);max-height:calc(100dvh - 40px);padding:14px 12px 12px;background:#f6f7fb}
+.ov,.card,.shop{touch-action:pan-y}.shop{overscroll-behavior:contain;scroll-behavior:smooth}
+.card:not(.win){max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}.card.shopc{overflow:hidden}
+.shead{display:flex;align-items:center;gap:8px;margin:0 2px 10px}.shead h2{flex:1;text-align:left;font-size:24px}
+.shead .bal{display:flex;align-items:center;gap:5px;padding:5px 11px 5px 7px;border-radius:999px;background:#fff;box-shadow:0 2px 0 rgba(34,40,58,.12);font:700 16px var(--display);color:var(--ink)}.shead .bal .coin{width:18px;height:18px}
+.shead .x{width:36px;height:36px;border-radius:12px;border:0;background:#e4e7f0;color:#55596b;font:700 16px var(--display);cursor:pointer}
+.shop .fine{text-align:center;margin:8px 0 2px;font-size:12px;color:var(--muted)}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:8px}.feat.one{grid-template-columns:1fr}
+.fcard{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:16px 8px 10px;border-radius:18px;background:#fff;box-shadow:0 2px 0 rgba(34,40,58,.1);border:2px solid #f5b82e}
+.fcard.star{border-color:#7cc0ff}.fcard b{font:700 15px var(--display);color:var(--ink);margin-top:4px}.fcard small{font-size:12px;color:var(--muted);line-height:1.2}.fcard small.was s{opacity:.75}
+.fcard button{margin-top:6px;width:100%}
+.rib{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 9px;border-radius:999px;background:#ff4f5e;color:#fff;font:700 11.5px var(--display);box-shadow:0 2px 0 #b8202e}.fcard.star .rib{background:#2a8cff;box-shadow:0 2px 0 #1462c2}
+.fi{height:52px;display:flex;align-items:center;justify-content:center}.fi .pv{height:44px}.fi.quad{display:grid;grid-template-columns:repeat(2,24px);gap:3px;height:auto}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bcard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:12px 8px 8px;border-radius:18px;background:#fff;box-shadow:0 2px 0 rgba(34,40,58,.1)}
+.bcard.off{opacity:.55}.bcard b{font:700 16px var(--display);color:var(--ink)}.bcard small{font-size:12px;color:var(--muted);line-height:1.2;min-height:29px}
+.bcard .hv{font:700 11.5px var(--display);color:#1d7a3a;background:#e5f8e8;border-radius:999px;padding:2px 8px;margin:2px 0}
+.buy2{display:flex;gap:5px;width:100%;margin-top:3px}.buy2 button{flex:1;padding:0 6px;gap:3px}.buy2 button i{font-style:normal;opacity:.75;font-size:12px;margin-left:2px}
+.srow button.pk,.bcard button.pk,.fcard button.pk{background:linear-gradient(#7bd07f,#3fb44a);color:#fff;box-shadow:0 3px 0 #23892c}
+.bcard button,.fcard button{min-height:36px;border:0;border-radius:11px;font:700 14px var(--display);color:#4a3200;background:linear-gradient(#ffd25a,var(--gold));box-shadow:0 3px 0 #b98410;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px}
+.bcard button .coin,.fcard button .coin{width:14px;height:14px}
+.bcard button[disabled],.fcard button[disabled]{background:#d6d9e3;color:#6b6f80;box-shadow:0 3px 0 #a9adbd}
+.bt{flex:none;width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 0 rgba(20,24,40,.25)}.bt svg{width:34px;height:34px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.25))}
+.bt.sm{width:24px;height:24px;border-radius:7px;border-width:1.5px;box-shadow:0 1.5px 0 rgba(20,24,40,.25)}.bt.sm svg{width:17px;height:17px}
+.k-lift{background:linear-gradient(#ffb24a,#f2700f)}.k-spot{background:linear-gradient(#5ade82,#1d9a46)}.k-sort{background:linear-gradient(#ad86ff,#6b3fe0)}.k-mix{background:linear-gradient(#ff78bd,#e0308a)}.bt.k-lock{background:#e4e7f0}
+.chips{display:flex;gap:6px}.chips button{flex:1;min-height:34px;border-radius:999px;border:2px solid #dfe2ec;background:#fff;font:700 14px var(--display);color:var(--muted);cursor:pointer}.chips button.on{border-color:var(--blue);color:var(--blue);background:#eaf2ff}
+.card.shopc .lgrid{grid-template-columns:repeat(3,1fr)}.card.shopc .lcard{background:#fff;box-shadow:0 2px 0 rgba(34,40,58,.1)}
+.have4 span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.setl{gap:12px}.sgrp{background:#fff;border-radius:18px;box-shadow:0 2px 0 rgba(34,40,58,.1);overflow:hidden}
+.setr{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid #eef0f5}.setr:last-child{border-bottom:0}.setr.col{flex-direction:column;align-items:stretch}
+.setr .si{font-size:20px;width:26px;text-align:center}.setr .st{flex:1;text-align:left}.setr .st b{display:block;font:700 16px var(--display);color:var(--ink)}.setr .st small{display:block;font-size:12px;color:var(--muted)}
+.sw{position:relative;width:50px;height:30px;border-radius:999px;border:0;background:#cfd3de;cursor:pointer;transition:background .2s;flex:none}.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}.sw.on{background:#3fc94b}.sw.on i{left:23px}
+.setr .ldform{display:flex;gap:8px;margin-top:8px}.setr .ldform input{flex:1;min-width:0}.setr .ldform .big{min-height:44px;width:auto;padding:0 16px}
+.sgrp.links{display:flex;flex-direction:column}.sgrp.links button{border:0;border-bottom:1px solid #eef0f5;background:#fff;text-align:left;padding:13px 14px;font:700 15px var(--display);color:var(--ink);cursor:pointer}.sgrp.links button:last-child{border-bottom:0}
+.bst.k-lift{background:linear-gradient(#ffb24a,#f2700f 60%,#d95e05);box-shadow:0 5px 0 #b34d00,0 7px 10px rgba(20,30,60,.2)}.bst.k-spot{background:linear-gradient(#5ade82,#1d9a46 60%,#168a3c);box-shadow:0 5px 0 #11702f,0 7px 10px rgba(20,30,60,.2)}
+.bst.k-sort{background:linear-gradient(#ad86ff,#6b3fe0 60%,#5c31cc);box-shadow:0 5px 0 #4a23a8,0 7px 10px rgba(20,30,60,.2)}.bst.k-mix{background:linear-gradient(#ff78bd,#e0308a 60%,#c92278);box-shadow:0 5px 0 #a01a5f,0 7px 10px rgba(20,30,60,.2)}
+.bst .ga{display:flex}.bst .ga svg{width:30px;height:30px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.3))}
+.bst.on{box-shadow:0 0 0 3px #ffcd3c,0 5px 0 #b34d00!important}
 .tabs{display:flex;gap:6px;margin:0 0 10px;padding:4px;border-radius:14px;background:var(--chip)}
 .tabs button{flex:1;min-height:38px;border:0;border-radius:10px;background:transparent;font:700 15px var(--display);color:var(--muted);cursor:pointer}
 .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(34,40,58,.15)}
@@ -177,6 +215,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   <button class="rb gift" id="gift" aria-label="Rewards" hidden><svg viewBox="0 0 24 24"><rect x="3.5" y="10" width="17" height="10.5" rx="2" fill="#fff"/><rect x="2.5" y="7" width="19" height="4.5" rx="1.5" fill="#ffe08a"/><path d="M12 7v13.5" stroke="#ff5a6e" stroke-width="3"/><path d="M12 7c-2-4-6.5-3.5-5.5-1S12 7 12 7zm0 0c2-4 6.5-3.5 5.5-1S12 7 12 7z" fill="#ff5a6e"/></svg><i class="dot" hidden></i></button>
+  <button class="rb" id="btnSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="#fff"><path d="M10.3 2.4h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.8c.1.6.1 1.2 0 1.8l2 1.8-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.8a6 6 0 0 1 0-1.8l-2-1.8 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9z"/><circle cx="12" cy="12" r="3.1" fill="#3a7ef0"/></svg></button>
   <button class="rb" id="btnPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button>
  </div>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -197,7 +236,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <li><i>2</i><span>It parks in a free spot. Riders of its color hop off the circling crowd and climb aboard.</span></li>
    <li><i>3</i><span>Full vehicles drive away. Board every rider before the spots run out.</span></li>
   </ul>
-  <div class="btns"><button class="big" id="btnPlay">Play</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button></div>
+  <div class="btns"><button class="big" id="btnPlay">Play</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
  </div>
 </div>
 <div class="ov" id="modal" hidden>

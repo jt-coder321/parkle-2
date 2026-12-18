@@ -403,24 +403,35 @@ function startLevel(n,opt){
 function goFx(){if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:2.3});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
-const BOOST=[{k:'lift',lv:4,name:'Lift',cost:80},{k:'spot',lv:6,name:'Spot'},{k:'sort',lv:8,name:'Sort',cost:40},{k:'mix',lv:13,name:'Mix',cost:30}];
+const BOOST=[{k:'lift',lv:4,name:'Lift',cost:90},{k:'spot',lv:6,name:'Spot'},{k:'sort',lv:8,name:'Sort',cost:45},{k:'mix',lv:13,name:'Mix',cost:35}];
 const costOf=bo=>bo.k==='spot'?unlockCost():bo.cost;
 const ICON={lift:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="M6 10l6-6 6 6"/></svg>',
  spot:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
  mix:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3"/></svg>',
  sort:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>',
  lock:'<svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="3" fill="#ffcd3c" stroke="#b07a00" stroke-width="1.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="#ffcd3c" stroke-width="3"/><circle cx="12" cy="15.5" r="1.8" fill="#8a5a00"/></svg>'};
+// booster art: a picture on a colored tile, used in the shop and on the booster bar
+const ART={
+ lift:'<svg viewBox="0 0 24 24"><path d="M12 .6v5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7" r="1.5" fill="none" stroke="#ffe08a" stroke-width="1.8"/><path d="M12 8.6L6.8 13M12 8.6l5.2 4.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M6.6 14.6l1.7-2.4h7.4l1.7 2.4z" fill="#fff"/><rect x="4" y="14.2" width="16" height="5.6" rx="2.4" fill="#fff"/><rect x="9" y="12.7" width="2.6" height="1.7" rx=".5" fill="#2b3556"/><rect x="12.4" y="12.7" width="2.6" height="1.7" rx=".5" fill="#2b3556"/><circle cx="8" cy="20.2" r="2" fill="#2b3556"/><circle cx="16" cy="20.2" r="2" fill="#2b3556"/><path d="M2 8.4l1.6-1.6 1.6 1.6M2 12l1.6-1.6 1.6 1.6M18.8 8.4l1.6-1.6 1.6 1.6M18.8 12l1.6-1.6 1.6 1.6" fill="none" stroke="#ffe08a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ spot:'<svg viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="15.5" height="15.5" rx="4" fill="#fff"/><path d="M7.6 14.6V6.4h3.6a2.7 2.7 0 0 1 0 5.4H7.6" fill="none" stroke="#1d9a46" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17.8" cy="17.8" r="5.2" fill="#ffd21f" stroke="#fff" stroke-width="1.6"/><path d="M17.8 15.3v5M15.3 17.8h5" stroke="#7a5200" stroke-width="2.1" stroke-linecap="round"/></svg>',
+ sort:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="6.6" r="2.4" fill="#fff"/><rect x="2.9" y="9.4" width="5.2" height="6.4" rx="2.5" fill="#fff"/><circle cx="12" cy="6.6" r="2.4" fill="#ffe08a"/><rect x="9.4" y="9.4" width="5.2" height="6.4" rx="2.5" fill="#ffe08a"/><circle cx="18.5" cy="6.6" r="2.4" fill="#b9f3ff"/><rect x="15.9" y="9.4" width="5.2" height="6.4" rx="2.5" fill="#b9f3ff"/><path d="M20.5 20.6H3.8M6.6 17.9l-2.8 2.7 2.8 2.7" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ mix:'<svg viewBox="0 0 24 24"><path d="M3.6 10a8.4 8.4 0 0 1 14.8-4.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M19.2 1.9v4.4h-4.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.4 14a8.4 8.4 0 0 1-14.8 4.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M4.8 22.1v-4.4h4.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="12" r="2.6" fill="#ffd21f"/><circle cx="15.4" cy="12" r="2.6" fill="#3fd94b"/></svg>'};
+const tile=(k,cls)=>`<span class="bt k-${k}${cls?' '+cls:''}">${ART[k]}</span>`;
+const BCOL={lift:['#ffb24a','#f2700f','#b34d00'],spot:['#5ade82','#1d9a46','#11702f'],sort:['#ad86ff','#6b3fe0','#4a23a8'],mix:['#ff78bd','#e0308a','#a01a5f']};
+const BIMG={};if(typeof Image!=='undefined')for(const k in ART){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ART[k].replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));BIMG[k]=im}
+// the booster's picture pops over the board when it's used
+function boostFx(k){if(!lv)return;fx.push({k:'bst',b:k,x:200,y:L.boardTop+(L.boardBot-L.boardTop)*.42,t:0,life:1.05})}
 let barKey='';
 function updateBar(){const cs=coinShow??save.coins;$('coins').textContent=cs;$('ovCoinsN').textContent=cs;
  const n=lv?lv.n:1,key=[n,save.coins,JSON.stringify(free),JSON.stringify(save.ch),pick,slots[0]?.bus,state,slots.filter(x=>!x.open).length].join();if(key===barKey)return;barKey=key;
- BOOST.forEach((bo,i)=>{const el=$('b'+i);el.classList.remove('lock','on');el.disabled=false;
+ BOOST.forEach((bo,i)=>{const el=$('b'+i);el.className='bst';el.disabled=false;
   if(n<bo.lv){el.classList.add('lock');el.innerHTML=ICON.lock+'<span>Level '+bo.lv+'</span>';el.setAttribute('aria-label',bo.name+' unlocks at level '+bo.lv);return}
   const ch=save.ch[bo.k]||0,c=costOf(bo);
   const held=(free[bo.k]?1:0)+ch; // a red count when you hold some, a green plus when you have none and it costs coins
   const tag=held?`<span class="tg ct">${held}</span>`:`<span class="tg pl">+</span>`,price=held?'':`<small class="pr"><span class="coin"></span>${c}</small>`;
   el.disabled=state!=='play'||(bo.k==='lift'&&slots[0].bus>=0)||(bo.k==='spot'&&!slots.some(x=>!x.open));
-  if(bo.k==='lift')el.classList.toggle('on',pick);
-  el.innerHTML=ICON[bo.k]+'<span>'+bo.name+'</span>'+price+tag;el.setAttribute('aria-label',bo.name+(free[bo.k]?', free':ch?', '+ch+' saved':' for '+c+' coins'))});
+
+  el.className='bst k-'+bo.k+(bo.k==='lift'&&pick?' on':'');el.innerHTML=`<span class="ga">${ART[bo.k]}</span><span>${bo.name}</span>`+price+tag;el.setAttribute('aria-label',bo.name+(free[bo.k]?', free':ch?', '+ch+' saved':' for '+c+' coins'))});
  updateGift()}
 let tipGen=0;function tip(msg,ms){tips.push([msg,ms]);if(tips.length===1)nextTip(tipGen)}
 function nextTip(g){if(g!==tipGen||!tips.length)return;const[m,ms]=tips[0];toast(m,ms);setTimeout(()=>{if(g!==tipGen)return;tips.shift();nextTip(g)},(ms||1600)+300)}

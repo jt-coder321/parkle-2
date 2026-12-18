@@ -131,7 +131,7 @@ function drawLotExtras(lot){const P={};for(const[b,cx,cy]of lot)P[b.id]=[cx,cy];
   if(b.heavy&&!b.hid&&!(b.lock>dep)){const x=cx,y=cy-2+Math.min(13,L.u*1.05);ctx.fillStyle='#2b3046';rr(x-11,y-6,22,12,5);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('2P',x,y+.5)}}}
 function pill(msg,x,y,bgc,fg,fs){ctx.font=`700 ${fs||14}px Fredoka,Nunito,sans-serif`;const w=ctx.measureText(msg).width+26;ctx.fillStyle=bgc;rr(x-w/2,y-14,w,28,14);ctx.fill();ctx.fillStyle=fg||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,x,y+1)}
 function render(){
- const g3=!!(G3&&G3.on&&lv),shx=shk>0&&!reduced?Math.sin(time*90)*shk*7:0;ctx=cvx;
+ const g3=!!(G3&&G3.on&&lv),shx=shk>0&&!reduced&&save.fx!==false?Math.sin(time*90)*shk*7:0;ctx=cvx;
  if(g3){G3.vq.length=0;G3.rq.length=0;G3.rec=true;const o_=G3.ovx;o_.setTransform(1,0,0,1,0,0);o_.clearRect(0,0,G3.ov.width,G3.ov.height)}
  ctx.setTransform(1,0,0,1,0,0);
  if(!lv){ctx.fillStyle='#9fd38a';ctx.fillRect(0,0,cv.width,cv.height);return}
@@ -168,17 +168,22 @@ function render(){
   ctx.fillStyle='#fff';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle=lf?k.d:'#1c7330';ctx.strokeText(lf||'✓',sx,L.badgeY);ctx.fillText(lf||'✓',sx,L.badgeY)}
  for(const f of fx)if(f.k==='puff'){const t=f.t/f.life;ctx.fillStyle=`rgba(255,255,255,${.8*(1-t)})`;ctx.beginPath();ctx.arc(f.x,f.y-t*6,f.r*(1+t*1.3),0,7);ctx.fill()}
  // speed trails behind vehicles zooming away
- if(!reduced)for(const b of buses){if(b.st!=='leave'&&!(b.st==='drive'&&b.d>30))continue;const a=b.hd,ca=Math.cos(a),sa=Math.sin(a),[bl,bw]=b.sz,k=b.st==='leave'?1:.6;
+ if(!reduced&&save.fx!==false)for(const b of buses){if(b.st!=='leave'&&!(b.st==='drive'&&b.d>30))continue;const a=b.hd,ca=Math.cos(a),sa=Math.sin(a),[bl,bw]=b.sz,k=b.st==='leave'?1:.6;
   ctx.lineCap='round';for(let i=-1;i<=1;i++){const px=b.px-ca*bl*.55-sa*i*bw*.3,py=b.py-3-sa*bl*.55+ca*i*bw*.3,ln=(16+Math.abs(Math.sin(time*20+i))*10)*k;ctx.lineWidth=2.2;for(let h=0;h<3;h++){ctx.strokeStyle=`rgba(255,255,255,${.7-h*.22})`;ctx.beginPath();ctx.moveTo(px-ca*ln*h/3,py-sa*ln*h/3);ctx.lineTo(px-ca*ln*(h+1)/3,py-sa*ln*(h+1)/3);ctx.stroke()}}}
  // moving vehicles on top
  for(const b of buses){if(b.st!=='drive'&&b.st!=='leave'&&b.st!=='back')continue;const lift=b.lift?Math.sin(clamp(b.d/b.rt.tot,0,1)*Math.PI):0;
-  drawVehicle(b,b.px,b.py-3,b.hd,b.sz[0],b.sz[1],{seats:b.st==='leave',arrow:(b.st==='drive'&&!b.lift&&b.d<24)||b.st==='back',lift,h:b.st==='leave'?6:undefined})}
+  drawVehicle(b,b.px,b.py-3,b.hd,b.sz[0],b.sz[1],{seats:b.st==='leave',arrow:(b.st==='drive'&&!b.lift&&b.d<24)||b.st==='back',lift,h:b.st==='leave'?6:undefined});
+  if(b.lift&&lift>.02){const hy=b.py-3-lift*14-8;ctx.strokeStyle='#3a3f58';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px,hy-60);ctx.lineTo(b.px,hy);ctx.stroke();ctx.strokeStyle='#ffcd3c';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.arc(b.px,hy+4,4,Math.PI*1.5,Math.PI*.9);ctx.stroke()}}
  // riders walking single file from the gate to their vehicle
  for(const j of jumpers){let x,y,k=1;if(j.del>0){x=j.x;y=j.y}else{const p=routeAt(j.rt,j.d);x=p.x;y=p.y;const rem=j.rt.tot-j.d;if(rem<12)k=.6+.4*rem/12}
-  const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*9:0;drawRider(x,y+3-(reduced?0:Math.abs(Math.sin(j.d/6+j.j*3))*3)-hop,j.c,k)}
+  const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&save.fx!==false&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*9:0;drawRider(x,y+3-(reduced?0:Math.abs(Math.sin(j.d/6+j.j*3))*3)-hop,j.c,k)}
  for(const f of fx){if(f.k==='spark'){ctx.globalAlpha=1-f.t/f.life;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,3,0,7);ctx.fill();ctx.globalAlpha=1}
   else if(f.k==='ring'){const t=f.t/f.life;ctx.globalAlpha=1-t;ctx.strokeStyle=f.c;ctx.lineWidth=3*(1-t)+1;ctx.beginPath();ctx.ellipse(f.x,f.y,10+t*26,6+t*15,0,0,7);ctx.stroke();ctx.globalAlpha=1}
   else if(f.k==='conf'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r+f.t*8);ctx.fillStyle=f.c;ctx.fillRect(-4,-2,8,4);ctx.restore()}
+  else if(f.k==='bst'){const t=f.t/f.life,sc=t<.18?(t/.18)*1.2:t<.3?1.2-(t-.18)*1.6:1,al=t>.7?(1-t)/.3:1,c=BCOL[f.b],S=58;ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-t*22);ctx.scale(sc,sc);ctx.rotate(Math.sin(t*9)*.06*(1-t));
+   ctx.fillStyle='rgba(20,24,40,.25)';rr(-S/2,-S/2+5,S,S,16);ctx.fill();ctx.fillStyle=c[2];rr(-S/2,-S/2+3,S,S,16);ctx.fill();ctx.fillStyle=c[1];rr(-S/2,-S/2,S,S,16);ctx.fill();ctx.fillStyle=c[0];rr(-S/2+3,-S/2+3,S-6,S*.42,12);ctx.fill();ctx.fillStyle=c[1];rr(-S/2+3,-S/2+S*.22,S-6,S*.4,10);ctx.fill();
+   ctx.strokeStyle='#fff';ctx.lineWidth=3;rr(-S/2,-S/2,S,S,16);ctx.stroke();const im=BIMG[f.b];if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,-S*.36,-S*.36,S*.72,S*.72);
+   ctx.font='700 17px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=c[2];const nm=boostName(f.b)+'!';ctx.strokeText(nm,0,S/2+16);ctx.fillStyle='#fff';ctx.fillText(nm,0,S/2+16);ctx.restore()}
   else if(f.k==='go'&&f.t>0){const t=f.t/f.life,sc=t<.15?t/.15*1.15:t<.25?1.15-(t-.15)*1.5:1,al=t>.8?(1-t)/.2:1;ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-t*8);ctx.scale(sc,sc);
    ctx.fillStyle='#fff';ctx.strokeStyle='#22283a';ctx.lineWidth=2.5;rr(-25,-15,50,30,13);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-5,14);ctx.lineTo(0,23);ctx.lineTo(6,14);ctx.closePath();ctx.fill();
    ctx.fillStyle='#ff6f4f';ctx.font='700 18px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('GO!',0,1);ctx.restore()}

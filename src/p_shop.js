@@ -1,18 +1,19 @@
 
 // ===== coin shop: boosters, packs, a starter bundle, a daily deal, and looks you buy once and keep =====
 // coins come only from playing. No real money, no coin packs, no passes, no ads.
-const SHOP_BOOST={lift:{one:80,pack:200,d:'Moves any vehicle to the VIP spot, even a blocked one'},spot:{one:70,pack:175,d:'Opens an extra parking spot for one level'},
- sort:{one:40,pack:100,d:'Brings riders for your parked vehicles to the front'},mix:{one:30,pack:75,d:'Shuffles the colors of vehicles still in the lot'}};
-const STARTER={price:120,worth:220};
+// prices: a normal win pays 20 coins (hard 40, super hard 60), so a booster costs about 2 to 5 wins and a look 8 to 30
+const SHOP_BOOST={lift:{one:90,pack:240,d:'Lift any vehicle straight to the VIP spot'},spot:{one:75,pack:200,d:'Open an extra parking spot for this level'},
+ sort:{one:45,pack:120,d:'Call the right riders to the front of the line'},mix:{one:35,pack:95,d:'Shuffle the colors of vehicles still in the lot'}};
+const STARTER={price:180,worth:245};
 const LOOKS={
- style:{title:'Vehicle styles',free:'classic',items:[{k:'classic',n:'Classic',p:0},{k:'stripes',n:'Racing stripes',p:150},{k:'dots',n:'Polka dots',p:200},{k:'checker',n:'Checkers',p:250},{k:'gold',n:'Gold trim',p:400}]},
- hat:{title:'Rider hats',free:'none',items:[{k:'none',n:'No hat',p:0},{k:'cap',n:'Ball cap',p:120},{k:'flower',n:'Flower',p:150},{k:'party',n:'Party hat',p:200},{k:'tophat',n:'Top hat',p:250},{k:'crown',n:'Crown',p:400}]},
- theme:{title:'Lawn themes',free:'meadow',items:[{k:'meadow',n:'Meadow',p:0},{k:'autumn',n:'Autumn',p:250},{k:'candy',n:'Candy',p:300},{k:'snow',n:'Snowfield',p:350}]}};
+ style:{title:'Vehicle styles',short:'Styles',free:'classic',items:[{k:'classic',n:'Classic',p:0},{k:'stripes',n:'Racing stripes',p:200},{k:'dots',n:'Polka dots',p:260},{k:'checker',n:'Checkers',p:340},{k:'gold',n:'Gold trim',p:600}]},
+ hat:{title:'Rider hats',short:'Hats',free:'none',items:[{k:'none',n:'No hat',p:0},{k:'cap',n:'Ball cap',p:160},{k:'flower',n:'Flower',p:200},{k:'party',n:'Party hat',p:260},{k:'tophat',n:'Top hat',p:340},{k:'crown',n:'Crown',p:600}]},
+ theme:{title:'Lawn themes',short:'Lawns',free:'meadow',items:[{k:'meadow',n:'Meadow',p:0},{k:'autumn',n:'Autumn',p:400},{k:'candy',n:'Candy',p:480},{k:'snow',n:'Snowfield',p:560}]}};
 const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a',sh:['#4f9a55','#6fb36a','#7fc27a'],tr:['#3f8f47','#58a85a','#7cc477']},
  autumn:{base:'#e6b560',speck:'#d9a24c',isl:'#f2cd86',tuft:'#c4883a',sh:['#c8642a','#e08a3a','#f0b04a'],tr:['#b8452a','#d86a2e','#f0a040']},
  candy:{base:'#f5b9d3',speck:'#eda5c6',isl:'#ffd6ea',tuft:'#de8ab3',sh:['#c76aa8','#e38ac4','#f4b0da'],tr:['#9b5fd0','#b985e8','#d7b2f7']},
  snow:{base:'#e9f0f8',speck:'#dbe5f1',isl:'#ffffff',tuft:'#c3d2e4',sh:['#4f8a7a','#6aa596','#dfeef0'],tr:['#2f6f5e','#4a8a76','#f4fbff']}};
-const CONFIRM_AT=150,DEAL_OFF=.4;
+const CONFIRM_AT=150,DEAL_OFF=.25;
 const theme=()=>THEMES[save.eq.theme]||THEMES.meadow;
 const owns=(cat,k)=>save.own[cat].includes(k);
 const lookOf=(cat,k)=>LOOKS[cat].items.find(i=>i.k===k);
@@ -46,30 +47,34 @@ function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day){
   const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!owns(cat,it.k))pool.push({t:'look',cat,k:it.k});
   if(!pool.length)pool.push({t:'pack',k:'mix'});let h=0;for(const ch of day)h=(h*31+ch.charCodeAt(0))>>>0;save.deal={day,...pool[h%pool.length],sold:0};persist()}
  return save.deal}
-function dealInfo(d){if(d.t==='pack'){const full=SHOP_BOOST[d.k].one*3;return{name:`3 ${boostName(d.k)} boosters`,full,price:Math.round(full*(1-DEAL_OFF)/5)*5,icon:`<span class="bi">${ICON[d.k]}</span>`}}
+function dealInfo(d){if(d.t==='pack'){const full=SHOP_BOOST[d.k].one*3;return{name:`3 ${boostName(d.k)} boosters`,full,price:Math.round(full*(1-DEAL_OFF)/5)*5,icon:tile(d.k)}}
  const it=lookOf(d.cat,d.k);return{name:it.n+' ('+LOOKS[d.cat].title.toLowerCase().replace(/s$/,'')+')',full:it.p,price:Math.round(it.p*(1-DEAL_OFF)/5)*5,icon:prevImg(d.cat,d.k)}}
 const msToMidnight=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);return m-n};
-function priceBtn(a,cost,label){const short=cost-save.coins;return short>0?`<button data-a="${a}" disabled class="need">Need ${short} more</button>`:`<button data-a="${a}"><span class="coin"></span>${cost}${label?' '+label:''}</button>`}
-let shopTab='boost',shopFrom='hud';
+function priceBtn(a,cost,label,cls){const short=cost-save.coins;return short>0?`<button data-a="${a}" disabled class="need${cls?' '+cls:''}"><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`:`<button data-a="${a}"${cls?` class="${cls}"`:''}><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`}
+let shopTab='boost',shopFrom='hud',lookCat='style';
 function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.shop'),keep=list&&/shopc/.test($('mcard').className)?list.scrollTop:0;let body='';
- if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d);
-  body+=`<div class="srow deal"><span class="badge">${Math.round(DEAL_OFF*100)}% off</span>${di.icon}<span class="tx"><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> ${d.sold?'Sold out. ':''}New deal in ${fmtLeft(msToMidnight())}</small></span>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
-  if(!save.starter&&save.max>=BOOST[0].lv)body+=`<div class="srow star"><span class="badge">Save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</span><span class="bi multi">${['lift','spot','sort','mix'].map(k=>ICON[k]).join('')}</span><span class="tx"><b>Starter bundle</b><small>1 Lift, 1 Spot, 1 Sort and 1 Mix. One time only.</small><small class="was"><s>${STARTER.worth}</s></small></span>${priceBtn('starter',STARTER.price)}</div>`;
+ if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d),showStar=!save.starter&&save.max>=BOOST[0].lv;
+  body+=`<div class="feat${showStar?'':' one'}"><div class="fcard deal"><span class="rib">${Math.round(DEAL_OFF*100)}% off</span><div class="fi">${di.icon}</div><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> · ${d.sold?'sold out':'new in '+fmtLeft(msToMidnight())}</small>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
+  if(showStar)body+=`<div class="fcard star"><span class="rib">One time</span><div class="fi quad">${['lift','spot','sort','mix'].map(k=>tile(k,'sm')).join('')}</div><b>Starter bundle</b><small>One of each booster</small><small class="was"><s>${STARTER.worth}</s> · save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</small>${priceBtn('starter',STARTER.price)}</div>`;
+  body+='</div><div class="bgrid">';
   for(const b of BOOST){const sb=SHOP_BOOST[b.k],have=save.ch[b.k]||0,open=save.max>=b.lv;
-   body+=`<div class="srow${open?'':' off'}"><span class="bi">${open?ICON[b.k]:ICON.lock}</span><span class="tx"><b>${b.name}</b><small>${open?sb.d:'Unlocks at level '+b.lv}</small>${open?`<small class="have">You have ${have}</small>`:''}</span>${open?`<span class="two">${priceBtn('one:'+b.k,sb.one)}<span class="pk"><span class="save">Save ${Math.round((1-sb.pack/(sb.one*3))*100)}%</span>${priceBtn('pack:'+b.k,sb.pack,'for 3')}</span></span>`:''}</div>`}}
- else if(shopTab==='looks'){for(const cat in LOOKS){body+=`<h3>${LOOKS[cat].title}</h3><div class="lgrid">`;
-   for(const it of LOOKS[cat].items){const o=owns(cat,it.k),on=save.eq[cat]===it.k;
-    body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${cat}:${it.k}`,it.p)}</div>`}
-   body+='</div>'}}
- else{body+=`<h3>Boosters you have</h3><div class="have4">${BOOST.map(b=>`<span><span class="bi">${ICON[b.k]}</span><b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
+   body+=`<div class="bcard${open?'':' off'}">${open?tile(b.k):`<span class="bt k-lock">${ICON.lock}</span>`}<b>${b.name}</b><small>${open?sb.d:'Unlocks at level '+b.lv}</small>`+
+    (open?`<span class="hv">${have?'You have '+have:'None yet'}</span><div class="buy2">${priceBtn('one:'+b.k,sb.one,'×1')}${priceBtn('pack:'+b.k,sb.pack,'×3','pk')}</div>`:'')+`</div>`}
+  body+='</div>'}
+ else if(shopTab==='looks'){body+=`<div class="chips">${Object.keys(LOOKS).map(c=>`<button data-a="cat:${c}" class="${lookCat===c?'on':''}" aria-pressed="${lookCat===c}">${LOOKS[c].short}</button>`).join('')}</div><div class="lgrid">`;
+  for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
+   body+=`<div class="lcard${on?' on':''}">${prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`}
+  body+='</div>'}
+ else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
- const tabs=[['boost','Boosters'],['looks','Looks'],['mine','My stuff']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
- modal(`<h2>Shop</h2><div class="tabs">${tabs}</div><div class="shop">${body}</div><p class="fine">Coins come only from playing: wins, Road Trip stops, free supplies and the daily spin.</p><div class="btns"><button class="big plain" data-a="close">Close</button></div>`,shopAct,'shopc');
+ const tabs=[['boost','Boosters'],['looks','Looks'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
+ modal(`<div class="shead"><h2>Shop</h2><span class="bal"><span class="coin"></span>${save.coins}</span><button class="x" data-a="close" aria-label="Close">✕</button></div><div class="tabs">${tabs}</div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div>`,shopAct,'shopc');
  const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep}
 function shopAct(a){if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else state=lv?'play':state;return}
- if(a.startsWith('tab:')){shopMenu(a.slice(4));return}
+ if(a.startsWith('tab:')){const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
+ if(a.startsWith('cat:')){lookCat=a.slice(4);shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
  const it=buyItem(a);if(!it)return;
  if(it.cost>=CONFIRM_AT){confirmBuy(it);return}doBuy(it)}
@@ -89,3 +94,23 @@ function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} 
 function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme')bg=null}
 function openShop(from,tab){shopFrom=from||'hud';shopMenu(tab||shopTab)}
 $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')};
+
+// ===== settings: sound, vibration, 3D, effects, your name, and links =====
+let setFrom='hud';
+function swRow(a,icon,name,sub,on){return `<div class="setr"><span class="si">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
+function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
+ modal(`<div class="shead"><h2>Settings</h2><button class="x" data-a="sdone" aria-label="Close">✕</button></div><div class="shop setl">
+  <div class="sgrp">${swRow('t:sound','🔊','Sound','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}</div>
+  <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
+  <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
+  <p class="fine">Parkle 2 · version ${NOTES[0].v}</p></div>`,setAct,'shopc setc');
+ const n=$('setName');if(n)n.value=save.lbName||''}
+function setAct(a){
+ if(a==='t:sound'){save.sound=!save.sound;persist();settingsMenu();return}
+ if(a==='t:vib'){save.vib=save.vib===false;persist();if(save.vib!==false)buzz(30);settingsMenu();return}
+ if(a==='t:g3'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');settingsMenu();return}
+ if(a==='t:fx'){save.fx=save.fx===false;persist();settingsMenu();return}
+ if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
+ if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
+ if(a==='show'){modal(`<h2>How to play</h2><ul class="how">${$('title').querySelector('.how').innerHTML}</ul><div class="btns"><button class="big" data-a="hback">Got it</button></div>`,()=>settingsMenu());return}
+ closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play'}

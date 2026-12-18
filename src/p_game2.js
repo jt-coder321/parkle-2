@@ -11,14 +11,15 @@ cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
 function slotTap(i){const sl=slots[i];
  if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('The VIP spot opens at level '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast(`Lift costs ${BOOST[0].cost} coins. Win levels to earn more.`);return}pick=!pick;sfx('ui');if(pick)toast('Tap any vehicle to lift it to the VIP spot',2200);updateBar();return}
  if(sl.k==='lock'&&!sl.open){if(lv.n>=BOOST[1].lv&&(free.spot||(save.ch.spot||0)>0)){pay('spot',0);openSpot(i)}else unlockAsk(i)}}
-function unlockCost(){return 60+unlockCount*40}
+function unlockCost(){return 75+unlockCount*40}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
  modal(`<h2>Open a spot</h2><p>${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p><div class="btns">${can?`<button class="big gold" data-a="buy"><span class="coin"></span>${c}</button>`:''}<button class="big plain" data-a="close">${can?'Not now':'OK'}</button></div>`,
  a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()})}
 function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;persist();openSpot(i)}
 function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
-function pay(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
+function pay(k,cost){const r=pay0(k,cost);if(r)boostFx(k);return r}
+function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
  if((b.st!=='lot'&&b.st!=='belt')||b.bump)return;tapped=true;lastAct=lvT;
@@ -228,7 +229,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;sa
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-let mcb=null;function modal(html,cb,cls){const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win'||cls==='shopc');$('modal').classList.toggle('dim',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+let mcb=null;function modal(html,cb,cls){const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
 function closeModal(){$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;sfx('ui');const cb=mcb;cb&&cb(b.dataset.a,b)});
 {const pk=$('peek'),on=e=>{e.preventDefault&&e.preventDefault();$('modal').classList.add('peek')},off=()=>$('modal').classList.remove('peek');
@@ -236,10 +237,12 @@ $('mcard').addEventListener('click',e=>{const b=e.target.closest('button[data-a]
 $('btnRestart').onclick=()=>{ensureAudio();sfx('ui');if(state==='title'||state==='trans'||state==='won')return;closeModal();coinShow=null;breakTrip();startLevel(lv.n)};
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 function pauseMenu(){const lv_=[];for(let i=1;i<=Math.max(save.max,lv.n,30);i++)lv_.push(`<button data-a="lv${i}" class="${i===lv.n?'cur':''}">${i}</button>`);
- modal(`<h2>Paused</h2><div class="btns"><button class="big" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big gold" data-a="shop">Shop</button><button class="big plain" data-a="sound">Sound: ${save.sound?'On':'Off'}</button><button class="big plain" data-a="g3d">3D look: ${G3&&G3.on?'On':'Off'}</button><button class="big plain" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new</button></div><p style="margin:16px 0 8px">Levels</p><div class="lvgrid">${lv_.join('')}</div>`,
- a=>{if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){breakTrip();startLevel(+a.slice(2))}})}
+ modal(`<h2>Paused</h2><div class="btns"><button class="big" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big gold" data-a="shop">Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain" data-a="leaders">🏆 Leaderboard</button></div><p style="margin:16px 0 8px">Levels</p><div class="lvgrid">${lv_.join('')}</div>`,
+ a=>{if(a==='set'){settingsMenu('pause');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){breakTrip();startLevel(+a.slice(2))}})}
 let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
-$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew'))return;begin()});
+$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2'))return;begin()});
+$('btnSet').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play'&&state!=='paused')return;settingsMenu('hud')};
+$('btnSet2').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 $('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';

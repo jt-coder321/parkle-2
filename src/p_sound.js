@@ -24,5 +24,5 @@ function sfx_(k,x){if(!AC||!save.sound)return;if(AC.state==='suspended')AC.resum
  case'lift':[0,5,9,12].forEach((iv,i)=>voice('sine',mtof(R+12+iv),t+i*.06,.004,.07,.2));break;
  case'coin':[0,7,12].forEach((iv,i)=>voice('sine',mtof(R+24+iv),t+i*.05,.003,.08,.3));break;
  }}
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const buzz=ms=>{try{save.vib!==false&&navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 

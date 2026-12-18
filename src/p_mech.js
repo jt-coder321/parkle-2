@@ -96,7 +96,7 @@ const boardOn=()=>!!(DB&&USR)||!!SB;
 function leaderMenu(back){const wasPlay=state==='play';if(wasPlay)state='paused';
  modal(`<h2>Leaderboard</h2><p class="ldme"></p><div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="ldsave">Save name</button></div><div class="ldlist" id="ldList"><div class="bdrow muted">Loading players…</div></div><div class="btns"><button class="big" data-a="ldback">Back</button></div>`,
   a=>{if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader().then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
-   closeModal();if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
+   closeModal();if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
  $('ldName').value=save.lbName||'';$('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
  loadLeaders()}
 async function loadLeaders(){const list=$('ldList');if(!list)return;
@@ -115,6 +115,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
+ {v:'1.6',d:'Dec 18',items:['Settings screen: sound, vibration, 3D, effects and your name','New booster artwork, in the shop and in play','Cleaner shop that scrolls smoothly','Prices rebalanced']},
  {v:'1.5',d:'Dec 18',items:['New 3D look with real light and shadows','Vehicles bounce as riders board','Riders hop aboard','Speed trails when vehicles zoom off','A shake when the spots fill up','Flat look in Pause, for older phones']},
  {v:'1.4',d:'Dec 18',items:['Riders now walk onto the loop smoothly, no stop and go','Shared leaderboard, no account needed','Roads and the crowd loop now match the real flow','Smaller riders, packed tighter','Wider beach track','Bigger vehicles on the board']},
  {v:'1.3',d:'Dec 18',items:['8 new challenges: groups, luggage, paint, tandems, lights, heavy buses, ferry, second gate','Colors change each try','Progress saves on your phone','Name leaderboard']},
@@ -122,7 +123,7 @@ const NOTES=[
 ];
 function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].v;persist();
  modal(`<h2>What's new</h2><div class="newsl"></div><div class="btns"><button class="big" data-a="nback">Got it</button></div>`,
-  ()=>{closeModal();if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
+  ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
  const box=$('mcard').querySelector('.newsl');NOTES.slice(0,3).forEach((n,i)=>{const h=document.createElement('div');h.className='newsh';h.textContent=(i?'':'New · ')+n.d+' · v'+n.v;box.appendChild(h);const ul=document.createElement('ul');for(const t of n.items){const li=document.createElement('li');li.textContent=t;ul.appendChild(li)}box.appendChild(ul)})}
 // show the note once to players who played before this update; new players just start
 function maybeShowNews(){if(save.seenVer===NOTES[0].v)return;if((save.max||1)<=1){save.seenVer=NOTES[0].v;persist();return}if(state==='title'){$('title').hidden=true;whatsNew('title')}}
