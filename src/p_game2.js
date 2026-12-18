@@ -238,14 +238,13 @@ function closeModal(){$('modal').classList.remove('page');if(document.body.style
 $('mcard').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;sfx('ui');const cb=mcb;cb&&cb(b.dataset.a,b)});
 {const pk=$('peek'),on=e=>{e.preventDefault&&e.preventDefault();$('modal').classList.add('peek')},off=()=>$('modal').classList.remove('peek');
  pk.addEventListener('pointerdown',on);pk.addEventListener('pointerup',off);pk.addEventListener('pointercancel',off);pk.addEventListener('pointerleave',off);pk.addEventListener('contextmenu',e=>e.preventDefault&&e.preventDefault())}
-$('btnRestart').onclick=()=>{ensureAudio();sfx('ui');if(state==='title'||state==='trans'||state==='won')return;closeModal();coinShow=null;breakTrip();startLevel(lv.n)};
+
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 function pauseMenu(){const lv_=[];for(let i=1;i<=Math.max(save.max,lv.n,30);i++)lv_.push(`<button data-a="lv${i}" class="${i===lv.n?'cur':''}">${i}</button>`);
- modal(`<h2>Paused</h2><div class="btns"><button class="big" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big gold" data-a="shop">Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain" data-a="leaders">🏆 Leaderboard</button></div><p style="margin:16px 0 8px">Levels</p><div class="lvgrid">${lv_.join('')}</div>`,
- a=>{if(a==='set'){settingsMenu('pause');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){breakTrip();startLevel(+a.slice(2))}})}
+ modal(`<h2>Menu</h2><div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button></div><p style="margin:16px 0 8px">Levels</p><div class="lvgrid">${lv_.join('')}</div>`,
+ a=>{if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){breakTrip();startLevel(+a.slice(2))}})}
 let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
 $('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2'))return;begin()});
-$('btnSet').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play'&&state!=='paused')return;settingsMenu('hud')};
 $('btnShop2').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
 $('btnSet2').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
@@ -263,15 +262,16 @@ function setMood(){let m;const f=freeCount();
 const SUP_MS=12*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
-function updateGift(){const g=$('gift');if(!g)return;g.hidden=save.max<3;g.querySelector('.dot').hidden=!(supReady()||spinReady())}
+const giftReady=()=>save.max>=3&&(supReady()||spinReady());
+function updateGift(){const d=$('btnPause').querySelector('.dot');if(d)d.hidden=!giftReady()}
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
-function rewardsMenu(){const sr=supReady(),pr=spinReady(),k=save.trip||0;
+let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),k=save.trip||0;
  modal(`<h2>Rewards</h2><div class="rw">
  <div class="row"><span class="ic">🎁</span><span class="tx"><b>Free supplies</b><small>${sr?'25 coins and a booster, ready now':'Ready again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
  <div class="row"><span class="ic">🎡</span><span class="tx"><b>Daily spin</b><small>${pr?'One free spin a day':'Come back tomorrow for another spin'}</small></span><button data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
  <div class="row"><span class="ic">🚌</span><span class="tx"><b>Parky's Road Trip</b><small>Win 5 levels in a row. Each stop pays coins, and the last one opens a chest. Restarting or losing without a rescue starts it over.</small>${tripDots(k)}</span></div>
  </div><div class="btns"><button class="big plain" data-a="close">Close</button></div>`,
- a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}closeModal();state=lv?'play':state})}
+ a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}closeModal();if(rwBack==='menu')pauseMenu();else state=lv?'play':state})}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;const ks=unlockedBoosts(),k=ks.length?ks[Math.floor(Math.random()*ks.length)]:null;
  save.sup=Date.now();save.coins+=25;if(k)save.ch[k]=(save.ch[k]||0)+1;persist();sfx('coin');barKey='';updateBar();toast(k?`+25 coins and 1 ${boostName(k)} booster`:'+25 coins',2200);rewardsMenu()}
@@ -287,6 +287,6 @@ function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
   const done=()=>{sfx('coin');barKey='';updateBar();toast(p.c?`You won ${p.c} coins!`:`You won a ${boostName(p.b)} booster!`,2200);btn.textContent='Nice!';btn.disabled=false;btn.dataset.a='back'};
   if(reduced||!d){done();return}d.style.transform=`rotate(${rot}deg)`;setTimeout(done,3700);
   mcb=(a2)=>{if(a2==='back')rewardsMenu()}})}
-$('gift').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';rewardsMenu()};
+
 /*@SHOP@*/
 /*@MECH@*/

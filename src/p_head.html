@@ -189,6 +189,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #modal.page .card.shopc>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
 #modal.page .shead h2{font-size:26px}.shead .x.back{display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(34,40,58,.12)}
 @keyframes slidein{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
+.rb{position:relative}.rb .dot{position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#ff3b4f;border:2px solid #fff}.rb .dot[hidden]{display:none}
+.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mbtns .big{width:100%;min-height:50px;font-size:17px;position:relative}.mbtns .big.wide{grid-column:1/-1}
+.mbtns .big .rdy{position:absolute;top:-7px;right:-4px;background:#ff3b4f;color:#fff;font:700 11px var(--display);padding:2px 7px;border-radius:999px;border:2px solid #fff}
 .setl{gap:12px}.sgrp{background:#fff;border-radius:18px;box-shadow:0 2px 0 rgba(34,40,58,.1);overflow:hidden}
 .setr{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid #eef0f5}.setr:last-child{border-bottom:0}.setr.col{flex-direction:column;align-items:stretch}
 .setr .si{font-size:20px;width:26px;text-align:center}.setr .st{flex:1;text-align:left}.setr .st b{display:block;font:700 16px var(--display);color:var(--ink)}.setr .st small{display:block;font-size:12px;color:var(--muted)}
@@ -231,13 +234,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <canvas id="cv"></canvas>
 <div id="col">
  <div id="hud">
-  <button class="rb" id="btnRestart" aria-label="Restart level"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 4v5h5"/></svg></button>
+  <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
   <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
-  <button class="rb gift" id="gift" aria-label="Rewards" hidden><svg viewBox="0 0 24 24"><rect x="3.5" y="10" width="17" height="10.5" rx="2" fill="#fff"/><rect x="2.5" y="7" width="19" height="4.5" rx="1.5" fill="#ffe08a"/><path d="M12 7v13.5" stroke="#ff5a6e" stroke-width="3"/><path d="M12 7c-2-4-6.5-3.5-5.5-1S12 7 12 7zm0 0c2-4 6.5-3.5 5.5-1S12 7 12 7z" fill="#ff5a6e"/></svg><i class="dot" hidden></i></button>
-  <button class="rb" id="btnSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="#fff"><path d="M10.3 2.4h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.8c.1.6.1 1.2 0 1.8l2 1.8-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.8a6 6 0 0 1 0-1.8l-2-1.8 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9z"/><circle cx="12" cy="12" r="3.1" fill="#3a7ef0"/></svg></button>
-  <button class="rb" id="btnPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button>
+  
  </div>
  <div id="toast" role="status" aria-live="polite"></div>
  <div id="bar">
