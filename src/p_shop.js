@@ -101,12 +101,13 @@ let setFrom='hud';
 function swRow(a,icon,name,sub,on){return `<div class="setr"><span class="si">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:sound','🔊','Sound','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}</div>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false)}${swRow('t:sound','🔊','Sound effects','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
   <p class="fine">Parkle 2 · version ${NOTES[0].v}</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 function setAct(a){
+ if(a==='t:music'){ensureAudio();MUSIC.setOn(save.music===false);settingsMenu();return}
  if(a==='t:sound'){save.sound=!save.sound;persist();settingsMenu();return}
  if(a==='t:vib'){save.vib=save.vib===false;persist();if(save.vib!==false)buzz(30);settingsMenu();return}
  if(a==='t:g3'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');settingsMenu();return}

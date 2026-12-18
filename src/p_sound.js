@@ -6,7 +6,7 @@ function persist(){save.updatedAt=Date.now();try{localStorage.setItem('parkle2',
 
 // ===== sound (Parkle's synth voices) =====
 let AC=null,sfxG=null;
-function ensureAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();sfxG=AC.createGain();sfxG.gain.value=.55;sfxG.connect(AC.destination)}catch(e){AC=null}}
+function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();sfxG=AC.createGain();sfxG.gain.value=.55;sfxG.connect(AC.destination)}catch(e){AC=null}if(AC)MUSIC.init()}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
 function voice(type,freq,t,a,peak,dec){const o=AC.createOscillator();o.type=type;o.frequency.value=freq;const g=AC.createGain();env(g,t,a,peak,dec);o.connect(g);g.connect(sfxG);o.start(t);o.stop(t+a+dec+.05);return o}
 const mtof=n=>440*Math.pow(2,(n-69)/12);const SC=[0,2,4,7,9];const R=60;let lastBoard=0;

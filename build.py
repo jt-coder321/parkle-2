@@ -1,7 +1,7 @@
 # Builds index.html (the whole game in one file) and tests/game.js from the parts in src/.
 import os
 d=os.path.dirname(os.path.abspath(__file__)); S=lambda f:open(os.path.join(d,'src',f)).read()
-g1=S('p_game1.js').replace('/*@SOUND@*/',S('p_sound.js')).replace('/*@ROUTE@*/',S('p_route.js')).replace('/*@RING@*/',S('p_ring.js'))
+g1=S('p_game1.js').replace('/*@SOUND@*/',S('p_sound.js')+'\n'+S('p_music.js')).replace('/*@ROUTE@*/',S('p_route.js')).replace('/*@RING@*/',S('p_ring.js'))
 g2=S('p_game2.js').replace('/*@SHOP@*/',S('p_shop.js')).replace('/*@MECH@*/',S('p_mech.js'))
 g3=S('p_game3.js').replace('/*@VEH@*/',S('p_veh.js')).replace('/*@3D@*/',S('p_3d.js'))
 head=S('p_head.html').replace('/*@THREE@*/',open(os.path.join(d,'vendor','three.classic.js')).read())  # three.js r169 (MIT), see vendor/THREE-LICENSE
