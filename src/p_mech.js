@@ -97,3 +97,17 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='play')return;namePrompted=true;state='paused';
  modal(`<h2>Join the leaderboard</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();state='play'})}
+
+// ===== what's new: a short note after each update, and a button to read it again =====
+const NOTES=[
+ {v:'1.4',d:'Dec 18',items:['Riders now walk onto the loop smoothly, no stop and go','Roads and the crowd loop now match the real flow','Smaller riders, packed tighter','Wider beach track','Bigger vehicles on the board']},
+ {v:'1.3',d:'Dec 18',items:['8 new challenges: groups, luggage, paint, tandems, lights, heavy buses, ferry, second gate','Colors change each try','Progress saves to your Claude account','Name leaderboard']},
+ {v:'1.2',d:'Dec 18',items:['Coin shop with boosters, colors and hats','Daily deal']},
+];
+function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].v;persist();
+ modal(`<h2>What's new</h2><div class="newsl"></div><div class="btns"><button class="big" data-a="nback">Got it</button></div>`,
+  ()=>{closeModal();if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
+ const box=$('mcard').querySelector('.newsl');NOTES.slice(0,3).forEach((n,i)=>{const h=document.createElement('div');h.className='newsh';h.textContent=(i?'':'New · ')+n.d+' · v'+n.v;box.appendChild(h);const ul=document.createElement('ul');for(const t of n.items){const li=document.createElement('li');li.textContent=t;ul.appendChild(li)}box.appendChild(ul)})}
+// show the note once to players who played before this update; new players just start
+function maybeShowNews(){if(save.seenVer===NOTES[0].v)return;if((save.max||1)<=1){save.seenVer=NOTES[0].v;persist();return}if(state==='title'){$('title').hidden=true;whatsNew('title')}}
+setTimeout(maybeShowNews,900);

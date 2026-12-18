@@ -281,8 +281,8 @@ function genLevel(n){
 
 // ===== layout =====
 const cv=$('cv'),ctx=cv.getContext('2d');let W,H,dpr,s,ox,LH,T,L={};
-const SLOT_X=i=>60+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=8.6;
-const LANE=13.6,ROWT=13.4,RSPD=46;let NLR=4,HW=NLR*LANE/2+5; // beach levels use a wider track, 6 riders across
+const SLOT_X=i=>60+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
+let LANE=11.6;const ROWT=11.4,RSPD=46;let NLR=4,HW=NLR*LANE/2+5; // beach levels use a wider track, 6 riders across
 function layout(){
  dpr=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
  const colW=Math.min(W,H*.52,560);s=colW/400;ox=(W-colW)/2;LH=H/s;
@@ -292,8 +292,8 @@ function layout(){
  L.stripTop=T;L.slotY=T+38;L.badgeY=T+77;L.laneY=T+99;L.stripBot=T+112;
  L.boardTop=T+120;L.boardBot=LH-barH-4;
  // the plaza: a looping road the crowd circles, fed by roads coming down from the top
- L.nf=lv?lv.nf:1;L.arch=!!(lv&&lv.hard);L.beach=!!(lv&&lv.beach);NLR=L.beach?6:4;HW=NLR*LANE/2+5; // the reference's loop holds about 150 riders with one road in, about 105 with two
- L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,54);L.orx=Math.min(200-HW-14,L.ory*1.62)}L.ocx=200;L.ocy=T-16-HW-L.ory;
+ L.nf=lv?lv.nf:1;L.arch=!!(lv&&lv.hard);L.beach=!!(lv&&lv.beach);NLR=L.beach?6:4;LANE=L.beach?10:11.6;HW=NLR*LANE/2+5; // the reference's loop holds about 150 riders with one road in, about 105 with two
+ L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}L.ocx=200;L.ocy=T-16-HW-L.ory;
  buildPlaza();buildSprites();if(lv)fitLot();bg=null;
 }
 function fitLot(){
@@ -301,7 +301,7 @@ function fitLot(){
  for(const b of buses.length?buses:lv.buses){if(b.belt)continue;if(b.tilt){for(const[x,y]of obbC(obbOf(b)))ext(x,y,0,0);continue}const[w,h]=dims(b);ext(b.x,b.y,w,h)}if(lv.buses.some(b=>b.belt)){ext(0,lv.rows+.4,lv.cols,5.4);L.beltTop=lv.rows+.4}else L.beltTop=-1;for(const g of lv.gars)ext(g.x,g.y,g.w,g.h);for(const br of lv.bars)br.cells.forEach(([x,y])=>ext(x,y,1,1));
  if(x0>x1){x0=y0=0;x1=lv.cols;y1=lv.rows}
  const bw=x1-x0,bh=y1-y0,M=14,availW=400-2*M-16,availH=L.boardBot-L.boardTop-2*M-14;
- const cs=Math.min(availW/(bw/2),availH/(bh/2),29),u=cs/2;
+ const cs=Math.min(availW/(bw/2),availH/(bh/2),34),u=cs/2;
  L.cs=cs;L.u=u;L.gx=200-(x0+bw/2)*u;L.gy=L.boardTop+M+6+Math.max(0,(availH-bh*u)*.32)-y0*u;
  L.rx0=Math.max(10,L.gx+x0*u-M);L.rx1=Math.min(390,L.gx+x1*u+M);L.ry0=Math.max(L.boardTop+6,L.gy+y0*u-M);L.ry1=Math.min(L.boardBot,L.gy+y1*u+M);
 }
@@ -310,7 +310,11 @@ function smoothPath(P){const pts=[];for(let i=0;i<P.length-1;i++){const p0=P[Mat
   for(let k=0;k<8;k++){const t=k/8,t2=t*t,t3=t2*t;pts.push([.5*(2*p1[0]+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),.5*(2*p1[1]+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)])}}
  pts.push(P[P.length-1]);const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,len,tot:len[len.length-1]}}
 function pathAt(pa,d){const{pts,len}=pa;let lo=0,hi=len.length-1;d=clamp(d,0,pa.tot);while(hi-lo>1){const m=(lo+hi)>>1;if(len[m]<=d)lo=m;else hi=m}
- const a=pts[lo],b=pts[hi],seg=len[hi]-len[lo]||1,t=(d-len[lo])/seg;return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:Math.atan2(b[1]-a[1],b[0]-a[0])}}
+ const a=pts[lo],b=pts[hi],seg=len[hi]-len[lo]||1,t=(d-len[lo])/seg;
+ // heading blends smoothly from point to point, so riders offset sideways from the road's centre glide round bends instead of hopping
+ if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}}
+ let a0=pa.ang[lo],da=pa.ang[hi]-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
+ return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:a0+da*t}}
 // the loop: an oval sampled clockwise, split into rows of NLR riders
 let RG=null,RT=0,NR=0,ROWR=ROWT,FP=[];
 function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
@@ -323,10 +327,12 @@ function buildPlaza(){
  // feeder roads: from the loop's upper left and upper right, up and off the top edge
  FP=[-1,1].map(side=>{const B=L.beach,sv=sT(side<0?Math.PI+(B?1.15:.3):Math.PI*2-(B?1.15:.3)),p=ringAt(sv),x0=side<0?(B?HW-4:HW+12):(B?404-HW:400-HW-12);
   // on the beach the roads arc in over the top of the track from the two top corners
-  const pa=smoothPath(B?[[p.x,p.y],[lerp(p.x,x0,.45),p.y-26],[x0,p.y-70],[x0,p.y-140],[x0,-2600]]:[[p.x,p.y],[lerp(p.x,x0,.65),p.y-38],[x0,p.y-92],[x0,p.y-170],[x0,-2600]]);pa.sv=sv;pa.side=side;return pa});
+  const P=B?[[p.x,p.y],[lerp(p.x,x0,.45),p.y-26],[x0,p.y-70],[x0,p.y-140]]:[[p.x,p.y],[lerp(p.x,x0,.65),p.y-38],[x0,p.y-92],[x0,p.y-170]];
+  // keep the points evenly spaced up to far above the screen, so the curve can't swing back down past the loop
+  for(let y=P[P.length-1][1]-90;y>-2600;y-=90)P.push([x0,y]);P.push([x0,-2600]);const pa=smoothPath(P);pa.sv=sv;pa.side=side;return pa});
 }
 // the loop's shape: an oval, or on hard levels an arch that narrows toward the top around a rounded triangle island
-function loopPt(t,rx,ry){const sn=Math.sin(t),up=Math.max(0,-sn),k=L.arch?1-.36*up*up:1;if(L.beach){const c=Math.cos(t),e=.62;return[L.ocx+rx*Math.sign(c)*Math.abs(c)**e,L.ocy+ry*Math.sign(sn)*Math.abs(sn)**e]}return[L.ocx+rx*Math.cos(t)*k,L.ocy+ry*sn*(L.arch&&sn<0?1.1:1)]}
+function loopPt(t,rx,ry){const sn=Math.sin(t),up=Math.max(0,-sn),k=L.arch?1-.36*up*up:1;if(L.beach){const c=Math.cos(t),e=.62;return[L.ocx+rx*Math.sign(c)*Math.abs(c)**e,L.ocy+ry*Math.sign(sn)*Math.abs(sn)**e]}if(!L.arch){const c=Math.cos(t),e=.7;return[L.ocx+rx*Math.sign(c)*Math.abs(c)**e,L.ocy+ry*Math.sign(sn)*Math.abs(sn)**e]}return[L.ocx+rx*Math.cos(t)*k,L.ocy+ry*sn*1.1]}
 function loopPath(g,rx,ry){g.beginPath();for(let i=0;i<=96;i++){const[x,y]=loopPt(i/96*Math.PI*2,rx,ry);if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.closePath()}
 function feedPath(F){return FP[F.side<0?0:1]}
 // rider sprites: a little rounded figure per color, drawn once
@@ -347,7 +353,7 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
 
 // ===== game state =====
 let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,bg=null;
-let phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
+let ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){
  save.level=n;persist();lv=genLevel(n);buses=[];
@@ -363,11 +369,11 @@ function startLevel(n,opt){
  buses.forEach(b=>{if(b.st==='lot')cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)});
  slots=[{k:'vip',open:true,bus:-1}];for(let i=0;i<4;i++)slots.push({k:'open',open:true,bus:-1});for(let i=0;i<3;i++)slots.push({k:'lock',open:false,bus:-1});
  ferry=lv.feats.ferry?{t:0,dock:true}:null;if(ferry)slots[7]={k:'ferry',open:true,bus:-1,dx:0};
- ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;lvT=0;seqMin=0;
+ ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;lvT=0;seqMin=0;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
  lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f];F.q.push({c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0})});
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
- for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.ln=k%NLR-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT;fPlace(F,q)})}
+ for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  $('lvl').textContent='Level '+n;$('hard').hidden=!lv.hard;bg=null;
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}

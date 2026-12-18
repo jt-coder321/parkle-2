@@ -88,11 +88,12 @@ function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[
 function myTurn(F){const sq=F.q[0].seq;for(const G of feeders)if(G!==F&&G.q.length&&G.q[0].seq<sq)return false;return true}
 let RP=[];
 function updateCrowd(dt){
- const total=NR*NLR,fl=feeders.reduce((a,F)=>a+F.q.length,0),flood=fl>0&&ringN<total*.9&&lvT<16;
- const v=RSPD*(flood?2.8:1),p0=phi;phi+=v*dt;RP=rowPos();
+ // the loop walks at one steady pace (no fast-forward); speed changes are eased so nobody lurches
+ ringV+=(RSPD-ringV)*Math.min(1,dt*1.5);const p0=phi;phi+=ringV*dt;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
-   for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;if(!F.q.length||!myTurn(F)||F.q[0].pd>HW+8)break;const q=F.q.shift(),[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;ring[i]=q;ringN++}}
+   for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;const q=frontPick(F);if(!q)break;
+    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
  // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 20 a second, in its own file
@@ -107,15 +108,24 @@ function updateCrowd(dt){
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
     if(bi<0){b.gNext=time+.05;break}
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0),y+(q.oy||0),b);b.gNext+=.05}}}
- const k=Math.exp(-dt*7);for(const q of ring)if(q&&(q.ox||q.oy)){q.ox*=k;q.oy*=k;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
+ const k=Math.exp(-dt*7);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
+  // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
+  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/.75),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}continue}
+  if(q.ox||q.oy){q.ox*=k;q.oy*=k;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}}
  // waiting lines: each rider walks down its road to its place in line
- for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i],tpd=HW+2+Math.floor(i/NLR)*ROWT,tl=i%NLR-(NLR-1)/2;
-  if(q.pd===undefined){q.pd=tpd;q.ln=tl}
+ for(const F of feeders){const cnt=new Array(NLR).fill(0);for(let i=0;i<F.q.length;i++){const q=F.q[i];
+  if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
+  const tpd=HW+2+(cnt[q.lane]++)*ROWT+q.j*1.5,tl=q.lane-(NLR-1)/2;
+  if(q.pd===undefined){q.pd=tpd;q.ln=tl;q.v=0}
   const gap=q.pd-tpd;let mvd=0;
-  if(gap>.05){const sp=Math.min(420,110+gap*2.4)*(.9+q.j*.2);const st=Math.min(gap,sp*dt);q.pd-=st;mvd=1}else q.pd=tpd;
+  if(gap>.05){const top=Math.min(160,70+gap*1.4)*(.9+q.j*.2);q.v=Math.min(top,(q.v||0)+320*dt,Math.sqrt(2*360*gap)+8);const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}else{q.pd=tpd;q.v=0}
   if(Math.abs(q.ln-tl)>.01){q.ln+=(tl-q.ln)*Math.min(1,dt*8);mvd=1}else q.ln=tl;
-  if(q.pd<600||mvd)fPlace(F,q);q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}
+  if(q.pd<600||mvd)fPlace(F,q);q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
+// the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
+function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);let best=null;const seen=new Array(NLR).fill(0);let n=0;
+ for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
+ return best&&best.seq<=other+NLR*3?best:null}
 function release(q,x,y,b){b.res++;
  const sx=parkCenter(b)[0],top=y<L.ocy;
  // from the top of the loop riders cross the park on the footpath, through the bottom gate
@@ -226,10 +236,11 @@ $('mcard').addEventListener('click',e=>{const b=e.target.closest('button[data-a]
 $('btnRestart').onclick=()=>{ensureAudio();sfx('ui');if(state==='title'||state==='trans'||state==='won')return;closeModal();coinShow=null;breakTrip();startLevel(lv.n)};
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 function pauseMenu(){const lv_=[];for(let i=1;i<=Math.max(save.max,lv.n,30);i++)lv_.push(`<button data-a="lv${i}" class="${i===lv.n?'cur':''}">${i}</button>`);
- modal(`<h2>Paused</h2><div class="btns"><button class="big" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big gold" data-a="shop">Shop</button><button class="big plain" data-a="sound">Sound: ${save.sound?'On':'Off'}</button><button class="big plain" data-a="leaders">🏆 Leaderboard</button></div><p style="margin:16px 0 8px">Levels</p><div class="lvgrid">${lv_.join('')}</div>`,
- a=>{if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){breakTrip();startLevel(+a.slice(2))}})}
+ modal(`<h2>Paused</h2><div class="btns"><button class="big" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big gold" data-a="shop">Shop</button><button class="big plain" data-a="sound">Sound: ${save.sound?'On':'Off'}</button><button class="big plain" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new</button></div><p style="margin:16px 0 8px">Levels</p><div class="lvgrid">${lv_.join('')}</div>`,
+ a=>{if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){breakTrip();startLevel(+a.slice(2))}})}
 let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
-$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead'))return;begin()});
+$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew'))return;begin()});
+$('btnNew').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 $('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
