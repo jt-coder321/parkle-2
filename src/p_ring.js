@@ -6,5 +6,5 @@ function ringRoute(b,si){
  const onTop=Math.abs(E[1]-ry0)<.6,onBot=Math.abs(E[1]-ry1)<.6;
  if(!onTop){const side=Math.abs(E[0]-rx0)<.6?rx0:Math.abs(E[0]-rx1)<.6?rx1:(E[0]-rx0<rx1-E[0]?rx0:rx1);if(onBot)pts.push([side,ry1]);pts.push([side,ry0])}
  const last=pts[pts.length-1];pts.push([last[0],ly]);pts.push([sx,ly]);pts.push([sx,sy]);
- return makeRoute(roundPts(pts.filter((p,i)=>i===0||Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1])>.5),18));
+ return makeRoute(smoothPts(roundPts(pts.filter((p,i)=>i===0||Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1])>.5),52),2));
 }

@@ -157,15 +157,17 @@ function update(dt){time+=dt;
   if(b.st==='drive'||b.st==='leave'||b.st==='back'){
    // driving feels like a real car: it brakes and eases into its spot, and a full vehicle backs out slowly,
    // turning toward the exit, stops for a moment, then pulls away along the lane
-   const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?640:rev?130:520;const acc=rev?520:b.st==='leave'?950:2400;
+   const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?540:rev?130:480;
+   // slow down for bends: look a little way ahead and ease off the more the road turns
+   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(((w-u+Math.PI*3)%(Math.PI*2))-Math.PI);for(const la of[0,15,30,50,75,105,140]){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+14).a)/14,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
    if(b.st==='drive'||b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
    if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dt;max=0}}
-   b.v=b.v<max?Math.min(max,b.v+acc*dt):max;b.d+=b.v*dt;
+   b.v=b.v<max?Math.min(max,b.v+acc*dt):max===0?0:Math.max(max,b.v-2200*dt);b.d+=b.v*dt;
    const p=routeAt(b.rt,b.d);b.px=p.x;b.py=p.y;
    const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(((c-a+Math.PI*3)%(Math.PI*2))-Math.PI)*k;
-   let ta;if(b.st==='drive'&&b.lift)ta=PARK_A;else if(b.st==='drive')ta=lerpA(p.a,PARK_A,sm(clamp(1-rem/70,0,1)));else if(b.st==='back')ta=rem<20?hAng(b):p.a;else if(rev)ta=lerpA(PARK_A,Math.PI,sm(clamp(b.d/b.revD,0,1))*.8);else ta=p.a;
-   let da=((ta-b.hd+Math.PI*3)%(Math.PI*2))-Math.PI;b.hd+=da*Math.min(1,dt*(b.lift?6:rev?10:9));
+   let ta;if(b.st==='drive'&&b.lift)ta=PARK_A;else if(b.st==='drive')ta=lerpA(routeAt(b.rt,b.d+5).a,PARK_A,sm(clamp(1-rem/70,0,1)));else if(b.st==='back')ta=rem<20?hAng(b):routeAt(b.rt,b.d+5).a;else if(rev)ta=routeAt(b.rt,Math.min(b.d+3,b.revD-.5)).a+Math.PI;else ta=routeAt(b.rt,b.d+5).a;
+   let da=((ta-b.hd+Math.PI*3)%(Math.PI*2))-Math.PI;b.hd+=da*Math.min(1,dt*(b.lift?6:rev?12:9));
    const f=clamp(b.d/(b.rt.tot*.5),0,1),ps=b.st==='back'?boardSize(b):parkSize(b);
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
    if(Math.random()<dt*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
@@ -174,7 +176,8 @@ function update(dt){time+=dt;
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
   }
   if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);const ex=-70; // full vehicles always drive off to the left along the lane
- b.rt=makeRoute(roundPts([[sx,sy],[sx,L.laneY],[ex,L.laneY]],16));b.revD=Math.max(8,L.laneY-sy-16);b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
+ // back out along a curve: the nose swings from the parked angle round to face left, then it drives off forward
+ {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
  for(const j of jumpers){if(j.del>0){j.del-=dt*pk;continue}j.d+=250*dt*pk;if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
