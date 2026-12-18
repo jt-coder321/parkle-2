@@ -175,6 +175,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .chips{display:flex;gap:6px}.chips button{flex:1;min-height:34px;border-radius:999px;border:2px solid #dfe2ec;background:#fff;font:700 14px var(--display);color:var(--muted);cursor:pointer}.chips button.on{border-color:var(--blue);color:var(--blue);background:#eaf2ff}
 .card.shopc .lgrid{grid-template-columns:repeat(3,1fr)}.card.shopc .lcard{background:#fff;box-shadow:0 2px 0 rgba(34,40,58,.1)}
 .have4 span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.card.shopc .feat{gap:8px}.card.shopc .fcard{flex-direction:row;text-align:left;align-items:center;gap:8px;padding:14px 8px 8px;flex-wrap:wrap}
+.fcard .fi{height:38px;width:38px;flex:none}.fcard .fi .pv{height:34px;max-width:38px;object-fit:contain}.fcard .fi .bt{width:38px;height:38px;border-radius:11px}.fcard .fi .bt svg{width:25px;height:25px}
+.fcard .fi.quad{grid-template-columns:repeat(2,18px);gap:2px}.fcard .fi.quad .bt.sm{width:18px;height:18px;border-radius:5px}.fcard .fi.quad .bt.sm svg{width:13px;height:13px}
+.fcard .ft{flex:1;min-width:0}.fcard .ft b{display:block;margin:0;font-size:14px}.fcard .ft small{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.shopc .fcard button{flex-basis:100%;margin-top:2px;min-height:32px}
+.blist{display:flex;flex-direction:column;gap:7px}
+.brow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:16px;background:#fff;box-shadow:0 2px 0 rgba(34,40,58,.1)}.brow.off{opacity:.55}
+.btw{position:relative;flex:none}.btw .bt{width:44px;height:44px;border-radius:13px}.btw .bt svg{width:29px;height:29px}
+.btw .ct{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;padding:0 4px;background:#ff3b4f;border:2px solid #fff;color:#fff;font:700 11px/16px var(--display);font-style:normal;text-align:center}
+.bx{flex:1;min-width:0}.bx b{display:block;font:700 16px var(--display);color:var(--ink)}.bx small{display:block;font-size:12px;color:var(--muted);line-height:1.2}
+.brow .buy2{display:flex;flex-direction:column;gap:5px;width:84px;flex:none;margin:0}.brow .buy2 button{min-height:31px;width:100%;border:0;border-radius:10px;font:700 13.5px var(--display);color:#4a3200;background:linear-gradient(#ffd25a,var(--gold));box-shadow:0 2.5px 0 #b98410;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 6px}
+.brow .buy2 button.pk{background:linear-gradient(#7bd07f,#3fb44a);color:#fff;box-shadow:0 2.5px 0 #23892c}.brow .buy2 button[disabled]{background:#d6d9e3;color:#6b6f80;box-shadow:0 2.5px 0 #a9adbd}
+.brow .buy2 .coin{width:13px;height:13px}.brow .buy2 i{font-style:normal;opacity:.75;font-size:11.5px}
+.card.shopc{max-height:calc(100dvh - 24px)}.card.shopc .shead{margin-bottom:8px}.card.shopc .tabs{margin-bottom:8px}.card.shopc .tabs button{min-height:34px}
 .setl{gap:12px}.sgrp{background:#fff;border-radius:18px;box-shadow:0 2px 0 rgba(34,40,58,.1);overflow:hidden}
 .setr{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid #eef0f5}.setr:last-child{border-bottom:0}.setr.col{flex-direction:column;align-items:stretch}
 .setr .si{font-size:20px;width:26px;text-align:center}.setr .st{flex:1;text-align:left}.setr .st b{display:block;font:700 16px var(--display);color:var(--ink)}.setr .st small{display:block;font-size:12px;color:var(--muted)}
@@ -977,8 +991,8 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;sa
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-let mcb=null;function modal(html,cb,cls){const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
-function closeModal(){$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
+let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+function closeModal(){if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;sfx('ui');const cb=mcb;cb&&cb(b.dataset.a,b)});
 {const pk=$('peek'),on=e=>{e.preventDefault&&e.preventDefault();$('modal').classList.add('peek')},off=()=>$('modal').classList.remove('peek');
  pk.addEventListener('pointerdown',on);pk.addEventListener('pointerup',off);pk.addEventListener('pointercancel',off);pk.addEventListener('pointerleave',off);pk.addEventListener('contextmenu',e=>e.preventDefault&&e.preventDefault())}
@@ -1036,8 +1050,8 @@ $('gift').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='p
 // ===== coin shop: boosters, packs, a starter bundle, a daily deal, and looks you buy once and keep =====
 // coins come only from playing. No real money, no coin packs, no passes, no ads.
 // prices: a normal win pays 20 coins (hard 40, super hard 60), so a booster costs about 2 to 5 wins and a look 8 to 30
-const SHOP_BOOST={lift:{one:90,pack:240,d:'Lift any vehicle straight to the VIP spot'},spot:{one:75,pack:200,d:'Open an extra parking spot for this level'},
- sort:{one:45,pack:120,d:'Call the right riders to the front of the line'},mix:{one:35,pack:95,d:'Shuffle the colors of vehicles still in the lot'}};
+const SHOP_BOOST={lift:{one:90,pack:240,d:'Any vehicle to the VIP spot'},spot:{one:75,pack:200,d:'An extra spot for this level'},
+ sort:{one:45,pack:120,d:'Right riders to the front'},mix:{one:35,pack:95,d:'Shuffle colors in the lot'}};
 const STARTER={price:180,worth:245};
 const LOOKS={
  style:{title:'Vehicle styles',short:'Styles',free:'classic',items:[{k:'classic',n:'Classic',p:0},{k:'stripes',n:'Racing stripes',p:200},{k:'dots',n:'Polka dots',p:260},{k:'checker',n:'Checkers',p:340},{k:'gold',n:'Gold trim',p:600}]},
@@ -1088,12 +1102,12 @@ function priceBtn(a,cost,label,cls){const short=cost-save.coins;return short>0?`
 let shopTab='boost',shopFrom='hud',lookCat='style';
 function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.shop'),keep=list&&/shopc/.test($('mcard').className)?list.scrollTop:0;let body='';
  if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d),showStar=!save.starter&&save.max>=BOOST[0].lv;
-  body+=`<div class="feat${showStar?'':' one'}"><div class="fcard deal"><span class="rib">${Math.round(DEAL_OFF*100)}% off</span><div class="fi">${di.icon}</div><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> · ${d.sold?'sold out':'new in '+fmtLeft(msToMidnight())}</small>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
-  if(showStar)body+=`<div class="fcard star"><span class="rib">One time</span><div class="fi quad">${['lift','spot','sort','mix'].map(k=>tile(k,'sm')).join('')}</div><b>Starter bundle</b><small>One of each booster</small><small class="was"><s>${STARTER.worth}</s> · save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</small>${priceBtn('starter',STARTER.price)}</div>`;
-  body+='</div><div class="bgrid">';
+  body+=`<div class="feat${showStar?'':' one'}"><div class="fcard deal"><span class="rib">${Math.round(DEAL_OFF*100)}% off</span><div class="fi">${di.icon}</div><span class="ft"><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> · ${d.sold?'sold out':fmtLeft(msToMidnight())+' left'}</small></span>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
+  if(showStar)body+=`<div class="fcard star"><span class="rib">One time</span><div class="fi quad">${['lift','spot','sort','mix'].map(k=>tile(k,'sm')).join('')}</div><span class="ft"><b>Starter bundle</b><small>1 of each booster</small><small class="was"><s>${STARTER.worth}</s> · save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</small></span>${priceBtn('starter',STARTER.price)}</div>`;
+  body+='</div><div class="blist">';
   for(const b of BOOST){const sb=SHOP_BOOST[b.k],have=save.ch[b.k]||0,open=save.max>=b.lv;
-   body+=`<div class="bcard${open?'':' off'}">${open?tile(b.k):`<span class="bt k-lock">${ICON.lock}</span>`}<b>${b.name}</b><small>${open?sb.d:'Unlocks at level '+b.lv}</small>`+
-    (open?`<span class="hv">${have?'You have '+have:'None yet'}</span><div class="buy2">${priceBtn('one:'+b.k,sb.one,'×1')}${priceBtn('pack:'+b.k,sb.pack,'×3','pk')}</div>`:'')+`</div>`}
+   body+=`<div class="brow${open?'':' off'}"><span class="btw">${open?tile(b.k):`<span class="bt k-lock">${ICON.lock}</span>`}${open&&have?`<i class="ct">${have}</i>`:''}</span><span class="bx"><b>${b.name}</b><small>${open?sb.d:'Unlocks at level '+b.lv}</small></span>`+
+    (open?`<span class="buy2">${priceBtn('one:'+b.k,sb.one,'×1')}${priceBtn('pack:'+b.k,sb.pack,'×3','pk')}</span>`:'')+`</div>`}
   body+='</div>'}
  else if(shopTab==='looks'){body+=`<div class="chips">${Object.keys(LOOKS).map(c=>`<button data-a="cat:${c}" class="${lookCat===c?'on':''}" aria-pressed="${lookCat===c}">${LOOKS[c].short}</button>`).join('')}</div><div class="lgrid">`;
   for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
