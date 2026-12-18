@@ -243,7 +243,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <li><i>2</i><span>It parks in a free spot. Riders of its color hop off the circling crowd and climb aboard.</span></li>
    <li><i>3</i><span>Full vehicles drive away. Board every rider before the spots run out.</span></li>
   </ul>
-  <div class="btns"><button class="big" id="btnPlay">Play</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
+  <div class="btns"><button class="big" id="btnPlay">Play</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
  </div>
 </div>
 <div class="ov" id="modal" hidden>
@@ -988,8 +988,9 @@ function pauseMenu(){const lv_=[];for(let i=1;i<=Math.max(save.max,lv.n,30);i++)
  modal(`<h2>Paused</h2><div class="btns"><button class="big" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big gold" data-a="shop">Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain" data-a="leaders">🏆 Leaderboard</button></div><p style="margin:16px 0 8px">Levels</p><div class="lvgrid">${lv_.join('')}</div>`,
  a=>{if(a==='set'){settingsMenu('pause');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){breakTrip();startLevel(+a.slice(2))}})}
 let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
-$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2'))return;begin()});
+$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2'))return;begin()});
 $('btnSet').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play'&&state!=='paused')return;settingsMenu('hud')};
+$('btnShop2').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
 $('btnSet2').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
@@ -1105,7 +1106,7 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
  const tabs=[['boost','Boosters'],['looks','Looks'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
  modal(`<div class="shead"><h2>Shop</h2><span class="bal"><span class="coin"></span>${save.coins}</span><button class="x" data-a="close" aria-label="Close">✕</button></div><div class="tabs">${tabs}</div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div>`,shopAct,'shopc');
  const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep}
-function shopAct(a){if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else state=lv?'play':state;return}
+function shopAct(a){if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
  if(a.startsWith('cat:')){lookCat=a.slice(4);shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
