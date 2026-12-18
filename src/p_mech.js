@@ -115,7 +115,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
- {v:'1.7',d:'Dec 18',items:['All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
+ {v:'1.7',d:'Dec 18',items:['Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
  {v:'1.6',d:'Dec 18',items:['Settings screen: sound, vibration, 3D, effects and your name','New booster artwork, in the shop and in play','Cleaner shop that scrolls smoothly','Prices rebalanced']},
  {v:'1.5',d:'Dec 18',items:['New 3D look with real light and shadows','Vehicles bounce as riders board','Riders hop aboard','Speed trails when vehicles zoom off','A shake when the spots fill up','Flat look in Pause, for older phones']},
  {v:'1.4',d:'Dec 18',items:['Riders now walk onto the loop smoothly, no stop and go','Shared leaderboard, no account needed','Roads and the crowd loop now match the real flow','Smaller riders, packed tighter','Wider beach track','Bigger vehicles on the board']},
