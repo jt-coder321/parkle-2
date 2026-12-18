@@ -175,7 +175,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .chips{display:flex;gap:6px}.chips button{flex:1;min-height:34px;border-radius:999px;border:2px solid #dfe2ec;background:#fff;font:700 14px var(--display);color:var(--muted);cursor:pointer}.chips button.on{border-color:var(--blue);color:var(--blue);background:#eaf2ff}
 .card.shopc .lgrid{grid-template-columns:repeat(3,1fr)}.card.shopc .lcard{background:#fff;box-shadow:0 2px 0 rgba(34,40,58,.1)}
 .have4 span{display:flex;flex-direction:column;align-items:center;gap:2px}
-.card.shopc .feat{gap:8px}.card.shopc .fcard{flex-direction:row;text-align:left;align-items:center;gap:8px;padding:14px 8px 8px;flex-wrap:wrap}
+.card.shopc .feat{gap:8px;padding-top:11px}.shop>.lgrid,.shop>.chips,.shop>h3:first-child{margin-top:2px}.card.shopc .fcard{flex-direction:row;text-align:left;align-items:center;gap:8px;padding:14px 8px 8px;flex-wrap:wrap}
 .fcard .fi{height:38px;width:38px;flex:none}.fcard .fi .pv{height:34px;max-width:38px;object-fit:contain}.fcard .fi .bt{width:38px;height:38px;border-radius:11px}.fcard .fi .bt svg{width:25px;height:25px}
 .fcard .fi.quad{grid-template-columns:repeat(2,18px);gap:2px}.fcard .fi.quad .bt.sm{width:18px;height:18px;border-radius:5px}.fcard .fi.quad .bt.sm svg{width:13px;height:13px}
 .fcard .ft{flex:1;min-width:0}.fcard .ft b{display:block;margin:0;font-size:14px}.fcard .ft small{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -189,6 +189,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .brow .buy2 button.pk{background:linear-gradient(#7bd07f,#3fb44a);color:#fff;box-shadow:0 2.5px 0 #23892c}.brow .buy2 button[disabled]{background:#d6d9e3;color:#6b6f80;box-shadow:0 2.5px 0 #a9adbd}
 .brow .buy2 .coin{width:13px;height:13px}.brow .buy2 i{font-style:normal;opacity:.75;font-size:11.5px}
 .card.shopc{max-height:calc(100dvh - 24px)}.card.shopc .shead{margin-bottom:8px}.card.shopc .tabs{margin-bottom:8px}.card.shopc .tabs button{min-height:34px}
+#modal.page{padding:0;background:#f6f7fb;place-items:stretch}
+#modal.page .card.shopc{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;box-shadow:none;background:#f6f7fb;animation:slidein .22s ease-out;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#modal.page .card.shopc>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+#modal.page .shead h2{font-size:26px}.shead .x.back{display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(34,40,58,.12)}
+@keyframes slidein{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
 .setl{gap:12px}.sgrp{background:#fff;border-radius:18px;box-shadow:0 2px 0 rgba(34,40,58,.1);overflow:hidden}
 .setr{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid #eef0f5}.setr:last-child{border-bottom:0}.setr.col{flex-direction:column;align-items:stretch}
 .setr .si{font-size:20px;width:26px;text-align:center}.setr .st{flex:1;text-align:left}.setr .st b{display:block;font:700 16px var(--display);color:var(--ink)}.setr .st small{display:block;font-size:12px;color:var(--muted)}
@@ -991,8 +996,8 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;sa
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
-function closeModal(){if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
+let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/shopc/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+function closeModal(){$('modal').classList.remove('page');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;sfx('ui');const cb=mcb;cb&&cb(b.dataset.a,b)});
 {const pk=$('peek'),on=e=>{e.preventDefault&&e.preventDefault();$('modal').classList.add('peek')},off=()=>$('modal').classList.remove('peek');
  pk.addEventListener('pointerdown',on);pk.addEventListener('pointerup',off);pk.addEventListener('pointercancel',off);pk.addEventListener('pointerleave',off);pk.addEventListener('contextmenu',e=>e.preventDefault&&e.preventDefault())}
@@ -1118,7 +1123,7 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
  const tabs=[['boost','Boosters'],['looks','Looks'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
- modal(`<div class="shead"><h2>Shop</h2><span class="bal"><span class="coin"></span>${save.coins}</span><button class="x" data-a="close" aria-label="Close">✕</button></div><div class="tabs">${tabs}</div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div>`,shopAct,'shopc');
+ modal(`<div class="shead"><button class="x back" data-a="close" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Shop</h2><span class="bal"><span class="coin"></span>${save.coins}</span></div><div class="tabs">${tabs}</div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div>`,shopAct,'shopc');
  const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep}
 function shopAct(a){if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
@@ -1147,7 +1152,7 @@ $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state
 let setFrom='hud';
 function swRow(a,icon,name,sub,on){return `<div class="setr"><span class="si">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
- modal(`<div class="shead"><h2>Settings</h2><button class="x" data-a="sdone" aria-label="Close">✕</button></div><div class="shop setl">
+ modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
   <div class="sgrp">${swRow('t:sound','🔊','Sound','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
