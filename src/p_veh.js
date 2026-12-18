@@ -2,7 +2,7 @@
 function drawVehicle(b,x,y,a,len,wid,o){return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
 function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)))};
- o=o||{};const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',k=lk?{c:'#f6f7fb',d:'#c3c7d6'}:hid?{c:'#a3a8ba',d:'#717790'}:COL[b.color],c=k.c,d=k.d,lt=lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[b.color];
+ o=o||{};const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',k=lk?{c:'#f6f7fb',d:'#c3c7d6'}:hid?{c:'#a3a8ba',d:'#717790'}:COL[b.pc!==undefined?b.pc:b.color],c=k.c,d=k.d,lt=lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[b.pc!==undefined?b.pc:b.color];
  const L2=len/2,W2=wid/2,r=Math.min(8,wid*.36),hg=o.h??Math.max(4,wid*.26);
  ctx.save();ctx.translate(x,y);
  let sc=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)sc*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);if(b.squ)sc*=1+.05*b.squ;ctx.scale(sc,sc);
@@ -13,6 +13,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){ctx.beginPath();ctx.ellipse(px,py+hg*.8,Math.min(5,wid*.17),hg*.55+1,0,0,7);ctx.fill()}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
+ if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
  ctx.fillStyle='rgba(255,255,255,.22)';rr(-L2+2,-W2+1.5,len-4,wid*.3,r*.6);ctx.fill();
  const glass='#2b3556';
  if(isBus(b)){ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-17,wid-8,4);ctx.fill();

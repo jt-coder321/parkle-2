@@ -1,0 +1,99 @@
+// ===== the eight new ideas from the design doc =====
+// tourist groups ride together, lost luggage waits for the first full vehicle, paint arches, tandem pairs,
+// traffic lights, heavy buses (2 bays), the ferry bay and the second gate
+let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1;
+function grpLeft(g){let n=0;for(const q of ring)if(q&&q.g===g)n++;for(const F of feeders)for(const q of F.q)if(q.g===g)n++;return n}
+// can rider q take a seat on parked vehicle b right now?
+function canBoard(q,b){if(q.c!==b.color)return false;if(q.lug&&fulls<1)return false;
+ if(b.slot===7&&ferry&&!ferry.dock)return false;
+ const hold=b.hold||0;
+ if(q.g!==undefined){const o=grpOwner[q.g];if(o===b.id)return true;if(o!==undefined)return false;return b.res+hold+grpLeft(q.g)<=b.cap}
+ return b.res+hold<b.cap}
+function wantsMore(b){return b.res+(b.hold||0)<b.cap||(b.hold||0)>0}
+function onBoard(q,b){if(q.g===undefined)return;if(grpOwner[q.g]===b.id){b.hold=Math.max(0,(b.hold||0)-1);return}
+ grpOwner[q.g]=b.id;b.hold=(b.hold||0)+grpLeft(q.g)}  // the rider being released is already off the ring
+function anyBoardable(){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b))continue;for(const q of ring)if(q&&canBoard(q,b))return true}return false}
+// heavy buses need two bays side by side
+const grey=i=>slots[i]&&slots[i].open&&slots[i].k==='open';
+function freePair(){for(let i=1;i<slots.length-1;i++)if(grey(i)&&grey(i+1)&&slots[i].bus<0&&slots[i+1].bus<0)return i;return-1}
+function freeGrey(){let n=0;for(let i=1;i<slots.length;i++)if(grey(i)&&slots[i].bus<0)n++;return n}
+// two free bays apart: slide one parked vehicle over so they touch
+function makePair(){if(freePair()>=0)return freePair();if(freeGrey()<2)return-1;
+ for(let f=1;f<slots.length;f++){if(!grey(f)||slots[f].bus>=0)continue;
+  for(const n of[f+1,f-1]){if(!grey(n))continue;const v=buses[slots[n].bus];if(!v||v.st!=='park'||v.slot2!==undefined||v.slot!==n)continue;
+   if(jumpers.some(j=>j.b===v))continue;
+   for(let g=1;g<slots.length;g++){if(g===f||g===n||!grey(g)||slots[g].bus>=0)continue;
+    const ox_=parkCenter(v)[0];slots[n].bus=-1;slots[g].bus=v.id;v.slot=g;v.slide=ox_-parkCenter(v)[0];sfx('tap');return freePair()}}}
+ return-1}
+function parkCenter(b){if(b.slot2!==undefined)return[(SLOT_X(b.slot)+SLOT_X(b.slot2))/2,L.slotY];return slotCenter(b.slot)}
+// pick a bay for b and send it; false if none
+function claim(b){
+ if(b.heavy){const i=makePair();if(i<0)return false;b.slot=i;b.slot2=i+1;slots[i].bus=slots[i+1].bus=b.id;return true}
+ const si=freeSlot();if(si<0)return false;b.slot=si;delete b.slot2;slots[si].bus=b.id;return true}
+function bayFree(b){return b.heavy?(freePair()>=0||freeGrey()>=2):freeSlot()>=0}
+// tandem: tapping either one sends the front one, then the back one right behind it
+function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
+ const need=(b.heavy?2:1)+(p.heavy?2:1);if(freeCount()<need)return{why:'spots'};
+ for(const[a,c]of[[b,p],[p,b]]){if(!pathCheck(a,occ,lv.cols,lv.rows).ok)continue;
+  const cs=cellsOf(a);cs.forEach(([x,y])=>occ[y*lv.cols+x]=-1);const ok=pathCheck(c,occ,lv.cols,lv.rows).ok;cs.forEach(([x,y])=>occ[y*lv.cols+x]=a.id);
+  if(ok)return{a,c}}
+ return{why:'path'}}
+function sendOff(b,dly){leaveLot(b);if(!claim(b))return false;b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b);b.dly=dly||0;return true}
+// traffic lights: every 3 departures their vehicles turn round; if nothing else can move they turn at once
+function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
+ const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
+ for(const o of buses){if(o.st!=='lot'&&o.st!=='belt')continue;if(o.lock>dep||(lv.split&&!partOpen&&o.part===2))continue;if(canGo(o,occ,lv.cols,lv.rows)>=0)return}
+ lts.forEach(flip);sfx('ui');moodTmp='😮';moodUntil=time+1}
+function lightsOnLeave(){if(dep%3===0){const lts=buses.filter(o=>o.lt&&o.st==='lot');if(lts.length){lts.forEach(flip);sfx('ui')}}}
+// the ferry: docked for a while, then it sails off with whatever is parked on it and comes back
+function ferryTick(dt){if(!ferry)return;const sl=slots[7];ferry.t+=dt;
+ const v=sl.bus>=0?buses[sl.bus]:null,busy=v&&(v.st==='drive'||v.st==='leave'||jumpers.some(j=>j.b===v));
+ if(ferry.dock){if(ferry.t>9.5&&!busy){ferry.dock=false;ferry.t=0;sfx('lift')}}
+ else if(ferry.t>4.5){ferry.dock=true;ferry.t=0;sfx('park')}
+ const goal=ferry.dock?0:46;sl.dx+=(goal-sl.dx)*Math.min(1,dt*3)}
+// the doc's boarding sound: one step up the scale for each rider in a row, back to the start on a new color or a pause
+function boardNote(c){if(time-lastBT>1.5||c!==lastBC)ladder=0;else ladder=Math.min(ladder+1,9);lastBT=time;lastBC=c;return ladder}
+function lugReveal(){if(lugShown||fulls<1)return;const any=ring.some(q=>q&&q.lug)||feeders.some(F=>F.q.some(q=>q.lug));lugShown=true;if(!any)return;
+ for(let i=0;i<ring.length;i++){const q=ring[i];if(!q||!q.lug)continue;const[x,y]=cellXY(RP,Math.floor(i/NLR),i%NLR);for(let k=0;k<3;k++)fx.push({k:'spark',x,y,vx:(Math.random()-.5)*90,vy:-30-Math.random()*60,t:0,life:.5,c:COL[q.c].c})}
+ sfx('lift');toast('The luggage riders found their tickets!',1800)}
+// ===== claude.ai save and name leaderboard (built the same way as Parkle 1) =====
+// progress is kept on this phone and, when opened from its claude.ai link while signed in, in a private cloud save
+var DB=null,USR=null,cloudT=0,cloudReady=false,nameChecked=false,namePrompted=false,ldT=0;
+const BOOT_AT=Date.now();
+const cleanName=v=>String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+const myLevel=()=>Math.max(0,(save.max||1)-1);
+async function cloudWrite(){try{const id=await USR.id();if(!id)return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
+function cloudPush(){if(!cloudReady||!DB||!USR)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudWrite()},2500);leaderSoon()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}});
+async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
+  if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
+   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){Object.assign(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;try{localStorage.setItem('parkle2',JSON.stringify(save))}catch(e){}updateBar();toast('Progress loaded from your claude.ai save',2200);if(!started)$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play'}}}
+  cloudReady=true;if(!snap.exists||(save.updatedAt||0)>((snap.data()||{}).updatedAt||0))cloudPush()}catch(e){cloudReady=true}
+ // the board keeps the name too, so a cleared phone gets it back
+ try{if(!save.lbName){const id=await USR.id();const ls=id&&await DB.doc('leaders/'+id).get();const v=ls&&ls.exists&&ls.data();if(v&&v.name){save.lbName=cleanName(v.name);persistLocal()}}}catch(e){}
+ nameChecked=true;if(save.lbName)submitLeader()}
+function persistLocal(){try{localStorage.setItem('parkle2',JSON.stringify(save))}catch(e){}}
+(async()=>{try{if(window.claude&&window.claude.use){DB=await window.claude.use('db');USR=await window.claude.use('user');if(DB&&USR)cloudPull();else{DB=null;USR=null}}}catch(e){DB=null;USR=null}})();
+function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},3000)}
+async function submitLeader(){if(!DB||!USR||!save.lbName)return;try{const id=await USR.id();if(!id)return;const lvl=myLevel();
+ if(save.lbSent&&save.lbSent.l===lvl&&save.lbSent.n===save.lbName)return;await DB.doc('leaders/'+id).set({name:save.lbName,level:lvl,at:Date.now()});save.lbSent={l:lvl,n:save.lbName};persistLocal()}catch(e){}}
+const boardOn=()=>!!(DB&&USR);
+function leaderMenu(back){const wasPlay=state==='play';if(wasPlay)state='paused';
+ modal(`<h2>Leaderboard</h2><p class="ldme"></p><div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="ldsave">Save name</button></div><div class="ldlist" id="ldList"><div class="bdrow muted">Loading players…</div></div><div class="btns"><button class="big" data-a="ldback">Back</button></div>`,
+  a=>{if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader().then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
+   closeModal();if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
+ $('ldName').value=save.lbName||'';$('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
+ loadLeaders()}
+async function loadLeaders(){const list=$('ldList');if(!list)return;
+ if(!boardOn()){list.innerHTML='<div class="bdrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';return}
+ const timer=setTimeout(()=>{if($('ldList'))$('ldList').innerHTML='<div class="bdrow muted">The board is taking too long to load. Try again in a moment.</div>'},10000);
+ try{const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();const me=await USR.id();clearTimeout(timer);
+  const rows=snap.docs.map(d=>{const v=d.data()||{};return{id:d.id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),at:+v.at||0}}).sort((a,b)=>b.level-a.level||a.at-b.at).slice(0,50);
+  const L_=$('ldList');if(!L_)return;
+  if(!rows.length){L_.innerHTML='<div class="bdrow muted">Nobody is on the board yet. Save your name to be first!</div>';return}
+  L_.innerHTML='';rows.forEach((r,i)=>{const row=document.createElement('div');row.className='bdrow'+(r.id===me?' me':'');const a=document.createElement('b');a.textContent=i<3?['🥇','🥈','🥉'][i]:(i+1)+'.';const n=document.createElement('span');n.textContent=r.name+(r.id===me?' (you)':'');const l=document.createElement('em');l.textContent='Level '+r.level;row.append(a,n,l);L_.appendChild(row)})}
+ catch(e){clearTimeout(timer);if($('ldList'))$('ldList').innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
+// players with no name get asked once a session, after their second win, only where the board works
+function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='play')return;namePrompted=true;state='paused';
+ modal(`<h2>Join the leaderboard</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
+  a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();state='play'})}

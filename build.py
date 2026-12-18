@@ -2,7 +2,7 @@
 import os
 d=os.path.dirname(os.path.abspath(__file__)); S=lambda f:open(os.path.join(d,'src',f)).read()
 g1=S('p_game1.js').replace('/*@SOUND@*/',S('p_sound.js')).replace('/*@ROUTE@*/',S('p_route.js')).replace('/*@RING@*/',S('p_ring.js'))
-g2=S('p_game2.js').replace('/*@SHOP@*/',S('p_shop.js'))
+g2=S('p_game2.js').replace('/*@SHOP@*/',S('p_shop.js')).replace('/*@MECH@*/',S('p_mech.js'))
 g3=S('p_game3.js').replace('/*@VEH@*/',S('p_veh.js'))
 out=S('p_head.html')+g1+g2+g3
 assert '/*@' not in out
