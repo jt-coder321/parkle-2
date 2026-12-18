@@ -1,0 +1,3 @@
+const out=JSON.parse(require('fs').readFileSync(process.argv[2]||'trace.json'));const rows=[];
+for(const o of out)for(let i=1;i<o.tr.length;i++){const a=o.tr[i-1],b=o.tr[i];if(a[3]!==b[3])continue;const mv=Math.hypot(b[0]-a[0],b[1]-a[1]);if(mv<.8)continue;let m=Math.atan2(b[1]-a[1],b[0]-a[0]);let d=Math.abs(((m-b[2]+Math.PI*3)%(Math.PI*2))-Math.PI);d=Math.min(d,Math.PI-d)*57.3;rows.push([d,o.lv,o.id,i,o.tr.length,b[3],mv.toFixed(1),b[0],b[1]])}
+rows.sort((x,y)=>y[0]-x[0]);const hist={};for(const r of rows){const k=r[5]+(r[0]>15?'>15':r[0]>8?'>8':'ok');hist[k]=(hist[k]||0)+1}console.log(JSON.stringify(hist));console.log(rows.slice(0,10).map(r=>r[0].toFixed(0)+' L'+r[1]+' #'+r[2]+' f'+r[3]+'/'+r[4]+' '+r[5]+' mv'+r[6]+' @'+r[7]+','+r[8]).join('\n'))

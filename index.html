@@ -1003,18 +1003,49 @@ function roundPts(pts,R){const out=[pts[0]];for(let i=1;i<pts.length-1;i++){cons
  const s1=[p[0]+(a[0]-p[0])*r/l1,p[1]+(a[1]-p[1])*r/l1],e1=[p[0]+(b[0]-p[0])*r/l2,p[1]+(b[1]-p[1])*r/l2];for(let k=0;k<=12;k++){const t=k/12,u=1-t;out.push([u*u*s1[0]+2*u*t*p[0]+t*t*e1[0],u*u*s1[1]+2*u*t*p[1]+t*t*e1[1]])}}out.push(pts[pts.length-1]);return out}
 // soften every bend once more (corner cutting), keeping both ends where they are
 function smoothPts(pts,it){for(let n=0;n<it;n++){const q=[pts[0]];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}q.push(pts[pts.length-1]);pts=q}return pts}
-function routeAt(rt,d){let i=1;while(i<rt.len.length-1&&rt.len[i]<d)i++;const a=rt.pts[i-1],b=rt.pts[i],seg=rt.len[i]-rt.len[i-1]||1,t=clamp((d-rt.len[i-1])/seg,0,1);return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:Math.atan2(b[1]-a[1],b[0]-a[0])}}
+// drive the guide line the way a real car would: it can't turn tighter than radius R, so it steers toward a point a little way ahead (pure pursuit)
+function pursue(pts,h0,R,La){const g=makeRoute(pts),E=pts[pts.length-1],ds=1.5;let x=pts[0][0],y=pts[0][1],h=h0,s=0;const out=[[x,y]];
+ for(let i=0;i<4000;i++){let best=s,bd=1e18;for(let q=s;q<=Math.min(g.tot,s+8);q+=.5){const p=routeAt(g,q),dd=(p.x-x)**2+(p.y-y)**2;if(dd<bd){bd=dd;best=q}}s=best;
+  const de=Math.hypot(E[0]-x,E[1]-y);if(de<2.5)break;
+  const T=routeAt(g,Math.min(g.tot,s+La)),Ld=Math.max(3,Math.hypot(T.x-x,T.y-y));let al=Math.atan2(T.y-y,T.x-x)-h;al=((al+Math.PI*3)%(Math.PI*2))-Math.PI;
+  const k=Math.max(-1/R,Math.min(1/R,2*Math.sin(al)/Ld));h+=k*ds;x+=Math.cos(h)*ds;y+=Math.sin(h)*ds;out.push([x,y])}
+ out.h=h;out.open=true;return out}
+// direction of travel at distance d, averaged over a few pixels so it turns smoothly
+function routeDir(rt,d){const a=routeAt(rt,Math.max(0,d-4)),b=routeAt(rt,Math.min(rt.tot,d+4));return Math.hypot(b.x-a.x,b.y-a.y)<.01?a.a:Math.atan2(b.y-a.y,b.x-a.x)}
+function routeAt(rt,d){let lo=1,hi=rt.len.length-1;while(lo<hi){const m=(lo+hi)>>1;if(rt.len[m]<d)lo=m+1;else hi=m}const i=lo;const a=rt.pts[i-1],b=rt.pts[i],seg=rt.len[i]-rt.len[i-1]||1,t=clamp((d-rt.len[i-1])/seg,0,1);return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:Math.atan2(b[1]-a[1],b[0]-a[0])}}
+// Dubins paths: the shortest drive between two poses for a car that can't turn tighter than radius R
+// (turn, straight, turn, or three turns). Each candidate is traced step by step and checked against its end pose.
+function dubinsAll(x0,y0,h0,x1,y1,h1,R){const M=v=>{v%=Math.PI*2;return v<0?v+Math.PI*2:v},dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy)/R,th=Math.atan2(dy,dx),a=M(h0-th),b=M(h1-th),sa=Math.sin(a),sb=Math.sin(b),ca=Math.cos(a),cb=Math.cos(b),cab=Math.cos(a-b),out=[];
+ const add=(w,t,p,q)=>{if([t,p,q].some(v=>!isFinite(v)))return;out.push({w,s:[t,p,q]})};
+ let tmp=2+d*d-2*cab+2*d*(sa-sb);if(tmp>=0){const p=Math.sqrt(tmp),at=Math.atan2(cb-ca,d+sa-sb);add('LSL',M(-a+at),p,M(b-at))}
+ tmp=2+d*d-2*cab+2*d*(sb-sa);if(tmp>=0){const p=Math.sqrt(tmp),at=Math.atan2(ca-cb,d-sa+sb);add('RSR',M(a-at),p,M(-b+at))}
+ tmp=-2+d*d+2*cab+2*d*(sa+sb);if(tmp>=0){const p=Math.sqrt(tmp),at=Math.atan2(-ca-cb,d+sa+sb)-Math.atan2(-2,p);add('LSR',M(-a+at),p,M(-M(b)+at))}
+ tmp=d*d-2+2*cab-2*d*(sa+sb);if(tmp>=0){const p=Math.sqrt(tmp),at=Math.atan2(ca+cb,d-sa-sb)-Math.atan2(2,p);add('RSL',M(a-at),p,M(b-at))}
+ tmp=(6-d*d+2*cab+2*d*(sa-sb))/8;if(Math.abs(tmp)<=1){const p=M(Math.PI*2-Math.acos(tmp)),t=M(a-Math.atan2(ca-cb,d-sa+sb)+p/2);add('RLR',t,p,M(a-b-t+p))}
+ tmp=(6-d*d+2*cab+2*d*(sb-sa))/8;if(Math.abs(tmp)<=1){const p=M(Math.PI*2-Math.acos(tmp)),t=M(-a-Math.atan2(ca-cb,d+sa-sb)+p/2);add('LRL',t,p,M(M(b)-a-t+p))}
+ const res=[];for(const c of out){const pts=[[x0,y0]];let x=x0,y=y0,h=h0;const ds=.5;
+  for(let i=0;i<3;i++){const ty=c.w[i],L=c.s[i]*R,k=ty==='L'?1/R:ty==='R'?-1/R:0,n=Math.ceil(L/ds);for(let j=0;j<n;j++){const st=L/n;h+=k*st/2;x+=Math.cos(h)*st;y+=Math.sin(h)*st;h+=k*st/2;if(j%3===2||j===n-1)pts.push([x,y])}}
+  if(Math.hypot(x-x1,y-y1)<2.5){pts.push([x1,y1]);res.push({w:c.w,len:(c.s[0]+c.s[1]+c.s[2])*R,pts})}}
+ return res.sort((p,q)=>p.len-q.len)}
 
 function ringRoute(b,si){
- // drive straight out along the arrow to the lot's edge, run up the side, then along the lane under the bays and turn up into the bay
+ // drive straight out along the arrow to the lot's edge and round the outside of the lot like a real car (pure pursuit),
+ // then take the shortest smooth curve (a Dubins path) from there into the bay, lined up with its tilt
  const[cx,cy]=busCenter(b),{rx0,ry0,rx1,ry1}=L,a=hAng(b),fx=Math.cos(a),fy=Math.sin(a);
  let t=1e9;if(fx>1e-6)t=Math.min(t,(rx1-cx)/fx);if(fx<-1e-6)t=Math.min(t,(rx0-cx)/fx);if(fy>1e-6)t=Math.min(t,(ry1-cy)/fy);if(fy<-1e-6)t=Math.min(t,(ry0-cy)/fy);
- t=Math.max(0,t);const E=[cx+fx*t,cy+fy*t],[sx,sy]=slotCenter(si),ly=L.laneY,pts=[[cx,cy],E];
+ t=Math.max(0,t);const E=[cx+fx*t,cy+fy*t],[sx,sy]=b.slot===si?parkCenter(b):slotCenter(si),ly=L.laneY,pts=[[cx,cy],E];
  const onTop=Math.abs(E[1]-ry0)<.6,onBot=Math.abs(E[1]-ry1)<.6;
  if(!onTop){const side=Math.abs(E[0]-rx0)<.6?rx0:Math.abs(E[0]-rx1)<.6?rx1:(E[0]-rx0<rx1-E[0]?rx0:rx1);if(onBot)pts.push([side,ry1]);pts.push([side,ry0])}
- const last=pts[pts.length-1];pts.push([last[0],ly]);pts.push([sx,ly]);pts.push([sx,sy]);
- return makeRoute(smoothPts(roundPts(pts.filter((p,i)=>i===0||Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1])>.5),52),2));
+ const gp=pts.filter((p,i)=>i===0||Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1])>.5);
+ // the curve into the bay starts from exactly where the car is and the way it is pointing, so the two pieces join without a kink
+ const head=gp.length>1?pursue(gp,a,26,30):Object.assign([[cx,cy]],{h:a}),e=head[head.length-1],he=head.h;
+ // a candidate may rise into the row of bays only in the target bay's own column, and must stay out of the lot and on screen
+ const bb=sy+SLOT_H/2+3,ok=c=>c.pts.every(([x,y])=>y>=sy-4&&y<=Math.max(e[1],ry0)+4&&x>=4&&x<=396&&(y>=bb||Math.abs(x-sx)<30));
+ for(const R of[30,24,19]){const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,R).find(ok);if(c)return makeRoute(head.concat(c.pts.slice(1)))}
+ const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,22)[0];if(c)return makeRoute(head.concat(c.pts.slice(1)));
+ const fb=pursue(gp.concat([[gp[gp.length-1][0],ly],[sx,ly],[sx,sy]]),a,26,30);fb.push([sx,sy]);return makeRoute(fb);
 }
+
 
 // ===== input =====
 // tap and hold anywhere on the board: the crowd walks and boards faster while you hold
@@ -1175,17 +1206,21 @@ function update(dt){time+=dt;
   if(b.st==='drive'||b.st==='leave'||b.st==='back'){
    // driving feels like a real car: it brakes and eases into its spot, and a full vehicle backs out slowly,
    // turning toward the exit, stops for a moment, then pulls away along the lane
-   const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?540:rev?130:480;
+   const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?540:rev?130:b.st==='back'?300:480;
    // slow down for bends: look a little way ahead and ease off the more the road turns
-   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(((w-u+Math.PI*3)%(Math.PI*2))-Math.PI);for(const la of[0,15,30,50,75,105,140]){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+14).a)/14,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
+   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(((w-u+Math.PI*3)%(Math.PI*2))-Math.PI);for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
    if(b.st==='drive'||b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
    if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dt;max=0}}
-   b.v=b.v<max?Math.min(max,b.v+acc*dt):max===0?0:Math.max(max,b.v-2200*dt);b.d+=b.v*dt;
+   b.v=b.v<max?Math.min(max,b.v+acc*dt):max===0?0:Math.max(max,b.v-2200*dt);
+   // never turn faster than a real car can: if this step would swing the nose more than ~4.6 degrees, take a shorter step
+   if(!b.lift&&b.v>0){const d1=b.d+b.v*dt,dh=Math.abs(((routeDir(b.rt,d1)-routeDir(b.rt,b.d)+Math.PI*3)%(Math.PI*2))-Math.PI),lim=5*dt;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
+   b.d+=b.v*dt;
    const p=routeAt(b.rt,b.d);b.px=p.x;b.py=p.y;
    const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(((c-a+Math.PI*3)%(Math.PI*2))-Math.PI)*k;
-   let ta;if(b.st==='drive'&&b.lift)ta=PARK_A;else if(b.st==='drive')ta=lerpA(routeAt(b.rt,b.d+5).a,PARK_A,sm(clamp(1-rem/70,0,1)));else if(b.st==='back')ta=rem<20?hAng(b):routeAt(b.rt,b.d+5).a;else if(rev)ta=routeAt(b.rt,Math.min(b.d+3,b.revD-.5)).a+Math.PI;else ta=routeAt(b.rt,b.d+5).a;
-   let da=((ta-b.hd+Math.PI*3)%(Math.PI*2))-Math.PI;b.hd+=da*Math.min(1,dt*(b.lift?6:rev?12:9));
+   // the body always points along the road it is on (or straight back along it when reversing)
+   let ta;if(b.st==='drive'&&b.lift)ta=PARK_A;else if(b.st==='drive')ta=lerpA(routeDir(b.rt,b.d),PARK_A,sm(clamp(1-rem/6,0,1)));else if(b.st==='back')ta=routeDir(b.rt,b.d)+Math.PI;else if(rev)ta=routeDir(b.rt,Math.min(b.d,b.revD-4))+Math.PI;else ta=routeDir(b.rt,Math.max(b.d,b.revD+4));
+   let da=((ta-b.hd+Math.PI*3)%(Math.PI*2))-Math.PI;if(b.lift)b.hd+=da*Math.min(1,dt*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}
    const f=clamp(b.d/(b.rt.tot*.5),0,1),ps=b.st==='back'?boardSize(b):parkSize(b);
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
    if(Math.random()<dt*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
@@ -1451,11 +1486,15 @@ function grpLeft(g){let n=0;for(const q of ring)if(q&&q.g===g)n++;for(const F of
 function canBoard(q,b){if(q.c!==b.color)return false;if(q.lug&&fulls<1)return false;
  if(b.slot===7&&ferry&&!ferry.dock)return false;
  const hold=b.hold||0;
- if(q.g!==undefined){const o=grpOwner[q.g];if(o===b.id)return true;if(o!==undefined)return false;return b.res+hold+grpLeft(q.g)<=b.cap}
+ if(q.g!==undefined){const o=grpOwner[q.g];if(o!==undefined){if(o===b.id)return true;const ob=buses[o];if(ob&&ob.st==='park')return false;delete grpOwner[q.g]}
+  const n=grpLeft(q.g);if(b.res+hold+n<=b.cap)return true;
+  // a group too big for any vehicle still to come may split up, so the level can never get stuck
+  return b.res+hold<b.cap&&!grpFits(q.c,n)}
  return b.res+hold<b.cap}
 function wantsMore(b){return b.res+(b.hold||0)<b.cap||(b.hold||0)>0}
+function grpFits(c,n){for(const v of buses)if(v.color===c&&v.st!=='gone'&&v.st!=='leave'&&v.cap-(v.res||0)-(v.hold||0)>=n)return true;return false}
 function onBoard(q,b){if(q.g===undefined)return;if(grpOwner[q.g]===b.id){b.hold=Math.max(0,(b.hold||0)-1);return}
- grpOwner[q.g]=b.id;b.hold=(b.hold||0)+grpLeft(q.g)}  // the rider being released is already off the ring
+ const n=grpLeft(q.g);if(b.res+(b.hold||0)+1+n<=b.cap){grpOwner[q.g]=b.id;b.hold=(b.hold||0)+n}}  // the rider being released is already off the ring
 function anyBoardable(){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b))continue;for(const q of ring)if(q&&canBoard(q,b))return true}return false}
 // heavy buses need two bays side by side
 const grey=i=>slots[i]&&slots[i].open&&slots[i].k==='open';
@@ -1559,7 +1598,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
- {v:'1.7',d:'Dec 18',items:['Level list shows beaten, up next and locked levels','The crowd fills the loop faster, still walking','Vehicles take smooth curves, ease into their spots and back out in an arc to leave','Simpler top bar: one menu button','Chunkier toy vehicles','Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
+ {v:'1.7',d:'Dec 18',items:['Level list shows beaten, up next and locked levels','The crowd fills the loop faster, still walking','Vehicles drive like real cars: smooth curves, no sharp turns, and they line up with the bay as they pull in','Fixed a rare stuck state when a tour group was bigger than any seats left','Simpler top bar: one menu button','Chunkier toy vehicles','Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
  {v:'1.6',d:'Dec 18',items:['Settings screen: sound, vibration, 3D, effects and your name','New booster artwork, in the shop and in play','Cleaner shop that scrolls smoothly','Prices rebalanced']},
  {v:'1.5',d:'Dec 18',items:['New 3D look with real light and shadows','Vehicles bounce as riders board','Riders hop aboard','Speed trails when vehicles zoom off','A shake when the spots fill up','Flat look in Pause, for older phones']},
  {v:'1.4',d:'Dec 18',items:['Riders now walk onto the loop smoothly, no stop and go','Shared leaderboard, no account needed','Roads and the crowd loop now match the real flow','Smaller riders, packed tighter','Wider beach track','Bigger vehicles on the board']},

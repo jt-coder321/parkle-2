@@ -7,11 +7,15 @@ function grpLeft(g){let n=0;for(const q of ring)if(q&&q.g===g)n++;for(const F of
 function canBoard(q,b){if(q.c!==b.color)return false;if(q.lug&&fulls<1)return false;
  if(b.slot===7&&ferry&&!ferry.dock)return false;
  const hold=b.hold||0;
- if(q.g!==undefined){const o=grpOwner[q.g];if(o===b.id)return true;if(o!==undefined)return false;return b.res+hold+grpLeft(q.g)<=b.cap}
+ if(q.g!==undefined){const o=grpOwner[q.g];if(o!==undefined){if(o===b.id)return true;const ob=buses[o];if(ob&&ob.st==='park')return false;delete grpOwner[q.g]}
+  const n=grpLeft(q.g);if(b.res+hold+n<=b.cap)return true;
+  // a group too big for any vehicle still to come may split up, so the level can never get stuck
+  return b.res+hold<b.cap&&!grpFits(q.c,n)}
  return b.res+hold<b.cap}
 function wantsMore(b){return b.res+(b.hold||0)<b.cap||(b.hold||0)>0}
+function grpFits(c,n){for(const v of buses)if(v.color===c&&v.st!=='gone'&&v.st!=='leave'&&v.cap-(v.res||0)-(v.hold||0)>=n)return true;return false}
 function onBoard(q,b){if(q.g===undefined)return;if(grpOwner[q.g]===b.id){b.hold=Math.max(0,(b.hold||0)-1);return}
- grpOwner[q.g]=b.id;b.hold=(b.hold||0)+grpLeft(q.g)}  // the rider being released is already off the ring
+ const n=grpLeft(q.g);if(b.res+(b.hold||0)+1+n<=b.cap){grpOwner[q.g]=b.id;b.hold=(b.hold||0)+n}}  // the rider being released is already off the ring
 function anyBoardable(){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b))continue;for(const q of ring)if(q&&canBoard(q,b))return true}return false}
 // heavy buses need two bays side by side
 const grey=i=>slots[i]&&slots[i].open&&slots[i].k==='open';
@@ -115,7 +119,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
- {v:'1.7',d:'Dec 18',items:['Level list shows beaten, up next and locked levels','The crowd fills the loop faster, still walking','Vehicles take smooth curves, ease into their spots and back out in an arc to leave','Simpler top bar: one menu button','Chunkier toy vehicles','Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
+ {v:'1.7',d:'Dec 18',items:['Level list shows beaten, up next and locked levels','The crowd fills the loop faster, still walking','Vehicles drive like real cars: smooth curves, no sharp turns, and they line up with the bay as they pull in','Fixed a rare stuck state when a tour group was bigger than any seats left','Simpler top bar: one menu button','Chunkier toy vehicles','Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
  {v:'1.6',d:'Dec 18',items:['Settings screen: sound, vibration, 3D, effects and your name','New booster artwork, in the shop and in play','Cleaner shop that scrolls smoothly','Prices rebalanced']},
  {v:'1.5',d:'Dec 18',items:['New 3D look with real light and shadows','Vehicles bounce as riders board','Riders hop aboard','Speed trails when vehicles zoom off','A shake when the spots fill up','Flat look in Pause, for older phones']},
  {v:'1.4',d:'Dec 18',items:['Riders now walk onto the loop smoothly, no stop and go','Shared leaderboard, no account needed','Roads and the crowd loop now match the real flow','Smaller riders, packed tighter','Wider beach track','Bigger vehicles on the board']},
