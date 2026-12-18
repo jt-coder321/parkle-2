@@ -280,7 +280,7 @@ function genLevel(n){
 }
 
 // ===== layout =====
-const cv=$('cv'),ctx=cv.getContext('2d');let W,H,dpr,s,ox,LH,T,L={};
+const cv=$('cv'),cvx=cv.getContext('2d');let ctx=cvx;let W,H,dpr,s,ox,LH,T,L={};
 const SLOT_X=i=>60+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
 let LANE=11.6;const ROWT=11.4,RSPD=46;let NLR=4,HW=NLR*LANE/2+5; // beach levels use a wider track, 6 riders across
 function layout(){
@@ -294,7 +294,7 @@ function layout(){
  // the plaza: a looping road the crowd circles, fed by roads coming down from the top
  L.nf=lv?lv.nf:1;L.arch=!!(lv&&lv.hard);L.beach=!!(lv&&lv.beach);NLR=L.beach?6:4;LANE=L.beach?10:11.6;HW=NLR*LANE/2+5; // the reference's loop holds about 150 riders with one road in, about 105 with two
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}L.ocx=200;L.ocy=T-16-HW-L.ory;
- buildPlaza();buildSprites();if(lv)fitLot();bg=null;
+ buildPlaza();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
 function fitLot(){
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=(x,y,w,h)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+w);y1=Math.max(y1,y+h)};
@@ -353,7 +353,7 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
 
 // ===== game state =====
 let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,bg=null;
-let ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
+let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){
  save.level=n;persist();lv=genLevel(n);buses=[];

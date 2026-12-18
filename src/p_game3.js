@@ -63,7 +63,8 @@ function beachDeco(g,r,xl,xr,cx,cy,rx,ry,RW){
  const ix=Math.max(10,rx-RW/2-5),iy=Math.max(6,ry-RW/2-5);if(iy>14){umbrella(cx-ix*.35,cy+iy*.25,.6,'#ffcd3c');towel(cx+ix*.3,cy,.55,1.2,'#ff8fc0');chair(cx+ix*.62,cy-1,.55)}
 }
 /*@VEH@*/
-function drawRider(x,y,ci,k){const S=SPR[ci];k=k||1;ctx.drawImage(S.c,x-S.ax*k,y-S.ay*k,S.w*k,S.h*k)}
+/*@3D@*/
+function drawRider(x,y,ci,k){if(G3&&G3.rec){rid3(x,y,ci,k);return}const S=SPR[ci];k=k||1;ctx.drawImage(S.c,x-S.ax*k,y-S.ay*k,S.w*k,S.h*k)}
 function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
  if(sl.k==='ferry'){const x0=x-24;ctx.fillStyle='#5cb8e6';rr(x0,y-30,400-x0+40,60,10);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';for(let k=0;k<4;k++){const wx=x0+8+((time*14+k*23)%(400-x0+20));ctx.fillRect(wx,y-22+k*13,10,2)}
   x+=sl.dx||0;ctx.fillStyle='#8a5a32';rr(x-22,y-29,44,58,6);ctx.fill();ctx.fillStyle='#b57d4a';rr(x-20,y-27,40,52,5);ctx.fill();
@@ -130,13 +131,15 @@ function drawLotExtras(lot){const P={};for(const[b,cx,cy]of lot)P[b.id]=[cx,cy];
   if(b.heavy&&!b.hid&&!(b.lock>dep)){const x=cx,y=cy-2+Math.min(13,L.u*1.05);ctx.fillStyle='#2b3046';rr(x-11,y-6,22,12,5);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('2P',x,y+.5)}}}
 function pill(msg,x,y,bgc,fg,fs){ctx.font=`700 ${fs||14}px Fredoka,Nunito,sans-serif`;const w=ctx.measureText(msg).width+26;ctx.fillStyle=bgc;rr(x-w/2,y-14,w,28,14);ctx.fill();ctx.fillStyle=fg||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,x,y+1)}
 function render(){
+ const g3=!!(G3&&G3.on&&lv),shx=shk>0&&!reduced?Math.sin(time*90)*shk*7:0;ctx=cvx;
+ if(g3){G3.vq.length=0;G3.rq.length=0;G3.rec=true;const o_=G3.ovx;o_.setTransform(1,0,0,1,0,0);o_.clearRect(0,0,G3.ov.width,G3.ov.height)}
  ctx.setTransform(1,0,0,1,0,0);
  if(!lv){ctx.fillStyle='#9fd38a';ctx.fillRect(0,0,cv.width,cv.height);return}
  if(!bg){bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;drawBg(bg)}
  const cy_=camY*s*dpr;
  if(camY>0)drawSky(cy_);
- ctx.drawImage(bg,0,cy_);
- ctx.setTransform(dpr*s,0,0,dpr*s,dpr*ox,cy_);
+ ctx.drawImage(bg,dpr*shx,cy_);if(shx){ctx.drawImage(bg,dpr*shx+(shx>0?-cv.width:cv.width),cy_)}
+ ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+shx),cy_);if(g3)G3.ovx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+shx),cy_);
  if(camY>0)drawSkyThings();
  for(let i=0;i<slots.length;i++)drawSlot(i);
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
@@ -144,12 +147,12 @@ function render(){
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([x+(q.ox||0),y+(q.oy||0),q,1])}
  for(const F of feeders)for(let i=0;i<F.q.length&&i<260;i++){const q=F.q[i];if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
  vis.sort((a,b)=>a[1]-b[1]);
- for(const[x,y,q,mv]of vis){const ph=q.j*40,bob=walk*((.35+.35*Math.sin(time*4.2+ph))+Math.abs(Math.sin(time*10+ph))*mv*1.9),sw=walk*Math.sin(time*2.6+ph*1.7)*.5;const lk=q.lug&&fulls<1;drawRider(x+sw,y+3-bob,lk?COL.length:q.c);
+ for(const[x,y,q,mv]of vis){const ph=q.j*40,bob=walk*((.35+.35*Math.sin(time*4.2+ph))+Math.abs(Math.sin(time*10+ph))*mv*1.9),sw=walk*Math.sin(time*2.6+ph*1.7)*.5;const lk=q.lug&&fulls<1;drawRider(x+sw,y+3-bob,lk?COL.length:q.c);if(g3&&(lk||q.g!==undefined)){ctx=G3.ovx;if(lk){bob-=12}}
   if(lk){ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+sw,y-6-bob)}
-  else if(q.g!==undefined){const hx=x+sw+3,hy=y-12-bob;ctx.strokeStyle='#3a3f58';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,hy+7);ctx.lineTo(hx,hy-2);ctx.stroke();ctx.fillStyle='#ffd23c';ctx.beginPath();ctx.moveTo(hx,hy-2);ctx.lineTo(hx+6,hy);ctx.lineTo(hx,hy+2.5);ctx.fill()}}
+  else if(q.g!==undefined){const hx=x+sw+3,hy=y-12-bob;ctx.strokeStyle='#3a3f58';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,hy+7);ctx.lineTo(hx,hy-2);ctx.stroke();ctx.fillStyle='#ffd23c';ctx.beginPath();ctx.moveTo(hx,hy-2);ctx.lineTo(hx+6,hy);ctx.lineTo(hx,hy+2.5);ctx.fill()}if(g3)ctx=cvx}
  drawFootpath();
  // lot vehicles, top rows first
- drawBelt();drawSplit();
+ drawBelt();drawSplit();if(g3)ctx=G3.ovx;
  const lot=buses.filter(b=>b.st==='lot').map(b=>{const[cx,cy]=busCenter(b);return[b,cx,cy]}).sort((a,b)=>a[2]-b[2]);
  for(let[b,cx,cy]of lot){const[bl,bw]=boardSize(b);
   if(b.bump){const t=b.bump.t,e=t<.45?Math.sin(t/.45*Math.PI/2):Math.cos((t-.45)/.55*Math.PI/2);cx+=Math.cos(hAng(b))*b.bump.dist*e;cy+=Math.sin(hAng(b))*b.bump.dist*e}
@@ -164,12 +167,15 @@ function render(){
   ctx.fillStyle='rgba(20,24,40,.35)';rr(sx-16,L.badgeY-8,32,19,6);ctx.fill();ctx.fillStyle=lf?k.c:'#2fae4a';rr(sx-16,L.badgeY-10,32,19,6);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle=lf?k.d:'#1c7330';ctx.strokeText(lf||'✓',sx,L.badgeY);ctx.fillText(lf||'✓',sx,L.badgeY)}
  for(const f of fx)if(f.k==='puff'){const t=f.t/f.life;ctx.fillStyle=`rgba(255,255,255,${.8*(1-t)})`;ctx.beginPath();ctx.arc(f.x,f.y-t*6,f.r*(1+t*1.3),0,7);ctx.fill()}
+ // speed trails behind vehicles zooming away
+ if(!reduced)for(const b of buses){if(b.st!=='leave'&&!(b.st==='drive'&&b.d>30))continue;const a=b.hd,ca=Math.cos(a),sa=Math.sin(a),[bl,bw]=b.sz,k=b.st==='leave'?1:.6;
+  ctx.lineCap='round';for(let i=-1;i<=1;i++){const px=b.px-ca*bl*.55-sa*i*bw*.3,py=b.py-3-sa*bl*.55+ca*i*bw*.3,ln=(16+Math.abs(Math.sin(time*20+i))*10)*k;ctx.lineWidth=2.2;for(let h=0;h<3;h++){ctx.strokeStyle=`rgba(255,255,255,${.7-h*.22})`;ctx.beginPath();ctx.moveTo(px-ca*ln*h/3,py-sa*ln*h/3);ctx.lineTo(px-ca*ln*(h+1)/3,py-sa*ln*(h+1)/3);ctx.stroke()}}}
  // moving vehicles on top
  for(const b of buses){if(b.st!=='drive'&&b.st!=='leave'&&b.st!=='back')continue;const lift=b.lift?Math.sin(clamp(b.d/b.rt.tot,0,1)*Math.PI):0;
   drawVehicle(b,b.px,b.py-3,b.hd,b.sz[0],b.sz[1],{seats:b.st==='leave',arrow:(b.st==='drive'&&!b.lift&&b.d<24)||b.st==='back',lift,h:b.st==='leave'?6:undefined})}
  // riders walking single file from the gate to their vehicle
  for(const j of jumpers){let x,y,k=1;if(j.del>0){x=j.x;y=j.y}else{const p=routeAt(j.rt,j.d);x=p.x;y=p.y;const rem=j.rt.tot-j.d;if(rem<12)k=.6+.4*rem/12}
-  drawRider(x,y+3-(reduced?0:Math.abs(Math.sin(j.d/6+j.j*3))*3),j.c,k)}
+  const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*9:0;drawRider(x,y+3-(reduced?0:Math.abs(Math.sin(j.d/6+j.j*3))*3)-hop,j.c,k)}
  for(const f of fx){if(f.k==='spark'){ctx.globalAlpha=1-f.t/f.life;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,3,0,7);ctx.fill();ctx.globalAlpha=1}
   else if(f.k==='ring'){const t=f.t/f.life;ctx.globalAlpha=1-t;ctx.strokeStyle=f.c;ctx.lineWidth=3*(1-t)+1;ctx.beginPath();ctx.ellipse(f.x,f.y,10+t*26,6+t*15,0,0,7);ctx.stroke();ctx.globalAlpha=1}
   else if(f.k==='conf'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r+f.t*8);ctx.fillStyle=f.c;ctx.fillRect(-4,-2,8,4);ctx.restore()}
@@ -179,7 +185,8 @@ function render(){
   else if(f.k==='emo'){const t=f.t/f.life,sc=t<.12?t/.12*1.2:t<.22?1.2-(t-.12)*2:1,al=t>.75?(1-t)/.25:1;ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-t*10);ctx.scale(sc,sc);
    ctx.fillStyle='#fff';ctx.strokeStyle='rgba(34,40,58,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(8,10);ctx.lineTo(16,17);ctx.lineTo(12,6);ctx.fill();
    ctx.font='20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.m,0,1.5);ctx.restore()}}
- if((state==='play'||state==='lost')&&freeSlot()<0&&buses.some(b=>b.st==='lot'||b.st==='belt'))pill('No spots available',200,L.boardTop+16,'rgba(34,40,58,.86)','#fff',14);
+ const nsp=(state==='play'||state==='lost')&&freeSlot()<0&&buses.some(b=>b.st==='lot'||b.st==='belt');if(nsp&&!nsWas&&state==='play')shk=Math.max(shk,.3);nsWas=nsp;
+ if(nsp)pill('No spots available',200,L.boardTop+16,'rgba(34,40,58,.86)','#fff',14);
  // hard level: a red wash, a banner that slides in from the left and a fiery face
  for(const f of fx)if(f.k==='hard'){const t=f.t/f.life,xl=-ox/s,xr=400+ox/s,al=t<.1?t/.1:t>.8?(1-t)/.2:1;ctx.save();ctx.globalAlpha=al*.4;ctx.fillStyle='#d8241c';ctx.fillRect(xl,0,xr-xl,LH);ctx.globalAlpha=al;
   const bx=t<.18?lerp(xl-260,200,(t/.18)*(2-t/.18)):t>.82?lerp(200,xr+260,((t-.82)/.18)**2):200,by=L.boardTop+70;
@@ -190,6 +197,7 @@ function render(){
  if(hintBus>=0&&!tapped&&state==='play'){const b=buses[hintBus];const[cx,cy]=busCenter(b);const bob=Math.sin(time*5)*5;
   ctx.save();ctx.translate(cx+10,cy+14+bob);ctx.fillStyle='#fff';ctx.strokeStyle='#22283a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(7,20);ctx.lineTo(1,17);ctx.lineTo(-3,26);ctx.lineTo(-8,24);ctx.lineTo(-4,15);ctx.lineTo(-10,15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
   pill('Tap a vehicle with a clear road',200,Math.min(L.ry1+18,L.boardBot-6),'rgba(34,40,58,.85)','#fff',14)}
+ if(g3){G3.rec=false;ctx=cvx;try{G3.draw(shx)}catch(e){G3.on=false;G3.gl.style.display=G3.ov.style.display='none';bg=null;try{console.warn('3D draw failed',e)}catch(_){}}}
 }
 // the sky between levels: blue gradient, clouds and a little plane with a trail
 function drawSky(py){ctx.setTransform(1,0,0,1,0,0);const gr=ctx.createLinearGradient(0,py-H*dpr,0,py);gr.addColorStop(0,'#4aa3ee');gr.addColorStop(1,'#bfe6ff');ctx.fillStyle=gr;ctx.fillRect(0,0,cv.width,Math.ceil(py)+1)}
@@ -203,10 +211,10 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.fillStyle='#ff6f4f';ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,-13);ctx.lineTo(6,0);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-3,1);ctx.lineTo(-10,11);ctx.lineTo(-5,11);ctx.lineTo(5,1);ctx.closePath();ctx.fill();
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
-let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();requestAnimationFrame(frame)}
+let last=performance.now(),nsWas=false;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();requestAnimationFrame(frame)}
 addEventListener('resize',layout);
-layout();updateBar();requestAnimationFrame(frame);
+layout();init3d();updateBar();requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
 window.__p2={sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};

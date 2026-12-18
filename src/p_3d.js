@@ -1,0 +1,121 @@
+// ===== 3D view: real lit vehicles and riders over the flat painted ground (three.js, as in Parkle 1) =====
+// The ground, the roads and the lot markings stay on the bottom canvas. A WebGL layer above it draws the
+// vehicles and the crowd with light and shadows, and a top canvas carries the badges, arrows and effects.
+// The camera is set so the ground lines up exactly with the flat view, so taps hit the same places.
+let G3=null;const K3=.72,RS3=2.2; // how far height lifts things up the screen
+function want3d(){return save.g3!==false}
+function init3d(){
+ if(G3||!want3d()||typeof window==='undefined'||!window.THREE||!document.createElement)return;
+ try{
+  const T=window.THREE,gl=document.createElement('canvas'),ov=document.createElement('canvas');
+  for(const c of[gl,ov]){c.style.cssText='position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none';}
+  const R=new T.WebGLRenderer({canvas:gl,antialias:true,alpha:true,powerPreference:'high-performance'});
+  if(!R.getContext())throw new Error('no webgl');
+  cv.after(gl);gl.after(ov);gl.addEventListener('webglcontextlost',e=>{e.preventDefault();if(G3){G3.on=false;gl.style.display=ov.style.display='none';bg=null}});
+  R.setClearColor(0x000000,0);R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.NeutralToneMapping;R.toneMappingExposure=1.0;
+  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,10);cam.matrixAutoUpdate=false;
+  // soft studio light so paint gets a gentle sheen (no extra files)
+  const es=new T.Scene(),sg=new T.SphereGeometry(50,24,12),p=sg.attributes.position,cols=[],ca=new T.Color(),top=new T.Color('#a8d8ff'),hor=new T.Color('#ffffff'),bot=new T.Color('#7da35e');
+  for(let i=0;i<p.count;i++){const y=p.getY(i)/50;if(y>0)ca.copy(hor).lerp(top,Math.pow(y,.6));else ca.copy(hor).lerp(bot,Math.min(1,-y*3));cols.push(ca.r,ca.g,ca.b)}
+  sg.setAttribute('color',new T.Float32BufferAttribute(cols,3));es.add(new T.Mesh(sg,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
+  const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(es,.03).texture;pm.dispose();scene.environmentIntensity=.5;
+  const hemi=new T.HemisphereLight('#f2f8ff','#7c9a5c',1.25);scene.add(hemi);
+  const sun=new T.DirectionalLight('#fff3dc',2.3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.4;sun.shadow.radius=2.5;
+  scene.add(sun);scene.add(sun.target);
+  const shadowPlane=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShadowMaterial({opacity:.26}));shadowPlane.rotation.x=-Math.PI/2;shadowPlane.receiveShadow=true;scene.add(shadowPlane);
+  G3={T,R,gl,ov,ovx:ov.getContext('2d'),scene,cam,sun,shadowPlane,on:true,rec:false,vq:[],rq:[],meshes:new Map(),mats:{},geos:{},frames:0,slow:0,
+   resize:resize3d,draw:draw3d};
+  makeRiders3d();resize3d();
+ }catch(e){G3=null;try{console.warn('3D off',e)}catch(_){}}
+}
+function set3d(on){save.g3=on;persist();if(on){if(!G3)init3d();else{G3.on=true;G3.gl.style.display=G3.ov.style.display='block';resize3d()}}else if(G3){G3.on=false;G3.gl.style.display=G3.ov.style.display='none'}bg=null}
+function resize3d(){if(!G3)return;const pr=Math.min(dpr,2);G3.R.setPixelRatio(pr);G3.R.setSize(W,H,false);G3.ov.width=Math.round(W*dpr);G3.ov.height=Math.round(H*dpr);
+ const sp=G3.shadowPlane;sp.scale.set(W/s+200,LH*3,1);sp.position.set(200,0,LH/2);
+ const sh=G3.sun.shadow.camera;sh.left=-LH*.9;sh.right=LH*.9;sh.top=LH*.9;sh.bottom=-LH*.9;sh.near=1;sh.far=LH*4;sh.updateProjectionMatrix()}
+// the camera: ground (x,z) lands exactly where the flat view draws (x,y); height lifts things up the screen
+function camera3d(shx){const T=G3.T,c=G3.cam,el=Math.atan(1/K3),Rm=new T.Matrix4().makeRotationX(-el);
+ const lo=-3*LH,R_=6*LH,P=new T.Matrix4().set(
+  2*s/W,0,0,2*(ox+shx)/W-1,
+  0,2*s*K3/H,-2*s/H,1-2*camY*s/H,
+  0,-2/(K3*R_),-2/R_,1+2*lo/R_,
+  0,0,0,1);
+ c.matrix.copy(Rm);c.matrixWorld.copy(Rm);c.matrixWorldInverse.copy(Rm).invert();
+ c.projectionMatrix.copy(P).multiply(Rm);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+ const cz=LH*.55;G3.sun.position.set(200-LH*.55,LH*1.3,cz-LH*.75);G3.sun.target.position.set(200,0,cz);G3.sun.target.updateMatrixWorld()}
+// ---- materials and shapes ----
+function mat3(hex,r,m){const k=hex+'|'+r+'|'+m,M=G3.mats;return M[k]||(M[k]=new G3.T.MeshStandardMaterial({color:hex,roughness:r,metalness:m}))}
+function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.05*Math.max(wx,lz),h*.3,1.6),W_=wx/2-bv,L_=lz/2-bv,rr=Math.max(.01,Math.min(r,W_-.01,L_-.01));
+ const sh=new T.Shape();sh.moveTo(-W_+rr,-L_);sh.lineTo(W_-rr,-L_);sh.quadraticCurveTo(W_,-L_,W_,-L_+rr);sh.lineTo(W_,L_-rr);sh.quadraticCurveTo(W_,L_,W_-rr,L_);sh.lineTo(-W_+rr,L_);sh.quadraticCurveTo(-W_,L_,-W_,L_-rr);sh.lineTo(-W_,-L_+rr);sh.quadraticCurveTo(-W_,-L_,-W_+rr,-L_);
+ const g=new T.ExtrudeGeometry(sh,{depth:Math.max(.01,h-2*bv),bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2,curveSegments:4});g.rotateX(-Math.PI/2);g.translate(0,bv,0);g.computeVertexNormals();return g}
+function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
+// a toy vehicle built along +x, nominal size: car 32x18, bus 56x18 (logical units); scaled to fit each call
+function buildVeh3(bus){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);const L_=bus?56:32,W_=18,parts={paint:[],light:[]};
+ const glass=mat3('#24304e',.12,.55),rub=mat3('#20232c',.9,0),hub=mat3('#cfd4dc',.3,.7),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0),roofW=mat3('#f4f6fa',.5,0);
+ const mk=(geo,m,x,y,z,kind)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind)parts[kind].push(o);return o};
+ const lift=2.6;let roof;
+ if(bus){const bh=13;
+  mk(geo3('bb',()=>rbox3(L_,W_,bh,4)),null,0,lift,0,'paint');
+  mk(geo3('bw',()=>rbox3(L_-7,W_+.5,4.2,2)),glass,-1.2,lift+bh-6.6,0);
+  mk(geo3('bf',()=>rbox3(1.2,W_-3,5,.4)),glass,L_/2-.2,lift+bh-6.8,0);
+  mk(geo3('br',()=>rbox3(L_-9,W_-4,1.2,2)),roofW,-1,lift+bh-.2,0,'light');roof=lift+bh+1;
+ }else{const bh=7.2,ch=5.4,cf=L_*.16,cb=-L_*.32;
+  mk(geo3('cb',()=>rbox3(L_,W_,bh,5)),null,0,lift,0,'paint');
+  mk(geo3('cc',()=>rbox3(cf-cb,W_-3,ch,3.2)),glass,(cf+cb)/2,lift+bh-.6,0);
+  mk(geo3('cr',()=>rbox3(cf-cb-3,W_-5,1.2,2.4)),null,(cf+cb)/2-.5,lift+bh-.6+ch-.8,0,'paint');roof=lift+bh+ch;
+ }
+ const hl=geo3('hl',()=>new T.BoxGeometry(.8,1.8,3.4));
+ for(const sz of[-1,1]){mk(hl,head,L_/2-.1,lift+3.6,sz*(W_/2-3.4));mk(hl,tail,-L_/2+.1,lift+3.6,sz*(W_/2-3.4))}
+ const wg=geo3('wh',()=>{const q=new T.CylinderGeometry(3.3,3.3,2.6,14);q.rotateX(Math.PI/2);return q}),hg=geo3('hb',()=>{const q=new T.CylinderGeometry(1.6,1.6,2.8,10);q.rotateX(Math.PI/2);return q});
+ const ax=bus?[-L_/2+8,L_/2-9]:[-L_/2+6.5,L_/2-6.5];
+ for(const x of ax)for(const sz of[-1,1]){const w=mk(wg,rub,x,3.3,sz*(W_/2-1));w.add(new T.Mesh(hg,hub))}
+ return{g,body,parts,L:L_,W:W_,roof}}
+function paintVeh3(V,hex,lt){if(V.hex===hex)return;V.hex=hex;const pm=mat3(hex,.34,.08);for(const m of V.parts.paint)m.material=pm;const lm=mat3(lt,.45,0);for(const m of V.parts.light)m.material=lm}
+// ---- riders: one instanced body and one instanced head ----
+const SKIN3=['#fbe0c6','#f3c7a1','#e0a87e','#c08458','#97623d','#6b4428'];
+function makeRiders3d(){const T=G3.T,N=1400;
+ const bg_=new T.CapsuleGeometry(2.9,4.2,3,8);bg_.translate(0,5,0);const hg=new T.SphereGeometry(2.75,12,9);hg.translate(0,11.4,0);
+ const bm=new T.MeshStandardMaterial({roughness:.55,metalness:0}),hm=new T.MeshStandardMaterial({roughness:.7,metalness:0});
+ const B=new T.InstancedMesh(bg_,bm,N),Hd=new T.InstancedMesh(hg,hm,N);
+ for(const m of[B,Hd]){m.castShadow=true;m.receiveShadow=false;m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G3.scene.add(m)}
+ const c=new T.Color();for(let i=0;i<N;i++){B.setColorAt(i,c.set('#888'));Hd.setColorAt(i,c.set(SKIN3[i%SKIN3.length]))}
+ G3.rb=B;G3.rh=Hd;G3.rN=N;G3.hats=null}
+function hats3d(){const T=G3.T,k=save.eq&&save.eq.hat;if(G3.hatK===k)return;G3.hatK=k;if(G3.hats){G3.scene.remove(G3.hats);G3.hats=null}
+ if(!k||k==='none')return;let g,col='#2b3a6b';
+ if(k==='cap'){g=new T.SphereGeometry(2.9,12,6,0,Math.PI*2,0,Math.PI/2);g.translate(0,12.3,0)}
+ else if(k==='party'){g=new T.ConeGeometry(2.2,5.5,12);g.translate(0,16.4,0);col='#ffcd3c'}
+ else if(k==='tophat'){g=new T.CylinderGeometry(2.2,2.2,4.6,14);g.translate(0,15.6,0);col='#1d1f2b'}
+ else if(k==='crown'){g=new T.CylinderGeometry(2.6,2.4,2.6,6,1,true);g.translate(0,14.6,0);col='#ffcd3c'}
+ else{g=new T.SphereGeometry(1.5,10,8);g.translate(1.8,14.2,0);col='#ffffff'}
+ const m=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:col,roughness:.5,side:T.DoubleSide}),G3.rN);m.frustumCulled=false;m.castShadow=true;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G3.scene.add(m);G3.hats=m}
+// called from render() while recording
+function rid3(x,y,ci,k){G3.rq.push(x,y,ci,k||1)}
+function veh3(b,x,y,a,len,wid,o,alpha){G3.vq.push([b,x,y,a,len,wid,o||{},alpha])}
+const _m4={},_c3={};
+function draw3d(shx){const T=G3.T;camera3d(shx||0);
+ // riders
+ const m=_m4.m||(_m4.m=new T.Matrix4()),q=_m4.q||(_m4.q=new T.Quaternion()),sc=_m4.s||(_m4.s=new T.Vector3()),ps=_m4.p||(_m4.p=new T.Vector3()),col=_c3.c||(_c3.c=new T.Color());
+ const rq=G3.rq,n=Math.min(G3.rN,rq.length/4);hats3d();
+ for(let i=0;i<n;i++){const x=rq[i*4],y=rq[i*4+1],ci=rq[i*4+2],k=rq[i*4+3]*RS3;ps.set(x,0,y+RIDER_R*.8);sc.set(k,k,k);m.compose(ps,q,sc);G3.rb.setMatrixAt(i,m);G3.rh.setMatrixAt(i,m);if(G3.hats)G3.hats.setMatrixAt(i,m);
+  const hex=ci<COL.length?COL[ci].c:'#9aa0b4';G3.rb.setColorAt(i,col.set(hex));G3.rh.setColorAt(i,col.set(ci<COL.length?LIGHT[ci]:'#c4c8d4'))}
+ G3.rb.count=G3.rh.count=n;if(G3.hats)G3.hats.count=n;
+ G3.rb.instanceMatrix.needsUpdate=G3.rh.instanceMatrix.needsUpdate=true;if(G3.hats)G3.hats.instanceMatrix.needsUpdate=true;if(G3.rb.instanceColor)G3.rb.instanceColor.needsUpdate=true;if(G3.rh.instanceColor)G3.rh.instanceColor.needsUpdate=true;
+ // vehicles
+ const seen=new Set();
+ for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const bus=isBus(b),key=b;let V=G3.meshes.get(key);
+  if(!V||V.bus!==bus){if(V)G3.scene.remove(V.g);V=buildVeh3(bus);V.bus=bus;G3.meshes.set(key,V);G3.scene.add(V.g)}
+  seen.add(key);V.g.visible=true;
+  const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',ci=b.pc!==undefined?b.pc:b.color;
+  paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci]);
+  let k=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)k*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);
+  const sq=b.squ||0,sx=len/V.L*k,sz=wid/V.W*k,sy=sz*(1-.14*Math.sin(sq*Math.PI*2)*sq);
+  const roofH=V.roof*sy,lift=(o.lift||0)*wid*1.1;
+  V.g.position.set(x,lift,y+K3*(roofH+lift)*.92);V.g.rotation.set(0,-a,0);V.g.scale.set(sx,sy,sz);
+  V.body.rotation.z=sq>0?Math.sin(sq*Math.PI*3)*sq*.05:0;
+  if(alpha<1&&!V.dim){V.dim=1;V.g.traverse(o_=>{if(o_.material){o_.material=o_.material.clone();o_.material.transparent=true;o_.material.opacity=.5}})}
+  else if(alpha>=1&&V.dim){V.dim=0;V.hex=null;G3.scene.remove(V.g);G3.meshes.delete(key)}}
+ for(const[key,V]of G3.meshes)if(!seen.has(key)){G3.scene.remove(V.g);G3.meshes.delete(key)}
+ G3.R.render(G3.scene,G3.cam)}
+// speed watch: if the phone can't keep up, fall back to the flat look once and say so
+function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.frames<90)return;G3.slow=G3.slow*.97+(dt>.045?1:0)*.03;
+ if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Switched to the flat look so it runs smoothly. Turn 3D back on in Pause.')}catch(e){}}}
