@@ -1,0 +1,261 @@
+// ===== input =====
+cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
+ const x=(e.clientX-ox)/s,y=e.clientY/s;
+ if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36){slotTap(i);return}}}
+ const gx=Math.floor((x-L.gx)/L.u),gy=Math.floor((y-L.gy)/L.u);
+ let id=(gx>=0&&gy>=0&&gx<lv.cols&&gy<lv.rows)?occ[gy*lv.cols+gx]:-1;
+ if(id>=0&&buses[id].st!=='lot')id=-1;
+ if(id<0){let bd=L.cs*.45;for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=boardSize(b);const A=hAng(b),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx,dy=y-cy,lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<bd){bd=d;id=b.id}}}
+ if(id>=0)busTap(buses[id]);else if(pick){pick=false;updateBar()}
+});
+function slotTap(i){const sl=slots[i];
+ if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('The VIP spot opens at level '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast(`Lift costs ${BOOST[0].cost} coins. Win levels to earn more.`);return}pick=!pick;sfx('ui');if(pick)toast('Tap any vehicle to lift it to the VIP spot',2200);updateBar();return}
+ if(sl.k==='lock'&&!sl.open){if(lv.n>=BOOST[1].lv&&(free.spot||(save.ch.spot||0)>0)){pay('spot',0);openSpot(i)}else unlockAsk(i)}}
+function unlockCost(){return 60+unlockCount*40}
+function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
+ modal(`<h2>Open a spot</h2><p>${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p><div class="btns">${can?`<button class="big gold" data-a="buy"><span class="coin"></span>${c}</button>`:''}<button class="big plain" data-a="close">${can?'Not now':'OK'}</button></div>`,
+ a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()})}
+function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;persist();openSpot(i)}
+function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
+ for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
+function pay(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
+function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
+function busTap(b){
+ if((b.st!=='lot'&&b.st!=='belt')||b.bump)return;tapped=true;lastAct=lvT;
+ if(lv.split&&!partOpen&&b.part===2){b.bump={t:0,dist:3,blk:-1};sfx('bump');toast('Clear the front lot first. Then the back lot opens.');return}
+ if(b.lock>dep){b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz(18);const k=b.lock-dep;toast(`Locked. Send out ${k} more vehicle${k>1?'s':''} to unlock it.`);return}
+ if(b.st==='belt'){const xs=clamp(Math.round(b.x),0,lv.cols-VW);if(!beltVis(b))return;
+  if(pick){b.x=xs;b.st='lot';liftToVip(b);return}
+  if(beltCol(occ,lv.cols,lv.rows,xs)<0){b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast('This car needs a clear lane straight up');return}
+  const si=freeSlot();if(si<0){b.bump={t:0,dist:4,blk:-1};sfx('bump');toast('No spots free');return}
+  b.x=xs;b.y=lv.rows+1;sfx('tap');leaveLot(b);b.slot=si;slots[si].bus=b.id;b.st='drive';b.rt=ringRoute(b,si);b.d=0;b.v=0;b.hd=dirAng(0);return}
+ if(pick){liftToVip(b);return}
+ const pc=pathCheck(b,occ,lv.cols,lv.rows);
+ if(!pc.ok&&b.turn){flip(b);sfx('ui');return}
+ if(!pc.ok){b.bump={t:0,dist:pc.steps*L.u+4,blk:pc.blocker};sfx('bump');buzz(18);moodTmp='😮';moodUntil=time+1.1;return}
+ const si=freeSlot();if(si<0){b.bump={t:0,dist:4,blk:-1};sfx('bump');toast(slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots free. Try the Lift booster':'No spots free');return}
+ sfx('tap');leaveLot(b);b.slot=si;slots[si].bus=b.id;b.st='drive';b.rt=ringRoute(b,si);b.d=0;b.v=0;b.hd=hAng(b);
+}
+// a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
+function leaveLot(b){if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;b.hid=false;b.spin=0;dep++;
+ if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
+ for(const br of bars)if(!br.open&&dep>=br.n){br.open=true;br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});sfx('lift');
+  const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'})}
+ for(const o of buses)if(o!==b&&o.st==='lot'&&o.turn)flip(o);
+ checkPart();
+ for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
+ refreshLot()}
+function checkPart(){if(lv&&!partOpen&&!buses.some(o=>o.part===1&&(o.st==='lot'||o.st==='gar'))){partOpen=true;toast('The back lot is open!',1800);sfx('lift');refreshLot()}}
+function flip(o){o.dir=(o.dir+2)%4;o.spin=1}
+function barCenter(br){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);return[L.gx+(Math.min(...xs)+Math.max(...xs)+1)/2*L.u,L.gy+(Math.min(...ys)+Math.max(...ys)+1)/2*L.u]}
+// hidden vehicles show their color once their road is clear
+function refreshLot(){if(!lv)return;for(const o of buses)if(o.st==='lot'&&o.hid&&!(lv.split&&!partOpen&&o.part===2)&&canGo(o,occ,lv.cols,lv.rows)>=0){o.hid=false;o.pop=0;const[cx,cy]=busCenter(o);
+ for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,t:0,life:.5,c:COL[o.color].c})}}
+function liftToVip(b){if(!pay('lift',BOOST[0].cost)){pick=false;toast(`Lift costs ${BOOST[0].cost} coins. Win levels to earn more.`);updateBar();return}
+ pick=false;leaveLot(b);const[cx,cy]=busCenter(b);b.slot=0;slots[0].bus=b.id;b.st='drive';b.lift=true;b.rt=makeRoute([[cx,cy],slotCenter(0)]);b.d=0;b.v=0;b.hd=hAng(b);sfx('lift');warnT=-1;updateBar()}
+function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<bo.lv)return;
+ if(bo.k==='lift'){slotTap(0);return}
+ const c=costOf(bo);if(!canPay(bo.k,c)){toast(`${bo.name} costs ${c} coins. Win levels to earn more.`);return}
+ if(bo.k==='spot'){const li=slots.findIndex(x=>!x.open);if(li<0){toast('Every spot is already open');return}pay('spot',c);openSpot(li);updateBar();return}
+ if(bo.k==='sort'){const need=needColors();if(!need.size){toast('Park a vehicle first, then Sort brings its riders forward');return}
+  pay('sort',c);sortRing(need);sfx('coin');updateBar();return}
+ if(bo.k==='mix'){if(!mixLot()){toast('Nothing left in the lot to mix');return}pay('mix',c);sfx('lift');toast('Mixed: the lot has new colors');updateBar()}}
+// Mix: shuffle colors among lot and garage vehicles with the same seat count, so every rider still has a ride
+function mixLot(){const grp={};for(const b of buses)if((b.st==='lot'||b.st==='gar'||b.st==='belt')&&b.color!==LIMO)(grp[b.cap]=grp[b.cap]||[]).push(b);
+ let ch=false;const r=Math.random;
+ for(const k in grp){const g=grp[k];if(g.length<2)continue;const cs=g.map(b=>b.color);for(let t=0;t<6;t++){shuffle(r,cs);if(cs.some((c,i)=>c!==g[i].color))break}
+  g.forEach((b,i)=>{if(b.color!==cs[i]){b.color=cs[i];ch=true;if(b.st==='lot'){b.pop=0;const[cx,cy]=busCenter(b);for(let q=0;q<6;q++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*140,vy:(Math.random()-.5)*140,t:0,life:.45,c:COL[b.color].c})}}})}
+ return ch}
+function needColors(){const n=new Set();for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&b.res<b.cap)n.add(b.color)}return n}
+function sortRing(need){ // riders for parked vehicles move to the rows that reach the gate first
+ const rp=rowPos();const rows=[...Array(NR).keys()].sort((a,b)=>((L.sG-(a*ROWR+phi))%RT+RT)%RT-((L.sG-(b*ROWR+phi))%RT+RT)%RT);
+ const all=ring.map((q,i)=>q&&{q,i}).filter(Boolean);const first=all.filter(o=>need.has(o.q.c)),rest=all.filter(o=>!need.has(o.q.c));
+ const list=first.concat(rest);ring.fill(null);let k=0;
+ for(const r of rows)for(let l=0;l<NLR&&k<list.length;l++,k++){const{q,i}=list[k];const[ox_,oy_]=cellXY(rp,Math.floor(i/NLR),i%NLR),[nx,ny]=cellXY(rp,r,l);q.ox=(q.ox||0)+ox_-nx;q.oy=(q.oy||0)+oy_-ny;ring[r*NLR+l]=q}
+ toast('Sorted: matching riders are up front')}
+$('b0').onclick=()=>boost(0);$('b1').onclick=()=>boost(1);$('b2').onclick=()=>boost(2);$('b3').onclick=()=>boost(3);
+
+// ===== the crowd loop =====
+function rowPos(){const a=[];for(let r=0;r<NR;r++){const p=ringAt(r*ROWR+phi);a.push([p.x,p.y,-Math.sin(p.a),Math.cos(p.a)])}return a}
+function cellXY(rp,r,l){const p=rp[r],o=(l-(NLR-1)/2)*LANE;return[p[0]+p[2]*o,p[1]+p[3]*o]}
+const crossed=(a0,a1,S)=>Math.floor((a1-S)/RT)!==Math.floor((a0-S)/RT);
+function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&b.color===c&&b.res<b.cap)return b}return null}
+function myTurn(F){const sq=F.q[0].seq;for(const G of feeders)if(G!==F&&G.q.length&&G.q[0].seq<sq)return false;return true}
+let RP=[];
+function updateCrowd(dt){
+ const total=NR*NLR,fl=feeders.reduce((a,F)=>a+F.q.length,0),flood=fl>0&&ringN<total*.9&&lvT<16;
+ const v=RSPD*(flood?2.8:1),p0=phi;phi+=v*dt;RP=rowPos();
+ for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
+  for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
+   for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;if(!F.q.length||!myTurn(F)||F.q[0].pd>HW+8)break;const q=F.q.shift(),[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;ring[i]=q;ringN++}}
+ }
+ phi=((phi%RT)+RT)%RT;
+ // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 20 a second, in its own file
+ if(state==='play'){let win=null;
+  for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||b.res>=b.cap)continue;
+   if(b.gNext===undefined||b.gNext<time-.1)b.gNext=time;
+   const sx=SLOT_X(b.slot);
+   while(b.gNext<=time&&b.res<b.cap){
+    if(!win){win=[];const yb=L.ocy+L.ory*.3;for(let r=0;r<NR;r++)if(RP[r][1]>yb)win.push(r)}
+    let bi=-1,bd=1e9;
+    for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&q.c===b.color){bi=r*NLR+l;bd=d;break}}}
+    if(bi<0){b.gNext=time+.05;break}
+    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;release(q,x+(q.ox||0),y+(q.oy||0),b);b.gNext+=.05}}}
+ const k=Math.exp(-dt*7);for(const q of ring)if(q&&(q.ox||q.oy)){q.ox*=k;q.oy*=k;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
+ // waiting lines: each rider walks down its road to its place in line
+ for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i],tpd=HW+2+Math.floor(i/NLR)*ROWT,tl=i%NLR-(NLR-1)/2;
+  if(q.pd===undefined){q.pd=tpd;q.ln=tl}
+  const gap=q.pd-tpd;let mvd=0;
+  if(gap>.05){const sp=Math.min(420,110+gap*2.4)*(.9+q.j*.2);const st=Math.min(gap,sp*dt);q.pd-=st;mvd=1}else q.pd=tpd;
+  if(Math.abs(q.ln-tl)>.01){q.ln+=(tl-q.ln)*Math.min(1,dt*8);mvd=1}else q.ln=tl;
+  if(q.pd<600||mvd)fPlace(F,q);q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}
+}
+function release(q,x,y,b){b.res++;
+ const sx=SLOT_X(b.slot);
+ const pts=[[x,y],[lerp(x,sx,.55),lerp(y,T+6,.7)],[sx,T+6],[sx,L.slotY-4]].filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>.5);
+ jumpers.push({c:q.c,j:q.j,b,rt:makeRoute(roundPts(pts,9)),d:0,del:0,x,y})}
+
+// ===== update =====
+function update(dt){time+=dt;
+ if(state==='play')lvT+=dt;
+ updateCrowd(dt);if(state==='play')checkPart();if(state==='play'||state==='lost')beltPos(dt);
+ // garages: the next vehicle rolls out once the one in front has gone
+ for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
+  if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot()}else g.cool=.2}
+ for(const br of bars)if(br.open&&br.ot<1)br.ot=Math.min(1,br.ot+dt/.45);
+ for(const b of buses){
+  if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];o.shake=.25}}
+  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
+  if(b.st==='drive'||b.st==='leave'||b.st==='back'){
+   const rev=b.st==='leave'&&b.d<b.revD,max=b.lift?520:b.st==='drive'?640:rev?170:520;b.v=Math.min(max,b.v+2400*dt);b.d+=b.v*dt;
+   const p=routeAt(b.rt,b.d);b.px=p.x;b.py=p.y;
+   let ta=b.st==='drive'&&(b.lift||b.rt.tot-b.d<24)?PARK_A:b.st==='back'&&b.rt.tot-b.d<20?hAng(b):rev?PARK_A:p.a;let da=((ta-b.hd+Math.PI*3)%(Math.PI*2))-Math.PI;b.hd+=da*Math.min(1,dt*(b.lift?6:15));
+   const f=clamp(b.d/(b.rt.tot*.5),0,1),ps=b.st==='back'?boardSize(b):parkSize(b);
+   if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
+   if(Math.random()<dt*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
+   if(b.st==='leave'&&b.d>22&&slots[b.slot].bus===b.id)slots[b.slot].bus=-1;
+   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=slotCenter(b.slot);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz(8);const[sx,sy]=slotCenter(b.slot);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
+    else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
+  }
+  if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';sfx('full');const[sx,sy]=slotCenter(b.slot);const ex=-70; // full vehicles always drive off to the left along the lane
+ b.rt=makeRoute(roundPts([[sx,sy],[sx,L.laneY],[ex,L.laneY]],16));b.revD=Math.max(8,L.laneY-sy-16);b.d=0;b.v=0;b.hd=PARK_A;
+    if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
+ }
+ for(const j of jumpers){if(j.del>0){j.del-=dt;continue}j.d+=250*dt;if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',j.b.load)}}
+ jumpers=jumpers.filter(j=>!j.done);
+ for(const f of fx){f.t+=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
+ if(state==='play')checkEnd(dt);
+}
+function crowdLeft(){return ringN+feeders.reduce((a,F)=>a+F.q.length,0)}
+function checkEnd(dt){
+ const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0);
+ if(!crowdLeft()&&!busy&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt')){endT+=dt;if(endT>.5)win();return}
+ if(busy||!crowdLeft()){stuckT=0;return}
+ if(freeSlot()>=0){stuckT=0;return}
+ const need=needColors();if(ring.some(q=>q&&need.has(q.c))){stuckT=0;return}
+ const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR){stuckT=0;return}
+ if(slots[0].bus<0&&lv.n>=BOOST[0].lv&&buses.some(b=>b.st==='lot'||b.st==='belt')&&canPay('lift',BOOST[0].cost)){if(warnT<0){warnT=lvT;toast('All spots are full. The Lift booster can still save you',2600)}if(lvT-warnT<5)return}
+ stuckT+=dt;if(stuckT>1)lose();
+}
+// Parky's Road Trip: win levels in a row to reach the next stop; the fifth stop pays a chest
+const TRIP=[10,15,20,25,150];let rewNow=20;
+function tripDots(k){return '<div class="trip">'+TRIP.map((_,i)=>`<i class="${i===4?'end ':''}${i<k?'on':''}">${i===4?'★':i+1}</i>`).join('')+'</div>'}
+function breakTrip(){if(save.trip){save.trip=0;persist();toast("Parky's Road Trip starts over",1800)}}
+function win(){state='won';const n=lv.n,old=save.coins;
+ save.trip=(save.trip||0)+1;const stop=save.trip,bonus=TRIP[stop-1];let chest=false;
+ if(stop>=5){chest=true;for(const k of['lift','spot','sort','mix'])save.ch[k]=(save.ch[k]||0)+1;save.trip=0}
+ rewNow=(lv.hard?40:20)+bonus;save.coins+=rewNow;save.max=Math.max(save.max,n+1);save.level=n+1;persist();coinShow=old;sfx('win');updateBar();
+ const tw=chest?`Road trip done! Chest: +${bonus} coins and 1 of each booster`:`Road trip stop ${stop} of 5: +${bonus}`;
+ setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;modal(`<div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>${PARKY}<h2 class="gj">GREAT JOB!</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div><div class="tripw">${tw}${tripDots(chest?5:stop)}</div><div class="btns"><button class="big orange" data-a="next">Next</button></div>`,
+  (a,btn)=>{if(a!=='next'||btn.disabled)return;btn.disabled=true;collect(()=>{closeModal();transition(n+1)})},'win')},800)}
+// coins fly from the pile to the counter, which counts up as they land
+function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=from.getBoundingClientRect();tr=to.getBoundingClientRect()}catch(e){}
+ const N=10,start=coinShow??save.coins,end=save.coins;let landed=0;
+ const land=()=>{landed++;coinShow=Math.min(end,start+Math.round((end-start)*landed/N));sfx('coin');updateBar();if(landed>=N){coinShow=null;updateBar();setTimeout(done,260)}};
+ if(!fr||!tr||reduced||!document.body.animate){coinShow=null;updateBar();done();return}
+ const x0=fr.left+fr.width/2-11,y0=fr.top+fr.height/2-11,x1=tr.left+14,y1=tr.top+tr.height/2-11;
+ for(let i=0;i<N;i++){const c=document.createElement('span');c.className='coin fly';c.style.left=x0+'px';c.style.top=y0+'px';document.body.appendChild(c);
+  const jx=(Math.random()-.5)*60,mx=(x1-x0)*.35+jx,my=Math.min(y1-y0,0)*.5-90-Math.random()*40;
+  const an=c.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${mx}px,${my}px) scale(1.25)`,offset:.45},{transform:`translate(${x1-x0}px,${y1-y0}px) scale(.8)`}],{duration:700,delay:i*55,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'});
+  an.onfinish=()=>{c.remove();land()}}}
+// between levels: pan up into the sky, swap levels while the plane flies by, then come back down
+function transition(n){trans={t:0,n,swapped:false};state='trans';$('col').classList.add('trans');sfx('lift')}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
+ if(t<.75)camY=LH*ease(t/.75);
+ else if(t<1.65){camY=LH;if(!tr.swapped&&t>1){tr.swapped=true;startLevel(tr.n,{trans:1})}}
+ else{const k=Math.min(1,(t-1.65)/1.1);camY=LH*(1-(1-Math.pow(1-k,3)));
+  if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift')}
+  if(k>=1){camY=0;trans=null}}}
+// lose flow: the full strip, a sliding banner, then the rescue panel
+function lose(){state='lost';sfx('lose');buzz([30,60,30]);updateBar();const tk=++loseTok;
+ setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
+ setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
+function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
+ c.getContext('2d').drawImage(cv,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}catch(e){return''}}
+function losePanel(){const c=unlockCost(),can=save.coins>=c,lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
+ modal(`<h2>Out of Spots</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles${lockI>=0?' and <b>unlock</b> 1 extra spot!':' and send their riders back to the crowd!'}</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}<div class="btns"><button class="big gold" data-a="rescue" ${can?'':'disabled'}><span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
+ a=>{closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'oos')}
+function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;save.coins-=c;unlockCount++;persist();
+ const back=[];
+ for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park')continue;
+  for(let k=0;k<b.load;k++)back.push({c:b.color,x:SLOT_X(b.slot)+(Math.random()-.5)*10,y:L.slotY+(Math.random()-.5)*10});
+  const rt=ringRoute(b,b.slot);b.rt=makeRoute(rt.pts.slice().reverse());b.st='back';b.d=0;b.v=0;b.sz0=parkSize(b);b.load=0;b.res=0;b.wait=0;b.lift=false;
+  if(b.belt)b.toBelt=true;else if(b.gar!==undefined&&!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0))b.toGar=true;else cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sl.bus=-1}
+ // riders that had boarded go back to the front of the crowd, ahead of everyone still waiting
+ const F=feeders[0],s0=seqMin-back.length;seqMin=s0;back.forEach((q,i)=>{q.seq=s0+i;q.j=Math.random();q.mv=1});F.q.unshift(...back);
+ const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(lockI>=0){slots[lockI].open=true;slots[lockI].k='open'}
+ state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
+
+// ===== modal =====
+let mcb=null;function modal(html,cb,cls){const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win'||cls==='shopc');$('modal').classList.toggle('dim',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+function closeModal(){$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
+$('mcard').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;sfx('ui');const cb=mcb;cb&&cb(b.dataset.a,b)});
+{const pk=$('peek'),on=e=>{e.preventDefault&&e.preventDefault();$('modal').classList.add('peek')},off=()=>$('modal').classList.remove('peek');
+ pk.addEventListener('pointerdown',on);pk.addEventListener('pointerup',off);pk.addEventListener('pointercancel',off);pk.addEventListener('pointerleave',off);pk.addEventListener('contextmenu',e=>e.preventDefault&&e.preventDefault())}
+$('btnRestart').onclick=()=>{ensureAudio();sfx('ui');if(state==='title'||state==='trans'||state==='won')return;closeModal();coinShow=null;breakTrip();startLevel(lv.n)};
+$('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
+function pauseMenu(){const lv_=[];for(let i=1;i<=Math.max(save.max,lv.n,30);i++)lv_.push(`<button data-a="lv${i}" class="${i===lv.n?'cur':''}">${i}</button>`);
+ modal(`<h2>Paused</h2><div class="btns"><button class="big" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big gold" data-a="shop">Shop</button><button class="big plain" data-a="sound">Sound: ${save.sound?'On':'Off'}</button></div><p style="margin:16px 0 8px">Levels</p><div class="lvgrid">${lv_.join('')}</div>`,
+ a=>{if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='shop'){openShop('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){breakTrip();startLevel(+a.slice(2))}})}
+let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
+$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',begin);
+$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
+function setMood(){let m;const f=freeCount();
+ if(state==='won')m='😄';else if(state==='lost')m='😵';else if(pick)m='🤔';else if(!lv)m='🙂';else if(time<moodUntil)m=moodTmp;
+ else if(f===0)m='😰';else if(f===1)m='😟';else if(state==='play'&&lvT-lastAct>9&&buses.some(b=>b.st==='lot'||b.st==='belt')&&!jumpers.length)m='😴';else if(f===2)m='😐';else m='🙂';
+ if(m!==mood){mood=m;const el=$('face');el.textContent=m;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+  if(state==='play'&&/😟|😰|😮|😴/.test(m)&&FP[1]){const p=pathAt(FP[1],HW+30);fx.push({k:'emo',m,x:p.x-26,y:p.y+6,t:0,life:1.5})}}}
+
+// ===== rewards: free supplies every 12 hours, a daily spin, and Parky's Road Trip =====
+const SUP_MS=12*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
+function updateGift(){const g=$('gift');if(!g)return;g.hidden=save.max<3;g.querySelector('.dot').hidden=!(supReady()||spinReady())}
+function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
+function rewardsMenu(){const sr=supReady(),pr=spinReady(),k=save.trip||0;
+ modal(`<h2>Rewards</h2><div class="rw">
+ <div class="row"><span class="ic">🎁</span><span class="tx"><b>Free supplies</b><small>${sr?'25 coins and a booster, ready now':'Ready again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
+ <div class="row"><span class="ic">🎡</span><span class="tx"><b>Daily spin</b><small>${pr?'One free spin a day':'Come back tomorrow for another spin'}</small></span><button data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
+ <div class="row"><span class="ic">🚌</span><span class="tx"><b>Parky's Road Trip</b><small>Win 5 levels in a row. Each stop pays coins, and the last one opens a chest. Restarting or losing without a rescue starts it over.</small>${tripDots(k)}</span></div>
+ </div><div class="btns"><button class="big plain" data-a="close">Close</button></div>`,
+ a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}closeModal();state=lv?'play':state})}
+function boostName(k){return BOOST.find(b=>b.k===k).name}
+function collectSup(){if(!supReady())return;const ks=unlockedBoosts(),k=ks.length?ks[Math.floor(Math.random()*ks.length)]:null;
+ save.sup=Date.now();save.coins+=25;if(k)save.ch[k]=(save.ch[k]||0)+1;persist();sfx('coin');barKey='';updateBar();toast(k?`+25 coins and 1 ${boostName(k)} booster`:'+25 coins',2200);rewardsMenu()}
+const PRIZES=[{t:'10',c:10},{t:'Lift',b:'lift'},{t:'20',c:20},{t:'Sort',b:'sort'},{t:'50',c:50},{t:'Mix',b:'mix'},{t:'30',c:30},{t:'100',c:100}];
+const PCOL=['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'];
+function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
+ const grad=PRIZES.map((_,i)=>`${PCOL[i]} ${i*seg}deg ${(i+1)*seg}deg`).join(',');
+ const labels=PRIZES.map((p,i)=>`<span style="transform:rotate(${i*seg+seg/2}deg) translateY(-78px) rotate(${-(i*seg+seg/2)}deg) translateY(-50%)">${p.b?p.t:'<span class="coin" style="width:14px;height:14px;display:inline-block;vertical-align:-2px"></span> '+p.t}</span>`).join('');
+ modal(`<h2>Daily spin</h2><div class="wheel"><div class="ptr"></div><div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}</div><div class="hub"></div></div><div class="btns"><button class="big gold" data-a="go">Spin!</button></div>`,
+ (a,btn)=>{if(a!=='go'||btn.disabled||!spinReady())return;btn.disabled=true;const i=Math.floor(Math.random()*n),p=PRIZES[i];
+  save.spin=dayKey();if(p.c)save.coins+=p.c;else save.ch[p.b]=(save.ch[p.b]||0)+1;persist();
+  const rot=360*5+(360-(i*seg+seg/2))+(Math.random()-.5)*seg*.6,d=$('disc');sfx('lift');
+  const done=()=>{sfx('coin');barKey='';updateBar();toast(p.c?`You won ${p.c} coins!`:`You won a ${boostName(p.b)} booster!`,2200);btn.textContent='Nice!';btn.disabled=false;btn.dataset.a='back'};
+  if(reduced||!d){done();return}d.style.transform=`rotate(${rot}deg)`;setTimeout(done,3700);
+  mcb=(a2)=>{if(a2==='back')rewardsMenu()}})}
+$('gift').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';rewardsMenu()};
+/*@SHOP@*/
