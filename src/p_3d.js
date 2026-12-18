@@ -45,7 +45,7 @@ function camera3d(shx){const T=G3.T,c=G3.cam,el=Math.atan(1/K3),Rm=new T.Matrix4
  const cz=LH*.55;G3.sun.position.set(200-LH*.55,LH*1.3,cz-LH*.75);G3.sun.target.position.set(200,0,cz);G3.sun.target.updateMatrixWorld()}
 // ---- materials and shapes ----
 function mat3(hex,r,m){const k=hex+'|'+r+'|'+m,M=G3.mats;return M[k]||(M[k]=new G3.T.MeshStandardMaterial({color:hex,roughness:r,metalness:m}))}
-function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.05*Math.max(wx,lz),h*.3,1.6),W_=wx/2-bv,L_=lz/2-bv,rr=Math.max(.01,Math.min(r,W_-.01,L_-.01));
+function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.06*Math.max(wx,lz),h*.32,2.6),W_=wx/2-bv,L_=lz/2-bv,rr=Math.max(.01,Math.min(r,W_-.01,L_-.01));
  const sh=new T.Shape();sh.moveTo(-W_+rr,-L_);sh.lineTo(W_-rr,-L_);sh.quadraticCurveTo(W_,-L_,W_,-L_+rr);sh.lineTo(W_,L_-rr);sh.quadraticCurveTo(W_,L_,W_-rr,L_);sh.lineTo(-W_+rr,L_);sh.quadraticCurveTo(-W_,L_,-W_,L_-rr);sh.lineTo(-W_,-L_+rr);sh.quadraticCurveTo(-W_,-L_,-W_+rr,-L_);
  const g=new T.ExtrudeGeometry(sh,{depth:Math.max(.01,h-2*bv),bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2,curveSegments:4});g.rotateX(-Math.PI/2);g.translate(0,bv,0);g.computeVertexNormals();return g}
 function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
@@ -59,7 +59,7 @@ function buildVeh3(bus){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(bo
   mk(geo3('bb2',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
   mk(geo3('bw2',()=>rbox3(L_-9,W_+.7,5.6,1.6)),glass,-1,lift+bh-8.6,0);
   const pg=geo3('bp2',()=>new T.BoxGeometry(1.6,5.8,W_+1.1));for(let i=0;i<5;i++)mk(pg,null,-L_/2+9.5+i*(L_-21)/4,lift+bh-5.8,0,'paint');
-  mk(geo3('bf2',()=>rbox3(1.4,W_-3.5,6,.5)),glass,L_/2-.1,lift+bh-9.4,0);
+  mk(geo3('bf3',()=>rbox3(1.6,W_-3,7.4,.6)),glass,L_/2-.2,lift+bh-10.4,0);mk(geo3('br3',()=>rbox3(1.4,W_-5,4.4,.6)),glass,-L_/2+.2,lift+bh-8.6,0);
   mk(geo3('bk2',()=>rbox3(L_-4,W_+.3,2.2,2)),null,0,lift+1.2,0,'light');
   mk(geo3('bh2',()=>rbox3(9,9,1.4,2.4)),null,-L_/2+12,lift+bh-.4,0,'light');roof=lift+bh+1;
  }else{const bh=8,ch=6.6,cf=L_*.14,cb=-L_*.3;
@@ -69,8 +69,8 @@ function buildVeh3(bus){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(bo
   mk(geo3('cr2',()=>rbox3(cf-cb-4,W_-6,1.8,4)),null,(cf+cb)/2-.6,lift+bh-.8+ch-1,0,'paint');
   mk(geo3('ck2',()=>rbox3(L_-3,W_+.3,2,2)),null,0,lift+1,0,'light');roof=lift+bh+ch;
  }
- const hl=geo3('hl2',()=>new T.BoxGeometry(.8,2,3.6));
- for(const sz of[-1,1]){mk(hl,head,L_/2-.1,lift+4.4,sz*(W_/2-3.6));mk(hl,tail,-L_/2+.1,lift+4.4,sz*(W_/2-3.6))}
+ const hl=geo3('hl3',()=>new T.BoxGeometry(1,2.4,3.4)),tl=geo3('tl3',()=>new T.BoxGeometry(1,3.2,2.6));
+ for(const sz of[-1,1]){mk(hl,head,L_/2-.05,lift+4.6,sz*(W_/2-3.4));mk(tl,tail,-L_/2+.05,lift+(bus?6:4.8),sz*(W_/2-2.8))}
  const wg=geo3('wh2',()=>{const q=new T.CylinderGeometry(3.9,3.9,3,16);q.rotateX(Math.PI/2);return q}),hg=geo3('hb2',()=>{const q=new T.CylinderGeometry(2.1,2.1,3.2,12);q.rotateX(Math.PI/2);return q});
  const ax=bus?[-L_/2+9,L_/2-10]:[-L_/2+7,L_/2-7];
  for(const x of ax)for(const sz of[-1,1]){mk(wg,rub,x,3.9,sz*(W_/2-1.2));const h=new T.Mesh(hg,rub);h.position.set(x,3.9,sz*(W_/2-1));body.add(h);parts.hub.push(h)}
