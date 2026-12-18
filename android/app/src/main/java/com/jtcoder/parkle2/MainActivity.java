@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -39,6 +40,10 @@ public class MainActivity extends Activity {
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame() && r.getUrl().toString().startsWith(HOME)) v.loadUrl(BUILT_IN);
+            }
+            // the web copy isn't there (for example before GitHub Pages is turned on): play the built-in copy
+            @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse resp) {
+                if (r.isForMainFrame() && r.getUrl().toString().startsWith(HOME) && resp.getStatusCode() >= 400) v.loadUrl(BUILT_IN);
             }
         });
         setContentView(web);
