@@ -2,6 +2,7 @@
 let save={level:1,max:1,coins:80,sound:true};
 try{const s=JSON.parse(localStorage.getItem('parkle2')||'null');if(s)save=Object.assign(save,s)}catch(e){}
 save.ch=save.ch||{};save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
+if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
 function persist(){save.updatedAt=Date.now();try{localStorage.setItem('parkle2',JSON.stringify(save))}catch(e){}try{cloudPush()}catch(e){}}
 
 // ===== sound (Parkle's synth voices) =====
