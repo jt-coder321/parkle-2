@@ -369,7 +369,7 @@ function startLevel(n,opt){
  buses.forEach(b=>{if(b.st==='lot')cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)});
  slots=[{k:'vip',open:true,bus:-1}];for(let i=0;i<4;i++)slots.push({k:'open',open:true,bus:-1});for(let i=0;i<3;i++)slots.push({k:'lock',open:false,bus:-1});
  ferry=lv.feats.ferry?{t:0,dock:true}:null;if(ferry)slots[7]={k:'ferry',open:true,bus:-1,dx:0};
- ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;lvT=0;seqMin=0;
+ ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;pourDone=false;lvT=0;seqMin=0;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
  lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f];F.q.push({c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0})});
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
