@@ -9,15 +9,15 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  const body=(dy,fill)=>{ctx.save();ctx.translate(0,dy);ctx.rotate(a);ctx.fillStyle=fill;rr(-L2,-W2,len,wid,r);ctx.fill();ctx.restore()};
  if(o.deco){ctx.rotate(a)}else{
  body(hg+3+(o.lift||0)*10,'rgba(20,24,40,.26)');
- body(hg,'#2a2f45');for(let k2=hg-1;k2>0;k2-=1.5)body(k2,d);
+ body(hg,'#2a2f45');const bz=isBus(b)&&!hid&&!lk;for(let k2=hg-1;k2>0;k2-=1.2)body(k2,bz&&k2>hg*.28&&k2<hg*.72?'#26304f':d);
  // wheels poking out under the side that faces the viewer
- ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){ctx.beginPath();ctx.ellipse(px,py+hg*.8,Math.min(5,wid*.17),hg*.55+1,0,0,7);ctx.fill()}}
+ ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill()}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
  ctx.fillStyle='rgba(255,255,255,.22)';rr(-L2+2,-W2+1.5,len-4,wid*.3,r*.6);ctx.fill();
  const glass='#2b3556';
- if(isBus(b)){ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-17,wid-8,4);ctx.fill();
+ if(isBus(b)){ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();if(!hid&&!lk){const hs=Math.min(wid*.5,10);ctx.fillStyle='rgba(255,255,255,.45)';rr(-L2+6,-hs/2,hs,hs,2.5);ctx.fill()}ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-17,wid-8,4);ctx.fill();
   ctx.fillStyle='rgba(43,53,86,.35)';for(let i=0;i<4;i++){rr(-L2+8+i*(len-24)/4,-W2+5.5,(len-24)/4-3,wid-11,2);ctx.fill()}
   ctx.strokeStyle=d;ctx.lineWidth=1.4;const q=Math.min(8,wid*.3);rr(-L2+6,-q/2,q,q,1.5);ctx.stroke()}
  else{ctx.fillStyle=glass;rr(L2-14,-W2+3.2,6,wid-6.4,2.5);ctx.fill();rr(-L2+4,-W2+4,3.6,wid-8,1.8);ctx.fill();ctx.fillStyle=lt;rr(-L2+9.5,-W2+3.6,len-25,wid-7.2,3.5);ctx.fill()}
