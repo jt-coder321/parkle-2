@@ -58,7 +58,7 @@ function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y]
  // turning vehicles no longer flip round each time something else leaves (it looked like spinning in circles); tapping one that is blocked still turns it round
  checkPart();
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
- refreshLot()}
+ phaseCheck();refreshLot()}
 function checkPart(){if(lv&&!partOpen&&!buses.some(o=>o.part===1&&(o.st==='lot'||o.st==='gar'))){partOpen=true;objSplitOpen();toast('The back lot is open!',1800);sfx('lift');refreshLot()}}
 function flip(o){o.dir=(o.dir+2)%4;o.spin=1;if(reliefRun.hintId===o.id)clearReliefHint()}
 function barCenter(br){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);return[gpx((Math.min(...xs)+Math.max(...xs)+1)/2),gpy((Math.min(...ys)+Math.max(...ys)+1)/2)]}
@@ -116,7 +116,7 @@ function updateCrowd(dt){
    if(b.gNext===undefined||b.gNext<time-.1)b.gNext=time;
    const sx=parkCenter(b)[0];
    while(b.gNext<=time&&wantsMore(b)){
-    if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
+    if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||((lv.feats.gates||phaseGateOpen)&&RP[r][1]<yt))win.push(r)}
     let bi=-1,bd=1e9;
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
     if(bi<0){b.gNext=time+.05;break}
@@ -312,7 +312,7 @@ function objBarrier(){if(objRun&&!objRun.barrierAt)objRun.barrierAt=Math.max(1,d
 function objBoard(q,b,top){
  reqBoard(q);
  if(!objRun||!q||!b)return;
- if(top&&lv&&lv.feats&&lv.feats.gates)objRun.gate++;
+ if(top&&lv&&lv.feats&&(lv.feats.gates||phaseGateOpen))objRun.gate++;
  if(q.lug){objRun.luggage++;if(objRun.luggage>=objRun.obj.target&&!objRun.luggageAt)objRun.luggageAt=Math.max(1,dep)}
  if(q.g!==undefined){
   const g=objRun.groups[q.g];if(!g)return;
@@ -1059,6 +1059,173 @@ function reliefMenuAction(a){
  reliefDismiss(lv.n);state='play';updateReliefBtn();
 }
 
+
+// ===== Phase Reveal runtime =====
+// The transition fires inside leaveLot() on the halfway send, before the
+// triggering vehicle claims a bay, so a phase-opened bay/gate is available
+// immediately. Input is never blocked: the banner is a canvas effect and
+// play continues underneath it. Relief hint sequences proven before Phase 2
+// stay valid because every effect only opens, reveals or unlocks; the belt
+// keeps looping in the other direction and light vehicles only flip from a
+// blocked road to a clear one.
+let phaseRun=null,phaseGateOpen=false,phaseFerryOpen=false,phaseGarageOpen=false,phasePaintSurge=false,phaseLightsWave=false;
+function phaseHudText(){
+ if(!phaseRun)return'';
+ const ph=phaseRun.phase;
+ return phaseRun.reached
+  ?'🌗 Phase 2/2 · '+ph.icon+' '+ph.name+' open · '+Math.min(dep,ph.total)+'/'+ph.total
+  :'🌗 Phase 1/2 · '+Math.min(dep,ph.threshold)+'/'+ph.threshold+' · '+ph.icon+' '+ph.name+' next';
+}
+function updatePhaseHud(){
+ const el=$('phase');if(!el)return;
+ el.hidden=!phaseRun;
+ el.textContent=phaseHudText();
+ if(el.classList&&el.classList.toggle)el.classList.toggle('phase2',!!(phaseRun&&phaseRun.reached));
+ if(el.dataset)el.dataset.phase=phaseRun?(phaseRun.reached?'2':'1'):'';
+}
+function phaseStart(board){
+ phaseGateOpen=false;phaseFerryOpen=false;phaseGarageOpen=false;phasePaintSurge=false;phaseLightsWave=false;
+ const ph=board?phaseFor(board.n,board):null;
+ phaseRun=ph?{phase:ph,reached:false,at:0,effects:[],countedWin:false,countedFail:false}:null;
+ updatePhaseHud();
+ if(phaseRun&&typeof loopPhase==='function')loopPhase('starts',ph);
+ return phaseRun;
+}
+function phaseSpark(x,y,c,n){
+ if(motionStill())return;
+ for(let k=0;k<(n||12);k++)fx.push({k:'spark',x,y,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*180,t:0,life:.55,c:c||'#ffd02b'});
+}
+function phaseOpenGate(effects){
+ if(lv.feats.gates||phaseGateOpen)return false;
+ phaseGateOpen=true;effects.push('gate');
+ phaseSpark(200,L.ocy-L.ory*.8,'#ffd23c',16);
+ return true;
+}
+function phaseOpenFerry(effects){
+ const sl=slots[7];
+ if(!sl)return false;
+ if(sl.k==='ferry'&&phaseFerryOpen)return false;
+ // Never convert a bay a vehicle already holds, and never take the second
+ // half of a heavy pair: the ferry only opens a free locked bay, or docks
+ // an existing ferry bay for the rest of the level.
+ if(sl.bus>=0)return false;
+ if(sl.k!=='ferry'&&sl.open)return false;
+ sl.k='ferry';sl.open=true;sl.dx=0;delete sl.relief;
+ ferry={t:0,dock:true};phaseFerryOpen=true;effects.push('ferry');
+ phaseSpark(SLOT_X(7),L.slotY,'#5cb8e6',16);
+ return true;
+}
+function phaseFallback(effects){
+ // Guarantee a visible, useful state change even when the primary mechanic
+ // already resolved naturally before halfway.
+ if(phaseOpenGate(effects))return true;
+ if(phaseOpenFerry(effects))return true;
+ let revealed=0;
+ for(const b of buses)if(b.hid&&(b.st==='lot'||b.st==='gar'||b.st==='belt')){objReveal(b);b.hid=false;b.pop=0;revealed++}
+ if(revealed){effects.push('mystery');return true}
+ if(!lugShown){lugShown=true;effects.push('luggage');return true}
+ return false;
+}
+function applyPhase(){
+ if(!phaseRun||phaseRun.reached)return false;
+ const ph=phaseRun.phase,effects=[];
+ phaseRun.reached=true;phaseRun.at=dep;
+ let primary=false;
+ switch(ph.type){
+  case 'garage':{
+   phaseGarageOpen=true;
+   for(const g of gars){
+    if(g.qi<g.q.length){primary=true;if(g.cool>0)g.cool=Math.min(g.cool,.01)}
+   }
+   if(primary)effects.push('garage');
+   break}
+  case 'belt':{
+   if(belt&&buses.some(b=>b.st==='belt')){
+    belt.dir=-1;primary=true;effects.push('belt');
+    phaseSpark(200,gpy(L.beltTop)+L.u*2,'#ffd23c',18);
+   }
+   break}
+  case 'mystery':{
+   for(const b of buses)if(b.hid&&(b.st==='lot'||b.st==='gar'||b.st==='belt')){
+    objReveal(b);b.hid=false;b.pop=0;primary=true;
+    if(b.st==='lot'){const[cx,cy]=busCenter(b);phaseSpark(cx,cy,COL[b.color].c,8)}
+   }
+   if(primary)effects.push('mystery');
+   break}
+  case 'barrier':{
+   for(const br of bars)if(!br.open){
+    br.open=true;objBarrier();primary=true;
+    br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});
+    const[cx,cy]=barCenter(br);phaseSpark(cx,cy,'#ffd02b',12);
+   }
+   if(primary)effects.push('barrier');
+   break}
+  case 'lock':{
+   for(const b of buses)if(b.lock>dep&&(b.st==='lot'||b.st==='gar'||b.st==='belt')){
+    b.lock=dep;b.pop=0;primary=true;
+    if(b.st==='lot'){const[cx,cy]=busCenter(b);phaseSpark(cx,cy,COL[b.color].c,10)}
+   }
+   if(primary)effects.push('lock');
+   break}
+  case 'split':{
+   if(lv.split&&!partOpen){partOpen=true;objSplitOpen();primary=true;effects.push('split')}
+   break}
+  case 'lights':{
+   phaseLightsWave=true;
+   for(const b of buses){
+    if(!b.lt||b.st!=='lot')continue;
+    if(canGo(b,occ,lv.cols,lv.rows)>=0)continue;
+    const old=b.dir;b.dir=(b.dir+2)%4;
+    if(canGo(b,occ,lv.cols,lv.rows)>=0){b.spin=motionStill()?0:1;b.pop=0;primary=true;
+     const[cx,cy]=busCenter(b);phaseSpark(cx,cy,'#3fd96b',10)}
+    else b.dir=old;
+   }
+   if(primary)effects.push('lights');
+   break}
+  case 'paint':{
+   phasePaintSurge=true;
+   primary=buses.some(b=>b.pc!==undefined&&(b.st==='lot'||b.st==='gar'||b.st==='belt'));
+   if(primary)effects.push('paint');
+   // The surge is paired with a real opening so Phase 2 always changes play.
+   if(!phaseOpenGate(effects))phaseOpenFerry(effects);
+   break}
+  case 'luggage':{
+   if(!lugShown){lugShown=true;primary=true;effects.push('luggage');
+    phaseSpark(200,L.ocy+L.ory*.7,'#ffd23c',14)}
+   break}
+  case 'ferry':primary=phaseOpenFerry(effects);break;
+  case 'gate':primary=phaseOpenGate(effects);break;
+ }
+ if(!primary&&ph.type!=='paint')phaseFallback(effects);
+ phaseRun.effects=effects;
+ fx.push({k:'phase',label:'PHASE 2',sub:ph.icon+' '+ph.name,detail:ph.detail,
+  still:motionStill(),t:0,life:2.2});
+ sfx('lift');buzz(motionStill()?18:[18,40,18]);
+ if(typeof loopPhase==='function')loopPhase('reach',ph);
+ updatePhaseHud();updateBar();refreshLot();persist();
+ return true;
+}
+function phaseCheck(){
+ updatePhaseHud();
+ if(phaseRun&&!phaseRun.reached&&dep>=phaseRun.phase.threshold)return applyPhase();
+ return false;
+}
+function phaseWinHtml(){
+ if(!phaseRun||!phaseRun.reached)return'';
+ const ph=phaseRun.phase;
+ return '<span class="phaseline">🌗 Phase 2 reached · '+ph.icon+' '+ph.name+' · send '+phaseRun.at+'/'+ph.total+'</span>';
+}
+function phaseRecordWin(){
+ if(!phaseRun||phaseRun.countedWin)return;
+ phaseRun.countedWin=true;
+ if(typeof loopPhase==='function')loopPhase(phaseRun.reached?'wins':'winsBefore',phaseRun.phase);
+}
+function phaseRecordFail(){
+ if(!phaseRun||phaseRun.countedFail)return;
+ phaseRun.countedFail=true;
+ if(typeof loopPhase==='function')loopPhase(phaseRun.reached?'fails':'failsBefore',phaseRun.phase);
+}
+
 // ===== District Route + Forgiving Momentum =====
 // Route districts are 10 stops from level 41 (41-50, 51-60, ...). A landmark
 // piece builds every 2 stops, a checkpoint pays at stop 5, and the district
@@ -1195,7 +1362,7 @@ let routeBack='title',routeStart=null;
 function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(save.max||1);
  routeStart=clamp(start||routeStart||cur,41,cur);loopEvent('routeOpens');persist();
  const st=routeState(routeStart),M=momInit(),next=momNext(M.count),pending=Object.keys(M.pending).map(Number);
- const stops=st.stops.map(s=>`<div class="rstop ${s.done?'done':s.current?'cur':'lock'}"><span class="num">${s.done?'✓':s.stop}</span><span><b>Level ${s.level} · ${s.role}</b><small>${s.focus} · ${s.district}${s.landmark?' · Landmark piece':''}${s.checkpoint?' · Checkpoint':''}${s.gate?' · District gate':''}${objInit().stamps[s.level]?' · 🎯 Objective stamp':''}${mastInit().star[s.level]?' · ⭐ Mastery star':''}${masteryBest(s.level)?' · Best '+masteryBest(s.level).taps:''}${relInit().scenic[s.level]?' · 🌅 Scenic clear':relInit().bay[s.level]?' · 🛟 Relief clear':''}</small></span>${s.claimable?`<button data-a="claim:${s.level}">Claim</button>`:`<span class="tag" aria-hidden="true">${s.gate?'🏰':s.checkpoint?'⭐':s.landmark?'🏗️':s.done?'✅':s.current?'🚌':'🔒'}</span>`}</div>`).join('');
+ const stops=st.stops.map(s=>`<div class="rstop ${s.done?'done':s.current?'cur':'lock'}"><span class="num">${s.done?'✓':s.stop}</span><span><b>Level ${s.level} · ${s.role}</b><small>${s.focus} · ${s.district}${s.landmark?' · Landmark piece':''}${s.checkpoint?' · Checkpoint':''}${s.gate?' · District gate':''}${(()=>{try{const ph=phaseFor(s.level);return ph?' · 🌗 Phase 2: '+ph.icon+' '+ph.name+' at send '+ph.threshold:''}catch(e){return''}})()}${objInit().stamps[s.level]?' · 🎯 Objective stamp':''}${mastInit().star[s.level]?' · ⭐ Mastery star':''}${masteryBest(s.level)?' · Best '+masteryBest(s.level).taps:''}${relInit().scenic[s.level]?' · 🌅 Scenic clear':relInit().bay[s.level]?' · 🛟 Relief clear':''}</small></span>${s.claimable?`<button data-a="claim:${s.level}">Claim</button>`:`<span class="tag" aria-hidden="true">${s.gate?'🏰':s.checkpoint?'⭐':s.landmark?'🏗️':s.done?'✅':s.current?'🚌':'🔒'}</span>`}</div>`).join('');
  const choice=pending.length?`<div class="momcard"><h3>🎁 Momentum choice ready</h3><p>Pick one reward. It stays here until you claim it.</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="choice:${pending[0]}:coins">+60 coins</button><button data-a="choice:${pending[0]}:lift">Lift booster</button></div></div>`:'';
  const objSets=[objectiveSetState(st.start),objectiveSetState(st.start+5)];
  const objCard='<section class="momcard objcard"><h3>🎯 Named Objectives</h3><p>One optional stamp goal every level from 41. Missing it never blocks progress; replay anytime to earn it.</p>'+
@@ -1256,17 +1423,17 @@ function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin
  const objAward=n>=41?awardObjective(n):null;
  const mastAward=n>=41?awardMastery(n):null;
  const reqAward=n>=41?awardRequest(n):null;
- reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
+ reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);phaseRecordWin();
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
  rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
- const progressHtml=reqWinHtml(reqAward)+objectiveWinHtml(objAward)+`<div class="progressw">${masteryWinHtml(mastAward)}<span><b>🚌 ${mom.text}</b> · 🗺️ ${routeLine}</span></div>`;
+ const progressHtml=reqWinHtml(reqAward)+objectiveWinHtml(objAward)+`<div class="progressw">${masteryWinHtml(mastAward)}${phaseWinHtml()}<span><b>🚌 ${mom.text}</b> · 🗺️ ${routeLine}</span></div>`;
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins">+60 coins</button><button data-a="choice:${mom.choiceAt}:lift">Lift booster</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
- let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
+ let nextObj=null,nextMast=null,nextPhase=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null;nextPhase=phaseFor(n+1)}catch(e){}
  const nextBest=nextMast?masteryBest(n+1):null;
- const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}</span></div>`;
+ const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}${nextPhase?` · 🌗 Phase 2: ${nextPhase.icon} ${nextPhase.name} at send ${nextPhase.threshold}`:''}</span></div>`;
  setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
   (a,btn)=>{if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 coins ✓':'Lift added ✓';coinShow=null;updateBar()}return}
@@ -1291,7 +1458,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift')}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
+function lose(){anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);phaseRecordFail();pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
