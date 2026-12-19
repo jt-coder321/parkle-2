@@ -10,8 +10,8 @@ android {
         versionName '2.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
     signingConfigs {
-        // a fixed key so a newer APK installs over the old one without losing progress
-        parkle2 { storeFile file('parkle2.keystore'); storeType 'pkcs12'; storePassword 'parkle2-app'; keyAlias 'parkle2'; keyPassword 'parkle2-app' }
+        // Signing key comes from CI secrets / local env, never the repo. Rotate any key ever committed.
+        parkle2 { storeFile file(System.getenv('PARKLE2_KEYSTORE') ?: 'parkle2.keystore'); storeType 'pkcs12'; storePassword System.getenv('PARKLE2_STORE_PASSWORD'); keyAlias System.getenv('PARKLE2_KEY_ALIAS') ?: 'parkle2'; keyPassword System.getenv('PARKLE2_KEY_PASSWORD') }
     }
     buildTypes {
         release { minifyEnabled false; signingConfig signingConfigs.parkle2 }
