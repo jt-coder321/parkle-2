@@ -61,7 +61,7 @@ function saveFixture() {
     ch: {lift: 5, spot: 5, sort: 4, mix: 4},
     own: {style: ['classic'], hat: ['none'], theme: ['meadow']},
     eq: {style: 'classic', hat: 'none', theme: 'meadow'},
-    seenVer: '3.9.4', lbName: 'Jonathan',
+    seenVer: '3.9.4', lbName: 'Jonathan', seenSys: {goal:1,req:1,par:1,route:1,mom:1},
     lbSent: {l: 28, n: 'Jonathan', sb: 1},
     deal: {day: dayKey(), t: 'pack', k: 'lift', sold: 1},
     sup: Date.now(), spin: dayKey(), trip: 2,
@@ -307,6 +307,43 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '#btnPlay', 'Play button');
     await assertNoHorizontalOverflow(page, 'home');
     await screenshot(page, 'home');
+
+    // Level Browser from home: grouped, search/jump, locked preview.
+    await assertVisible(page, '#btnLevels', 'home Levels entry');
+    await page.locator('#btnLevels').click();
+    await assertVisible(page, '.levelsc h2', 'Level Browser heading');
+    ok(await page.evaluate(() =>
+      document.querySelectorAll('.levelgroup').length === 100 &&
+      document.querySelectorAll('.levelrow').length === 10 &&
+      !!document.querySelector('.levelrow.cur')),
+      'all 100 district groups, only current group rows rendered');
+    await assertNoHorizontalOverflow(page, 'level browser');
+    await screenshot(page, 'levels');
+    await page.locator('#levelSearch').fill('56');
+    await page.locator('#levelSearchForm button[type="submit"]').click();
+    await assertVisible(page, '.levelpreview', 'locked level preview');
+    ok((await page.locator('.levelpreview').innerText()).includes('Level 56'),
+      'numeric search jumps to locked Level 56 preview');
+    await screenshot(page, 'levels-locked');
+    await page.locator('.levelsc button[data-a="lvback"]').click();
+    await assertVisible(page, '#btnPlay', 'home after levels back');
+
+    // Discoverability: How to Play from home, Home from Settings.
+    await page.locator('#btnHow').click();
+    await assertVisible(page, '#mcard h2', 'How to Play heading');
+    const howText = await page.locator('#mcard').innerText();
+    ok(['Goal 0/5','Task 0/2','Par 18','Route 0/10','Streak'].every(t => howText.includes(t)),
+      `How to Play explains chips (${howText.replace(/\n/g, ' | ')})`);
+    await assertNoHorizontalOverflow(page, 'how to play');
+    await screenshot(page, 'how-to-play');
+    await page.locator('#mcard button[data-a="hback"]').click();
+    await assertVisible(page, '#btnPlay', 'home after How to Play back');
+    await page.locator('#btnSet2').click();
+    await assertVisible(page, '#mcard button[data-a="shome"]', 'Settings Home button');
+    ok((await page.locator('#mcard').innerText()).includes('← Back'),
+      'Settings shows clear Back label');
+    await page.locator('#mcard button[data-a="shome"]').click();
+    await assertVisible(page, '#btnPlay', 'home after Settings Home');
     ok((await page.locator('#btnRoute').innerText()).includes('District Route opens at Level 41'),
       'home route card shows district and momentum');
     ok(await page.evaluate(() => !!document.querySelector('#routeHomeArt .landmarksvg')),
@@ -401,6 +438,16 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
     await runFrames(page, 10);
     ok(true, 'restart returns to level 29 play state');
+    ok((await page.locator('#btnPause').innerText()).includes('Menu'),
+      'in-game menu button labelled Menu');
+    await page.locator('#btnPause').click();
+    await assertVisible(page, '#mcard button[data-a="home"]', 'pause Home button');
+    await assertVisible(page, '#mcard button[data-a="how"]', 'pause How to Play button');
+    await page.locator('#mcard button[data-a="home"]').click();
+    await assertVisible(page, '#btnPlay', 'home after pause Home');
+    await page.locator('#btnPlay').click();
+    await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
+    ok(true, 'Play resumes after going Home');
 
     const victory = await page.evaluate(() => {
       const G = window.__p2;
@@ -440,8 +487,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     }));
     ok(preview.text.includes('Next 2'), 'win sheet previews specific next level, 1-2 word label');
     const progressText = await page.locator('.winchips').innerText();
-    ok(progressText.includes('🚌 2') && !/[A-Za-z]{3,}/.test(progressText),
-      `win sheet chips are icons/numbers only (${progressText.replace(/\n/g, ' | ')})`);
+    ok(progressText.includes('Streak 🚌 2') && progressText.includes('Route 🗺️'),
+      `win sheet chips one-word labels (${progressText.replace(/\n/g, ' | ')})`);
     ok(await page.locator('#windetail').isHidden(), 'win detail hidden until chip tap');
     await page.locator('.winchip.routewin').click();
     ok((await page.locator('#windetail').innerText()).includes('District Route opens at Level 41'),
@@ -468,8 +515,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
       document.getElementById('obj').textContent.length > 0, null, {polling: 100});
     const hudText = await page.locator('#obj').innerText();
-    ok(hudText.length <= 8 && !/[A-Za-z]{3,}/.test(hudText),
-      `objective HUD is an icon/number chip, no words (${hudText})`);
+    ok(hudText.startsWith('Goal ') && hudText.length <= 14,
+      `objective HUD Goal label chip (${hudText})`);
     await assertNoHorizontalOverflow(page, 'objective HUD');
     await screenshot(page, 'objective-hud');
 
@@ -483,8 +530,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '.objwin.done', 'objective complete win card');
     await assertVisible(page, '.winwrap button[data-a="next"]', 'objective win Next button');
     const objWinText = await page.locator('.objwin').innerText();
-    ok(objWinText.includes('⭐') && objWinText.includes('1/5') && !/[A-Za-z]{3,}/.test(objWinText),
-      `complete win chip is icon/number only (${objWinText})`);
+    ok(objWinText.startsWith('Goal ') && objWinText.includes('⭐') && objWinText.includes('1/5'),
+      `complete win chip Goal label (${objWinText})`);
     ok((await page.locator('.objwin').getAttribute('aria-label')).includes('Objective complete'),
       'objective chip aria label carries full detail');
     ok((await page.locator('.nextprev').innerText()).includes('Next 42') &&
@@ -502,9 +549,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
     });
     await assertVisible(page, '.objwin.near', 'objective near-miss win card');
     const nearText = await page.locator('.objwin').innerText();
-    ok(nearText.includes('🌟') && !/[A-Za-z]{3,}/.test(nearText) &&
+    ok(nearText.startsWith('Goal ') && nearText.includes('🌟') &&
       (await page.locator('.objwin').getAttribute('aria-label')).includes('So close!'),
-      `near-miss win chip icon only, positive detail in aria (${nearText})`);
+      `near-miss win chip Goal label, positive detail in aria (${nearText})`);
     await assertVisible(page, '.winwrap button[data-a="next"]', 'near-miss Next button');
     await assertNoHorizontalOverflow(page, 'objective near-miss win');
     await screenshot(page, 'objective-near');
@@ -539,8 +586,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
       document.getElementById('mast').textContent.includes('14'), null, {polling: 100});
     const mastHud = await page.locator('#mast').innerText();
-    ok(mastHud.length <= 10 && !/[A-Za-z]{3,}/.test(mastHud),
-      `mastery HUD is an icon/number chip, no words (${mastHud})`);
+    ok(mastHud.startsWith('Par ') && mastHud.length <= 12,
+      `mastery HUD Par label chip (${mastHud})`);
     await assertVisible(page, '#reliefBtn', 'relief button after two fails');
     await assertNoHorizontalOverflow(page, 'mastery HUD');
     await screenshot(page, 'mastery-hud');
@@ -602,9 +649,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
       null, {polling: 100});
     await assertVisible(page, '.winwrap button[data-a="next"]', 'mastery win Next button');
     const masteryText = await page.locator('.winchips').innerText();
-    ok(masteryText.includes('⭐') && !/[A-Za-z]{3,}/.test(masteryText) &&
+    ok(masteryText.includes('Par ') && masteryText.includes('⭐') &&
       (await page.locator('.mastwin').getAttribute('aria-label')).includes('personal best'),
-      `mastery win chip icon/numbers, best in aria (${masteryText.replace(/\n/g, ' | ')})`);
+      `mastery win chip Par label, best in aria (${masteryText.replace(/\n/g, ' | ')})`);
     await assertNoHorizontalOverflow(page, 'mastery win');
     await screenshot(page, 'mastery-win');
 
@@ -664,8 +711,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.lv.n === 41 &&
       document.getElementById('req').textContent.includes('0/2'), null, {polling: 100});
     const reqHud = await page.locator('#req').innerText();
-    ok(reqHud.length <= 12 && !/[A-Za-z]{3,}/.test(reqHud),
-      `request HUD is an icon/number chip, no words (${reqHud})`);
+    ok(/^Task /.test(reqHud) && reqHud.length <= 14,
+      `request HUD Task label chip (${reqHud})`);
     await page.evaluate(() => {
       const G = window.__p2;
       G.reqRun.boarded = G.reqRun.task.target;
@@ -675,9 +722,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
     });
     await assertVisible(page, '.reqwin.done', 'request part 1 win card');
     const partWinText = await page.locator('.reqwin').innerText();
-    ok(partWinText.includes('1/2 ✓') && !/[A-Za-z]{3,}/.test(partWinText) &&
+    ok(/^Task /.test(partWinText) && partWinText.includes('1/2 ✓') &&
       (await page.locator('.reqwin').getAttribute('aria-label')).includes('Part 2 waits on Level 42'),
-      `part 1 win chip icon only, part 2 in aria (${partWinText})`);
+      `part 1 win chip Task label, part 2 in aria (${partWinText})`);
     await assertVisible(page, '.winwrap button[data-a="next"]', 'request win Next button');
     await assertNoHorizontalOverflow(page, 'character request part win');
     await screenshot(page, 'request-win');
@@ -691,9 +738,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() =>
       document.querySelector('.reqwin')?.getAttribute('aria-label').includes('sticker'), null, {polling: 100});
     const completeText = await page.locator('.reqwin').innerText();
-    ok(completeText.includes('✓') && !/[A-Za-z]{3,}/.test(completeText) &&
+    ok(/^Task /.test(completeText) && completeText.includes('✓') &&
        (await page.locator('.reqwin').getAttribute('aria-label')).includes('waits at Level 43'),
-      `completion win chip icon only, sticker/next in aria (${completeText})`);
+      `completion win chip Task label, sticker/next in aria (${completeText})`);
     await assertVisible(page, '.winwrap button[data-a="next"]', 'request complete Next button');
     await assertNoHorizontalOverflow(page, 'character request complete');
     await screenshot(page, 'request-complete');
@@ -722,9 +769,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok(hudBudget.hudH <= 112, `Level 56 HUD height within budget (${JSON.stringify(hudBudget)})`);
     ok(hudBudget.lvlH <= 28 && hudBudget.lvl.length <= 16,
       `level/role is one short line (${hudBudget.lvl})`);
-    ok(hudBudget.chips.every(c => c.hidden || (c.h <= 34 && c.text.length <= 12 &&
-      !/[A-Za-z]{3,}/.test(c.text))),
-      `all gameplay chips icon/number only (${JSON.stringify(hudBudget.chips)})`);
+    ok(hudBudget.chips.every(c => c.hidden || (c.h <= 34 && c.text.length <= 16 &&
+      /^(Goal|Task|Par) /.test(c.text))),
+      `all gameplay chips one-word labels (${JSON.stringify(hudBudget.chips)})`);
     const chipTops = hudBudget.chips.filter(c => !c.hidden).map(c => Math.round(c.top));
     ok(new Set(chipTops).size <= 1, `chips share one row, never stacked (${chipTops})`);
     await assertNoHorizontalOverflow(page, 'Level 56 compact HUD');
@@ -736,6 +783,37 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.locator('#mcard button[data-a="resume"]').click();
     await page.waitForFunction(() => window.__p2.state === 'play', null, {polling: 100});
 
+    // First-time chip splash: short, dismissible, never repeats.
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.seenSys = {};
+      G.startLevel(56);
+      window.__runFrames(10, 16.666);
+    });
+    await assertVisible(page, '#mcard button[data-a="ok"]', 'first-time chip splash');
+    const splashText = await page.locator('#mcard').innerText();
+    ok(splashText.includes('Goal') && splashText.includes('Task 0/2') && splashText.includes('Par') &&
+       splashText.includes('Route') && splashText.includes('Streak'),
+      `splash explains chips briefly (${splashText.replace(/\n/g, ' | ')})`);
+    await screenshot(page, 'chip-splash');
+    await page.locator('#mcard button[data-a="ok"]').click();
+    await page.waitForFunction(() => window.__p2.state === 'play', null, {polling: 100});
+    ok(await page.evaluate(() => window.__p2.maybeSysSplash(56) === false),
+      'chip splash never repeats');
+
+
+    // Loading screen: Sunny first paint with progress bar, no design flash.
+    await page.evaluate(() => window.__p2boot.show(62, 'Loading town…'));
+    await assertVisible(page, '#bootLoad .bootCard', 'loading screen card');
+    ok(await page.evaluate(() =>
+      document.getElementById('bootBar').getAttribute('aria-valuenow') === '62' &&
+      document.getElementById('bootFill').style.width === '62%'),
+      'loading progress bar shows boot stage');
+    await assertNoHorizontalOverflow(page, 'loading screen');
+    await screenshot(page, 'loading');
+    await page.evaluate(() => window.__p2boot.finish(true));
+    await page.waitForFunction(() => document.getElementById('bootLoad').hidden,
+      null, {polling: 100});
     ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
     ok(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
     ok(unexpectedExternal.length === 0,
