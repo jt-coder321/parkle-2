@@ -24,7 +24,7 @@ const SUB=2,LIMO=10;
 // a breather, HARD, then a SUPER HARD finale on every 10th. Levels 1-10 keep their hand-made teaching order, and a level
 // that introduces something new is always easy.
 const RHY=['x','e','e','m','m','h','m','m','e','h'];
-function tierOf(n){const h=HAND[n]?handOf(n):null;if(h&&(n<=10||h.tier==='e'))return h.tier;return RHY[n%10]}
+function tierOf(n){const a=arcFor(n);if(a)return a.tier;const h=HAND[n]?handOf(n):null;if(h&&(n<=10||h.tier==='e'))return h.tier;return RHY[n%10]}
 const HARD=n=>{const t=tierOf(n);return t==='h'||t==='x'};
 const HARD_SHAPES=[['fan','The Fan'],['crown','The Crown'],['tree','The Tree'],['pinwheel','The Pinwheel'],['arch','The Arch'],['diamond','The Diamond'],['twin','Twin Towers'],['wedge','The Wedge']];
 function shapeFor(n){if(HARD(n)){const h=HARD_SHAPES[Math.floor(n/5)%HARD_SHAPES.length];return{k:h[0],name:h[1]}}
@@ -50,11 +50,83 @@ const HAND={1:'2e',2:'2e',3:'3e',4:'3m',5:'3m hid2',6:'3m gar1',7:'4m hid2',8:'4
  41:'7m tilt hid3 lug',42:'8m paint2 lock1 turn1',43:'8m heavy1 ferry hid2',44:'8m grp gates bar2',45:'9h gar2 turn2 hid3 belt8',46:'8m tilt hid3 limo1 grp',47:'8m tan2 lt3',48:'8m split hid3 lug',49:'9m heavy1 paint2 gar1',50:'9x gar2 bar2 turn2 hid4 lock1',
  51:'8e ferry gates grp',52:'9m tilt hid3 lock1',53:'9m belt10 lt3 turn1',54:'9m tan1 heavy1 hid3',55:'10h gar2 paint2 hid3 bar1',56:'9e grp lug ferry',57:'9m tilt hid4 limo1',58:'10m split tan1 lt3 gar1',59:'10m heavy1 belt9 bar2 hid3',60:'10x gar2 turn3 hid4 lock1 paint1 lt3'};
 function handOf(n){const s=HAND[n];if(!s)return null;const[a,...rest]=s.split(' '),o={nc:parseInt(a),tier:a.slice(-1)};for(const t of rest){const m=t.match(/^([a-z]+)(\d*)$/);o[m[1]]=m[2]?+m[2]:1}return o}
+
+// ===== Arc Director: labels from level 41, authored generator arcs from 61 =====
+// Levels 41-60 keep their exact hand-set boards/mechanics/difficulty; they only gain
+// honest role/focus labels derived from HAND + actual tier (Discover/Play/Twist/
+// Build-Up/Finale-or-Gate, since hand-set stop 4 is not a relief level).
+// Levels 61+: Discover -> Play -> Twist -> Relief -> Finale, every 10th a district
+// Gate. The director only selects existing mechanic combos and difficulty
+// parameters; vehicle placement/layout algorithms are unchanged. Targets are
+// design targets, not measured win rates.
+const ARC_ROLES=[
+ {k:'discover',label:'Discover',tier:'e',target:90,nc:5,dens:.72,minBlocked:.35,minBus:18,K:4},
+ {k:'play',label:'Play',tier:'m',target:82,nc:6,dens:.80,minBlocked:.48,minBus:22,K:3},
+ {k:'twist',label:'Twist',tier:'m',target:72,nc:7,dens:.84,minBlocked:.56,minBus:24,K:3},
+ {k:'relief',label:'Relief',tier:'e',target:95,nc:5,dens:.66,minBlocked:.25,minBus:16,K:4},
+ {k:'finale',label:'Finale',tier:'h',target:55,nc:7,dens:.88,minBlocked:.64,minBus:28,K:3}];
+const ARC_FAMILIES=[
+ {district:'Market',levels:[
+  {name:'Market Morning',feats:{gar:1}},
+  {name:'Tour Group',feats:{gar:1,grp:1}},
+  {name:'Paint Party',feats:{gar:1,paint:1}},
+  {name:'Chain Lane',feats:{limo:1}},
+  {name:'Market Rush',feats:{gar:1,paint:1,grp:1}}]},
+ {district:'Beltworks',levels:[
+  {name:'Belt Line',feats:{belt:8}},
+  {name:'Locked Belt',feats:{belt:8,lock:1}},
+  {name:'Split Shift',feats:{split:true,hid:1}},
+  {name:'Limo Parade',feats:{limo:2}},
+  {name:'Beltworks Gate',feats:{belt:9,gar:1,lock:1,bar:1}}]},
+ {district:'Ferry Pier',beach:true,levels:[
+  {name:'Ferry Dock',feats:{ferry:1}},
+  {name:'Mystery Pier',feats:{ferry:1,hid:3}},
+  {name:'Tandem Pier',feats:{tan:1,bar:1}},
+  {name:'Heavy Haul',feats:{heavy:1}},
+  {name:'Pier Finale',feats:{belt:8,gates:1}}]},
+ {district:'Old Town',levels:[
+  {name:'Lost & Found',feats:{lug:1}},
+  {name:'Smooth Turns',feats:{lug:1,turn:2}},
+  {name:'Scattered Streets',feats:{tilt:true,hid:2,lug:1}},
+  {name:'Bonus Breather',feats:{grp:1}},
+  {name:'Old Town Gate',feats:{lug:1,gates:1,heavy:1}}]}];
+function arcFor(n){
+ if(n<61)return null;
+ const slot=n-61,pos=slot%5,arcIndex=Math.floor(slot/5),family=ARC_FAMILIES[arcIndex%ARC_FAMILIES.length];
+ const gate=n%10===0,role=gate?{k:'gate',label:'Gate',tier:'x',target:45,nc:8,dens:.90,minBlocked:.68,minBus:32,K:3}:ARC_ROLES[pos];
+ const cycle=Math.floor(arcIndex/ARC_FAMILIES.length),spec=family.levels[pos];
+ return{n,arcIndex,pos:pos+1,district:family.district+(cycle?' '+(cycle+1):''),beach:!!family.beach,
+  role:role.k,roleLabel:role.label,tier:role.tier,target:role.target,focus:spec.name,feats:{...spec.feats},
+  nc:role.nc,dens:role.dens,minBlocked:role.minBlocked,minBus:role.minBus,K:role.K,gate};
+}
+const HAND_ARCS=[
+ {district:'Harbor Market',focus:['Scattered Lost & Found','Paint & Locks','Heavy Ferry','Tour Gate','Belt Garage Rush']},
+ {district:'Signal Yards',focus:['Limo Tour Scatter','Tandem Lights','Split Lost & Found','Heavy Paint Garage','Locked Garage Gate']},
+ {district:'Ferry Yards',focus:['Ferry Tour Gate','Locked Scatter','Belt Lights','Heavy Tandem','Paint Garages']},
+ {district:'Grand Terminus',focus:['Ferry Lost & Found','Mystery Limo Scatter','Split Tandem Lights','Heavy Belt Barriers','Grand Garage Gate']}];
+function arcLabelFor(n){
+ const a=arcFor(n);if(a)return a;
+ if(n<41||n>60)return null;
+ const slot=n-41,pos=slot%5,arcIndex=Math.floor(slot/5),tier=tierOf(n),gate=tier==='x';
+ const role=gate?['gate','Gate']:pos===4?['finale','Finale']:[['discover','Discover'],['play','Play'],['twist','Twist'],['buildup','Build-Up']][pos];
+ return{n,arcIndex,pos:pos+1,district:HAND_ARCS[arcIndex].district,role:role[0],roleLabel:role[1],
+  tier,focus:HAND_ARCS[arcIndex].focus[pos],gate,hand:true};
+}
+const ARC_FOCUS={gar:'Garages',belt:'Belt Line',hid:'Mystery Vehicles',turn:'Turning Vehicles',bar:'Barriers',limo:'Limo Parade',split:'Split Lot',lock:'Locked Vans',grp:'Tour Groups',lug:'Lost & Found',paint:'Paint Party',tan:'Tandem Pairs',lt:'Traffic Lights',heavy:'Heavy Haul',ferry:'Ferry Dock',gates:'Second Gate',tilt:'Scattered Streets'};
+function previewFor(n){
+ const a=arcLabelFor(n);
+ if(a)return{...a,beat:a.gate?'District gate next':a.role==='finale'?'Finale next':a.role==='discover'?'New arc begins':'Arc stop '+a.pos+' of 5'};
+ const tier=tierOf(n),f=feats(n),key=Object.keys(ARC_FOCUS).find(k=>f[k]);
+ return{n,district:'Sunny Toy Town',role:tier,roleLabel:{e:'Easy',m:'Medium',h:'Hard',x:'Super Hard'}[tier]||'Play',
+  focus:key?ARC_FOCUS[key]:'Warm-up',beat:'Next stop',pos:0,gate:false};
+}
+
 const SUPER=n=>tierOf(n)==='x';
 // where each new idea is first taught; from 3 levels later it can turn up anywhere
 const INTRO={grp:19,lug:22,paint:26,tan:28,lt:31,heavy:33,ferry:37,gates:39};
 function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0};
  if(h){const f={...Z};for(const k in Z)if(h[k]!==undefined)f[k]=k==='split'||k==='tilt'?!!h[k]:h[k];return f}
+ const arc=arcFor(n);if(arc)return{...Z,...arc.feats};
  const r=mulberry32(hashStr('feat:'+n)),hard=HARD(n);
  const lock=r()<.45?1+(r()<.3?1:0):0;
  // the new ideas: never more than 2 on one level up to 135, 3 after that
@@ -74,24 +146,24 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
 // hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
 const openSpots=l=>l&&l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
-function params(n){const hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n);
- const nc=Math.min(8,h?h.nc:9+(hard?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
- const K=n<=2?2:tier==='e'?3:(tier==='h'||tier==='x')&&n>10?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
- const dens=Math.min(.95,.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0));
- const minB=(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?.7:1)+(tier==='x'?.12:0);
+function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n);
+ const nc=arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
+ const K=arc?arc.K:n<=2?2:tier==='e'?3:(tier==='h'||tier==='x')&&n>10?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
+ const dens=arc?arc.dens:Math.min(.95,.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0));
+ const minB=arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?.7:1)+(tier==='x'?.12:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'?-1:0; // harder levels get a bigger lot with more vehicles
  return{n,hard,tier,cols:tilt?23+big*2:n<=1?13:n<=2?15:17+big*2,rows:tilt?29+big*3:n<=1?17:21+big*3,nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
   rmin:2,rmax:tier==='x'?3:n<=6?6:4,
-  minBlocked:Math.min(.85,minB),minBus:n<=1?10:n<=2?12:busTarget(n,tier),
-  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:isBeach(n),nl:isBeach(n)?6:4};
+  minBlocked:Math.min(.85,minB),minBus:arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier),
+  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:(arc?arc.beach:isBeach(n))?6:4,arc};
 }
 const VW=3,isBus=b=>b.len>5;
 // tilted vehicles in open layouts: a free center (cx,cy) and heading in half-cells; TB is the vehicle list the checks read
 let TB=[];
 // scrambled boards wherever the level's extras allow them (garages, belts, barriers and the like need the tidy grid)
 const GRIDONLY=['gar','belt','turn','bar','split','paint','tan','lt','heavy'];
-const isTilt=n=>{if(n<=60){const h=handOf(n)||{};return !!h.tilt||!GRIDONLY.some(k=>h[k])}return !HARD(n)&&n%4!==0},
+const isTilt=n=>{const a=arcFor(n);if(a)return !!a.feats.tilt;if(n<=60){const h=handOf(n)||{};return !!h.tilt||!GRIDONLY.some(k=>h[k])}return !HARD(n)&&n%4!==0},
 STYLES=['jumble','ring','twin','letter','swirl','fan','trio','herring'],
 styleFor=n=>{const blk=Math.floor((n-1)/8),r=mulberry32(hashStr('style:'+blk)),p=shuffle(r,STYLES.slice());let s=p[(n-1)%8];if(n>1&&(n-1)%8===0&&s===styleFor(n-1))s=p[1];return s},isBeach=n=>n>=21&&Math.floor((n-21)/12)%2===0;
 function obbOf(b,sh=0){return{c:[b.cx,b.cy],a:b.ang,hl:b.len/2-sh,hw:VW/2-sh}}
@@ -341,7 +413,7 @@ function* genSteps(n){
    shuffle(r2,cand).slice(0,F.lock).forEach(([id,i])=>buses[id].lock=Math.min(i,3+Math.floor(r2()*Math.min(6,i-2))));yield;TB=buses}
   queue=yield* planRunG(P,F2,buses,gars,bars,split,r2);if(!queue){yield;TB=buses}}
  if(!queue){clearNew(buses,lvl);buses.forEach(b=>delete b.lock);F2={...F2,lt:0,tan:0,heavy:0,paint:0};queue=planRun(P,F2,buses,gars,bars,split,mulberry32(hashStr('parkle2z:'+n)))||[]}
- return{n,cols:P.cols,rows:P.rows,nf:P.nf,hard:P.hard,tier:P.tier,super:SUPER(n),tilt:P.tilt,beach:P.beach,nl:P.nl,letter:P.letter,shape:P.shape,buses:buses.map(b=>({...b})),gars,bars,split,queue,arches:lvl.arches,feats:F2};
+ return{n,cols:P.cols,rows:P.rows,nf:P.nf,hard:P.hard,tier:P.tier,super:SUPER(n),tilt:P.tilt,beach:P.beach,nl:P.nl,letter:P.letter,shape:P.shape,arc:P.arc,buses:buses.map(b=>({...b})),gars,bars,split,queue,arches:lvl.arches,feats:F2};
 }
 
 // ===== layout =====
@@ -469,12 +541,12 @@ function startLevel(n,opt){
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
- $('lvl').textContent='Level '+n;$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':''}$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;const F_=lv.feats;
- if(lv.hard&&!lv.super)tip('Hard level: '+lv.shape.name+'. Double coins!',3200);
+ if(lv.hard&&!lv.super)tip(arcL?arcL.roleLabel+': '+arcL.focus+'. Double coins!':'Hard level: '+(lv.shape.name||'Finale')+'. Double coins!',3200);
  if(n===BOOST[0].lv)tip('New: Lift moves any vehicle to VIP. 1 free per level.',4200);
  if(n===4)tip('Tap a + spot to open it with coins.',3200);
  if(n===5)tip('New: ? vehicles show their color once clear.',3800);
@@ -489,7 +561,7 @@ function startLevel(n,opt){
  if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('New: locked vans open when their count hits 0.',4400)}
  setTimeout(maybeAskName,1800);if(newBuild)setTimeout(askUpdate,1200);
  if(n===14&&lv.split)tip('New: clear the front lot to open the back.',3600);
- if(lv.super)tip('Super hard! Triple coins.',3200);
+ if(lv.super)tip(arcL?'District Gate: '+arcL.focus+'. Triple coins!':'Super hard! Triple coins.',3200);
  const NEWT={grp:'New: flag groups board together.',lug:'New: grey ? riders show their color after a vehicle leaves full.',paint:'New: arches repaint vehicles that pass through.',tan:'New: chained pairs leave together and need 2 spots.',lt:'New: light vehicles turn round every 3 departures.',heavy:'New: heavy buses need 2 spots.',ferry:'New: the ferry spot boards only while docked.',gates:'New: riders up top can cross the park to board.'};
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
 }
