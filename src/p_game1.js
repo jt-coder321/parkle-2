@@ -71,10 +71,12 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
   limo:r()<.35?1:0,
   split:!hard&&r()<.25,lock}}
 // how many vehicles a level aims for: it grows slowly with the level number, and harder levels get clearly more
+// hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
+const openSpots=l=>l&&l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 function params(n){const hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n);
  const nc=Math.min(8,h?h.nc:9+(hard?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
- const K=n<=2?2:tier==='e'?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
+ const K=n<=2?2:tier==='e'?3:(tier==='h'||tier==='x')&&n>10?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
  const dens=Math.min(.95,.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0));
  const minB=(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?.7:1)+(tier==='x'?.12:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'?-1:0; // harder levels get a bigger lot with more vehicles
@@ -268,10 +270,23 @@ function planRun(P,F,buses,gars,bars,split,r){const it=planRunG(P,F,buses,gars,b
 function* planRunG(P,F,buses,gars,bars,split,r){
  const D=drain(P,buses,gars,bars,split,false),parked=[],queue=[],fc=[0,0];let used=0,fulls=0,gid=0,lugLeft=F.lug?ri(r,2,3):0;
  const can=b=>!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0;
+ // decoys (medium and harder levels): a few vehicles that are free from the start and block nobody, whose riders come
+ // last. Sending one out early ties up a spot for most of the level, so on hard levels an early slip costs the level.
+ const fs={};let fsN=0;const pL=P.n<=10?0:P.tier==='x'?1:P.tier==='h'?.95:P.tier==='m'?.7:.15;
+ const decoys=new Set();{const nd=P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;if(nd&&P.n>10){
+  const free=[...D.on].filter(id=>{const b=buses[id];return can(b)&&!b.belt&&b.gar===undefined&&b.tan===undefined&&!b.heavy&&!b.lt&&!b.hid&&b.color!==LIMO&&!b.lock&&b.pc===undefined});
+  const others=[...D.on].map(id=>buses[id]).filter(b=>!b.belt);
+  for(const id of shuffle(r,free)){if(decoys.size>=nd)break;const b=buses[id],o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);
+   if(others.every(o=>o===b||(canGo(D.eff(o),D.o,P.cols,P.rows)>=0)===(canGo(D.eff(o),o2,P.cols,P.rows)>=0)))decoys.add(id)}}}
  const pairOk=b=>{const p=buses[b.tan];if(!D.on.has(p.id)||D.locked(p))return false;const o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);return canGo(D.eff(p),o2,P.cols,P.rows)>=0};
  for(let guard=0;guard<9000;guard++){if(guard%4===3){yield;TB=buses}
-  for(;;){yield;TB=buses;const free=[...D.on].filter(id=>{const b=buses[id];if(!can(b))return false;const w=b.tan!==undefined?2:bays(b);return used+w<=P.K&&(b.tan===undefined||pairOk(b))});if(!free.length)break;
-   const b=buses[free[Math.floor(r()*free.length)]],grp=b.tan!==undefined?[b,buses[b.tan]]:[b];
+  for(;;){yield;TB=buses;let free=[...D.on].filter(id=>{const b=buses[id];if(!can(b))return false;const w=b.tan!==undefined?2:bays(b);return used+w<=P.K&&(b.tan===undefined||pairOk(b))});if(!free.length)break;
+   if(decoys.size){const nd=free.filter(id=>!decoys.has(id));if(nd.length||parked.length)free=nd;if(!free.length)break}
+   // harder levels plan the run "deepest first": the vehicle that most recently became free goes next, so riders arrive
+   // for vehicles you have to dig out, and the easy-looking free vehicles' riders come later
+   for(const id of free)if(fs[id]===undefined)fs[id]=++fsN;
+   const pick=r()<pL?free.reduce((m,id)=>fs[id]>fs[m]?id:m,free[0]):free[Math.floor(r()*free.length)];
+   const b=buses[pick],grp=b.tan!==undefined?[b,buses[b.tan]]:[b];
    for(const v of grp){D.go(v);parked.push({id:v.id,left:v.cap,w:bays(v)});used+=bays(v)}}
   if(!parked.length)break;
   const p=parked[Math.floor(r()*parked.length)],k=Math.min(p.left,P.nl*ri(r,P.rmin,P.rmax));
@@ -280,7 +295,7 @@ function* planRunG(P,F,buses,gars,bars,split,r){
   for(let i=0;i<k;i++){const q={c:buses[p.id].color,f};if(g)q.g=g;if(lug)q.lug=1;queue.push(q)}
   p.left-=k;if(!p.left){parked.splice(parked.indexOf(p),1);used-=p.w;fulls++}
  }
- return D.gone.length===buses.length?queue:null;
+ if(D.gone.length!==buses.length)return null;return queue;
 }
 // levels are built ahead of time, a little each frame, and kept: the next level is ready before the plane flies over
 const LVCACHE=new Map();let preGen=null;
@@ -293,6 +308,8 @@ function pregen(n){if(n<1||n>9999||LVCACHE.has(n)||(preGen&&preGen.n===n))return
 function pregenTick(ms){if(!preGen)return;const saved=TB,t0=performance.now();try{while(performance.now()-t0<ms){const x=preGen.it.next();if(x.done){keepLv(preGen.n,x.value);preGen=null;break}}}catch(e){preGen=null}finally{TB=saved}}
 // can every vehicle on this board get out in some order? (a board where two vehicles block each other for good is thrown away)
 function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.gars,g.bars,g.split,false);for(let prog=true;prog;){prog=false;for(const id of[...D.on]){const b=g.buses[id];if(canGo(D.eff(b),D.o,P.cols,P.rows)>=0){D.go(b);prog=true}}}return D.gone.length===g.buses.length}finally{TB=saved}}
+// levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
+const SALT={110:1,188:1,278:1,479:1,505:1,559:1,769:2,889:2,902:1};
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
  for(let at=0;at<120;at++){
@@ -314,7 +331,7 @@ function* genSteps(n){
  for(let t=0;t<8&&!queue;t++){
   clearNew(buses,lvl);buses.forEach(b=>delete b.lock);
   if(t>=4)F2={...F2,lt:0,tan:0};if(t>=6)F2={...F2,heavy:0};
-  const r2=mulberry32(hashStr('parkle2n:'+n+':'+t));addNew(P,F2,buses,best.o3,r2,lvl);yield;TB=buses;
+  const r2=mulberry32(hashStr('parkle2n:'+n+':'+t+(SALT[n]?':'+SALT[n]:'')));addNew(P,F2,buses,best.o3,r2,lvl);yield;TB=buses;
   // locked vans: white until enough vehicles have left; the count never asks for more than a greedy run can send out first
   if(F.lock){const G2=drain(P,buses,gars,bars,split,false),ord=[];for(let prog=true;prog;){prog=false;for(const id of[...G2.on]){const b=buses[id];if(G2.locked(b)||canGo(G2.eff(b),G2.o,P.cols,P.rows)<0)continue;ord.push(id);G2.go(b);prog=true}}
    const cand=ord.map((id,i)=>[id,i]).filter(([id,i])=>{const b=buses[id];return i>=3&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.hid&&!b.turn&&!b.part&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined});
@@ -341,14 +358,27 @@ function layout(){
  fitOval();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
 function fitLot(){
- let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=(x,y,w,h)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+w);y1=Math.max(y1,y+h)};
- for(const b of buses.length?buses:lv.buses){if(b.belt)continue;if(b.tilt){for(const[x,y]of obbC(obbOf(b)))ext(x,y,0,0);continue}const[w,h]=dims(b);ext(b.x,b.y,w,h)}if(lv.buses.some(b=>b.belt)){ext(0,lv.rows+.4,lv.cols,5.4);L.beltTop=lv.rows+.4}else L.beltTop=-1;for(const g of lv.gars)ext(g.x,g.y,g.w,g.h);for(const br of lv.bars)br.cells.forEach(([x,y])=>ext(x,y,1,1));
- if(x0>x1){x0=y0=0;x1=lv.cols;y1=lv.rows}
- const bw=x1-x0,bh=y1-y0,M=14,availW=400-2*M-16,availH=L.boardBot-L.boardTop-2*M-14;
+ // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 1: stretches to cover its cells; 2: corner list (tilted)
+ const it=[];
+ for(const b of buses.length?buses:lv.buses){if(b.belt)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
+ for(const g of lv.gars)it.push([g.x+g.w/2,g.y+g.h/2,g.w/2,g.h/2,0]);for(const br of lv.bars)br.cells.forEach(([x,y])=>it.push([x+.5,y+.5,.5,.5,0]));
+ const hasBelt=lv.buses.some(b=>b.belt);L.beltTop=hasBelt?lv.rows+.4:-1;
+ const box=s=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const e=(a,b,c,d)=>{x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,c);y1=Math.max(y1,d)};
+  for(const[cx,cy,hx,hy,k]of it){if(k===2){for(const[dx,dy]of hx)e(cx*s+dx,cy*s+dy,cx*s+dx,cy*s+dy)}else e(cx*s-hx,cy*s-hy,cx*s+hx,cy*s+hy)}
+  if(hasBelt)e(0,L.beltTop*s,lv.cols*s,L.beltTop*s+5.4);if(x0>x1){x0=y0=0;x1=lv.cols*s;y1=lv.rows*s}return[x0,y0,x1,y1]};
+ const M=14,availW=400-2*M-16,availH=L.boardBot-L.boardTop-2*M-14;
+ let[x0,y0,x1,y1]=box(1),bw=x1-x0,bh=y1-y0;
  const cs=Math.min(availW/(bw/2),availH/(bh/2),18),u=cs/2;
+ // vehicles keep their size; when the lot has room, their places spread apart so they don't look squeezed together
+ let sp=1;if(cs>=18){const mx=lv.buses.some(b=>b.tilt)?SPMAX_T:SPMAX;for(let s=mx;s>1;s-=.025){const[a,b,c,d]=box(s);if((c-a)*u<=availW&&(d-b)*u<=availH){sp=s;break}}}
+ L.sp=sp;[x0,y0,x1,y1]=box(sp);bw=x1-x0;bh=y1-y0;
  L.cs=cs;L.u=u;L.gx=200-(x0+bw/2)*u;L.gy=L.boardTop+M+6+Math.max(0,(availH-bh*u)*.42)-y0*u;
  L.rx0=Math.max(10,L.gx+x0*u-M);L.rx1=Math.min(390,L.gx+x1*u+M);L.ry0=Math.max(L.boardTop+6,L.gy+y0*u-M);L.ry1=Math.min(L.boardBot,L.gy+y1*u+M);
 }
+const SPMAX=1.6,SPMAX_T=1.3; // tilted boards are already loose, so they spread less
+// grid point to screen; a block of cells stretched so it still covers the lanes it sits across
+const gpx=c=>L.gx+c*L.u*(L.sp||1),gpy=c=>L.gy+c*L.u*(L.sp||1);
+function cellBox(x0,y0,x1,y1){const s=L.sp||1,u=L.u;return[L.gx+((x0+.5)*s-.5)*u,L.gy+((y0+.5)*s-.5)*u,L.gx+((x1-.5)*s+.5)*u,L.gy+((y1-.5)*s+.5)*u]}
 // generic smooth path (Catmull-Rom through points) with arc-length lookup
 function smoothPath(P){const pts=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
   for(let k=0;k<8;k++){const t=k/8,t2=t*t,t3=t2*t;pts.push([.5*(2*p1[0]+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),.5*(2*p1[1]+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)])}}
@@ -365,7 +395,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){return lv&&lv.queue&&lv.queue.length?lv.queue.length*OVAL_FR:0}
+function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.tier==='x'?.3:lv.tier==='h'?.32:lv.tier==='e'?.45:OVAL_FR;return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
@@ -373,7 +403,7 @@ function setOval(k){L.orx=L.orx0*k;L.ory=L.ory0*k;L.ocy=T-16-HW-L.ory;buildPlaza
 // pick the number of lanes first (fewer lanes keep the loop's shape), then shrink the loop no further than about half size
 function fitOval(){const def=L.beach?6:4,tgt=ovalTarget(),MINK=.55;let lanes=def,k=1;
  if(tgt&&lv._ov){lanes=lv._ov[0];k=lv._ov[1]}
- else if(tgt){for(lanes=def;lanes>=2;lanes--){NLR=lanes;baseOval();setOval(1);const c1=NR*NLR;if(c1<=tgt/OVAL_FR*OVAL_MAX){k=1;break}const kk=tgt/c1;if(kk>=MINK||lanes===2){k=Math.max(MINK,kk);break}}
+ else if(tgt){for(lanes=def;lanes>=2;lanes--){NLR=lanes;baseOval();setOval(1);const c1=NR*NLR;if(c1<=tgt*1.25){k=1;break}const kk=tgt/c1;if(kk>=MINK||lanes===2){k=Math.max(MINK,kk);break}}
   lanes=Math.max(2,lanes)}
  NLR=lanes;baseOval();setOval(k);
  if(tgt&&!lv._ov&&k<1){for(let i=0;i<3;i++){const c=NR*NLR;if(Math.abs(c-tgt)<=NLR*2)break;k=clamp(k*tgt/c,MINK,1);setOval(k)}}
@@ -428,7 +458,7 @@ function startLevel(n,opt){
  occ=new Array(lv.cols*lv.rows).fill(-1);
  gars.forEach(g=>g.box.forEach(([x,y])=>occ[y*lv.cols+x]=10000+g.id));bars.forEach(b=>b.cells.forEach(([x,y])=>occ[y*lv.cols+x]=20000+b.id));
  buses.forEach(b=>{if(b.st==='lot')cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)});
- slots=[{k:'vip',open:true,bus:-1}];for(let i=0;i<4;i++)slots.push({k:'open',open:true,bus:-1});for(let i=0;i<3;i++)slots.push({k:'lock',open:false,bus:-1});
+ const openN=openSpots(lv);slots=[{k:'vip',open:true,bus:-1}];for(let i=0;i<openN;i++)slots.push({k:'open',open:true,bus:-1});for(let i=0;i<7-openN;i++)slots.push({k:'lock',open:false,bus:-1});
  ferry=lv.feats.ferry?{t:0,dock:true}:null;if(ferry)slots[7]={k:'ferry',open:true,bus:-1,dx:0};
  ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;pourDone=false;lvT=0;seqMin=0;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
@@ -502,8 +532,8 @@ let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.class
 // belt cars ride left to right between two tunnels and loop round inside them
 function beltPos(dt){if(!belt)return;belt.t+=dt;for(const b of buses)if(b.st==='belt'){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
 // a belt car is shown (and can be tapped) only while its whole body is out of both tunnels: the 3D view can't hide what is inside a tunnel
-const beltVis=b=>{const bw=boardSize(b)[1],cx=L.gx+(b.x+VW/2)*L.u,t=L.u*1.1;return cx-bw/2>=L.gx+t-1&&cx+bw/2<=L.gx+lv.cols*L.u-t+1};
-function busCenter(b){if(b.tilt)return[L.gx+b.cx*L.u,L.gy+b.cy*L.u];const u=L.u,[w,h]=dims(b);return[L.gx+(b.x+w/2)*u,L.gy+(b.y+h/2)*u]}
+const beltVis=b=>{const bw=boardSize(b)[1],cx=gpx(b.x+VW/2),t=L.u*1.1;return cx-bw/2>=L.gx+t-1&&cx+bw/2<=gpx(lv.cols)-t+1};
+function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);if(b.belt&&L.beltTop>=0)return[gpx(b.x+w/2),gpy(L.beltTop)+(b.y+h/2-L.beltTop)*L.u];return[gpx(b.x+w/2),gpy(b.y+h/2)]}
 const dirAng=d=>[-Math.PI/2,0,Math.PI/2,Math.PI][d],hAng=b=>b.tilt?b.ang:dirAng(b.dir);
 // a vehicle looks the same size in the lot as in its parking bay, so nothing grows or shrinks on the way
 function boardSize(b){if(b.heavy)return[b.len*L.u-3,VW*L.u-4];const[pl,pw]=parkSize(b),k=Math.min(1,L.u/9);return[pl*k,pw*k]}

@@ -23,7 +23,7 @@ const G=window.__p2;
 function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;f(T);for(const x of timers.slice())if(x[0]<=T){timers.splice(timers.indexOf(x),1);x[1]()}}}
 // ---- one worker: checks every level it is given, generating each level once and reusing it for every check ----
 const C0=0;
-function solve(n,limit){
+function solve(n,limit0){let limit=limit0;
  const lv=G.genLevel(n),P=G.params(n),bs=lv.buses,N=bs.length;
  const RC=REALC(n),FR=+(process.env.FRAC||0),C=RC?RC:FR?Math.max(16,Math.round(lv.queue.length*FR)):(C0||(lv.beach?200:lv.nf>1?100:140));
  const Q=lv.queue.map(q=>q.c),LG=lv.queue.map(q=>q.lug?1:0),GP=lv.queue.map(q=>q.g||0);
@@ -59,9 +59,23 @@ function solve(n,limit){
   for(const o of opts){const s2={seq:[...st.seq,...o],bays:st.bays.map(x=>({...x})).concat(o.map(id=>({c:bs[id].color,left:bs[id].cap,w:w(bs[id])}))),bd:st.bd.slice(),qp:st.qp,fulls:st.fulls};
    const r=dfs(s2);if(r)return r;if(r===null)return null}
   return false}
- const K=4;const r=dfs({seq:[],bays:[],bd:new Uint8Array(Q.length),qp:0,fulls:0});
+ const K=G.openSpots(lv);const r=dfs({seq:[],bays:[],bd:new Uint8Array(Q.length),qp:0,fulls:0});
+ // strategy: how many different first moves still lead to a win, and how often tapping any open vehicle at random wins
+ let ways=0,firsts=0,rnd=null;
+ if(process.env.STRAT&&r){const init=()=>({seq:[],bays:[],bd:new Uint8Array(Q.length),qp:0,fulls:0});
+  const optsOf=st=>{const used=st.bays.reduce((a,b)=>a+b.w,0);const D=mk(st.seq);const can=(b,o)=>!D.locked(b)&&G.canGo(D.eff(b),o||D.o,P.cols,P.rows)>=0;const opts=[];
+   for(const id of D.on){const b=bs[id];if(!can(b))continue;if(b.tan!==undefined){const p=bs[b.tan];if(!D.on.has(p.id)||D.locked(p))continue;const o2=D.o.slice();G.cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);if(G.canGo(D.eff(p),o2,P.cols,P.rows)<0)continue;if(used+2>K)continue;opts.push([id,p.id]);continue}if(used+w(b)>K)continue;opts.push([id])}return opts};
+  const apply=(st,o)=>({seq:[...st.seq,...o],bays:st.bays.map(x=>({...x})).concat(o.map(id=>({c:bs[id].color,left:bs[id].cap,w:w(bs[id])}))),bd:st.bd.slice(),qp:st.qp,fulls:st.fulls});
+  // ways: distinct opening pairs of moves (first two vehicles) from which a win can still be found
+  const s0=init();absorb(s0);const o1=optsOf(s0);firsts=o1.length;const lim2=+(process.env.WAYLIM||4000);
+  // a "way" is a different order for the first three vehicles that still wins (a forced first move can still leave choices after it)
+  const pre=[];(function walk(st,d,acc){if(pre.length>=60)return;if(d===3||!acc.length&&d>0&&false){pre.push(st);return}absorb(st);const op=optsOf(st);if(!op.length){if(d>0)pre.push(st);return}for(const o of op){if(pre.length>=60)return;walk(apply(st,o),d+1,acc.concat(o))}})(s0,0,[]);
+  for(const s of pre){seen.clear();nodes=0;limit=lim2;const rr=dfs(s);if(rr){ways++;if(ways>=6)break}}
+  // random play: tap any vehicle that can go, the way a player who does not plan would
+  let wins=0;const T=+(process.env.TRIALS||40);for(let t=0;t<T;t++){let st=init();for(let g=0;g<400;g++){absorb(st);if(st.seq.length===N&&!st.bays.length&&st.qp>=Q.length){wins++;break}
+   if(st.bays.reduce((a,b)=>a+b.w,0)>=K)break;const op=optsOf(st);if(!op.length)break;st=apply(st,op[Math.floor(Math.random()*op.length)])}}rnd=wins/T}
  const f=lv.feats,ex=['grp','lug','paint','tan','lt','heavy','ferry','gates'].filter(k=>f[k]).join('+');
- return{n,N,riders:Q.length,res:r?'win':r===null?'unknown':'NOWIN',nodes,hard:lv.hard,f,ex}
+ return{n,N,riders:Q.length,res:r?'win':r===null?'unknown':'NOWIN',nodes,hard:lv.hard,f,ex,ways,firsts,rnd}
 }
 
 function REALC(n){G.g3=null;G.startLevel(n);return G.NR*G.NLR}
@@ -72,12 +86,13 @@ function play(n,use3,full){G.g3=null;G.startLevel(n);if(use3)G.g3=stub();step(25
  G.g3=null;return G.state}
 function hitsOf(n){G.startLevel(n);step(300);const out=[];for(const b of G.buses){if(!G.canTap(b)||b.st!=='lot'||!G.pathCheck(b).ok)continue;const r=G.routeHits(b.id,2);if(r.worst>3)out.push(b.id+':'+r.hits.join('+'))}return out}
 function checkLevel(n,o){const r={n};const t0=Date.now();
- if(o.solve){const s=solve(n,o.lim);r.solve=s.res;r.veh=s.N;r.riders=s.riders;r.tier=G.lv?G.lv.tier:'';}
+ if(o.solve){const s=solve(n,o.lim);r.solve=s.res;r.veh=s.N;r.riders=s.riders;r.tier=G.lv?G.lv.tier:'';if(process.env.STRAT){r.ways=s.ways;r.rnd=s.rnd}}
  if(o.play){for(const use3 of[false,true]){try{r[use3?'p3':'p2']=play(n,use3,o.full&&n<=o.full)}catch(e){r.err=(r.err||[]).concat((use3?'3D ':'flat ')+e.message)}}}
  if(o.hits){try{const h=hitsOf(n);if(h.length)r.hits=h}catch(e){r.err=(r.err||[]).concat('hits '+e.message)}}
  if(o.cap){r.share=+(G.NR*G.NLR/G.lv.queue.length).toFixed(2)}
  r.ms=Date.now()-t0;return r}
-process.on('message',m=>{if(m.go){for(const n of m.levels){let r;try{r=checkLevel(n,m.o)}catch(e){r={n,err:['crash '+e.message]}}process.send({r})}process.send({done:1})}});
+function fixLevel(n){for(let s=1;s<=+(process.env.SMAX||12);s++){G.setSalt(n,s);const r=solve(n,200000);if(r.res==='win'&&r.ways>=2)return{n,salt:s,ways:r.ways,rnd:r.rnd}}G.setSalt(n,0);return{n,salt:0}}
+process.on('message',m=>{if(m.fix){for(const n of m.levels)process.send({fx:fixLevel(n)});process.send({done:1});return}if(m.go){for(const n of m.levels){let r;try{r=checkLevel(n,m.o)}catch(e){r={n,err:['crash '+e.message]}}process.send({r})}process.send({done:1})}});
 
 }else{
  const A=+(process.env.A||1),B=+(process.env.B||1000),quick=!!process.env.QUICK;
@@ -85,6 +100,10 @@ process.on('message',m=>{if(m.go){for(const n of m.levels){let r;try{r=checkLeve
  const N=Math.max(1,Math.min(+(process.env.JOBS||os.cpus().length),levels.length));
  const o={solve:!process.env.NOSOLVE,play:!process.env.NOPLAY,hits:!process.env.NOHITS,cap:true,lim:+(process.env.LIM||200000),full:+(process.env.FULL||0)};
  const t0=Date.now(),res=[];let left=N;
+ if(process.env.FIX){// find another rider plan for the given levels (LV=12,34) until each has 2+ ways to win; prints the SALT table
+  const L=process.env.FIX.split(',').map(Number),M=Math.min(N,L.length),out={};let lf=M;
+  for(let w=0;w<M;w++){const c=fork(__filename,[],{env:{...process.env,CHECK_WORKER:'1',STRAT:'1'}});c.on('message',m=>{if(m.fx){out[m.fx.n]=m.fx.salt;console.log('L'+m.fx.n,m.fx.salt?'use plan '+m.fx.salt+', ways '+m.fx.ways:'no plan found')}if(m.done){c.kill();if(--lf===0){console.log('SALT',JSON.stringify(out));process.exit(0)}}});c.send({fix:1,levels:L.filter((_,i)=>i%M===w)})}
+  return}
  for(let w=0;w<N;w++){const mine=levels.filter((_,i)=>i%N===w);const c=fork(__filename,[],{env:{...process.env,CHECK_WORKER:'1'}});
   c.on('message',m=>{if(m.r){res.push(m.r);if(res.length%100===0)console.log('checked',res.length,'of',levels.length)}if(m.done){c.kill();if(--left===0)report()}});c.send({go:1,levels:mine,o})}
  function report(){res.sort((a,b)=>a.n-b.n);const fail=r=>(o.solve&&r.solve!=='win')||r.err||r.hits;const bad=res.filter(fail);
@@ -92,6 +111,8 @@ process.on('message',m=>{if(m.go){for(const n of m.levels){let r;try{r=checkLeve
   console.log('levels',res.length,'failing',bad.length,'time',((Date.now()-t0)/1000).toFixed(0)+'s on',N,'cores');
   if(sh.length)console.log('middle loop holds',Math.round(sh[0]*100)+'% to',Math.round(sh[sh.length-1]*100)+'% of riders, median',Math.round(sh[sh.length>>1]*100)+'%');
   for(const k of['e','m','h','x'])if(tiers[k])console.log('tier',k,'levels',tiers[k].length,'vehicles avg',(tiers[k].reduce((a,b)=>a+b,0)/tiers[k].length).toFixed(1));
+  if(process.env.STRAT){for(const k of['e','m','h','x']){const rs=res.filter(r=>r.tier===k&&r.rnd!=null);if(!rs.length)continue;const av=rs.reduce((a,r)=>a+r.rnd,0)/rs.length;
+   console.log('tier',k,'random tapping wins',Math.round(av*100)+'% on average;','levels with under 2 ways to win:',rs.filter(r=>r.ways<2).length,'of',rs.length)}}
   for(const r of bad.slice(0,40))console.log('FAIL L'+r.n,r.solve&&r.solve!=='win'?'solver:'+r.solve:'',r.err?'errors:'+r.err.join(' | '):'',r.hits?'drives over:'+r.hits.join(','):'');
   require('fs').writeFileSync(require('path').join(__dirname,'checkall.last.json'),JSON.stringify(res));
   process.exit(bad.length?1:0)}
