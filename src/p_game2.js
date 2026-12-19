@@ -227,14 +227,17 @@ function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);i
  const d=pick(WIN_DESIGNS.length,lastWinDesign),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
  try{sessionStorage.setItem('parkle2.lastWin',JSON.stringify({d,p}))}catch(e){}
  return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
-function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;
+let winShownAt=0;
+function arcDots(cur,next){if(!next||!next.pos)return'';let h='<span class="arcdotsw" aria-label="Arc stop '+next.pos+' of 5">';for(let i=1;i<=5;i++)h+='<i class="'+(i<next.pos?'done':i===next.pos?'next':'')+'"></i>';return h+'</span>'}
+function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin(n);
  save.trip=(save.trip||0)+1;const stop=save.trip,bonus=TRIP[stop-1];let chest=false;
  if(stop>=5){chest=true;for(const k of['lift','spot','sort','mix'])save.ch[k]=(save.ch[k]||0)+1;save.trip=0}
  rewNow=(lv.super?60:lv.hard?40:20)+bonus;save.coins+=rewNow;save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;persist();coinShow=old;sfx('win');updateBar();
  const tw=chest?`Road trip done! Chest: +${bonus} coins and 1 of each booster`:`Road trip stop ${stop} of 5: +${bonus}`;
- const wp=pickWin(),wd=wp.design;
- setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div><div class="tripw">${tw}${tripDots(chest?5:stop)}</div><div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
-  (a,btn)=>{if(a!=='next'||btn.disabled)return;btn.disabled=true;collect(()=>{closeModal();transition(n+1)})},'win')},800)}
+ const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
+ const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · ${next.roleLabel}</b><span>${next.focus} · ${next.district}</span></div>`;
+ setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div><div class="tripw">${tw}${tripDots(chest?5:stop)}</div>${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
+  (a,btn)=>{if(a!=='next'||btn.disabled)return;btn.disabled=true;loopNext(Date.now()-(winShownAt||Date.now()));persist();collect(()=>{closeModal();transition(n+1)})},'win')},800)}
 // coins fly from the pile to the counter, which counts up as they land
 function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=from.getBoundingClientRect();tr=to.getBoundingClientRect()}catch(e){}
  const N=10,start=coinShow??save.coins,end=save.coins;let landed=0;
