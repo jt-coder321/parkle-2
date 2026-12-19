@@ -159,7 +159,8 @@ function render(){
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
-  drawVehicle(b,cx,cy-2,hAng(b)+sp,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
+  if(b.jit===undefined)b.jit=b.tilt?0:((hashStr(lv.n+':j:'+b.id)%1000)/1000-.5)*.12; // a slight random skew so tidy grid boards don't look machine-made
+  drawVehicle(b,cx,cy-2,hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}

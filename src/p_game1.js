@@ -55,7 +55,7 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
  // the new ideas: never more than 2 on one level up to 135, 3 after that
  const xs=shuffle(r,['grp','lug','paint','tan','lt','heavy','ferry','gates']).slice(0,n<=135?ri(r,0,2):ri(r,1,3)),X={};
  // levels the no-booster solver could not finish with tourist groups: they play without them
- const NOGRP=new Set([206,263,284,328,431,495,578,611,800,907]);if(NOGRP.has(n)){const i=xs.indexOf('grp');if(i>=0)xs.splice(i,1)}
+ const NOGRP=new Set([206,263,284,328,402,431,495,578,611,800,907]);if(NOGRP.has(n)){const i=xs.indexOf('grp');if(i>=0)xs.splice(i,1)}
  for(const k of xs)X[k]=k==='paint'?ri(r,1,2):k==='tan'?ri(r,1,2):k==='lt'?3:k==='heavy'?1:1;
  if(isTilt(n))return{...Z,hid:Math.min(4,1+Math.floor(r()*3)),limo:r()<.35?1:0,tilt:true,lock,grp:X.grp||0,lug:X.lug||0,ferry:X.ferry||0,gates:X.gates||0};
  return{...Z,...X,gar:(r()<.55?1:0)+(hard?1:0),
@@ -74,12 +74,16 @@ function params(n){const hard=HARD(n),h=handOf(n),tier=h?h.tier:SUPER(n)?'x':har
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
   rmin:2,rmax:tier==='x'?3:n<=6?6:4,
   minBlocked:Math.min(.85,minB),minBus:n<=1?10:n<=2?12:Math.min(24,15+n),
-  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,beach:isBeach(n),nl:isBeach(n)?6:4};
+  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:isBeach(n),nl:isBeach(n)?6:4};
 }
 const VW=3,isBus=b=>b.len>5;
 // tilted vehicles in open layouts: a free center (cx,cy) and heading in half-cells; TB is the vehicle list the checks read
 let TB=[];
-const isTilt=n=>n<=60?!!(handOf(n)||{}).tilt:n%3===1&&!HARD(n),isBeach=n=>n>=21&&Math.floor((n-21)/12)%2===0;
+// scrambled boards wherever the level's extras allow them (garages, belts, barriers and the like need the tidy grid)
+const GRIDONLY=['gar','belt','turn','bar','split','paint','tan','lt','heavy'];
+const isTilt=n=>{if(n<=60){const h=handOf(n)||{};return !!h.tilt||!GRIDONLY.some(k=>h[k])}return !HARD(n)&&n%4!==0},
+STYLES=['jumble','ring','twin','letter','swirl','fan','trio','herring'],
+styleFor=n=>{const blk=Math.floor((n-1)/8),r=mulberry32(hashStr('style:'+blk)),p=shuffle(r,STYLES.slice());let s=p[(n-1)%8];if(n>1&&(n-1)%8===0&&s===styleFor(n-1))s=p[1];return s},isBeach=n=>n>=21&&Math.floor((n-21)/12)%2===0;
 function obbOf(b,sh=0){return{c:[b.cx,b.cy],a:b.ang,hl:b.len/2-sh,hw:VW/2-sh}}
 function obbAx(o){const c=Math.cos(o.a),s_=Math.sin(o.a);return[[c,s_],[-s_,c]]}
 function obbHit(A,B){for(const o of[A,B])for(const ax of obbAx(o)){const pr=q=>{const[f,g]=obbAx(q),cc=q.c[0]*ax[0]+q.c[1]*ax[1],e=q.hl*Math.abs(f[0]*ax[0]+f[1]*ax[1])+q.hw*Math.abs(g[0]*ax[0]+g[1]*ax[1]);return[cc-e,cc+e]};const p=pr(A),q=pr(B);if(p[1]<=q[0]||q[1]<=p[0])return false}return true}
@@ -99,15 +103,28 @@ function placeTilt(r,P,F){
  const{cols,rows}=P,bs=[],ks=Object.keys(LETTERS),key=ks[Math.floor(r()*ks.length)],cell=new Set();P.letter=key;
  const X=u=>lerp(1.8,cols-1.8,u),Y=v=>lerp(1.8,rows-1.8,v);
  const lenPick=()=>r()<P.long*.8?7:r()<.3?5:4;
- const tryPut=(cx,cy,ang,len)=>{const b={cx,cy,ang,len,tilt:true};if(obbC(obbOf(b)).some(([x,y])=>x<.2||y<.2||x>cols-.2||y>rows-.2))return false;
-  const big=obbOf(b,-.32);if(bs.some(q=>obbHit(big,obbOf(q))))return false;const x=clamp(Math.floor(cx),0,cols-1),y=clamp(Math.floor(cy),0,rows-1);if(cell.has(y*cols+x))return false;
+ const tryPut=(cx,cy,ang,len,gap=.32)=>{const b={cx,cy,ang,len,tilt:true};if(obbC(obbOf(b)).some(([x,y])=>x<.2||y<.2||x>cols-.2||y>rows-.2))return false;
+  const big=obbOf(b,-gap);if(bs.some(q=>obbHit(big,obbOf(q))))return false;const x=clamp(Math.floor(cx),0,cols-1),y=clamp(Math.floor(cy),0,rows-1);if(cell.has(y*cols+x))return false;
   b.x=x;b.y=y;b.dir=tiltDir(ang);b.h=b.dir%2===1;b.id=bs.length;bs.push(b);cell.add(y*cols+x);return true};
  const angFor=(tx,ty)=>{const t=Math.atan2(ty,tx),k=r();const base=k<.4?t+(r()<.5?0:Math.PI):k<.65?t+Math.PI/2*(r()<.5?1:-1):Math.floor(r()*8)*Math.PI/4;return base+(r()-.5)*.5};
- for(const st of LETTERS[key]){const pts=st.map(([u,v])=>[X(u),Y(v)]);
+ // most levels: a scramble in one of several shapes, with angles of every kind, so no two boards look alike
+ const style=P.style||'letter';P.style=style;
+ if(style!=='letter'){const N=Math.round(P.minBus*1.7)+Math.floor(r()*6),ccx=cols/2+(r()-.5)*2,ccy=rows/2+(r()-.5)*2,R0=Math.min(cols,rows)*.42;
+  const blobs=style==='twin'?[[cols*.3,rows*.32,.62],[cols*.7,rows*.68,.62]]:style==='trio'?[[cols*.28,rows*.25,.5],[cols*.72,rows*.45,.5],[cols*.35,rows*.76,.5]]:[[ccx,ccy,1]];
+  const wob=[r()*6,r()*6,.12+r()*.16];
+  const inBlob=(x,y)=>blobs.some(([bx,by,s])=>{const dx=(x-bx)/(cols*.46*s),dy=(y-by)/(rows*.46*s),a=Math.atan2(dy,dx),k=1+wob[2]*Math.sin(3*a+wob[0])+wob[2]*.6*Math.sin(5*a+wob[1]);return dx*dx+dy*dy<k*k});
+  const sample=()=>{if(style==='ring'){const a=r()*Math.PI*2,rr=R0*(.62+r()*.38);return[ccx+Math.cos(a)*rr*cols/Math.min(cols,rows),ccy+Math.sin(a)*rr*rows/Math.min(cols,rows),a]}
+   if(style==='swirl'){const t=r(),a=t*Math.PI*4+wob[0],rr=R0*(.18+.82*t);return[ccx+Math.cos(a)*rr*1.05,ccy+Math.sin(a)*rr*1.25,a]}
+   for(let k=0;k<40;k++){const x=lerp(1.4,cols-1.4,r()),y=lerp(1.4,rows-1.4,r());if(inBlob(x,y))return[x,y,Math.atan2(y-ccy,x-ccx)]}return[ccx,ccy,0]};
+  const aStyle=style==='ring'?(r()<.5?'tan':'rad'):style==='swirl'?'tan':style==='fan'?'rad':style==='herring'?'herr':'any';
+  const angOf=(x,y,a)=>{const j=(r()-.5)*.7;if(aStyle==='tan')return a+Math.PI/2*(r()<.8?1:-1)+j;if(aStyle==='rad')return a+(r()<.7?0:Math.PI)+j;
+   if(aStyle==='herr')return(Math.floor(y/3.2)%2?1:-1)*Math.PI/4+(r()<.5?0:Math.PI)+j*.6;return r()<.45?Math.floor(r()*8)*Math.PI/4+j:r()*Math.PI*2};
+  for(let tries=0;bs.length<N&&tries<N*60;tries++){const[x,y,a]=sample();tryPut(x,y,angOf(x,y,a),lenPick(),.08)}}
+ else for(const st of LETTERS[key]){const pts=st.map(([u,v])=>[X(u),Y(v)]);
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L_=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/L_,ty=(b[1]-a[1])/L_;
    for(let d=r()*1.2,sd=0;d<L_;d+=2.5+r()*1.3,sd++){const off=(sd%2?1:-1)*(1.1+r()*1.4),cx=a[0]+tx*d-ty*off,cy=a[1]+ty*d+tx*off;for(let t=0;t<6;t++)if(tryPut(cx+(r()-.5)*.8,cy+(r()-.5)*.8,angFor(tx,ty),lenPick()))break}}}
  // a few loose ones scattered around the letter
- for(let k=0,tries=0;k<10&&tries<300;tries++)if(tryPut(lerp(1.5,cols-1.5,r()),lerp(1.5,rows-1.5,r()),Math.floor(r()*8)*Math.PI/4+(r()-.5)*.5,lenPick()))k++;
+ if(style==='letter')for(let k=0,tries=0;k<10&&tries<300;tries++)if(tryPut(lerp(1.5,cols-1.5,r()),lerp(1.5,rows-1.5,r()),Math.floor(r()*8)*Math.PI/4+(r()-.5)*.5,lenPick()))k++;
  // keep what can all leave: turn the stuck ones round once, then drop whatever still cannot get out
  TB=bs;const o=new Array(cols*rows).fill(-1);bs.forEach(b=>o[b.y*cols+b.x]=b.id);
  const run=()=>{const gone=new Set();for(let prog=true;prog;){prog=false;for(const b of bs){if(gone.has(b.id)||o[b.y*cols+b.x]!==b.id)continue;if(tiltPath(b,o).ok){gone.add(b.id);o[b.y*cols+b.x]=-1;prog=true}}}return gone};
