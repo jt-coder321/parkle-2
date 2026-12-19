@@ -121,6 +121,26 @@ function previewFor(n){
   focus:key?ARC_FOCUS[key]:'Warm-up',beat:'Next stop',pos:0,gate:false};
 }
 
+// ===== district juice: visual identity only (palette/props/trim) =====
+// Keyed to the Arc district family so dressing changes every 10 levels from
+// 41 and repeats with the family cycle. No mechanics/layout/difficulty here.
+const DISTRICT_STYLES={
+ market:{k:'market',accent:'#e8572a',accent2:'#0e7c7b',lot:'rgba(232,87,42,.16)',edge:'#57a85a',edge2:'#3f8a4c',bay:'#ffb59d',sign:'Market stall'},
+ signal:{k:'signal',accent:'#d98a00',accent2:'#14666b',lot:'rgba(217,138,0,.16)',edge:'#4f9a63',edge2:'#35704a',bay:'#ffd98a',sign:'Signal gantry'},
+ ferry:{k:'ferry',accent:'#1673b8',accent2:'#e23b3b',lot:'rgba(22,115,184,.15)',edge:'#4da36b',edge2:'#2f7d57',bay:'#a8d8f2',sign:'Ferry dock'},
+ terminus:{k:'terminus',accent:'#7a3b8f',accent2:'#c98a12',lot:'rgba(122,59,143,.15)',edge:'#5d9a52',edge2:'#40763c',bay:'#e3c2ef',sign:'Clock arch'}};
+const DISTRICT_FAMILY={'Harbor Market':'market','Market':'market','Signal Yards':'signal','Beltworks':'signal',
+ 'Ferry Yards':'ferry','Ferry Pier':'ferry','Grand Terminus':'terminus','Old Town':'terminus'};
+function districtStyleFor(n){
+ const a=arcLabelFor(n);if(!a)return null;
+ const base=a.district.replace(/ \d+$/,'');
+ const st=DISTRICT_STYLES[DISTRICT_FAMILY[base]];
+ return st?{...st,district:a.district,role:a.role,roleLabel:a.roleLabel,focus:a.focus,gate:!!a.gate}:null;
+}
+// role trim: one accent per Arc role, shared by HUD chip and win preview
+const ROLE_TRIM={discover:'#0e7c7b',play:'#1673b8',twist:'#7a3b8f',buildup:'#b26a00',relief:'#1d7a3a',finale:'#c22e2e',gate:'#8a5a00'};
+const roleTrim=role=>ROLE_TRIM[role]||'#5a6b8c';
+
 const SUPER=n=>tierOf(n)==='x';
 // where each new idea is first taught; from 3 levels later it can turn up anywhere
 const INTRO={grp:19,lug:22,paint:26,tan:28,lt:31,heavy:33,ferry:37,gates:39};
@@ -542,7 +562,9 @@ function startLevel(n,opt){
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
- const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':''}$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
+ const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
+ resetChain();$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
@@ -567,7 +589,9 @@ function startLevel(n,opt){
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
 }
 // "GO!" signs at each road mouth when the riders start to pour in
-function goFx(){if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:2.3});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
+function goFx(){const a=lv?arcLabelFor(lv.n):null;
+ if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:(a.role==='gate'?'DISTRICT GATE':'FINALE')+' · '+a.focus,x:200,y:0,t:0,life:2.3});sfx('bump')}
+ else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:2.3});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
 const BOOST=[{k:'lift',lv:4,name:'Lift',cost:90,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'sort',lv:8,name:'Sort',cost:45,why:'riders to the front',short:'riders first'},{k:'mix',lv:13,name:'Mix',cost:35,why:'shuffle vehicle colors',short:'shuffle'}];

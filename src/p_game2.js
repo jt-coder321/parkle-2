@@ -145,6 +145,36 @@ function release(q,x,y,b){b.res++;
  jumpers.push({c:q.c,j:q.j,b,rt:makeRoute(roundPts(pts,9)),d:0,del:0,x,y})}
 
 // ===== update =====
+// ===== departure chain juice (cosmetic only; never blocks input) =====
+// A chain counts full departures completed within CHAIN_WINDOW seconds of
+// each other. Motion-off players get a static label and ring, no burst.
+const CHAIN_WINDOW=2.5;
+let chainN=0,chainLast=-99,cheerStage=0;
+function resetChain(){chainN=0;chainLast=-99;cheerStage=0}
+const chainNext=(prev,last,now)=>now-last<=CHAIN_WINDOW?prev+1:1;
+const motionStill=()=>reduced||save.fx===false;
+function departureJuice(b,sx,sy){
+ chainN=chainNext(chainN,chainLast,time);chainLast=time;
+ const still=motionStill(),dst=lv?districtStyleFor(lv.n):null;
+ fx.push({k:'bayring',x:sx,y:sy+4,t:0,life:still?.9:.55,c:dst?dst.accent:'#ffb24a',still});
+ if(chainN>=2){
+  fx.push({k:'chain',n:chainN,x:sx,y:sy-52,t:0,life:1.15,still,c:dst?dst.accent:'#e8572a'});
+  if(!still){
+   const cols=dst?[dst.accent,dst.accent2,'#ffd02b','#ffffff']:['#ffd02b','#ffffff','#ff7aa8'];
+   for(let k=0;k<14+chainN*6;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*22,y:sy-14,vx:(Math.random()-.5)*300,vy:-140-Math.random()*240,g:560,t:0,life:.8+Math.random()*.5,c:cols[k%cols.length],r:Math.random()*6});
+   for(let k=0;k<5;k++)fx.push({k:'puff',x:sx+(Math.random()-.5)*26,y:sy+16,t:0,life:.5,r:3+Math.random()*3});
+  }
+  buzz(chainN>=3?[18,30,18]:14);
+ }
+ // crowd cheer as the lot nears clear: once at 3 vehicles left, once at 1
+ const left=buses.filter(x=>x.st!=='gone'&&x.st!=='leave').length;
+ const stage=left<=1?2:left<=3?1:0;
+ if(stage>cheerStage){
+  cheerStage=stage;
+  const marks=still?['⭐']:['🎉','⭐','👏','✨','🎉','⭐'];
+  marks.forEach((e,i)=>fx.push({k:'emo',m:e,x:L.ocx+(i-(marks.length-1)/2)*34,y:L.ocy-L.ory-6,t:-i*.07,life:1.3,still}));
+ }
+}
 function update(dt){time+=dt;
  if(state==='play')lvT+=dt;
  rush=state==='play'&&buses.some(b=>b.st==='park')&&!buses.some(b=>b.st==='lot'||b.st==='belt'||b.st==='gar'||b.st==='drive'||b.st==='back');
@@ -183,7 +213,7 @@ function update(dt){time+=dt;
    if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=parkCenter(b);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz(8);const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
   }
-  if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);const ex=-70; // full vehicles always drive off to the left along the lane
+  if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
  // back out along a curve: the nose swings from the parked angle round to face left, then it drives off forward
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
@@ -289,17 +319,49 @@ function claimRouteReward(level){momInit();const r=routeRewardFor(level);
  return{reward:r,grant,text:rewardText(r,grant)}}
 function routeBeatFor(level){if(level<41)return null;const st=routeState(routeStartFor(level)),stop=level-st.start+1;
  return{...st,stop,landmarkBuilt:stop%2===0,checkpoint:stop===5,gate:stop===10}}
-const LANDMARK_PIECES=[['🏗️','Base'],['🧱','Walls'],['🏠','Roof'],['💡','Lights'],['🏰','Gate']];
-function landmarkHtml(st){return '<div class="landmark" aria-label="Landmark '+st.pieces+' of 5 pieces built">'+
- LANDMARK_PIECES.map((p,i)=>`<i class="${i<st.pieces?'on':''}" title="${p[1]}">${p[0]}</i>`).join('')+'</div>'}
+const LANDMARK_PIECES=['Base','Walls','Roof','Lights','Gate'];
+// Layered vector landmark: one scene, five build states, district palette and
+// sign. State derives from route progress only, so existing players see their
+// pieces retroactively and no save field is needed.
+function landmarkSvg(st,mini){
+ const dst=districtStyleFor(st.start)||DISTRICT_STYLES.market,p=st.pieces;
+ const A=dst.accent,B=dst.accent2;
+ const ghost='fill="rgba(20,24,40,.07)" stroke="rgba(20,24,40,.35)" stroke-width="2" stroke-dasharray="5 4"';
+ const layer=(i,built)=>i>p?'':`<g class="lm${i} ${i<p?'built':'todo'}" ${i<p?'':'opacity=".6"'}>${built}</g>`; // built solid, next piece ghosted, later pieces hidden
+ const base=p>0?`<rect x="52" y="104" width="216" height="14" rx="5" fill="#c9b18c"/><rect x="66" y="96" width="188" height="10" rx="4" fill="#e3cda6"/><rect x="20" y="118" width="280" height="8" rx="4" fill="#8d99b5"/><path d="M28 122h26M74 122h26M120 122h26M166 122h26M212 122h26M258 122h26" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
+  :`<rect x="52" y="104" width="216" height="14" rx="5" ${ghost}/>`;
+ const sign=dst.k==='market'?`<path d="M118 62h84l-7 14h-70z" fill="${A}"/><path d="M132 62l-3 14M152 62l-1 14M172 62l1 14M192 62l3 14" stroke="#fff" stroke-width="5"/>`
+  :dst.k==='signal'?`<rect x="146" y="48" width="28" height="40" rx="8" fill="#2b3556"/><circle cx="160" cy="58" r="5" fill="#ff5a4e"/><circle cx="160" cy="70" r="5" fill="#ffd21f"/><circle cx="160" cy="82" r="5" fill="#3fd94b"/>`
+  :dst.k==='ferry'?`<circle cx="160" cy="66" r="17" fill="#fff" stroke="${B}" stroke-width="8"/><path d="M160 49v10M160 73v10M143 66h10M167 66h10" stroke="${A}" stroke-width="7"/><path d="M116 92q11-8 22 0t22 0 22 0 22 0" fill="none" stroke="${A}" stroke-width="4" stroke-linecap="round"/>`
+  :`<circle cx="160" cy="66" r="18" fill="#fff8e6" stroke="${B}" stroke-width="5"/><path d="M160 66V54M160 66l8 5" stroke="#2b3556" stroke-width="4" stroke-linecap="round"/>`;
+ const walls=p>1?`<rect x="104" y="44" width="112" height="54" rx="6" fill="#fff3da" stroke="rgba(20,24,40,.18)" stroke-width="2"/><rect x="148" y="76" width="24" height="22" rx="9" fill="${B}"/><rect x="114" y="54" width="18" height="18" rx="4" fill="#bfe3f5"/><rect x="188" y="54" width="18" height="18" rx="4" fill="#bfe3f5"/>${sign}`
+  :`<rect x="104" y="44" width="112" height="54" rx="6" ${ghost}/>`;
+ const roof=p>2?(dst.k==='ferry'?`<path d="M96 46q64-30 128 0l-10 8H106z" fill="${A}"/><rect x="154" y="12" width="12" height="18" rx="3" fill="${B}"/>`
+   :dst.k==='terminus'?`<path d="M98 46l62-34 62 34z" fill="${A}"/><circle cx="160" cy="14" r="7" fill="${B}"/>`
+   :dst.k==='signal'?`<rect x="98" y="32" width="124" height="14" rx="6" fill="${B}"/><circle cx="118" cy="39" r="4" fill="#ffd21f"/><circle cx="160" cy="39" r="4" fill="#3fd94b"/><circle cx="202" cy="39" r="4" fill="#ff5a4e"/>`
+   :`<path d="M96 46l64-30 64 30z" fill="${A}"/><path d="M118 36l42-20 42 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`)
+  :`<path d="M96 46l64-30 64 30z" ${ghost}/>`;
+ const lights=p>3?`<path d="M60 34q50 22 100 0t100 0" fill="none" stroke="rgba(20,24,40,.4)" stroke-width="2"/>${[76,104,132,160,188,216,244].map((x,i)=>`<circle cx="${x}" cy="${40+Math.round(10*Math.sin(i/6*Math.PI))}" r="5" fill="${['#ffd21f','#ff8ac2','#5fd4c4','#ffb24a'][i%4]}"/>`).join('')}<rect x="114" y="54" width="18" height="18" rx="4" fill="#ffe08a"/><rect x="188" y="54" width="18" height="18" rx="4" fill="#ffe08a"/>`
+  :`<path d="M60 34q50 22 100 0t100 0" fill="none" stroke="rgba(20,24,40,.3)" stroke-width="2" stroke-dasharray="4 4"/>`;
+ const gate=p>4?`<path d="M78 104V66q82-34 164 0v38" fill="none" stroke="${A}" stroke-width="10" stroke-linecap="round"/><path d="M78 66l-16-12 18-4M242 66l16-12-18-4" fill="${B}"/><rect x="128" y="22" width="64" height="18" rx="9" fill="${B}"/><circle cx="160" cy="31" r="5" fill="#fff"/>`
+  :`<path d="M78 104V66q82-34 164 0v38" fill="none" stroke="rgba(20,24,40,.3)" stroke-width="6" stroke-dasharray="6 6" stroke-linecap="round"/>`;
+ const sky=`<rect x="2" y="2" width="316" height="128" rx="16" fill="#dff2fb"/><circle cx="282" cy="26" r="13" fill="#ffd95e"/><path d="M2 104q60-26 120-8t120 2 76-6v38H2z" fill="#bfe3b2"/><path d="M2 116q80-16 160-6t156 0v20H2z" fill="#9fd38a"/>`;
+ return `<svg class="landmarksvg${mini?' mini':''}" viewBox="0 0 320 132" role="img" aria-label="${st.first} landmark, ${p} of 5 pieces built: ${LANDMARK_PIECES.slice(0,p).join(', ')||'not started'}">${sky}${layer(0,base)}${layer(1,walls)}${layer(2,roof)}${layer(3,lights)}${layer(4,gate)}</svg>`;
+}
+function landmarkHtml(st){
+ const chips=LANDMARK_PIECES.map((name,i)=>`<span class="lmchip${i<st.pieces?' on':i===st.pieces?' next':''}">${i<st.pieces?'✓ ':''}${name}</span>`).join('');
+ return `<div class="landmark">${landmarkSvg(st)}<div class="lmchips" aria-hidden="true">${chips}</div></div>`;
+}
 function routeSummaryText(){const M=momInit(),next=momNext(M.count);
  if((save.max||1)<41)return{title:'🗺️ District Route opens at Level 41',
   sub:'Momentum '+M.count+(M.paused?' paused':'')+' · Next at '+next.at+': '+next.label,claim:0};
  const st=routeState(),claim=st.claimable.length;
- return{title:'🗺️ '+st.first+' · Stop '+st.currentStop+'/10',
-  sub:'Landmark '+st.pieces+'/5 · Momentum '+M.count+(M.paused?' paused':'')+' → '+next.at,claim}}
+ const nextPiece=st.pieces<5?LANDMARK_PIECES[st.pieces]+' in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):'Landmark complete';
+ return{title:'🗺️ '+st.first+' '+st.currentStop+'/10',
+  sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at,claim}}
 function updateHomeProgress(){try{const t=$('routeHomeTitle'),s=$('routeHomeSub'),b=$('btnRoute');if(!t||!s||!b)return;
  const r=routeSummaryText();t.textContent=r.title;s.textContent=r.sub;
+ const art=$('routeHomeArt');if(art)art.innerHTML=landmarkSvg(routeState(routeStartFor(save.max||1)),true);
  let dot=b.querySelector('.claimdot');
  if(r.claim||Object.keys(momInit().pending).length){if(!dot){dot=document.createElement('span');dot.className='claimdot';b.appendChild(dot)}dot.textContent='Reward'}
  else if(dot)dot.remove()}catch(e){}}
@@ -361,7 +423,7 @@ function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin
  const progressHtml=`<div class="progressw"><b>🚌 ${mom.text}</b><span>🗺️ ${routeLine}</span></div>`;
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins">+60 coins</button><button data-a="choice:${mom.choiceAt}:lift">Lift booster</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
- const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · ${next.roleLabel}</b><span>${next.focus} · ${next.district}</span></div>`;
+ const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}</span></div>`;
  setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
   (a,btn)=>{if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 coins ✓':'Lift added ✓';coinShow=null;updateBar()}return}

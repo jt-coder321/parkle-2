@@ -42,7 +42,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .coin{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe48a,#f5b82e 60%,#d18e0a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
 #bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:12px;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
-.bst{pointer-events:auto;position:relative;flex:1;max-width:112px;height:72px;border:2.5px solid #fff;border-radius:20px;background:linear-gradient(#63a6ff,var(--blue) 60%,#2f6fd8);box-shadow:0 6px 0 var(--blued),0 10px 14px rgba(80,55,25,.28),inset 0 2px 0 rgba(255,255,255,.45);color:#fff;font:700 14px/1.1 var(--display);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;text-shadow:0 1.5px 0 rgba(20,40,100,.5)}
+.bst{pointer-events:auto;position:relative;flex:1;max-width:112px;height:72px;border:2.5px solid var(--district,#fff);border-radius:20px;background:linear-gradient(#63a6ff,var(--blue) 60%,#2f6fd8);box-shadow:0 6px 0 var(--blued),0 10px 14px rgba(80,55,25,.28),inset 0 2px 0 rgba(255,255,255,.45);color:#fff;font:700 14px/1.1 var(--display);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;text-shadow:0 1.5px 0 rgba(20,40,100,.5)}
 .bst:active{transform:translateY(3px);box-shadow:0 2px 0 var(--blued)}
 .bst svg{width:26px;height:26px;filter:drop-shadow(0 1.5px 0 rgba(20,40,100,.45))}
 .bst .tg{position:absolute;top:-10px;right:-6px;min-width:26px;height:24px;padding:0 6px;border-radius:12px;background:#e8392e;color:#fff;border:2px solid #fff;text-shadow:none;font:700 12px/22px var(--display);box-shadow:0 2px 0 #b98410;display:flex;align-items:center;gap:3px}
@@ -96,6 +96,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .arcdotsw i.done{background:#3fc94b}.arcdotsw i.next{background:#ffd25a;box-shadow:0 0 0 2px #f5b82e}
 #arc{display:inline-block;margin-top:2px;padding:1px 9px;border-radius:999px;background:rgba(255,248,234,.94);color:#39415f;font:700 12px/18px var(--display);box-shadow:0 2px 0 rgba(20,24,40,.25);white-space:nowrap}
 #arc[hidden]{display:none}
+#arc{border:2px solid var(--role,transparent)}
+.rolechip{display:inline-block;padding:0 8px;border-radius:999px;color:#fff;background:#5a6b8c;font-size:14px;line-height:1.35;vertical-align:1px}
+.rolechip[data-role=discover]{background:#0e7c7b}.rolechip[data-role=play]{background:#1673b8}
+.rolechip[data-role=twist]{background:#7a3b8f}.rolechip[data-role=buildup]{background:#b26a00}
+.rolechip[data-role=relief]{background:#1d7a3a}.rolechip[data-role=finale]{background:#c22e2e}
+.rolechip[data-role=gate]{background:#8a5a00}
 .winwrap .btns{width:min(260px,100%)}.winwrap .big.orange{width:100%;min-height:56px;font-size:23px}
 .win-trophy{background-color:#20294d}.win-bus{background-color:#20294d}
 .win-star{background-color:#20294d}.win-party{background-color:#20294d}
@@ -382,6 +388,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .routecard{position:relative;z-index:1;width:100%;margin:0 0 10px;padding:11px 14px;border:3px solid rgba(255,255,255,.95);border-radius:21px;background:linear-gradient(#fffdf4,#fff0c9);box-shadow:0 5px 0 rgba(23,54,93,.25),0 10px 18px rgba(20,30,60,.22);color:#21365d;text-align:left;cursor:pointer;touch-action:manipulation}
 .routecard b{display:flex;align-items:center;gap:7px;font:800 18px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .routecard span{display:block;margin-top:2px;font:700 13.5px/1.25 var(--display);color:#68708c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#routeHomeArt{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:84px;pointer-events:none}
+#routeHomeArt .landmarksvg{width:84px;height:auto;display:block}
+.routecard b,.routecard #routeHomeSub{max-width:calc(100% - 92px)}
+.routecard #routeHomeSub{white-space:normal}
 .routecard .claimdot{position:absolute;top:-8px;right:10px;background:#ff3b4f;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 8px;font:800 11px var(--display)}
 @media(max-height:680px){.routecard{padding:8px 12px;margin-bottom:8px}.routecard b{font-size:16px}.routecard span{font-size:12.5px}}
 #modal.page .card.routec{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%);position:relative;overflow:hidden}
@@ -393,10 +403,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .routescroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 2px 16px;scrollbar-width:none}.routescroll::-webkit-scrollbar{display:none}
 .routescene{background:linear-gradient(#fffdf4,#fff6df);border:2px solid rgba(255,255,255,.95);border-radius:24px;box-shadow:0 5px 0 rgba(23,54,93,.13),0 10px 20px rgba(23,54,93,.1);padding:13px 14px;text-align:center}
 .routescene h3{margin:0 0 4px;font:800 21px/1.15 var(--display);color:#21365d}.routescene p{margin:0;color:#68708c;font:700 14px/1.3 var(--display)}
-.landmark{display:flex;justify-content:center;align-items:flex-end;gap:7px;min-height:62px;margin:8px 0 2px}
-.landmark i{display:grid;place-items:center;width:52px;height:52px;border-radius:17px;background:#e8ebf3;border:2px dashed #b9c0d4;font-size:27px;font-style:normal;opacity:.55;filter:grayscale(1)}
-.landmark i.on{background:linear-gradient(#fff3c4,#ffd25a);border:2px solid #fff;box-shadow:0 4px 0 rgba(23,54,93,.16);opacity:1;filter:none}
-.landmark i:nth-child(3){width:62px;height:62px;font-size:34px}
+ .landmark{margin:6px 0 2px}
+.landmarksvg{width:min(320px,100%);height:auto;display:block;margin:0 auto}
+.lmchips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
+.lmchip{padding:2px 9px;border-radius:999px;background:#e8ebf3;color:#68708c;font:800 12px/1.5 var(--display);border:2px dashed #b9c0d4}
+.lmchip.on{background:linear-gradient(#fff3c4,#ffd25a);color:#6b4a00;border:2px solid #fff;box-shadow:0 3px 0 rgba(23,54,93,.16)}
+.lmchip.next{border:2px solid var(--district,#e8572a);color:#39415f;background:#fff}
 .momcard{margin-top:12px;background:linear-gradient(#fffdf4,#fff6df);border:2px solid rgba(255,255,255,.95);border-radius:24px;box-shadow:0 5px 0 rgba(23,54,93,.13);padding:13px 14px;text-align:left}
 .momcard h3{margin:0;font:800 20px/1.15 var(--display);color:#21365d}.momcard p{margin:4px 0 0;color:#68708c;font:700 14px/1.35 var(--display)}
 .momladder{display:flex;gap:5px;margin-top:10px}.momladder i{flex:1;min-width:0;padding:6px 2px;border-radius:11px;background:#e8ebf3;color:#68708c;font:800 12px/1.15 var(--display);font-style:normal;text-align:center}.momladder i.on{background:#3fc94b;color:#fff}.momladder i.next{background:#ffd25a;color:#5b3a19;box-shadow:inset 0 0 0 2px #fff}
@@ -445,7 +457,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <li><i>3</i><span>Full vehicles drive away. Board every rider before the spots run out.</span></li>
   </ul>
   <div class="tspacer"></div>
-  <button class="routecard" id="btnRoute" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span></button>
+  <button class="routecard" id="btnRoute" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span><span id="routeHomeArt" aria-hidden="true"></span></button>
   <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
  </div>
 </div>
@@ -966,6 +978,26 @@ function previewFor(n){
   focus:key?ARC_FOCUS[key]:'Warm-up',beat:'Next stop',pos:0,gate:false};
 }
 
+// ===== district juice: visual identity only (palette/props/trim) =====
+// Keyed to the Arc district family so dressing changes every 10 levels from
+// 41 and repeats with the family cycle. No mechanics/layout/difficulty here.
+const DISTRICT_STYLES={
+ market:{k:'market',accent:'#e8572a',accent2:'#0e7c7b',lot:'rgba(232,87,42,.16)',edge:'#57a85a',edge2:'#3f8a4c',bay:'#ffb59d',sign:'Market stall'},
+ signal:{k:'signal',accent:'#d98a00',accent2:'#14666b',lot:'rgba(217,138,0,.16)',edge:'#4f9a63',edge2:'#35704a',bay:'#ffd98a',sign:'Signal gantry'},
+ ferry:{k:'ferry',accent:'#1673b8',accent2:'#e23b3b',lot:'rgba(22,115,184,.15)',edge:'#4da36b',edge2:'#2f7d57',bay:'#a8d8f2',sign:'Ferry dock'},
+ terminus:{k:'terminus',accent:'#7a3b8f',accent2:'#c98a12',lot:'rgba(122,59,143,.15)',edge:'#5d9a52',edge2:'#40763c',bay:'#e3c2ef',sign:'Clock arch'}};
+const DISTRICT_FAMILY={'Harbor Market':'market','Market':'market','Signal Yards':'signal','Beltworks':'signal',
+ 'Ferry Yards':'ferry','Ferry Pier':'ferry','Grand Terminus':'terminus','Old Town':'terminus'};
+function districtStyleFor(n){
+ const a=arcLabelFor(n);if(!a)return null;
+ const base=a.district.replace(/ \d+$/,'');
+ const st=DISTRICT_STYLES[DISTRICT_FAMILY[base]];
+ return st?{...st,district:a.district,role:a.role,roleLabel:a.roleLabel,focus:a.focus,gate:!!a.gate}:null;
+}
+// role trim: one accent per Arc role, shared by HUD chip and win preview
+const ROLE_TRIM={discover:'#0e7c7b',play:'#1673b8',twist:'#7a3b8f',buildup:'#b26a00',relief:'#1d7a3a',finale:'#c22e2e',gate:'#8a5a00'};
+const roleTrim=role=>ROLE_TRIM[role]||'#5a6b8c';
+
 const SUPER=n=>tierOf(n)==='x';
 // where each new idea is first taught; from 3 levels later it can turn up anywhere
 const INTRO={grp:19,lug:22,paint:26,tan:28,lt:31,heavy:33,ferry:37,gates:39};
@@ -1387,7 +1419,9 @@ function startLevel(n,opt){
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
- const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':''}$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
+ const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
+ resetChain();$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
@@ -1412,7 +1446,9 @@ function startLevel(n,opt){
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
 }
 // "GO!" signs at each road mouth when the riders start to pour in
-function goFx(){if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:2.3});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
+function goFx(){const a=lv?arcLabelFor(lv.n):null;
+ if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:(a.role==='gate'?'DISTRICT GATE':'FINALE')+' · '+a.focus,x:200,y:0,t:0,life:2.3});sfx('bump')}
+ else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:2.3});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
 const BOOST=[{k:'lift',lv:4,name:'Lift',cost:90,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'sort',lv:8,name:'Sort',cost:45,why:'riders to the front',short:'riders first'},{k:'mix',lv:13,name:'Mix',cost:35,why:'shuffle vehicle colors',short:'shuffle'}];
@@ -1677,6 +1713,36 @@ function release(q,x,y,b){b.res++;
  jumpers.push({c:q.c,j:q.j,b,rt:makeRoute(roundPts(pts,9)),d:0,del:0,x,y})}
 
 // ===== update =====
+// ===== departure chain juice (cosmetic only; never blocks input) =====
+// A chain counts full departures completed within CHAIN_WINDOW seconds of
+// each other. Motion-off players get a static label and ring, no burst.
+const CHAIN_WINDOW=2.5;
+let chainN=0,chainLast=-99,cheerStage=0;
+function resetChain(){chainN=0;chainLast=-99;cheerStage=0}
+const chainNext=(prev,last,now)=>now-last<=CHAIN_WINDOW?prev+1:1;
+const motionStill=()=>reduced||save.fx===false;
+function departureJuice(b,sx,sy){
+ chainN=chainNext(chainN,chainLast,time);chainLast=time;
+ const still=motionStill(),dst=lv?districtStyleFor(lv.n):null;
+ fx.push({k:'bayring',x:sx,y:sy+4,t:0,life:still?.9:.55,c:dst?dst.accent:'#ffb24a',still});
+ if(chainN>=2){
+  fx.push({k:'chain',n:chainN,x:sx,y:sy-52,t:0,life:1.15,still,c:dst?dst.accent:'#e8572a'});
+  if(!still){
+   const cols=dst?[dst.accent,dst.accent2,'#ffd02b','#ffffff']:['#ffd02b','#ffffff','#ff7aa8'];
+   for(let k=0;k<14+chainN*6;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*22,y:sy-14,vx:(Math.random()-.5)*300,vy:-140-Math.random()*240,g:560,t:0,life:.8+Math.random()*.5,c:cols[k%cols.length],r:Math.random()*6});
+   for(let k=0;k<5;k++)fx.push({k:'puff',x:sx+(Math.random()-.5)*26,y:sy+16,t:0,life:.5,r:3+Math.random()*3});
+  }
+  buzz(chainN>=3?[18,30,18]:14);
+ }
+ // crowd cheer as the lot nears clear: once at 3 vehicles left, once at 1
+ const left=buses.filter(x=>x.st!=='gone'&&x.st!=='leave').length;
+ const stage=left<=1?2:left<=3?1:0;
+ if(stage>cheerStage){
+  cheerStage=stage;
+  const marks=still?['⭐']:['🎉','⭐','👏','✨','🎉','⭐'];
+  marks.forEach((e,i)=>fx.push({k:'emo',m:e,x:L.ocx+(i-(marks.length-1)/2)*34,y:L.ocy-L.ory-6,t:-i*.07,life:1.3,still}));
+ }
+}
 function update(dt){time+=dt;
  if(state==='play')lvT+=dt;
  rush=state==='play'&&buses.some(b=>b.st==='park')&&!buses.some(b=>b.st==='lot'||b.st==='belt'||b.st==='gar'||b.st==='drive'||b.st==='back');
@@ -1715,7 +1781,7 @@ function update(dt){time+=dt;
    if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=parkCenter(b);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz(8);const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
   }
-  if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);const ex=-70; // full vehicles always drive off to the left along the lane
+  if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
  // back out along a curve: the nose swings from the parked angle round to face left, then it drives off forward
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
@@ -1821,17 +1887,49 @@ function claimRouteReward(level){momInit();const r=routeRewardFor(level);
  return{reward:r,grant,text:rewardText(r,grant)}}
 function routeBeatFor(level){if(level<41)return null;const st=routeState(routeStartFor(level)),stop=level-st.start+1;
  return{...st,stop,landmarkBuilt:stop%2===0,checkpoint:stop===5,gate:stop===10}}
-const LANDMARK_PIECES=[['🏗️','Base'],['🧱','Walls'],['🏠','Roof'],['💡','Lights'],['🏰','Gate']];
-function landmarkHtml(st){return '<div class="landmark" aria-label="Landmark '+st.pieces+' of 5 pieces built">'+
- LANDMARK_PIECES.map((p,i)=>`<i class="${i<st.pieces?'on':''}" title="${p[1]}">${p[0]}</i>`).join('')+'</div>'}
+const LANDMARK_PIECES=['Base','Walls','Roof','Lights','Gate'];
+// Layered vector landmark: one scene, five build states, district palette and
+// sign. State derives from route progress only, so existing players see their
+// pieces retroactively and no save field is needed.
+function landmarkSvg(st,mini){
+ const dst=districtStyleFor(st.start)||DISTRICT_STYLES.market,p=st.pieces;
+ const A=dst.accent,B=dst.accent2;
+ const ghost='fill="rgba(20,24,40,.07)" stroke="rgba(20,24,40,.35)" stroke-width="2" stroke-dasharray="5 4"';
+ const layer=(i,built)=>i>p?'':`<g class="lm${i} ${i<p?'built':'todo'}" ${i<p?'':'opacity=".6"'}>${built}</g>`; // built solid, next piece ghosted, later pieces hidden
+ const base=p>0?`<rect x="52" y="104" width="216" height="14" rx="5" fill="#c9b18c"/><rect x="66" y="96" width="188" height="10" rx="4" fill="#e3cda6"/><rect x="20" y="118" width="280" height="8" rx="4" fill="#8d99b5"/><path d="M28 122h26M74 122h26M120 122h26M166 122h26M212 122h26M258 122h26" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
+  :`<rect x="52" y="104" width="216" height="14" rx="5" ${ghost}/>`;
+ const sign=dst.k==='market'?`<path d="M118 62h84l-7 14h-70z" fill="${A}"/><path d="M132 62l-3 14M152 62l-1 14M172 62l1 14M192 62l3 14" stroke="#fff" stroke-width="5"/>`
+  :dst.k==='signal'?`<rect x="146" y="48" width="28" height="40" rx="8" fill="#2b3556"/><circle cx="160" cy="58" r="5" fill="#ff5a4e"/><circle cx="160" cy="70" r="5" fill="#ffd21f"/><circle cx="160" cy="82" r="5" fill="#3fd94b"/>`
+  :dst.k==='ferry'?`<circle cx="160" cy="66" r="17" fill="#fff" stroke="${B}" stroke-width="8"/><path d="M160 49v10M160 73v10M143 66h10M167 66h10" stroke="${A}" stroke-width="7"/><path d="M116 92q11-8 22 0t22 0 22 0 22 0" fill="none" stroke="${A}" stroke-width="4" stroke-linecap="round"/>`
+  :`<circle cx="160" cy="66" r="18" fill="#fff8e6" stroke="${B}" stroke-width="5"/><path d="M160 66V54M160 66l8 5" stroke="#2b3556" stroke-width="4" stroke-linecap="round"/>`;
+ const walls=p>1?`<rect x="104" y="44" width="112" height="54" rx="6" fill="#fff3da" stroke="rgba(20,24,40,.18)" stroke-width="2"/><rect x="148" y="76" width="24" height="22" rx="9" fill="${B}"/><rect x="114" y="54" width="18" height="18" rx="4" fill="#bfe3f5"/><rect x="188" y="54" width="18" height="18" rx="4" fill="#bfe3f5"/>${sign}`
+  :`<rect x="104" y="44" width="112" height="54" rx="6" ${ghost}/>`;
+ const roof=p>2?(dst.k==='ferry'?`<path d="M96 46q64-30 128 0l-10 8H106z" fill="${A}"/><rect x="154" y="12" width="12" height="18" rx="3" fill="${B}"/>`
+   :dst.k==='terminus'?`<path d="M98 46l62-34 62 34z" fill="${A}"/><circle cx="160" cy="14" r="7" fill="${B}"/>`
+   :dst.k==='signal'?`<rect x="98" y="32" width="124" height="14" rx="6" fill="${B}"/><circle cx="118" cy="39" r="4" fill="#ffd21f"/><circle cx="160" cy="39" r="4" fill="#3fd94b"/><circle cx="202" cy="39" r="4" fill="#ff5a4e"/>`
+   :`<path d="M96 46l64-30 64 30z" fill="${A}"/><path d="M118 36l42-20 42 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`)
+  :`<path d="M96 46l64-30 64 30z" ${ghost}/>`;
+ const lights=p>3?`<path d="M60 34q50 22 100 0t100 0" fill="none" stroke="rgba(20,24,40,.4)" stroke-width="2"/>${[76,104,132,160,188,216,244].map((x,i)=>`<circle cx="${x}" cy="${40+Math.round(10*Math.sin(i/6*Math.PI))}" r="5" fill="${['#ffd21f','#ff8ac2','#5fd4c4','#ffb24a'][i%4]}"/>`).join('')}<rect x="114" y="54" width="18" height="18" rx="4" fill="#ffe08a"/><rect x="188" y="54" width="18" height="18" rx="4" fill="#ffe08a"/>`
+  :`<path d="M60 34q50 22 100 0t100 0" fill="none" stroke="rgba(20,24,40,.3)" stroke-width="2" stroke-dasharray="4 4"/>`;
+ const gate=p>4?`<path d="M78 104V66q82-34 164 0v38" fill="none" stroke="${A}" stroke-width="10" stroke-linecap="round"/><path d="M78 66l-16-12 18-4M242 66l16-12-18-4" fill="${B}"/><rect x="128" y="22" width="64" height="18" rx="9" fill="${B}"/><circle cx="160" cy="31" r="5" fill="#fff"/>`
+  :`<path d="M78 104V66q82-34 164 0v38" fill="none" stroke="rgba(20,24,40,.3)" stroke-width="6" stroke-dasharray="6 6" stroke-linecap="round"/>`;
+ const sky=`<rect x="2" y="2" width="316" height="128" rx="16" fill="#dff2fb"/><circle cx="282" cy="26" r="13" fill="#ffd95e"/><path d="M2 104q60-26 120-8t120 2 76-6v38H2z" fill="#bfe3b2"/><path d="M2 116q80-16 160-6t156 0v20H2z" fill="#9fd38a"/>`;
+ return `<svg class="landmarksvg${mini?' mini':''}" viewBox="0 0 320 132" role="img" aria-label="${st.first} landmark, ${p} of 5 pieces built: ${LANDMARK_PIECES.slice(0,p).join(', ')||'not started'}">${sky}${layer(0,base)}${layer(1,walls)}${layer(2,roof)}${layer(3,lights)}${layer(4,gate)}</svg>`;
+}
+function landmarkHtml(st){
+ const chips=LANDMARK_PIECES.map((name,i)=>`<span class="lmchip${i<st.pieces?' on':i===st.pieces?' next':''}">${i<st.pieces?'✓ ':''}${name}</span>`).join('');
+ return `<div class="landmark">${landmarkSvg(st)}<div class="lmchips" aria-hidden="true">${chips}</div></div>`;
+}
 function routeSummaryText(){const M=momInit(),next=momNext(M.count);
  if((save.max||1)<41)return{title:'🗺️ District Route opens at Level 41',
   sub:'Momentum '+M.count+(M.paused?' paused':'')+' · Next at '+next.at+': '+next.label,claim:0};
  const st=routeState(),claim=st.claimable.length;
- return{title:'🗺️ '+st.first+' · Stop '+st.currentStop+'/10',
-  sub:'Landmark '+st.pieces+'/5 · Momentum '+M.count+(M.paused?' paused':'')+' → '+next.at,claim}}
+ const nextPiece=st.pieces<5?LANDMARK_PIECES[st.pieces]+' in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):'Landmark complete';
+ return{title:'🗺️ '+st.first+' '+st.currentStop+'/10',
+  sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at,claim}}
 function updateHomeProgress(){try{const t=$('routeHomeTitle'),s=$('routeHomeSub'),b=$('btnRoute');if(!t||!s||!b)return;
  const r=routeSummaryText();t.textContent=r.title;s.textContent=r.sub;
+ const art=$('routeHomeArt');if(art)art.innerHTML=landmarkSvg(routeState(routeStartFor(save.max||1)),true);
  let dot=b.querySelector('.claimdot');
  if(r.claim||Object.keys(momInit().pending).length){if(!dot){dot=document.createElement('span');dot.className='claimdot';b.appendChild(dot)}dot.textContent='Reward'}
  else if(dot)dot.remove()}catch(e){}}
@@ -1893,7 +1991,7 @@ function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin
  const progressHtml=`<div class="progressw"><b>🚌 ${mom.text}</b><span>🗺️ ${routeLine}</span></div>`;
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins">+60 coins</button><button data-a="choice:${mom.choiceAt}:lift">Lift booster</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
- const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · ${next.roleLabel}</b><span>${next.focus} · ${next.district}</span></div>`;
+ const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}</span></div>`;
  setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
   (a,btn)=>{if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 coins ✓':'Lift added ✓';coinShow=null;updateBar()}return}
@@ -2119,7 +2217,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 3e663e</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build dbcf86</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -2334,7 +2432,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='3e663e';let newBuild=null,updAskedFor=null;
+const BUILD='dbcf86';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD){newBuild=j.build;if(state==='play')setTimeout(askUpdate,800)}}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -2352,6 +2450,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.6',date:'Dec 19',category:'look',title:'District Juice',body:['Every district from level 41 has its own colors, props and island landmark: market stalls, signal gantries, ferry docks and clock arches','Your landmark is now a real little scene that builds up piece by piece: Base, Walls, Roof, Lights, Gate','Send full vehicles off back to back for Chain ×2, ×3 and more, with a ring that fills as riders board','Finale and District Gate levels get bunting and a banner, and every level role has its own color']},
  {version:'3.5',date:'Dec 19',category:'levels',title:'District Route and Momentum',body:['From level 41, every district is a 10-stop route with a landmark piece every 2 levels','Checkpoint rewards at stop 5 and district gate rewards at stop 10 claim once','Momentum replaces the Road Trip reset: frontier wins climb to coins, boosters, a choice and chests','Failing or restarting pauses Momentum — it never resets']},
  {version:'3.4',date:'Dec 19',category:'look',title:'Easier to read, every level',body:['Every color now has its own shape on riders and vehicles, so matching never depends on color alone (Settings > Color symbols)','Tap a blocked vehicle and the game shows its road and what is in the way','Locked spots show a padlock and their coin price, and locked boosters show what they do','Leaderboard fills the screen, buttons are easier to read, and settings switches are bigger to tap']},
  {version:'3.3',date:'Dec 19',category:'levels',title:'Five-level arcs',body:['From level 41, levels run in five-stop arcs with a named role and focus','Levels 61+ add authored Discover, Play, Twist, Relief, Finale arcs','Every 10th level is a district Gate with a named focus','The victory sheet previews the exact next level, so one more is always clear']},
@@ -2404,8 +2503,60 @@ const PARKY=`<svg class="parky" viewBox="0 0 120 132" aria-label="Parky the cone
 
 // ===== drawing =====
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)))}
+// district dressing: island landmark prop, edge props and finale bunting.
+// Props live on the island centre and grass edges only, never over vehicles,
+// riders, bays, blockers or touch targets.
+function drawDistrictIsland(g,cx,cy,ix,iy,dst,finale){
+ if(!dst||iy<12)return;const k=Math.min(1.3,ix/78,iy/28),A=dst.accent,B=dst.accent2;
+ g.save();g.translate(cx,cy);g.scale(k,k);
+ g.fillStyle='rgba(20,40,20,.16)';g.beginPath();g.ellipse(0,16,34,7,0,0,7);g.fill();
+ if(dst.k==='market'){
+  g.fillStyle='#fff3da';g.beginPath();g.roundRect(-26,-2,52,18,4);g.fill();
+  g.fillStyle=A;g.beginPath();g.moveTo(-32,-2);g.lineTo(0,-22);g.lineTo(32,-2);g.closePath();g.fill();
+  g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.moveTo(-18,-11);g.lineTo(0,-22);g.lineTo(18,-11);g.stroke();
+  g.fillStyle=B;g.fillRect(-26,8,52,5);
+  for(const x of[-16,0,16]){g.fillStyle=['#ffd21f','#ff8ac2','#5fd4c4'][(x/16+1)];g.beginPath();g.arc(x,4,4,0,7);g.fill()}
+ }else if(dst.k==='signal'){
+  g.strokeStyle='#2b3556';g.lineWidth=5;g.lineCap='round';
+  g.beginPath();g.moveTo(-28,16);g.lineTo(-28,-18);g.moveTo(28,16);g.lineTo(28,-18);g.moveTo(-32,-18);g.lineTo(32,-18);g.stroke();
+  for(const[x,c]of[[-18,'#ff5a4e'],[0,'#ffd21f'],[18,'#3fd94b']]){g.fillStyle='#2b3556';g.beginPath();g.roundRect(x-7,-16,14,20,4);g.fill();g.fillStyle=c;g.beginPath();g.arc(x,-6,4.5,0,7);g.fill()}
+  g.fillStyle=A;for(const x of[-20,20]){g.beginPath();g.moveTo(x,16);g.lineTo(x+6,2);g.lineTo(x+12,16);g.closePath();g.fill()}
+ }else if(dst.k==='ferry'){
+  g.fillStyle=B;g.beginPath();g.moveTo(-30,8);g.lineTo(30,8);g.lineTo(20,18);g.lineTo(-20,18);g.closePath();g.fill();
+  g.fillStyle='#fff';g.beginPath();g.roundRect(-14,-8,28,16,4);g.fill();
+  g.strokeStyle=A;g.lineWidth=4;g.beginPath();g.moveTo(0,-8);g.lineTo(0,-24);g.stroke();
+  g.fillStyle=A;g.beginPath();g.moveTo(0,-24);g.lineTo(16,-19);g.lineTo(0,-14);g.closePath();g.fill();
+  g.lineWidth=5;for(let i=0;i<4;i++){g.strokeStyle=i%2?'#fff':B;g.beginPath();g.arc(-22,-4,7,i*Math.PI/2,(i+1)*Math.PI/2);g.stroke()}
+ }else{
+  g.fillStyle='#fff3da';g.beginPath();g.roundRect(-20,-14,40,30,5);g.fill();
+  g.fillStyle=A;g.beginPath();g.moveTo(-26,-14);g.lineTo(0,-32);g.lineTo(26,-14);g.closePath();g.fill();
+  g.fillStyle='#fff8e6';g.strokeStyle=B;g.lineWidth=3.5;g.beginPath();g.arc(0,-2,10,0,7);g.fill();g.stroke();
+  g.strokeStyle='#2b3556';g.lineWidth=2.6;g.lineCap='round';g.beginPath();g.moveTo(0,-2);g.lineTo(0,-9);g.moveTo(0,-2);g.lineTo(5,1);g.stroke();
+  g.fillStyle=B;g.beginPath();g.arc(0,-32,4,0,7);g.fill();
+ }
+ if(finale){ // bunting over the island prop on Finale/Gate levels
+  g.strokeStyle='rgba(20,24,40,.45)';g.lineWidth=1.6;g.beginPath();g.moveTo(-46,-26);g.quadraticCurveTo(0,-12,46,-26);g.stroke();
+  for(let i=0;i<7;i++){const t=i/6,x=-46+92*t,y=-26+14*2*t*(1-t)+2;g.fillStyle=[A,B,'#ffd21f','#ff8ac2'][i%4];
+   g.beginPath();g.moveTo(x-5,y);g.lineTo(x+5,y);g.lineTo(x,y+10);g.closePath();g.fill()}
+ }
+ g.restore();
+}
+function drawDistrictEdges(g,xl,xr,dst){
+ if(!dst)return;const A=dst.accent,B=dst.accent2;
+ for(let y=L.boardTop+34,i=0;y<LH-16;y+=64,i++){
+  for(const x of[xl+9,xr-9]){
+   if(dst.k==='market'){g.fillStyle=i%2?A:B;g.beginPath();g.moveTo(x-7,y);g.lineTo(x+7,y);g.lineTo(x,y+11);g.closePath();g.fill();
+    g.fillStyle='#fff';g.fillRect(x-7,y-2,14,3)}
+   else if(dst.k==='signal'){g.fillStyle=A;g.beginPath();g.moveTo(x-6,y+9);g.lineTo(x,y-7);g.lineTo(x+6,y+9);g.closePath();g.fill();
+    g.fillStyle='#fff';g.fillRect(x-3.6,y+1,7.2,3)}
+   else if(dst.k==='ferry'){g.lineWidth=4;for(let j=0;j<4;j++){g.strokeStyle=j%2?'#fff':B;g.beginPath();g.arc(x,y,6.5,j*Math.PI/2,(j+1)*Math.PI/2);g.stroke()}}
+   else{g.strokeStyle='#2b3556';g.lineWidth=2.6;g.lineCap='round';g.beginPath();g.moveTo(x,y+10);g.lineTo(x,y-6);g.stroke();
+    g.fillStyle='#ffe08a';g.beginPath();g.arc(x,y-9,4.6,0,7);g.fill();g.strokeStyle=B;g.lineWidth=1.6;g.stroke()}
+  }
+ }
+}
 function drawBg(c){ // static scenery, cached
- const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const B=L.beach,TH=theme();g.fillStyle=B?'#f2d9a0':TH.base;g.fillRect(0,0,W,H);
+ const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const B=L.beach,TH=theme(),dst=lv?districtStyleFor(lv.n):null,arcL=lv?arcLabelFor(lv.n):null;g.fillStyle=B?'#f2d9a0':TH.base;g.fillRect(0,0,W,H);
  g.translate(ox,0);g.scale(s,s);const xl=-ox/s,xr=400+ox/s;
  const r=mulberry32(77);g.fillStyle=B?'#e9cb88':TH.speck;for(let i=0;i<90;i++){const x=lerp(xl,xr,r()),y=r()*T;g.beginPath();g.ellipse(x,y,5+r()*7,2+r()*2,0,0,7);g.fill()}
  // tiny white flowers and little grass tufts all over the lawn, as in the reference
@@ -2427,6 +2578,7 @@ function drawBg(c){ // static scenery, cached
  g.fillStyle='rgba(20,40,20,.18)';g.save();g.translate(0,4);loopPath(g,ix+3,iy+3);g.fill();g.restore();g.fillStyle='#fbf8ef';loopPath(g,ix+3,iy+3);g.fill();g.fillStyle=B?'#f6e3b2':TH.isl;if(g.createLinearGradient){const ig=g.createLinearGradient(0,cy-iy,0,cy+iy);if(ig)ig.addColorStop(0,B?'#fbecc4':TH.isl);ig&&ig.addColorStop(1,B?'#eed49c':TH.base);if(ig)g.fillStyle=ig}loopPath(g,ix,iy);g.fill();
  if(B){g.fillStyle='rgba(205,170,100,.35)';for(let i=0;i<14;i++){g.beginPath();g.arc(cx+(r()-.5)*ix*1.4,cy+(r()-.5)*iy*1.2,1.2,0,7);g.fill()}}
  else if(iy>16){flowers(cx-ix*.55,cy+2);flowers(cx+ix*.55,cy-1)}
+ drawDistrictIsland(g,cx,cy,ix,iy,dst,arcL&&(arcL.role==='finale'||arcL.role==='gate'));
  // trees, shrubs and flowers on the grass
  // no trees in the play area: round bushes at the screen edges and flowering bushes above the lot corners
  if(B)beachDeco(g,r,xl,xr,cx,cy,rx,ry,RW);else{shrub(4,cy+8,1.05);shrub(396,cy+8,1.05);bloom(52,T-20,.85);bloom(348,T-20,.85)}
@@ -2441,16 +2593,19 @@ function drawBg(c){ // static scenery, cached
  g.fillStyle='#fbf8ef';lot(5);g.fill();g.fillStyle='#343b4f';if(g.createLinearGradient){const ag=g.createLinearGradient(0,L.stripTop,0,L.stripBot);if(ag)ag.addColorStop(0,'#454d63');ag&&ag.addColorStop(.5,'#343b4f');ag&&ag.addColorStop(1,'#2b3145');if(ag)g.fillStyle=ag}lot(0);g.fill();g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<70;i++){g.beginPath();g.arc(lerp(xl,xr,r()),lerp(L.stripTop+6,L.stripBot-6,r()),1.1,0,7);g.fill()}
  g.fillStyle='#4f5568';g.fillRect(gx0,L.stripTop-6,gx1-gx0,8);
  g.fillStyle='#fbf8ef';for(const x of[gx0-2.5,gx1+2.5]){g.beginPath();g.arc(x,L.stripTop-1,3.2,0,7);g.fill()}
+ if(dst){g.fillStyle=dst.accent;g.fillRect(xl,L.stripBot-4,xr-xl,4);g.fillStyle=dst.accent2;g.fillRect(xl,L.stripBot-7,xr-xl,2)}
  g.strokeStyle='rgba(255,255,255,.18)';g.setLineDash([10,10]);g.lineWidth=2;g.beginPath();g.moveTo(xl,L.laneY+8);g.lineTo(xr,L.laneY+8);g.stroke();g.setLineDash([]);
  // Clean Toy Premium yard: warm cream lot, grass edges, painted parking lines
  g.fillStyle='#f3e2c0';if(g.createLinearGradient){const yg=g.createLinearGradient(0,L.boardTop,0,LH);if(yg)yg.addColorStop(0,'#f8ecd2');yg&&yg.addColorStop(.55,'#f3e2c0');yg&&yg.addColorStop(1,'#ecd7ae');if(yg)g.fillStyle=yg}g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
+ if(dst){g.fillStyle=dst.lot;g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8)}
  g.fillStyle='rgba(190,160,110,.14)';for(let i=0;i<130;i++){g.beginPath();g.ellipse(lerp(20,380,r()),lerp(L.boardTop+10,LH-8,r()),4+r()*8,2+r()*3,0,0,7);g.fill()}
  g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2.5;g.setLineDash([16,14]);for(const x of[52,348]){g.beginPath();g.moveTo(x,L.boardTop+18);g.lineTo(x,LH-24);g.stroke()}for(let y=L.boardTop+64;y<LH-30;y+=76){g.beginPath();g.moveTo(28,y);g.lineTo(86,y);g.moveTo(314,y);g.lineTo(372,y);g.stroke()}g.setLineDash([]);
- g.fillStyle='#69b84f';if(g.createLinearGradient){const gg=g.createLinearGradient(xl,0,xl+18,0);if(gg)gg.addColorStop(0,'#4da33d');gg&&gg.addColorStop(1,'#7cc75e');if(gg)g.fillStyle=gg}g.fillRect(xl,L.boardTop-8,18,LH-L.boardTop+8);g.fillRect(xr-18,L.boardTop-8,18,LH-L.boardTop+8);
+ g.fillStyle=dst?dst.edge:'#69b84f';if(g.createLinearGradient){const gg=g.createLinearGradient(xl,0,xl+18,0);if(gg)gg.addColorStop(0,dst?dst.edge2:'#4da33d');gg&&gg.addColorStop(1,dst?dst.edge:'#7cc75e');if(gg)g.fillStyle=gg}g.fillRect(xl,L.boardTop-8,18,LH-L.boardTop+8);g.fillRect(xr-18,L.boardTop-8,18,LH-L.boardTop+8);
  g.strokeStyle='#3f8f35';g.lineWidth=1.6;g.lineCap='round';for(let y=L.boardTop+4;y<LH;y+=7){for(const bx of[xl+5,xl+12,xr-12,xr-5]){g.beginPath();g.moveTo(bx,y);g.lineTo(bx-2,y-5);g.moveTo(bx+2,y);g.lineTo(bx+4,y-4);g.stroke()}}
- g.fillStyle='#57a843';for(let y=L.boardTop;y<LH;y+=17){g.beginPath();g.arc(xl+9,y,8,0,7);g.arc(xr-9,y+8,8,0,7);g.fill()}
+ g.fillStyle=dst?dst.edge2:'#57a843';for(let y=L.boardTop;y<LH;y+=17){g.beginPath();g.arc(xl+9,y,8,0,7);g.arc(xr-9,y+8,8,0,7);g.fill()}
  g.fillStyle='rgba(255,255,255,.9)';for(let y=L.boardTop+22;y<LH;y+=58){g.beginPath();g.arc(xl+8,y,2,0,7);g.arc(xr-8,y+29,2,0,7);g.fill()}
- g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.moveTo(21,L.boardTop+8);g.lineTo(21,LH-10);g.moveTo(379,L.boardTop+8);g.lineTo(379,LH-10);g.stroke();
+ drawDistrictEdges(g,xl,xr,dst);
+ g.strokeStyle=dst?dst.bay:'rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.moveTo(21,L.boardTop+8);g.lineTo(21,LH-10);g.moveTo(379,L.boardTop+8);g.lineTo(379,LH-10);g.stroke();
  g.fillStyle='rgba(120,90,50,.10)';g.fillRect(21,L.boardTop-8,5,LH-L.boardTop+8);g.fillRect(374,L.boardTop-8,5,LH-L.boardTop+8);
  g.fillStyle='#fff8ea';g.fillRect(xl,L.boardTop-8,xr-xl,3);g.fillStyle='rgba(120,90,50,.12)';g.fillRect(xl,L.boardTop-5,xr-xl,2);
 }
@@ -2679,7 +2834,7 @@ function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
   ctx.fillStyle='#f5b82e';rr(-6.5,-13,13,11,2.5);ctx.fill();ctx.fillStyle='#8a5a00';ctx.beginPath();ctx.arc(0,-8,2,0,7);ctx.fill();ctx.fillRect(-1,-8,2,4);
   ctx.fillStyle='#ffd23c';ctx.beginPath();ctx.arc(-7,10,5,0,7);ctx.fill();ctx.strokeStyle='#b98410';ctx.lineWidth=1.2;ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='700 11px Fredoka,Nunito,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(unlockCost(),0,10.5)}
- else{ctx.fillStyle='rgba(255,255,255,.08)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=3;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
+ else{const dst=lv?districtStyleFor(lv.n):null;ctx.fillStyle='rgba(255,255,255,.08)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle=dst?dst.bay:'rgba(255,255,255,.95)';ctx.lineWidth=3;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
  ctx.restore();
 }
 // garages: a light blue tunnel box with a dark mouth facing the way its vehicles roll out, and an orange count of who is still inside
@@ -2769,7 +2924,11 @@ function render(){
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}
  for(const b of buses){if(b.st!=='park')continue;const sx=parkCenter(b)[0]+(b.slide||0),lf=b.cap-b.load,k=COL[b.color];
   ctx.fillStyle='rgba(20,24,40,.35)';rr(sx-16,L.badgeY-8,32,19,6);ctx.fill();ctx.fillStyle=lf?k.c:'#2fae4a';rr(sx-16,L.badgeY-10,32,19,6);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle=lf?k.d:'#1c7330';ctx.strokeText(lf||'✓',sx,L.badgeY);ctx.fillText(lf||'✓',sx,L.badgeY)}
+  ctx.fillStyle='#fff';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle=lf?k.d:'#1c7330';ctx.strokeText(lf||'✓',sx,L.badgeY);ctx.fillText(lf||'✓',sx,L.badgeY);
+  // bay ring fill: boarding progress arcs round the seat badge
+  const dst=lv?districtStyleFor(lv.n):null,frac=b.cap?clamp(b.load/b.cap,0,1):0;
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3.4;ctx.beginPath();ctx.arc(sx,L.badgeY-.5,15.5,0,7);ctx.stroke();
+  if(frac>0){ctx.strokeStyle=lf?(dst?dst.accent:k.c):'#2fae4a';ctx.lineCap='round';ctx.beginPath();ctx.arc(sx,L.badgeY-.5,15.5,-Math.PI/2,-Math.PI/2+frac*Math.PI*2);ctx.stroke()}}
  for(const f of fx)if(f.k==='puff'){const t=f.t/f.life;ctx.fillStyle=`rgba(255,255,255,${.8*(1-t)})`;ctx.beginPath();ctx.arc(f.x,f.y-t*6,f.r*(1+t*1.3),0,7);ctx.fill()}
  // speed trails behind vehicles zooming away
  if(!reduced&&save.fx!==false)for(const b of buses){if(b.st!=='leave'&&!(b.st==='drive'&&b.d>30))continue;const a=b.hd,ca=Math.cos(a),sa=Math.sin(a),[bl,bw]=b.sz,k=b.st==='leave'?1:.6;
@@ -2804,7 +2963,16 @@ function render(){
   else if(f.k==='go'&&f.t>0){const t=f.t/f.life,sc=t<.15?t/.15*1.15:t<.25?1.15-(t-.15)*1.5:1,al=t>.8?(1-t)/.2:1;ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-t*8);ctx.scale(sc,sc);
    ctx.fillStyle='#fff';ctx.strokeStyle='#22283a';ctx.lineWidth=2.5;rr(-25,-15,50,30,13);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-5,14);ctx.lineTo(0,23);ctx.lineTo(6,14);ctx.closePath();ctx.fill();
    ctx.fillStyle='#ff6f4f';ctx.font='700 18px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('GO!',0,1);ctx.restore()}
-  else if(f.k==='emo'){const t=f.t/f.life,sc=t<.12?t/.12*1.2:t<.22?1.2-(t-.12)*2:1,al=t>.75?(1-t)/.25:1;ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-t*10);ctx.scale(sc,sc);
+  else if(f.k==='bayring'){const t=f.t/f.life;ctx.save();ctx.globalAlpha=f.still?.85:1-t;ctx.strokeStyle=f.c;ctx.lineWidth=4;
+   ctx.beginPath();ctx.ellipse(f.x,f.y,26,15,0,-Math.PI/2,-Math.PI/2+(f.still?1:t)*Math.PI*2);ctx.stroke();
+   ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(f.x,f.y,31,18,0,0,7);ctx.stroke();ctx.restore()}
+  else if(f.k==='chain'){const t=f.t/f.life,sc=f.still?1:t<.16?.6+t/.16*.55:1.15-(t-.16)*.18,al=t>.72?(1-t)/.28:1;
+   ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-(f.still?0:t*16));ctx.scale(sc,sc);
+   ctx.font='700 19px Fredoka,Nunito,sans-serif';const msg='Chain ×'+f.n,w=ctx.measureText(msg).width+30;
+   ctx.fillStyle='rgba(20,24,40,.28)';rr(-w/2,-15+3,w,32,16);ctx.fill();ctx.fillStyle=f.c;rr(-w/2,-16,w,32,16);ctx.fill();
+   ctx.strokeStyle='#fff';ctx.lineWidth=2.6;rr(-w/2,-16,w,32,16);ctx.stroke();
+   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,0,1);ctx.restore()}
+  else if(f.k==='emo'&&f.t>=0){const t=f.t/f.life,sc=f.still?1:t<.12?t/.12*1.2:t<.22?1.2-(t-.12)*2:1,al=t>.75?(1-t)/.25:1;ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-(f.still?0:t*10));ctx.scale(sc,sc);
    ctx.fillStyle='#fff';ctx.strokeStyle='rgba(34,40,58,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(8,10);ctx.lineTo(16,17);ctx.lineTo(12,6);ctx.fill();
    ctx.font='20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.m,0,1.5);ctx.restore()}}
  drawWeather();
@@ -2817,6 +2985,22 @@ function render(){
   ctx.font='52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('😤',bx,by-62+Math.sin(time*12)*2);ctx.font='26px sans-serif';ctx.fillText('🔥',bx-38,by-48);ctx.fillText('🔥',bx+38,by-48);
   ctx.fillStyle='rgba(60,0,0,.35)';rr(bx-150,by-24,300,52,14);ctx.fill();ctx.fillStyle='#e8392e';rr(bx-150,by-28,300,52,14);ctx.fill();ctx.fillStyle='#ff6b5a';rr(bx-146,by-26,292,18,10);ctx.fill();
   ctx.font='700 30px Fredoka,Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#8a1410';ctx.strokeText('HARD LEVEL',bx,by);ctx.fillStyle='#fff';ctx.fillText('HARD LEVEL',bx,by);ctx.restore()}
+ // Finale/Gate intro: bunting banner, readable in a second, never blocks play
+ for(const f of fx)if(f.k==='finale'){const t=f.t/f.life,xl=-ox/s,xr=400+ox/s,still=reduced||save.fx===false;
+  const al=t<.08?t/.08:t>.82?(1-t)/.18:1;ctx.save();ctx.globalAlpha=al;
+  const dst=lv?districtStyleFor(lv.n):null,A=dst?dst.accent:'#c22e2e',B=dst?dst.accent2:'#ffd21f';
+  const bx=still?200:t<.16?lerp(xl-240,200,(t/.16)*(2-t/.16)):t>.84?lerp(200,xr+240,((t-.84)/.16)**2):200,by=L.boardTop+64;
+  ctx.strokeStyle='rgba(20,24,40,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx-150,by-44);ctx.quadraticCurveTo(bx,by-24,bx+150,by-44);ctx.stroke();
+  for(let i=0;i<9;i++){const tt=i/8,x=bx-150+300*tt,y=by-44+40*tt*(1-tt)+2;ctx.fillStyle=[A,B,'#ffd21f','#ff8ac2'][i%4];
+   ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y);ctx.lineTo(x,y+15);ctx.closePath();ctx.fill()}
+  ctx.fillStyle='rgba(20,24,40,.32)';rr(bx-156,by-20,312,54,15);ctx.fill();
+  ctx.fillStyle=f.gate?'#8a5a00':'#c22e2e';rr(bx-156,by-25,312,54,15);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.22)';rr(bx-150,by-23,300,18,9);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;rr(bx-156,by-25,312,54,15);ctx.stroke();
+  let fs=23;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif';
+  while(ctx.measureText(f.label).width>292&&fs>13){fs--;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif'}
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#fff';ctx.fillText(f.label,bx,by+3);ctx.restore()}
  // first-level hint
  if(hintBus>=0&&!tapped&&state==='play'){const b=buses[hintBus];const[cx,cy]=busCenter(b);const bob=Math.sin(time*5)*5;
   ctx.save();ctx.translate(cx+10,cy+14+bob);ctx.fillStyle='#fff';ctx.strokeStyle='#22283a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(7,20);ctx.lineTo(1,17);ctx.lineTo(-3,26);ctx.lineTo(-8,24);ctx.lineTo(-4,15);ctx.lineTo(-10,15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
@@ -2842,14 +3026,17 @@ addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
-function bgKey(){return (L.beach?'beach':scene.l)+'|'+L.nf+'|'+L.arch+'|'+(L.ovKey||0)+'|'+cv.width+'x'+cv.height}
+function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
+ return (L.beach?'beach':scene.l)+'|'+L.nf+'|'+L.arch+'|'+(L.ovKey||0)+'|'+(d?d.k:'-')+'|'+(a&&(a.role==='finale'||a.role==='gate')?'fin':'-')+'|'+cv.width+'x'+cv.height}
 function wxInit(){WX=[];const w=scene.w,n=w==='rain'?90:w==='snow'?90:w==='leaves'?26:w==='petals'?30:0;
  for(let i=0;i<n;i++)WX.push({x:Math.random(),y:Math.random(),z:.6+Math.random()*.7,p:Math.random()*7,r:Math.random()*7,c:i%4})}
 // the next level's scenery is painted ahead of time while the win screen is up, so the switch never waits on it
-function prepNextBg(){if(nextBg||!nextScene||!lv||!bg||save.wx===false)return;const s0=scene;scene=nextScene;try{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;drawBg(c);c.key=bgKey();nextBg=c}finally{scene=s0}}
+function prepNextBg(){if(nextBg||!nextScene||!lv||!bg||save.wx===false)return;const s0=scene,lv0=lv;scene=nextScene;
+ // paint with the next level number so district dressing matches on arrival
+ try{lv={...lv0,n:lv0.n+1};const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;drawBg(c);c.key=bgKey(lv0.n+1);nextBg=c}finally{scene=s0;lv=lv0}}
 function drawWeather(){const w=scene.w;if(!lv||w==='none')return;const xl=-ox/s,xr=400+ox/s,Wd=xr-xl,still=reduced||save.fx===false;
  if(w==='sun'){const p=.85+.15*Math.sin(time*.7),gr=ctx.createRadialGradient(xr-30,10,0,xr-30,10,260);if(!gr)return;gr.addColorStop(0,`rgba(255,244,190,${.38*p})`);gr.addColorStop(1,'rgba(255,244,190,0)');ctx.fillStyle=gr;ctx.fillRect(xl,0,Wd,LH*.6);return}
  if(w==='rain'){ctx.fillStyle='rgba(40,60,100,.13)';ctx.fillRect(xl,0,Wd,LH)}
