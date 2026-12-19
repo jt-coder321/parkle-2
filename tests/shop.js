@@ -38,3 +38,4 @@ ok(/tg ct">\d+</.test(b0)&&/tg ct">\d+</.test(b2),'bought boosters show as a red
 const n0=S.ch.lift;G.boost(0);step(30);log('pick after boost',G.state);
 press('tab:mine');press('close');step(20);handlers['btnPause:click']();step(20);ok(/Menu/.test(G.mcard)&&/Restart level/.test(G.mcard),'menu opens');press('set');step(20);ok(/Settings/.test(G.mcard)&&/Vibration/.test(G.mcard),'settings opens from the gear');press('t:vib');ok(S.vib===false,'vibration off');press('t:fx');ok(S.fx===false,'effects off');press('sdone');step(20);ok(/Menu/.test(G.mcard),'settings goes back to the menu');press('resume');step(20);ok(G.state==='play','resume returns to play');
 log('coins',S.coins,'ch',JSON.stringify(S.ch),'fail',fail);
+process.exit(fail?1:0);

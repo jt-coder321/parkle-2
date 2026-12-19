@@ -1,0 +1,172 @@
+'use strict';
+// One test entrypoint for local development and CI.
+//   node tests/run.js --quick    build drift + enforced suites + sampled levels
+//   node tests/run.js --full     quick suites + all 1,000 levels
+//   node tests/run.js --browser  build drift + phone browser smoke/visual
+//   node tests/run.js --all      full levels + browser
+//   node tests/run.js --list     enforced and manual/ad hoc classification
+//   node tests/run.js --only=save-fuzz,shop
+//   node tests/run.js --update-snapshots  update level + visual baselines
+const {spawn} = require('child_process');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..');
+const tests = __dirname;
+const node = process.execPath;
+
+const SUITES = [
+  {id: 'build-drift', name: 'Build drift', cmd: [node, ['tests/build-drift.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'browser', 'all']},
+  {id: 'savecompat', name: 'Save compatibility', cmd: [node, ['tests/savecompat.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'save-fuzz', name: 'Save fuzz/properties', cmd: [node, ['tests/save-fuzz.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'analytics', name: 'Difficulty analytics', cmd: [node, ['tests/analytics.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'shop', name: 'Shop/settings flow', cmd: [node, ['shop.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'backup', name: 'Backup/restore flow', cmd: [node, ['bak.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'leaderboard', name: 'Leaderboard submit', cmd: [node, ['sb.js', '412', '915']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'settings-scroll', name: 'Settings scroll', cmd: [node, ['tests/settings-scroll.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'victory', name: 'Victory rotation/art', cmd: [node, ['tests/victory.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'level-snapshots', name: 'Level snapshots', cmd: [node, ['tests/level-snapshots.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all'], snapshot: 'level'},
+  {id: 'levels-quick', name: 'Levels 1-60 + every 10th', cmd: [node, ['tests/checkall.js']], cwd: root, env: {QUICK: '1'}, timeout: 900000, tiers: ['quick']},
+  {id: 'levels-full', name: 'All 1,000 levels', cmd: [node, ['tests/checkall.js']], cwd: root, timeout: 3600000, tiers: ['full', 'all']},
+  {id: 'browser', name: 'Browser smoke/visual', cmd: [node, ['tests/browser.js']], cwd: root, timeout: 300000, tiers: ['browser', 'all'], snapshot: 'visual'},
+];
+
+// Existing exploratory/manual scripts. They are useful diagnostics, but several only log,
+// generate images, need arguments, or duplicate enforced suites, so CI must not claim them.
+const MANUAL = [
+  ['backt.js', 'manual back-transition diagnostic'],
+  ['drv.js', 'manual driving diagnostic'],
+  ['icon2.js', 'icon image generator'],
+  ['imp.js', 'manual save hand-over log; enforced by savecompat/save-fuzz'],
+  ['lose4.js', 'manual lose-flow diagnostic'],
+  ['lvt.js', 'manual level diagnostic'],
+  ['music.js', 'manual music diagnostic'],
+  ['plot.py', 'manual plotting helper'],
+  ['prev3d.js', '3D preview image generator'],
+  ['run2.js', 'bot diagnostic; enforced level proof is checkall'],
+  ['run3.js', 'bot diagnostic; enforced level proof is checkall'],
+  ['shot.js', 'screenshot generator'],
+  ['shot2.js', 'screenshot generator'],
+  ['slide.js', 'trace analysis helper'],
+  ['smooth.js', 'manual smoothness diagnostic/screenshot'],
+  ['solve.js', 'older solver diagnostic; enforced solver is checkall'],
+  ['t3d.js', 'manual 3D diagnostic'],
+  ['tframe.js', 'manual frame diagnostic'],
+  ['trace.js', 'trace generator'],
+  ['trans.js', 'manual transition diagnostic'],
+  ['tstep.js', 'manual step diagnostic'],
+  ['turn.js', 'manual turning diagnostic'],
+  ['win.js', 'manual win diagnostic; browser bot enforces a real win'],
+];
+
+function parseArgs(argv) {
+  const opts = {mode: 'quick', only: null, updateSnapshots: false};
+  for (const arg of argv) {
+    if (arg === '--quick') opts.mode = 'quick';
+    else if (arg === '--full') opts.mode = 'full';
+    else if (arg === '--browser') opts.mode = 'browser';
+    else if (arg === '--all') opts.mode = 'all';
+    else if (arg === '--list') opts.mode = 'list';
+    else if (arg === '--update-snapshots') opts.updateSnapshots = true;
+    else if (arg.startsWith('--only=')) opts.only = arg.slice(7).split(',').filter(Boolean);
+    else if (arg === '--help' || arg === '-h') opts.mode = 'help';
+    else throw new Error(`unknown argument: ${arg}`);
+  }
+  return opts;
+}
+
+function printList() {
+  console.log('Enforced suites:');
+  for (const suite of SUITES) {
+    console.log(`  ${suite.id.padEnd(18)} ${suite.tiers.join(',').padEnd(22)} ${suite.name}`);
+  }
+  console.log('\nManual/ad hoc, not run by CI:');
+  for (const [file, reason] of MANUAL) console.log(`  ${file.padEnd(18)} ${reason}`);
+}
+
+function runCommand(label, command, args, opts = {}) {
+  return new Promise(resolve => {
+    const started = Date.now();
+    console.log(`\n=== ${label} ===`);
+    const child = spawn(command, args, {
+      cwd: opts.cwd || root,
+      env: {...process.env, ...(opts.env || {})},
+      stdio: 'inherit',
+    });
+    let timedOut = false;
+    const timer = opts.timeout ? setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGTERM');
+      setTimeout(() => child.kill('SIGKILL'), 5000).unref();
+    }, opts.timeout) : null;
+    child.on('error', err => {
+      if (timer) clearTimeout(timer);
+      console.error(`FAIL ${label}: ${err.message}`);
+      resolve({label, ok: false, seconds: (Date.now() - started) / 1000});
+    });
+    child.on('close', code => {
+      if (timer) clearTimeout(timer);
+      const seconds = (Date.now() - started) / 1000;
+      const ok = code === 0 && !timedOut;
+      console.log(`${ok ? 'PASS' : 'FAIL'} ${label} (${seconds.toFixed(1)}s${timedOut ? ', timed out' : ''})`);
+      resolve({label, ok, seconds});
+    });
+  });
+}
+
+(async () => {
+  let opts;
+  try { opts = parseArgs(process.argv.slice(2)); }
+  catch (err) { console.error(err.message); process.exit(2); }
+
+  if (opts.mode === 'help') {
+    console.log('Usage: node tests/run.js [--quick|--full|--browser|--all|--list] [--only=id,id] [--update-snapshots]');
+    return;
+  }
+  if (opts.mode === 'list') { printList(); return; }
+
+  let selected = SUITES.filter(s => s.tiers.includes(opts.mode));
+  if (opts.only) {
+    const known = new Set(SUITES.map(s => s.id));
+    const unknown = opts.only.filter(id => !known.has(id));
+    if (unknown.length) {
+      console.error(`unknown suite(s): ${unknown.join(', ')}`);
+      process.exit(2);
+    }
+    selected = SUITES.filter(s => opts.only.includes(s.id));
+    // Dependencies: game.js must be fresh for game-loading suites. Build drift is the
+    // guard that committed outputs match src before the local build refreshes game.js.
+    if (!selected.some(s => s.id === 'build-drift')) selected.unshift(SUITES[0]);
+  }
+  if (opts.updateSnapshots) {
+    selected = SUITES.filter(s => ['build-drift', 'level-snapshots', 'browser'].includes(s.id));
+  }
+
+  const results = [];
+  for (const suite of selected) {
+    const [command, args] = suite.cmd;
+    const finalArgs = [...args];
+    if (opts.updateSnapshots && suite.snapshot === 'level') finalArgs.push('--update');
+    if (opts.updateSnapshots && suite.snapshot === 'visual') finalArgs.push('--update-visual');
+    const result = await runCommand(`${suite.id}: ${suite.name}`, command, finalArgs, suite);
+    results.push(result);
+    if (!result.ok) break;
+
+    if (suite.id === 'build-drift') {
+      // Drift passed, so refreshing gitignored tests/game.js cannot mask stale committed
+      // index.html/version.json. It also keeps every following suite on the same build.
+      const build = await runCommand('build: refresh tests/game.js', process.env.PYTHON || 'python3', ['build.py'], {
+        cwd: root, timeout: 120000,
+      });
+      results.push(build);
+      if (!build.ok) break;
+    }
+  }
+
+  console.log('\n=== Summary ===');
+  for (const result of results) {
+    console.log(`${result.ok ? 'PASS' : 'FAIL'} ${result.label} (${result.seconds.toFixed(1)}s)`);
+  }
+  const failed = results.filter(r => !r.ok);
+  console.log(failed.length ? `${failed.length} suite(s) failed` : `${results.length} suite(s) passed`);
+  process.exit(failed.length ? 1 : 0);
+})();

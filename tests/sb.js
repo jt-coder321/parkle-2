@@ -16,9 +16,9 @@ eval(fs.readFileSync('game.js','utf8').replace('window.PARKLE2_SB={','window.PAR
 const G=window.__p2;
 function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;f(T);for(const x of timers.slice())if(x[0]<=T){timers.splice(timers.indexOf(x),1);x[1]()}}}
 
-(async()=>{const S=G.sbTest();console.log('SB on',!!S.SB,'board',S.boardOn());G.save.lbName='Jon';G.save.max=8;await S.submitLeader();const rows=await S.sbList();console.log('calls',calls.map(c=>c[0].replace(/https:[^/]+/,'')+' '+(c[1]||'GET')).join(' | '));console.log('rows',JSON.stringify(rows));console.log('sent',JSON.stringify(G.save.lbSent));
+(async()=>{let fail=0;const ok=(c,m)=>{console.log(c?'ok':'FAIL',m);if(!c)fail++};const S=G.sbTest();ok(!!S.SB&&S.boardOn(),'Supabase leaderboard enabled');G.save.lbName='Jon';G.save.max=8;await S.submitLeader();const rows=await S.sbList();console.log('calls',calls.map(c=>c[0].replace(/https:[^/]+/,'')+' '+(c[1]||'GET')).join(' | '));console.log('rows',JSON.stringify(rows));console.log('sent',JSON.stringify(G.save.lbSent));
  // board level never goes down: existing row is 12, local beaten is 7, upsert must send 12
- const ups=calls.filter(c=>/on_conflict/.test(c[0]));console.log('never-lower',ups.length&&JSON.parse(ups[ups.length-1][2]).level===12?'PASS':'FAIL '+JSON.stringify(ups));
+ const ups=calls.filter(c=>/on_conflict/.test(c[0]));ok(ups.length&&JSON.parse(ups[ups.length-1][2]).level===12,'never-lower PASS');
  // a win persist (cloudPush) must schedule a submit even with no claude.ai cloud (DB/USR null)
  G.save.max=20;G.save.seenVer='2.2';S.cloudPush();step(2500);for(let i=0;i<20;i++)await Promise.resolve();
- const ups2=calls.filter(c=>/on_conflict/.test(c[0]));console.log('live-submit',ups2.length>ups.length&&JSON.parse(ups2[ups2.length-1][2]).level===19?'PASS':'FAIL '+JSON.stringify(ups2.map(c=>c[2])))})();
+ const ups2=calls.filter(c=>/on_conflict/.test(c[0]));ok(ups2.length>ups.length&&JSON.parse(ups2[ups2.length-1][2]).level===19,'live-submit PASS');console.log(fail?fail+' failed':'leaderboard all passed');process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

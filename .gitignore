@@ -10,3 +10,4 @@ android/build/
 android/app/build/
 android/app/src/main/assets/game/
 tests/checkall.last.json
+tests/artifacts/
