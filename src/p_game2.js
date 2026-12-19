@@ -9,7 +9,8 @@ cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  const gx=Math.floor((x-L.gx)/L.u),gy=Math.floor((y-L.gy)/L.u);
  let id=(gx>=0&&gy>=0&&gx<lv.cols&&gy<lv.rows)?occ[gy*lv.cols+gx]:-1;
  if(id>=0&&buses[id].st!=='lot')id=-1;
- if(id<0){let bd=L.cs*.45;for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=boardSize(b);const A=hAng(b),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx,dy=y-cy,lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<bd){bd=d;id=b.id}}}
+ if(id<0){let bd=Math.max(L.cs*.45,16); // vehicles are small now, so a near miss still counts
+for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=boardSize(b);const A=hAng(b),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx,dy=y-cy,lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<bd){bd=d;id=b.id}}}
  if(id>=0)busTap(buses[id]);else if(pick){pick=false;updateBar()}
 });
 function slotTap(i){const sl=slots[i];

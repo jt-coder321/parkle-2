@@ -627,7 +627,7 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
  // the new ideas: never more than 2 on one level up to 135, 3 after that
  const xs=shuffle(r,['grp','lug','paint','tan','lt','heavy','ferry','gates']).slice(0,n<=135?ri(r,0,2):ri(r,1,3)),X={};
  // levels the no-booster solver could not finish with tourist groups: they play without them
- const NOGRP=new Set([206,263,284,328,402,431,495,578,611,800,907]);if(NOGRP.has(n)){const i=xs.indexOf('grp');if(i>=0)xs.splice(i,1)}
+ const NOGRP=new Set([206,263,284,328,402,431,495,578,611,800,894,907]);if(NOGRP.has(n)){const i=xs.indexOf('grp');if(i>=0)xs.splice(i,1)}
  for(const k of xs)X[k]=k==='paint'?ri(r,1,2):k==='tan'?ri(r,1,2):k==='lt'?3:k==='heavy'?1:1;
  if(isTilt(n))return{...Z,hid:Math.min(4,1+Math.floor(r()*3)),limo:r()<.35?1:0,tilt:true,lock,grp:X.grp||0,lug:X.lug||0,ferry:X.ferry||0,gates:X.gates||0};
  return{...Z,...X,gar:(r()<.55?1:0)+(hard?1:0),
@@ -658,7 +658,10 @@ STYLES=['jumble','ring','twin','letter','swirl','fan','trio','herring'],
 styleFor=n=>{const blk=Math.floor((n-1)/8),r=mulberry32(hashStr('style:'+blk)),p=shuffle(r,STYLES.slice());let s=p[(n-1)%8];if(n>1&&(n-1)%8===0&&s===styleFor(n-1))s=p[1];return s},isBeach=n=>n>=21&&Math.floor((n-21)/12)%2===0;
 function obbOf(b,sh=0){return{c:[b.cx,b.cy],a:b.ang,hl:b.len/2-sh,hw:VW/2-sh}}
 function obbAx(o){const c=Math.cos(o.a),s_=Math.sin(o.a);return[[c,s_],[-s_,c]]}
-function obbHit(A,B){for(const o of[A,B])for(const ax of obbAx(o)){const pr=q=>{const[f,g]=obbAx(q),cc=q.c[0]*ax[0]+q.c[1]*ax[1],e=q.hl*Math.abs(f[0]*ax[0]+f[1]*ax[1])+q.hw*Math.abs(g[0]*ax[0]+g[1]*ax[1]);return[cc-e,cc+e]};const p=pr(A),q=pr(B);if(p[1]<=q[0]||q[1]<=p[0])return false}return true}
+function obbHit(A,B){const dx=A.c[0]-B.c[0],dy=A.c[1]-B.c[1],rr=Math.hypot(A.hl,A.hw)+Math.hypot(B.hl,B.hw);if(dx*dx+dy*dy>rr*rr)return false; // far apart: cannot touch
+ // separating-axis test on the 4 box axes, written without temporary arrays so level building stays fast
+ const ca=Math.cos(A.a),sa=Math.sin(A.a),cb=Math.cos(B.a),sb=Math.sin(B.a),ax=[ca,-sa,cb,-sb],ay=[sa,ca,sb,cb];
+ for(let k=0;k<4;k++){const x=ax[k],y=ay[k],eA=A.hl*Math.abs(ca*x+sa*y)+A.hw*Math.abs(-sa*x+ca*y),eB=B.hl*Math.abs(cb*x+sb*y)+B.hw*Math.abs(-sb*x+cb*y);if(Math.abs(dx*x+dy*y)>=eA+eB)return false}return true}
 function obbC(o){const[f,g]=obbAx(o),out=[];for(const i of[-1,1])for(const j of[-1,1])out.push([o.c[0]+f[0]*o.hl*i+g[0]*o.hw*j,o.c[1]+f[1]*o.hl*i+g[1]*o.hw*j]);return out}
 // sweep the strip ahead of a tilted vehicle for anything still parked in it
 function tiltPath(b,occ){const f=[Math.cos(b.ang),Math.sin(b.ang)],sw={c:[b.cx+f[0]*45,b.cy+f[1]*45],a:b.ang,hl:45,hw:VW/2*.9};let best=-1,bd=1e9;
@@ -671,13 +674,16 @@ const LETTERS={S:[[[.86,.1],[.3,.06],[.12,.28],[.4,.48],[.78,.56],[.88,.8],[.6,.
  Z:[[[.1,.08],[.9,.08],[.1,.92],[.9,.92]]],N:[[[.12,.94],[.12,.06],[.88,.94],[.88,.06]]],W:[[[.06,.06],[.28,.94],[.5,.42],[.72,.94],[.94,.06]]],V:[[[.08,.06],[.5,.94],[.92,.06]]],
  M:[[[.08,.94],[.1,.06],[.5,.6],[.9,.06],[.92,.94]]],X:[[[.1,.06],[.9,.94]],[[.9,.06],[.1,.94]]],O:[Array.from({length:13},(_,i)=>{const t=i/12*Math.PI*2;return[.5+.4*Math.cos(t),.5+.44*Math.sin(t)]})],
  C:[Array.from({length:9},(_,i)=>{const t=Math.PI*.3+i/8*Math.PI*1.4;return[.55+.42*Math.cos(t),.5+.44*Math.sin(t)]})]};
-function placeTilt(r,P,F){
+function placeTilt(r,P,F){const it=placeTiltG(r,P,F);let x;do x=it.next();while(!x.done);return x.value}
+// built in small steps (it pauses every so often) so a level can be prepared in the background without a stutter
+function* placeTiltG(r,P,F){let ops=0;
  const{cols,rows}=P,bs=[],ks=Object.keys(LETTERS),key=ks[Math.floor(r()*ks.length)],cell=new Set();P.letter=key;
- const X=u=>lerp(1.8,cols-1.8,u),Y=v=>lerp(1.8,rows-1.8,v);
+ const X=u=>lerp(1.8,cols-1.8,u),Y=v=>lerp(1.8,rows-1.8,v),bucket=new Map();
  const lenPick=()=>r()<P.long*.8?7:r()<.3?5:4;
  const tryPut=(cx,cy,ang,len,gap=.32)=>{const b={cx,cy,ang,len,tilt:true};if(obbC(obbOf(b)).some(([x,y])=>x<.2||y<.2||x>cols-.2||y>rows-.2))return false;
-  const big=obbOf(b,-gap);if(bs.some(q=>obbHit(big,obbOf(q))))return false;const x=clamp(Math.floor(cx),0,cols-1),y=clamp(Math.floor(cy),0,rows-1);if(cell.has(y*cols+x))return false;
-  b.x=x;b.y=y;b.dir=tiltDir(ang);b.h=b.dir%2===1;b.id=bs.length;bs.push(b);cell.add(y*cols+x);return true};
+  const big=obbOf(b,-gap),R=Math.hypot(big.hl,big.hw)+3.9,bx0=Math.floor((cx-R)/4),bx1=Math.floor((cx+R)/4),by0=Math.floor((cy-R)/4),by1=Math.floor((cy+R)/4);
+  for(let gx=bx0;gx<=bx1;gx++)for(let gy=by0;gy<=by1;gy++){const bk=bucket.get(gx*1000+gy);if(bk)for(const q of bk)if(obbHit(big,obbOf(q)))return false}const x=clamp(Math.floor(cx),0,cols-1),y=clamp(Math.floor(cy),0,rows-1);if(cell.has(y*cols+x))return false;
+  b.x=x;b.y=y;b.dir=tiltDir(ang);b.h=b.dir%2===1;b.id=bs.length;bs.push(b);cell.add(y*cols+x);const key_=Math.floor(cx/4)*1000+Math.floor(cy/4);if(!bucket.has(key_))bucket.set(key_,[]);bucket.get(key_).push(b);return true};
  const angFor=(tx,ty)=>{const t=Math.atan2(ty,tx),k=r();const base=k<.4?t+(r()<.5?0:Math.PI):k<.65?t+Math.PI/2*(r()<.5?1:-1):Math.floor(r()*8)*Math.PI/4;return base+(r()-.5)*.5};
  // most levels: a scramble in one of several shapes, with angles of every kind, so no two boards look alike
  const style=P.style||'letter';P.style=style;
@@ -691,17 +697,17 @@ function placeTilt(r,P,F){
   const aStyle=style==='ring'?(r()<.5?'tan':'rad'):style==='swirl'?'tan':style==='fan'?'rad':style==='herring'?'herr':'any';
   const angOf=(x,y,a)=>{const j=(r()-.5)*.7;if(aStyle==='tan')return a+Math.PI/2*(r()<.8?1:-1)+j;if(aStyle==='rad')return a+(r()<.7?0:Math.PI)+j;
    if(aStyle==='herr')return(Math.floor(y/3.2)%2?1:-1)*Math.PI/4+(r()<.5?0:Math.PI)+j*.6;return r()<.45?Math.floor(r()*8)*Math.PI/4+j:r()*Math.PI*2};
-  for(let tries=0;bs.length<N&&tries<N*60;tries++){const[x,y,a]=sample();tryPut(x,y,angOf(x,y,a),lenPick(),.08)}}
+  for(let tries=0,miss=0;bs.length<N&&tries<N*60&&miss<260;tries++){const[x,y,a]=sample();if(tryPut(x,y,angOf(x,y,a),lenPick(),.08))miss=0;else miss++;if(++ops%150===0)yield}}
  else for(const st of LETTERS[key]){const pts=st.map(([u,v])=>[X(u),Y(v)]);
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L_=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/L_,ty=(b[1]-a[1])/L_;
-   for(let d=r()*1.2,sd=0;d<L_;d+=2.5+r()*1.3,sd++){const off=(sd%2?1:-1)*(1.1+r()*1.4),cx=a[0]+tx*d-ty*off,cy=a[1]+ty*d+tx*off;for(let t=0;t<6;t++)if(tryPut(cx+(r()-.5)*.8,cy+(r()-.5)*.8,angFor(tx,ty),lenPick()))break}}}
+   for(let d=r()*1.2,sd=0;d<L_;d+=2.5+r()*1.3,sd++){const off=(sd%2?1:-1)*(1.1+r()*1.4),cx=a[0]+tx*d-ty*off,cy=a[1]+ty*d+tx*off;for(let t=0;t<6;t++)if(tryPut(cx+(r()-.5)*.8,cy+(r()-.5)*.8,angFor(tx,ty),lenPick()))break;if(++ops%40===0)yield}}}
  // a few loose ones scattered around the letter
  if(style==='letter')for(let k=0,tries=0;k<10&&tries<300;tries++)if(tryPut(lerp(1.5,cols-1.5,r()),lerp(1.5,rows-1.5,r()),Math.floor(r()*8)*Math.PI/4+(r()-.5)*.5,lenPick()))k++;
  // keep what can all leave: turn the stuck ones round once, then drop whatever still cannot get out
  TB=bs;const o=new Array(cols*rows).fill(-1);bs.forEach(b=>o[b.y*cols+b.x]=b.id);
- const run=()=>{const gone=new Set();for(let prog=true;prog;){prog=false;for(const b of bs){if(gone.has(b.id)||o[b.y*cols+b.x]!==b.id)continue;if(tiltPath(b,o).ok){gone.add(b.id);o[b.y*cols+b.x]=-1;prog=true}}}return gone};
- let gone=run();bs.forEach(b=>{if(o[b.y*cols+b.x]===b.id){b.ang+=Math.PI;b.dir=tiltDir(b.ang);b.h=b.dir%2===1}});
- bs.forEach(b=>{if(gone.has(b.id))o[b.y*cols+b.x]=b.id});gone=run();
+ const runG=function*(){const gone=new Set();for(let prog=true;prog;){prog=false;for(const b of bs){if(gone.has(b.id)||o[b.y*cols+b.x]!==b.id)continue;if(tiltPath(b,o).ok){gone.add(b.id);o[b.y*cols+b.x]=-1;prog=true}}yield;TB=bs}return gone};
+ let gone=yield* runG();bs.forEach(b=>{if(o[b.y*cols+b.x]===b.id){b.ang+=Math.PI;b.dir=tiltDir(b.ang);b.h=b.dir%2===1}});
+ bs.forEach(b=>{if(gone.has(b.id))o[b.y*cols+b.x]=b.id});gone=yield* runG();
  const nb=bs.filter(b=>gone.has(b.id)).map((b,i)=>({...b,id:i}));
  TB=nb;const o3=new Array(cols*rows).fill(-1);nb.forEach(b=>o3[b.y*cols+b.x]=b.id);
  const blocked=nb.filter(b=>!tiltPath(b,o3).ok).length/Math.max(1,nb.length);
@@ -743,7 +749,8 @@ function drain(P,bs,gars,bars,split,strict){
  settle();
  return{o,on,go,locked,gone,bo,eff,get dep(){return dep},get lf(){return lf}};
 }
-function placeLot(r,P,F){
+function placeLot(r,P,F){const it=placeLotG(r,P,F);let x;do x=it.next();while(!x.done);return x.value}
+function* placeLotG(r,P,F){let ops=0;
  const{cols,rows}=P,occ=new Array(cols*rows).fill(-1),M=shapeMask(P.shape.k,cols,rows);
  let bs=[],used=0;const gars=[],bars=[];const area=M.reduce((a,v)=>a+v,0),goal=P.dens*area;
  const at=(x,y)=>y*cols+x,inb=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows;
@@ -766,7 +773,7 @@ function placeLot(r,P,F){
    if(dir===0){v.x=x;v.y=y-len}else if(dir===2){v.x=x;v.y=y+bh}else if(dir===1){v.x=x+bw;v.y=y}else{v.x=x-len;v.y=y}
    v.id=bs.length;bs.push(v);g.q.push(v.id);if(!k){cellsOf(v).forEach(([a,c])=>occ[at(a,c)]=v.id);used+=len*VW}}
   gars.push(g);gi++}
- for(let a=0;a<1600&&used<goal;a++){
+ for(let a=0;a<1600&&used<goal;a++){if(++ops%200===0)yield;
   const len=lenPick(),h=r()<.5,[w,hh]=dims({len,h});
   const b={x:cb(0,cols-w),y:cb(0,rows-hh),len,h,dir:h?(r()<.5?1:3):(r()<.7?0:2)};
   if(r()<.8){if(h)b.y=Math.min(rows-hh,Math.round(b.y/VW)*VW);else b.x=Math.min(cols-w,Math.round(b.x/VW)*VW)} // mostly line up in rows and columns, with some loose ones
@@ -821,12 +828,13 @@ function addNew(P,F,buses,o3,r,lvl){const{cols,rows}=P;
 }
 function clearNew(buses,lvl){buses.forEach(b=>{delete b.lt;delete b.tan;delete b.heavy;delete b.pc});lvl.arches=[]}
 // plan a winning run with K spots, then write the crowd from it in solid blocks of whole rows
-function planRun(P,F,buses,gars,bars,split,r){
+function planRun(P,F,buses,gars,bars,split,r){const it=planRunG(P,F,buses,gars,bars,split,r);let x;do x=it.next();while(!x.done);return x.value}
+function* planRunG(P,F,buses,gars,bars,split,r){
  const D=drain(P,buses,gars,bars,split,false),parked=[],queue=[],fc=[0,0];let used=0,fulls=0,gid=0,lugLeft=F.lug?ri(r,2,3):0;
  const can=b=>!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0;
  const pairOk=b=>{const p=buses[b.tan];if(!D.on.has(p.id)||D.locked(p))return false;const o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);return canGo(D.eff(p),o2,P.cols,P.rows)>=0};
- for(let guard=0;guard<9000;guard++){
-  for(;;){const free=[...D.on].filter(id=>{const b=buses[id];if(!can(b))return false;const w=b.tan!==undefined?2:bays(b);return used+w<=P.K&&(b.tan===undefined||pairOk(b))});if(!free.length)break;
+ for(let guard=0;guard<9000;guard++){if(guard%4===3){yield;TB=buses}
+  for(;;){yield;TB=buses;const free=[...D.on].filter(id=>{const b=buses[id];if(!can(b))return false;const w=b.tan!==undefined?2:bays(b);return used+w<=P.K&&(b.tan===undefined||pairOk(b))});if(!free.length)break;
    const b=buses[free[Math.floor(r()*free.length)]],grp=b.tan!==undefined?[b,buses[b.tan]]:[b];
    for(const v of grp){D.go(v);parked.push({id:v.id,left:v.cap,w:bays(v)});used+=bays(v)}}
   if(!parked.length)break;
@@ -838,14 +846,23 @@ function planRun(P,F,buses,gars,bars,split,r){
  }
  return D.gone.length===buses.length?queue:null;
 }
-function genLevel(n){
+// levels are built ahead of time, a little each frame, and kept: the next level is ready before the plane flies over
+const LVCACHE=new Map();let preGen=null;
+const cloneLv=o=>typeof structuredClone==='function'?structuredClone(o):JSON.parse(JSON.stringify(o));
+function keepLv(n,v){LVCACHE.set(n,v);while(LVCACHE.size>4)LVCACHE.delete(LVCACHE.keys().next().value)}
+function genLevel(n){if(!LVCACHE.has(n)){const it=preGen&&preGen.n===n?preGen.it:genSteps(n);if(preGen&&preGen.n===n)preGen=null;let x;do x=it.next();while(!x.done);keepLv(n,x.value)}return cloneLv(LVCACHE.get(n))}
+// start building a level in the background
+function pregen(n){if(n<1||n>9999||LVCACHE.has(n)||(preGen&&preGen.n===n))return;preGen={n,it:genSteps(n)}}
+// run the background build for a few milliseconds of this frame, then hand the shared vehicle list back to the game
+function pregenTick(ms){if(!preGen)return;const saved=TB,t0=performance.now();try{while(performance.now()-t0<ms){const x=preGen.it.next();if(x.done){keepLv(preGen.n,x.value);preGen=null;break}}}catch(e){preGen=null}finally{TB=saved}}
+function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
  for(let at=0;at<120;at++){
-  const r=mulberry32(hashStr('parkle2c:'+n+':'+at)),g=P.tilt?placeTilt(r,P,F):placeLot(r,P,F);
+  const r=mulberry32(hashStr('parkle2c:'+n+':'+at)),g=P.tilt?yield* placeTiltG(r,P,F):yield* placeLotG(r,P,F);
   const area=shapeMask(P.shape.k,P.cols,P.rows).reduce((a,v)=>a+v,0)/(P.cols*P.rows);
   const sc=Math.min(g.buses.length/(P.minBus*Math.max(.6,area)),1)+Math.min(g.blocked/P.minBlocked,1)+(g.gars.length>=F.gar?.2:0)+(g.buses.filter(b=>b.belt).length>=F.belt?.1:0)+(g.bars.length>=F.bar?.2:0)+(!F.split||g.split?.2:0);
   if(sc>bs){bs=sc;best=g}
-  if(sc>=2.7)break;
+  if(sc>=2.7)break;yield;
  }
  const r=mulberry32(hashStr('parkle2q:'+n));const buses=best.buses,{gars,bars,split}=best;TB=buses;
  // limousines (a bus-length vehicle for 6 special riders), hidden vehicles, colors and seats
@@ -854,16 +871,17 @@ function genLevel(n){
  order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b,n,r));
  const blockedNow=buses.filter(b=>b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.turn&&canGo(b,best.o3,P.cols,P.rows)<0);
  shuffle(r,blockedNow).slice(0,F.hid).forEach(b=>b.hid=true);
+ yield;TB=buses; // (the game may have used the shared list while this paused)
  const lvl={arches:[],cols_};let queue=null,F2={...F};
  for(let t=0;t<8&&!queue;t++){
   clearNew(buses,lvl);buses.forEach(b=>delete b.lock);
   if(t>=4)F2={...F2,lt:0,tan:0};if(t>=6)F2={...F2,heavy:0};
-  const r2=mulberry32(hashStr('parkle2n:'+n+':'+t));addNew(P,F2,buses,best.o3,r2,lvl);
+  const r2=mulberry32(hashStr('parkle2n:'+n+':'+t));addNew(P,F2,buses,best.o3,r2,lvl);yield;TB=buses;
   // locked vans: white until enough vehicles have left; the count never asks for more than a greedy run can send out first
   if(F.lock){const G2=drain(P,buses,gars,bars,split,false),ord=[];for(let prog=true;prog;){prog=false;for(const id of[...G2.on]){const b=buses[id];if(G2.locked(b)||canGo(G2.eff(b),G2.o,P.cols,P.rows)<0)continue;ord.push(id);G2.go(b);prog=true}}
    const cand=ord.map((id,i)=>[id,i]).filter(([id,i])=>{const b=buses[id];return i>=3&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.hid&&!b.turn&&!b.part&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined});
-   shuffle(r2,cand).slice(0,F.lock).forEach(([id,i])=>buses[id].lock=Math.min(i,3+Math.floor(r2()*Math.min(6,i-2))))}
-  queue=planRun(P,F2,buses,gars,bars,split,r2)}
+   shuffle(r2,cand).slice(0,F.lock).forEach(([id,i])=>buses[id].lock=Math.min(i,3+Math.floor(r2()*Math.min(6,i-2))));yield;TB=buses}
+  queue=yield* planRunG(P,F2,buses,gars,bars,split,r2);if(!queue){yield;TB=buses}}
  if(!queue){clearNew(buses,lvl);buses.forEach(b=>delete b.lock);F2={...F2,lt:0,tan:0,heavy:0,paint:0};queue=planRun(P,F2,buses,gars,bars,split,mulberry32(hashStr('parkle2z:'+n)))||[]}
  return{n,cols:P.cols,rows:P.rows,nf:P.nf,hard:P.hard,tier:P.tier,super:SUPER(n),tilt:P.tilt,beach:P.beach,nl:P.nl,letter:P.letter,shape:P.shape,buses:buses.map(b=>({...b})),gars,bars,split,queue,arches:lvl.arches,feats:F2};
 }
@@ -890,8 +908,8 @@ function fitLot(){
  for(const b of buses.length?buses:lv.buses){if(b.belt)continue;if(b.tilt){for(const[x,y]of obbC(obbOf(b)))ext(x,y,0,0);continue}const[w,h]=dims(b);ext(b.x,b.y,w,h)}if(lv.buses.some(b=>b.belt)){ext(0,lv.rows+.4,lv.cols,5.4);L.beltTop=lv.rows+.4}else L.beltTop=-1;for(const g of lv.gars)ext(g.x,g.y,g.w,g.h);for(const br of lv.bars)br.cells.forEach(([x,y])=>ext(x,y,1,1));
  if(x0>x1){x0=y0=0;x1=lv.cols;y1=lv.rows}
  const bw=x1-x0,bh=y1-y0,M=14,availW=400-2*M-16,availH=L.boardBot-L.boardTop-2*M-14;
- const cs=Math.min(availW/(bw/2),availH/(bh/2),34),u=cs/2;
- L.cs=cs;L.u=u;L.gx=200-(x0+bw/2)*u;L.gy=L.boardTop+M+6+Math.max(0,(availH-bh*u)*.32)-y0*u;
+ const cs=Math.min(availW/(bw/2),availH/(bh/2),18),u=cs/2;
+ L.cs=cs;L.u=u;L.gx=200-(x0+bw/2)*u;L.gy=L.boardTop+M+6+Math.max(0,(availH-bh*u)*.42)-y0*u;
  L.rx0=Math.max(10,L.gx+x0*u-M);L.rx1=Math.min(390,L.gx+x1*u+M);L.ry0=Math.max(L.boardTop+6,L.gy+y0*u-M);L.ry1=Math.min(L.boardBot,L.gy+y1*u+M);
 }
 // generic smooth path (Catmull-Rom through points) with arc-length lookup
@@ -945,7 +963,7 @@ let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumper
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){
- save.level=n;persist();lv=genLevel(n);buses=[];MUSIC.level(n);
+ save.level=n;persist();lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
  arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
@@ -964,7 +982,7 @@ function startLevel(n,opt){
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
- $('lvl').textContent='Level '+n;$('hard').hidden=!lv.hard;bg=null;
+ $('lvl').textContent='Level '+n;$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
@@ -1032,7 +1050,8 @@ function beltPos(dt){if(!belt)return;belt.t+=dt;for(const b of buses)if(b.st==='
 const beltVis=b=>b.x>-.6&&b.x<lv.cols-VW+.6;
 function busCenter(b){if(b.tilt)return[L.gx+b.cx*L.u,L.gy+b.cy*L.u];const u=L.u,[w,h]=dims(b);return[L.gx+(b.x+w/2)*u,L.gy+(b.y+h/2)*u]}
 const dirAng=d=>[-Math.PI/2,0,Math.PI/2,Math.PI][d],hAng=b=>b.tilt?b.ang:dirAng(b.dir);
-function boardSize(b){return[b.len*L.u-3,VW*L.u-4]}
+// a vehicle looks the same size in the lot as in its parking bay, so nothing grows or shrinks on the way
+function boardSize(b){if(b.heavy)return[b.len*L.u-3,VW*L.u-4];const[pl,pw]=parkSize(b),k=Math.min(1,L.u/9);return[pl*k,pw*k]}
 function parkSize(b){if(b.heavy)return[52,58];return[b.len>=7?48:b.len===5?41:35,24]}
 const slotOk=i=>slots[i].open&&slots[i].bus<0&&(slots[i].k!=='ferry'||(ferry&&ferry.dock));
 function freeSlot(){for(let i=1;i<slots.length;i++)if(slotOk(i))return i;return-1}
@@ -1098,7 +1117,8 @@ cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  const gx=Math.floor((x-L.gx)/L.u),gy=Math.floor((y-L.gy)/L.u);
  let id=(gx>=0&&gy>=0&&gx<lv.cols&&gy<lv.rows)?occ[gy*lv.cols+gx]:-1;
  if(id>=0&&buses[id].st!=='lot')id=-1;
- if(id<0){let bd=L.cs*.45;for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=boardSize(b);const A=hAng(b),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx,dy=y-cy,lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<bd){bd=d;id=b.id}}}
+ if(id<0){let bd=Math.max(L.cs*.45,16); // vehicles are small now, so a near miss still counts
+for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=boardSize(b);const A=hAng(b),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx,dy=y-cy,lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<bd){bd=d;id=b.id}}}
  if(id>=0)busTap(buses[id]);else if(pick){pick=false;updateBar()}
 });
 function slotTap(i){const sl=slots[i];
@@ -1647,7 +1667,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
- {v:'1.8',d:'Dec 18',items:['Scrambled boards: vehicles parked at every angle, in a new shape each level','Your progress is kept safe through every update','Back up progress and Restore from a code, in Settings']},
+ {v:'1.8',d:'Dec 18',items:['Scrambled boards: vehicles parked at every angle, in a new shape each level','Your progress is kept safe through every update','Back up progress and Restore from a code, in Settings','Smooth switch to the next level: it is built ahead of time','Vehicles stay one size, in the lot and when parked']},
  {v:'1.7',d:'Dec 18',items:['Level list shows beaten, up next and locked levels','The crowd fills the loop faster, still walking','Vehicles drive like real cars: smooth curves, no sharp turns, and they line up with the bay as they pull in','Fixed a rare stuck state when a tour group was bigger than any seats left','Simpler top bar: one menu button','Chunkier toy vehicles','Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
  {v:'1.6',d:'Dec 18',items:['Settings screen: sound, vibration, 3D, effects and your name','New booster artwork, in the shop and in play','Cleaner shop that scrolls smoothly','Prices rebalanced']},
  {v:'1.5',d:'Dec 18',items:['New 3D look with real light and shadows','Vehicles bounce as riders board','Riders hop aboard','Speed trails when vehicles zoom off','A shake when the spots fill up','Flat look in Pause, for older phones']},
@@ -1876,9 +1896,12 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  G3.rb.count=G3.rh.count=n;if(G3.hats)G3.hats.count=n;
  G3.rb.instanceMatrix.needsUpdate=G3.rh.instanceMatrix.needsUpdate=true;if(G3.hats)G3.hats.instanceMatrix.needsUpdate=true;if(G3.rb.instanceColor)G3.rb.instanceColor.needsUpdate=true;if(G3.rh.instanceColor)G3.rh.instanceColor.needsUpdate=true;
  // vehicles
- const seen=new Set();
+ const seen=new Set(),want=new Set(G3.vq.map(q=>q[0]));
+ // vehicle models are kept and reused from level to level, so a new level doesn't build dozens of models in one frame
+ const pool=G3.pool||(G3.pool=[[],[]]),park=V=>{G3.scene.remove(V.g);if(!V.dim&&pool[V.bus?1:0].length<60){V.hex=null;pool[V.bus?1:0].push(V)}};
+ for(const[key,V]of G3.meshes)if(!want.has(key)){park(V);G3.meshes.delete(key)}
  for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const bus=isBus(b),key=b;let V=G3.meshes.get(key);
-  if(!V||V.bus!==bus){if(V)G3.scene.remove(V.g);V=buildVeh3(bus);V.bus=bus;G3.meshes.set(key,V);G3.scene.add(V.g)}
+  if(!V||V.bus!==bus){if(V)park(V);V=pool[bus?1:0].pop()||buildVeh3(bus);V.bus=bus;G3.meshes.set(key,V);G3.scene.add(V.g)}
   seen.add(key);V.g.visible=true;
   const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',ci=b.pc!==undefined?b.pc:b.color;
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d);
@@ -2050,12 +2073,12 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();pregenTick(state==='trans'?2:4);requestAnimationFrame(frame)}
 addEventListener('resize',layout);
-layout();init3d();updateBar();requestAnimationFrame(frame);
+layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
+window.__p2={set hold(v){hold3=v},genSteps,sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
 }
 </script>
 </body>

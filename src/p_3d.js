@@ -106,9 +106,12 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  G3.rb.count=G3.rh.count=n;if(G3.hats)G3.hats.count=n;
  G3.rb.instanceMatrix.needsUpdate=G3.rh.instanceMatrix.needsUpdate=true;if(G3.hats)G3.hats.instanceMatrix.needsUpdate=true;if(G3.rb.instanceColor)G3.rb.instanceColor.needsUpdate=true;if(G3.rh.instanceColor)G3.rh.instanceColor.needsUpdate=true;
  // vehicles
- const seen=new Set();
+ const seen=new Set(),want=new Set(G3.vq.map(q=>q[0]));
+ // vehicle models are kept and reused from level to level, so a new level doesn't build dozens of models in one frame
+ const pool=G3.pool||(G3.pool=[[],[]]),park=V=>{G3.scene.remove(V.g);if(!V.dim&&pool[V.bus?1:0].length<60){V.hex=null;pool[V.bus?1:0].push(V)}};
+ for(const[key,V]of G3.meshes)if(!want.has(key)){park(V);G3.meshes.delete(key)}
  for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const bus=isBus(b),key=b;let V=G3.meshes.get(key);
-  if(!V||V.bus!==bus){if(V)G3.scene.remove(V.g);V=buildVeh3(bus);V.bus=bus;G3.meshes.set(key,V);G3.scene.add(V.g)}
+  if(!V||V.bus!==bus){if(V)park(V);V=pool[bus?1:0].pop()||buildVeh3(bus);V.bus=bus;G3.meshes.set(key,V);G3.scene.add(V.g)}
   seen.add(key);V.g.visible=true;
   const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',ci=b.pc!==undefined?b.pc:b.color;
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d);
