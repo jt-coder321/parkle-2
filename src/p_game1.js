@@ -354,10 +354,11 @@ function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),t
  const dens=arc?arc.dens:Math.min(.95,.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0));
  const minB=arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?.7:1)+(tier==='x'?.12:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'?-1:0; // harder levels get a bigger lot with more vehicles
- return{n,hard,tier,cols:tilt?23+big*2:n<=1?13:n<=2?15:17+big*2,rows:tilt?29+big*3:n<=1?17:21+big*3,nc,
+ const MORE=n>=40&&tier!=='e'&&typeof process!=='undefined'&&process.env&&+process.env.MORE||0; // PROTOTYPE: bigger lots, more vehicles
+ return{n,hard,tier,cols:(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+MORE*2,rows:(tilt?29+big*3:n<=1?17:21+big*3)+MORE*3,nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
   rmin:2,rmax:tier==='x'?3:n<=6?6:4,
-  minBlocked:Math.min(.85,minB),minBus:arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier),
+  minBlocked:Math.min(.85,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+MORE*4,
   nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:(arc?arc.beach:isBeach(n))?6:4,arc};
 }
 const VW=3,isBus=b=>b.len>5;
@@ -552,6 +553,11 @@ function* planRunG(P,F,buses,gars,bars,split,r){
   const others=[...D.on].map(id=>buses[id]).filter(b=>!b.belt);
   for(const id of shuffle(r,free)){if(decoys.size>=nd)break;const b=buses[id],o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);
    if(others.every(o=>o===b||(canGo(D.eff(o),D.o,P.cols,P.rows)>=0)===(canGo(D.eff(o),o2,P.cols,P.rows)>=0)))decoys.add(id)}}}
+ // PROTOTYPE (research branch): trap decoys. A decoy takes the color of a smaller free vehicle, so both look like the
+ // move when that color's riders show up. Sending the big one first swallows the small one's riders and leaves it
+ // half full until its own riders arrive at the very end, holding a spot for most of the level.
+ if(decoys.size&&typeof TRAPLV!=='undefined'&&TRAPLV(P)){const pool=[...D.on].map(id=>buses[id]).filter(v=>can(v)&&!decoys.has(v.id)&&!v.belt&&v.gar===undefined&&v.tan===undefined&&!v.heavy&&!v.hid&&v.color!==LIMO&&!v.lock&&v.pc===undefined);
+  for(const id of decoys){const d=buses[id],c=shuffle(r,pool.filter(v=>v.cap<d.cap));if(c.length){d.color=c[0].color;globalThis.__trapN=(globalThis.__trapN||0)+1;(globalThis.__trapL=globalThis.__trapL||[]).push(P.n+":"+d.cap+">"+c[0].cap)}}}
  const pairOk=b=>{const p=buses[b.tan];if(!D.on.has(p.id)||D.locked(p))return false;const o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);return canGo(D.eff(p),o2,P.cols,P.rows)>=0};
  for(let guard=0;guard<9000;guard++){if(guard%4===3){yield;TB=buses}
   for(;;){yield;TB=buses;let free=[...D.on].filter(id=>{const b=buses[id];if(!can(b))return false;const w=b.tan!==undefined?2:bays(b);return used+w<=P.K&&(b.tan===undefined||pairOk(b))});if(!free.length)break;
@@ -585,6 +591,7 @@ function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.ga
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
 // levels whose first pick of layout left only one vehicle free at the start: these need at least 3 free, so there is a real choice
 const OPEN3=new Set([96,193,287,336,453,512,515,532,588,647,773,830,837,863,932,940,980]);
+const TRAPLV=P=>P.n>=40&&P.n<=200&&P.tier!=='e'&&!(typeof process!=='undefined'&&process.env&&process.env.NOTRAP);
 const LSALT={453:1,512:1,532:1,863:1}; // a different set of layouts to pick from, for levels that need one
 const SALT={38:1,110:1,188:1,250:1,278:1,279:2,285:1,479:1,505:1,519:1,559:1,736:1,769:2,889:2,902:1};
 function* genSteps(n){
