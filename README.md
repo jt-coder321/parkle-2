@@ -63,3 +63,29 @@ From `tests/`, run `npm install`, then:
 
 - Coins come only from playing. No ads and no real-money purchases.
 - Saves stay in the browser on the device.
+
+## Difficulty analytics
+
+Tap the version line in Settings 7 times: the hidden Difficulty analytics page shows your device's per-level funnel (starts, wins, dead ends, restarts, booster attribution) and can copy it as JSON. The same anonymous events (level, event, booster, version, moves, seconds; no name, no device id, no account id) queue in the save for every player and flush to Supabase table `public.parkle2_analytics` once it exists. Until then they stay queued (max 500) and nothing is faked or lost.
+
+One-time Supabase setup (SQL editor):
+
+```sql
+create table public.parkle2_analytics (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  level int not null check (level between 1 and 1000),
+  event text not null check (event in ('start','win','dead_end','restart','booster')),
+  booster text check (booster is null or booster ~ '^[a-z+]{1,40}$'),
+  version text check (version is null or length(version) <= 16),
+  moves int not null default 0 check (moves between 0 and 10000),
+  sec int not null default 0 check (sec between 0 and 86400)
+);
+alter table public.parkle2_analytics enable row level security;
+create policy "anyone can add anonymous analytics" on public.parkle2_analytics
+  for insert to anon, authenticated with check (true);
+create policy "anyone can read anonymous analytics" on public.parkle2_analytics
+  for select to anon, authenticated using (true);
+```
+
+No update or delete policy: rows are append-only for players. The hidden page then shows the all-players aggregate next to your-device numbers, clearly labelled.

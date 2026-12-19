@@ -97,7 +97,17 @@ async function sbUpsert(name,level){const a=await sbAuth();if(!a.uid)throw new E
  const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()})});
  if(!r.ok)throw new Error('save '+r.status);return lvl}
 async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=100',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);return r.json()}
-if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader()},1500);
+// anonymous difficulty analytics: level/event/booster/version only, no name, no device id, no account id.
+// Events queue in the save and flush when public.parkle2_analytics exists (see README for the one-time table + policies).
+let anaBusy=false,anaLastTry=0;
+async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()-anaLastTry<60000)return;anaBusy=true;anaLastTry=Date.now();
+ try{const batch=save.anaQ.slice(0,100);const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(batch)});
+  if(r.ok){save.anaQ=save.anaQ.slice(batch.length);persistLocal();if(save.anaQ.length){anaLastTry=0;setTimeout(anaFlush,500)}}}catch(e){}finally{anaBusy=false}}
+async function anaAggregate(){if(!SB)return null;try{const r=await fetch(SB.url+'/rest/v1/parkle2_analytics?select=level,event,booster,moves,sec&limit=10000',{headers:{apikey:SB.key}});
+ if(!r.ok)return null;const rows=await r.json(),lv={};for(const x of rows){const L=lv[x.level]=lv[x.level]||{starts:0,wins:0,dead:0,restarts:0,boosters:0};
+  if(x.event==='start')L.starts++;else if(x.event==='win')L.wins++;else if(x.event==='dead_end')L.dead++;else if(x.event==='restart')L.restarts++;else if(x.event==='booster')L.boosters++}
+ return{rows:rows.length,lv}}catch(e){return null}}
+if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush()},1500);
 function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
 async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return}
@@ -149,6 +159,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'2.6',date:'Dec 18',category:'settings',title:'Difficulty analytics',body:['Tap the version line in Settings 7 times for a per-level funnel: starts, wins, dead ends and booster wins','Anonymous level counts queue for every player, with no name or device id','Copy the analytics JSON there to tune difficulty from data']},
  {version:'2.5',date:'Dec 18',category:'shop',title:'Sunny Cards everywhere',body:['Shop, Leaderboard and Settings now match Sunny Toy Town, with a card for everything']},
  {version:'2.4',date:'Dec 18',category:'news',title:'Sunny Cards update page',body:["What's new now matches Sunny Toy Town, with a card for every update"]},
  {version:'2.3',date:'Dec 18',category:'layout',title:'Cars scattered again',body:['Cars are scattered at angles again, no more perfect lines']},
