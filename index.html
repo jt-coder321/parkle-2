@@ -424,6 +424,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .progressw b{display:block;font:800 15px/1.2 var(--display)}.progressw span{display:block;margin-top:2px;font:700 13px/1.25 var(--display);color:#68708c}
 .choiceRow{display:flex;gap:8px;width:min(330px,100%);margin:0 auto 9px}.choiceRow button{flex:1;min-height:46px;border:0;border-radius:15px;background:linear-gradient(#ffd25a,var(--gold));color:#4a3200;box-shadow:0 4px 0 #b98410;font:800 15px var(--display);cursor:pointer}.choiceRow button[disabled]{background:#d6d9e3;color:#68708c;box-shadow:0 3px 0 #a9adbd}
 
+/* Phase Reveal: compact preview/progress pill on Finale and Gate levels */
+#phase{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:linear-gradient(#fff8ea,#ffe9b8);color:#5a3a10;border:2px solid var(--district,#f5b82e);box-shadow:0 2px 0 rgba(20,24,40,.25);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
+#phase[hidden]{display:none}
+#phase.phase2{background:linear-gradient(#eaffef,#c9f5d6);color:#14532d;border-color:#2f9e44}
+.progressw .phaseline{color:#14532d;font-weight:800}
+@media(max-width:380px){#phase{font-size:11.5px;padding:3px 8px}}
+
 /* Named Objectives: compact HUD pill + win-sheet stamp card */
 #obj{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:rgba(34,40,58,.82);color:#fff;border:2px solid var(--role,#ffd25a);box-shadow:0 2px 0 rgba(20,24,40,.3);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
 #obj[hidden]{display:none}
@@ -494,7 +501,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div id="hud">
   <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="obj" hidden></div><div id="req" hidden></div><div id="mast" hidden></div><button id="reliefBtn" hidden>🛟 Relief options</button></div>
+  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="phase" hidden></div><div id="obj" hidden></div><div id="req" hidden></div><div id="mast" hidden></div><button id="reliefBtn" hidden>🛟 Relief options</button></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>
@@ -729,6 +736,16 @@ function loopInit(){
  L.requests.families=L.requests.families&&typeof L.requests.families==='object'?L.requests.families:{};
  for(const k in L.requests.families){const f=L.requests.families[k]=L.requests.families[k]&&typeof L.requests.families[k]==='object'?L.requests.families[k]:{};
   for(const x of['starts','complete'])f[x]=Math.max(0,+f[x]||0)}
+ // Phase Reveal aggregate only: starts, Phase 2 reach, wins and fails,
+ // split by whether Phase 2 was reached and by transformation type.
+ // Local device only; counts merge by max and no Supabase schema changes.
+ L.phase=L.phase&&typeof L.phase==='object'&&!Array.isArray(L.phase)?L.phase:{};
+ for(const k of['starts','reach','wins','winsBefore','fails','failsBefore'])
+  L.phase[k]=Math.max(0,+L.phase[k]||0);
+ L.phase.types=L.phase.types&&typeof L.phase.types==='object'&&!Array.isArray(L.phase.types)?L.phase.types:{};
+ for(const k in L.phase.types){
+  const t=L.phase.types[k]=L.phase.types[k]&&typeof L.phase.types[k]==='object'?L.phase.types[k]:{};
+  for(const f of['starts','reach','wins','winsBefore','fails','failsBefore'])t[f]=Math.max(0,+t[f]||0)}
  return L;
 }
 function loopBoot(){const L=loopInit(),unresolved=L.winSeq-L.nextSeq-L.quitSeq;
@@ -770,6 +787,14 @@ function loopRequest(kind,family){try{const R=loopInit().requests;
  if(family&&(kind==='starts'||kind==='complete')){
   const f=R.families[family]=R.families[family]||{starts:0,complete:0};f[kind]++}
  }catch(e){}}
+function loopPhase(kind,ph){try{
+ if(!ph||!kind)return;
+ const P=loopInit().phase;
+ if(!(kind in P))return;
+ P[kind]++;
+ const t=P.types[ph.type]=P.types[ph.type]||{starts:0,reach:0,wins:0,winsBefore:0,fails:0,failsBefore:0};
+ if(kind in t)t[kind]++;
+}catch(e){}}
 function loopExport(){const L=loopInit(),roles={};
  for(const r of LOOP_ROLES){const x=L.roles[r];roles[r]={...x,winRate:x.starts?+(x.wins/x.starts).toFixed(3):0}}
  return{wins:L.wins,next:L.next,winToNext:L.wins?+(L.next/L.wins).toFixed(3):0,quitAfterWin:L.quit,
@@ -780,7 +805,8 @@ function loopExport(){const L=loopInit(),roles={};
   objectives:JSON.parse(JSON.stringify(L.objectives)),
   relief:JSON.parse(JSON.stringify(L.relief)),
   mastery:JSON.parse(JSON.stringify(L.mastery)),
-  requests:JSON.parse(JSON.stringify(L.requests))};
+  requests:JSON.parse(JSON.stringify(L.requests)),
+  phase:JSON.parse(JSON.stringify(L.phase))};
 }
 
 let anaRun=null;
@@ -1352,6 +1378,65 @@ function objectiveFor(n,board){
 }
 const objectiveSetStart=n=>41+Math.floor((Math.max(41,n)-41)/5)*5;
 
+// ===== Phase Reveal assignment =====
+// Finale and District Gate levels from 45 onward are two readable phases.
+// Phase 2 is previewed from the first second and arrives halfway by vehicles
+// sent out of the lot. Every transformation is monotonic: it opens, reveals,
+// unlocks or reverses a looping belt, so a known no-booster solution can
+// never be invalidated by the transition and no new dead end can appear.
+const PHASE_TYPES={
+ garage:{name:'Garage Wave',icon:'🏠',detail:'Garage doors open and waiting vehicles roll out'},
+ belt:{name:'Belt Reverses',icon:'🔄',detail:'The belt turns round and runs the other way'},
+ mystery:{name:'Mystery Reveal',icon:'❓',detail:'Every remaining ? vehicle shows its color'},
+ barrier:{name:'Barriers Lift',icon:'🚧',detail:'Every remaining barrier lifts at once'},
+ lock:{name:'Locked Vans Open',icon:'🔓',detail:'Every remaining locked van opens'},
+ split:{name:'Back Lot Opens',icon:'🧱',detail:'The back lot opens early'},
+ lights:{name:'Green Wave',icon:'🚦',detail:'Blocked light vehicles turn to a clear road'},
+ paint:{name:'Paint Arches Surge',icon:'🎨',detail:'Paint arches surge and the top gate opens'},
+ luggage:{name:'Luggage Reveal',icon:'🧳',detail:'Every grey ? rider shows their color'},
+ ferry:{name:'Ferry Bay Opens',icon:'⛴️',detail:'A ferry bay opens and stays docked'},
+ gate:{name:'Second Gate Opens',icon:'🌉',detail:'Riders up top can cross the park to board'}};
+const PHASE_PREF={
+ market:['garage','paint','mystery','gate','ferry','belt'],
+ signal:['belt','barrier','lock','lights','gate','ferry','garage','mystery'],
+ ferry:['ferry','belt','garage','mystery','gate','paint','barrier'],
+ terminus:['gate','ferry','lights','luggage','mystery','garage','lock']};
+function phaseSupported(type,f){
+ switch(type){
+  case 'garage':return f.garage>0;
+  case 'belt':return f.belt>=2;
+  case 'mystery':return f.mystery>0;
+  case 'barrier':return f.barrier>0;
+  case 'lock':return f.unlock>0;
+  case 'split':return f.split;
+  case 'lights':return f.lights>0;
+  case 'paint':return f.paint>0;
+  case 'luggage':return f.luggage>0;
+  case 'gate':return !f.gates;
+  case 'ferry':return true;
+  default:return false;
+ }
+}
+function phaseFor(n,board){
+ if(n<45)return null;
+ const arc=arcLabelFor(n);
+ if(!arc||(arc.role!=='finale'&&arc.role!=='gate'))return null;
+ const b=board||genLevel(n),f=objectiveFacts(b),total=f.total;
+ if(total<4)return null;
+ const dst=districtStyleFor(n),family=dst?dst.k:'market';
+ const pref=PHASE_PREF[family]||PHASE_PREF.market;
+ // Rotate the district preference every 20 levels so later districts do not
+ // repeat the same reveal forever, while staying fully deterministic.
+ const rot=Math.floor((n-45)/20)%pref.length;
+ const ordered=pref.slice(rot).concat(pref.slice(0,rot));
+ const type=ordered.find(t=>phaseSupported(t,f))||'ferry';
+ const meta=PHASE_TYPES[type];
+ const threshold=Math.max(2,Math.min(total-1,Math.ceil(total/2)));
+ return{level:n,role:arc.role,roleLabel:arc.roleLabel,district:arc.district,family,
+  type,name:meta.name,icon:meta.icon,detail:meta.detail,total,threshold,facts:f,
+  preview:'Phase 2 at send '+threshold+': '+meta.icon+' '+meta.name};
+}
+
 const SUPER=n=>tierOf(n)==='x';
 // where each new idea is first taught; from 3 levels later it can turn up anywhere
 const INTRO={grp:19,lug:22,paint:26,tan:28,lt:31,heavy:33,ferry:37,gates:39};
@@ -1758,7 +1843,7 @@ function startLevel(n,opt){
  const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
  arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
  buses=lv.buses.map(b=>({...b,color:rc(b.color),pc:b.pc===undefined?undefined:rc(b.pc),st:b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
- const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
+ const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,phase:0,dir:1,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
  if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else{const k0=L.ovKey,n0=NR;fitOval();if(L.ovKey!==k0||NR!==n0)bg=null;fitLot()}
  {const pre=nextBg;pickScene();if(L.beach)scene={l:scene.l,w:'sun'};if(bg&&bg.key!==bgKey())bg=pre&&pre.key===bgKey()?pre:null;wxInit()}
@@ -1778,7 +1863,7 @@ function startLevel(n,opt){
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
- resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);phaseStart(lv);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
@@ -1799,6 +1884,7 @@ function startLevel(n,opt){
  setTimeout(maybeAskName,1800);if(newBuild)setTimeout(askUpdate,1200);
  if(n===14&&lv.split)tip('New: clear the front lot to open the back.',3600);
  if(lv.super)tip(arcL?'District Gate: '+arcL.focus+'. Triple coins!':'Super hard! Triple coins.',3200);
+ if(phaseRun)tip(phaseRun.phase.preview+'. '+phaseRun.phase.detail+'.',4600);
  const NEWT={grp:'New: flag groups board together.',lug:'New: grey ? riders show their color after a vehicle leaves full.',paint:'New: arches repaint vehicles that pass through.',tan:'New: chained pairs leave together and need 2 spots.',lt:'New: light vehicles turn round every 3 departures.',heavy:'New: heavy buses need 2 spots.',ferry:'New: the ferry spot boards only while docked.',gates:'New: riders up top can cross the park to board.'};
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
 }
@@ -1844,7 +1930,7 @@ let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.class
 
 // geometry
 // belt cars ride left to right between two tunnels and loop round inside them
-function beltPos(dt){if(!belt)return;belt.t+=dt;for(const b of buses)if(b.st==='belt'){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
+function beltPos(dt){if(!belt)return;belt.t+=dt;belt.phase=(belt.phase||0)+dt*belt.spd*(belt.dir||1);for(const b of buses)if(b.st==='belt'){const raw=(b.bo+belt.phase)%belt.loop;b.x=(raw<0?raw+belt.loop:raw)-VW-1;b.y=lv.rows+1}}
 // a belt car is shown (and can be tapped) only while its whole body is out of both tunnels: the 3D view can't hide what is inside a tunnel
 const beltVis=b=>{const bw=boardSize(b)[1],cx=gpx(b.x+VW/2),t=L.u*1.1;return cx-bw/2>=L.gx+t-1&&cx+bw/2<=gpx(lv.cols)-t+1};
 function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);if(b.belt&&L.beltTop>=0)return[gpx(b.x+w/2),gpy(L.beltTop)+(b.y+h/2-L.beltTop)*L.u];return[gpx(b.x+w/2),gpy(b.y+h/2)]}
@@ -1983,7 +2069,7 @@ function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y]
  // turning vehicles no longer flip round each time something else leaves (it looked like spinning in circles); tapping one that is blocked still turns it round
  checkPart();
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
- refreshLot()}
+ phaseCheck();refreshLot()}
 function checkPart(){if(lv&&!partOpen&&!buses.some(o=>o.part===1&&(o.st==='lot'||o.st==='gar'))){partOpen=true;objSplitOpen();toast('The back lot is open!',1800);sfx('lift');refreshLot()}}
 function flip(o){o.dir=(o.dir+2)%4;o.spin=1;if(reliefRun.hintId===o.id)clearReliefHint()}
 function barCenter(br){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);return[gpx((Math.min(...xs)+Math.max(...xs)+1)/2),gpy((Math.min(...ys)+Math.max(...ys)+1)/2)]}
@@ -2041,7 +2127,7 @@ function updateCrowd(dt){
    if(b.gNext===undefined||b.gNext<time-.1)b.gNext=time;
    const sx=parkCenter(b)[0];
    while(b.gNext<=time&&wantsMore(b)){
-    if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
+    if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||((lv.feats.gates||phaseGateOpen)&&RP[r][1]<yt))win.push(r)}
     let bi=-1,bd=1e9;
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
     if(bi<0){b.gNext=time+.05;break}
@@ -2237,7 +2323,7 @@ function objBarrier(){if(objRun&&!objRun.barrierAt)objRun.barrierAt=Math.max(1,d
 function objBoard(q,b,top){
  reqBoard(q);
  if(!objRun||!q||!b)return;
- if(top&&lv&&lv.feats&&lv.feats.gates)objRun.gate++;
+ if(top&&lv&&lv.feats&&(lv.feats.gates||phaseGateOpen))objRun.gate++;
  if(q.lug){objRun.luggage++;if(objRun.luggage>=objRun.obj.target&&!objRun.luggageAt)objRun.luggageAt=Math.max(1,dep)}
  if(q.g!==undefined){
   const g=objRun.groups[q.g];if(!g)return;
@@ -2984,6 +3070,173 @@ function reliefMenuAction(a){
  reliefDismiss(lv.n);state='play';updateReliefBtn();
 }
 
+
+// ===== Phase Reveal runtime =====
+// The transition fires inside leaveLot() on the halfway send, before the
+// triggering vehicle claims a bay, so a phase-opened bay/gate is available
+// immediately. Input is never blocked: the banner is a canvas effect and
+// play continues underneath it. Relief hint sequences proven before Phase 2
+// stay valid because every effect only opens, reveals or unlocks; the belt
+// keeps looping in the other direction and light vehicles only flip from a
+// blocked road to a clear one.
+let phaseRun=null,phaseGateOpen=false,phaseFerryOpen=false,phaseGarageOpen=false,phasePaintSurge=false,phaseLightsWave=false;
+function phaseHudText(){
+ if(!phaseRun)return'';
+ const ph=phaseRun.phase;
+ return phaseRun.reached
+  ?'🌗 Phase 2/2 · '+ph.icon+' '+ph.name+' open · '+Math.min(dep,ph.total)+'/'+ph.total
+  :'🌗 Phase 1/2 · '+Math.min(dep,ph.threshold)+'/'+ph.threshold+' · '+ph.icon+' '+ph.name+' next';
+}
+function updatePhaseHud(){
+ const el=$('phase');if(!el)return;
+ el.hidden=!phaseRun;
+ el.textContent=phaseHudText();
+ if(el.classList&&el.classList.toggle)el.classList.toggle('phase2',!!(phaseRun&&phaseRun.reached));
+ if(el.dataset)el.dataset.phase=phaseRun?(phaseRun.reached?'2':'1'):'';
+}
+function phaseStart(board){
+ phaseGateOpen=false;phaseFerryOpen=false;phaseGarageOpen=false;phasePaintSurge=false;phaseLightsWave=false;
+ const ph=board?phaseFor(board.n,board):null;
+ phaseRun=ph?{phase:ph,reached:false,at:0,effects:[],countedWin:false,countedFail:false}:null;
+ updatePhaseHud();
+ if(phaseRun&&typeof loopPhase==='function')loopPhase('starts',ph);
+ return phaseRun;
+}
+function phaseSpark(x,y,c,n){
+ if(motionStill())return;
+ for(let k=0;k<(n||12);k++)fx.push({k:'spark',x,y,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*180,t:0,life:.55,c:c||'#ffd02b'});
+}
+function phaseOpenGate(effects){
+ if(lv.feats.gates||phaseGateOpen)return false;
+ phaseGateOpen=true;effects.push('gate');
+ phaseSpark(200,L.ocy-L.ory*.8,'#ffd23c',16);
+ return true;
+}
+function phaseOpenFerry(effects){
+ const sl=slots[7];
+ if(!sl)return false;
+ if(sl.k==='ferry'&&phaseFerryOpen)return false;
+ // Never convert a bay a vehicle already holds, and never take the second
+ // half of a heavy pair: the ferry only opens a free locked bay, or docks
+ // an existing ferry bay for the rest of the level.
+ if(sl.bus>=0)return false;
+ if(sl.k!=='ferry'&&sl.open)return false;
+ sl.k='ferry';sl.open=true;sl.dx=0;delete sl.relief;
+ ferry={t:0,dock:true};phaseFerryOpen=true;effects.push('ferry');
+ phaseSpark(SLOT_X(7),L.slotY,'#5cb8e6',16);
+ return true;
+}
+function phaseFallback(effects){
+ // Guarantee a visible, useful state change even when the primary mechanic
+ // already resolved naturally before halfway.
+ if(phaseOpenGate(effects))return true;
+ if(phaseOpenFerry(effects))return true;
+ let revealed=0;
+ for(const b of buses)if(b.hid&&(b.st==='lot'||b.st==='gar'||b.st==='belt')){objReveal(b);b.hid=false;b.pop=0;revealed++}
+ if(revealed){effects.push('mystery');return true}
+ if(!lugShown){lugShown=true;effects.push('luggage');return true}
+ return false;
+}
+function applyPhase(){
+ if(!phaseRun||phaseRun.reached)return false;
+ const ph=phaseRun.phase,effects=[];
+ phaseRun.reached=true;phaseRun.at=dep;
+ let primary=false;
+ switch(ph.type){
+  case 'garage':{
+   phaseGarageOpen=true;
+   for(const g of gars){
+    if(g.qi<g.q.length){primary=true;if(g.cool>0)g.cool=Math.min(g.cool,.01)}
+   }
+   if(primary)effects.push('garage');
+   break}
+  case 'belt':{
+   if(belt&&buses.some(b=>b.st==='belt')){
+    belt.dir=-1;primary=true;effects.push('belt');
+    phaseSpark(200,gpy(L.beltTop)+L.u*2,'#ffd23c',18);
+   }
+   break}
+  case 'mystery':{
+   for(const b of buses)if(b.hid&&(b.st==='lot'||b.st==='gar'||b.st==='belt')){
+    objReveal(b);b.hid=false;b.pop=0;primary=true;
+    if(b.st==='lot'){const[cx,cy]=busCenter(b);phaseSpark(cx,cy,COL[b.color].c,8)}
+   }
+   if(primary)effects.push('mystery');
+   break}
+  case 'barrier':{
+   for(const br of bars)if(!br.open){
+    br.open=true;objBarrier();primary=true;
+    br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});
+    const[cx,cy]=barCenter(br);phaseSpark(cx,cy,'#ffd02b',12);
+   }
+   if(primary)effects.push('barrier');
+   break}
+  case 'lock':{
+   for(const b of buses)if(b.lock>dep&&(b.st==='lot'||b.st==='gar'||b.st==='belt')){
+    b.lock=dep;b.pop=0;primary=true;
+    if(b.st==='lot'){const[cx,cy]=busCenter(b);phaseSpark(cx,cy,COL[b.color].c,10)}
+   }
+   if(primary)effects.push('lock');
+   break}
+  case 'split':{
+   if(lv.split&&!partOpen){partOpen=true;objSplitOpen();primary=true;effects.push('split')}
+   break}
+  case 'lights':{
+   phaseLightsWave=true;
+   for(const b of buses){
+    if(!b.lt||b.st!=='lot')continue;
+    if(canGo(b,occ,lv.cols,lv.rows)>=0)continue;
+    const old=b.dir;b.dir=(b.dir+2)%4;
+    if(canGo(b,occ,lv.cols,lv.rows)>=0){b.spin=motionStill()?0:1;b.pop=0;primary=true;
+     const[cx,cy]=busCenter(b);phaseSpark(cx,cy,'#3fd96b',10)}
+    else b.dir=old;
+   }
+   if(primary)effects.push('lights');
+   break}
+  case 'paint':{
+   phasePaintSurge=true;
+   primary=buses.some(b=>b.pc!==undefined&&(b.st==='lot'||b.st==='gar'||b.st==='belt'));
+   if(primary)effects.push('paint');
+   // The surge is paired with a real opening so Phase 2 always changes play.
+   if(!phaseOpenGate(effects))phaseOpenFerry(effects);
+   break}
+  case 'luggage':{
+   if(!lugShown){lugShown=true;primary=true;effects.push('luggage');
+    phaseSpark(200,L.ocy+L.ory*.7,'#ffd23c',14)}
+   break}
+  case 'ferry':primary=phaseOpenFerry(effects);break;
+  case 'gate':primary=phaseOpenGate(effects);break;
+ }
+ if(!primary&&ph.type!=='paint')phaseFallback(effects);
+ phaseRun.effects=effects;
+ fx.push({k:'phase',label:'PHASE 2',sub:ph.icon+' '+ph.name,detail:ph.detail,
+  still:motionStill(),t:0,life:2.2});
+ sfx('lift');buzz(motionStill()?18:[18,40,18]);
+ if(typeof loopPhase==='function')loopPhase('reach',ph);
+ updatePhaseHud();updateBar();refreshLot();persist();
+ return true;
+}
+function phaseCheck(){
+ updatePhaseHud();
+ if(phaseRun&&!phaseRun.reached&&dep>=phaseRun.phase.threshold)return applyPhase();
+ return false;
+}
+function phaseWinHtml(){
+ if(!phaseRun||!phaseRun.reached)return'';
+ const ph=phaseRun.phase;
+ return '<span class="phaseline">🌗 Phase 2 reached · '+ph.icon+' '+ph.name+' · send '+phaseRun.at+'/'+ph.total+'</span>';
+}
+function phaseRecordWin(){
+ if(!phaseRun||phaseRun.countedWin)return;
+ phaseRun.countedWin=true;
+ if(typeof loopPhase==='function')loopPhase(phaseRun.reached?'wins':'winsBefore',phaseRun.phase);
+}
+function phaseRecordFail(){
+ if(!phaseRun||phaseRun.countedFail)return;
+ phaseRun.countedFail=true;
+ if(typeof loopPhase==='function')loopPhase(phaseRun.reached?'fails':'failsBefore',phaseRun.phase);
+}
+
 // ===== District Route + Forgiving Momentum =====
 // Route districts are 10 stops from level 41 (41-50, 51-60, ...). A landmark
 // piece builds every 2 stops, a checkpoint pays at stop 5, and the district
@@ -3120,7 +3373,7 @@ let routeBack='title',routeStart=null;
 function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(save.max||1);
  routeStart=clamp(start||routeStart||cur,41,cur);loopEvent('routeOpens');persist();
  const st=routeState(routeStart),M=momInit(),next=momNext(M.count),pending=Object.keys(M.pending).map(Number);
- const stops=st.stops.map(s=>`<div class="rstop ${s.done?'done':s.current?'cur':'lock'}"><span class="num">${s.done?'✓':s.stop}</span><span><b>Level ${s.level} · ${s.role}</b><small>${s.focus} · ${s.district}${s.landmark?' · Landmark piece':''}${s.checkpoint?' · Checkpoint':''}${s.gate?' · District gate':''}${objInit().stamps[s.level]?' · 🎯 Objective stamp':''}${mastInit().star[s.level]?' · ⭐ Mastery star':''}${masteryBest(s.level)?' · Best '+masteryBest(s.level).taps:''}${relInit().scenic[s.level]?' · 🌅 Scenic clear':relInit().bay[s.level]?' · 🛟 Relief clear':''}</small></span>${s.claimable?`<button data-a="claim:${s.level}">Claim</button>`:`<span class="tag" aria-hidden="true">${s.gate?'🏰':s.checkpoint?'⭐':s.landmark?'🏗️':s.done?'✅':s.current?'🚌':'🔒'}</span>`}</div>`).join('');
+ const stops=st.stops.map(s=>`<div class="rstop ${s.done?'done':s.current?'cur':'lock'}"><span class="num">${s.done?'✓':s.stop}</span><span><b>Level ${s.level} · ${s.role}</b><small>${s.focus} · ${s.district}${s.landmark?' · Landmark piece':''}${s.checkpoint?' · Checkpoint':''}${s.gate?' · District gate':''}${(()=>{try{const ph=phaseFor(s.level);return ph?' · 🌗 Phase 2: '+ph.icon+' '+ph.name+' at send '+ph.threshold:''}catch(e){return''}})()}${objInit().stamps[s.level]?' · 🎯 Objective stamp':''}${mastInit().star[s.level]?' · ⭐ Mastery star':''}${masteryBest(s.level)?' · Best '+masteryBest(s.level).taps:''}${relInit().scenic[s.level]?' · 🌅 Scenic clear':relInit().bay[s.level]?' · 🛟 Relief clear':''}</small></span>${s.claimable?`<button data-a="claim:${s.level}">Claim</button>`:`<span class="tag" aria-hidden="true">${s.gate?'🏰':s.checkpoint?'⭐':s.landmark?'🏗️':s.done?'✅':s.current?'🚌':'🔒'}</span>`}</div>`).join('');
  const choice=pending.length?`<div class="momcard"><h3>🎁 Momentum choice ready</h3><p>Pick one reward. It stays here until you claim it.</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="choice:${pending[0]}:coins">+60 coins</button><button data-a="choice:${pending[0]}:lift">Lift booster</button></div></div>`:'';
  const objSets=[objectiveSetState(st.start),objectiveSetState(st.start+5)];
  const objCard='<section class="momcard objcard"><h3>🎯 Named Objectives</h3><p>One optional stamp goal every level from 41. Missing it never blocks progress; replay anytime to earn it.</p>'+
@@ -3181,17 +3434,17 @@ function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin
  const objAward=n>=41?awardObjective(n):null;
  const mastAward=n>=41?awardMastery(n):null;
  const reqAward=n>=41?awardRequest(n):null;
- reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
+ reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);phaseRecordWin();
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
  rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
- const progressHtml=reqWinHtml(reqAward)+objectiveWinHtml(objAward)+`<div class="progressw">${masteryWinHtml(mastAward)}<span><b>🚌 ${mom.text}</b> · 🗺️ ${routeLine}</span></div>`;
+ const progressHtml=reqWinHtml(reqAward)+objectiveWinHtml(objAward)+`<div class="progressw">${masteryWinHtml(mastAward)}${phaseWinHtml()}<span><b>🚌 ${mom.text}</b> · 🗺️ ${routeLine}</span></div>`;
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins">+60 coins</button><button data-a="choice:${mom.choiceAt}:lift">Lift booster</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
- let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
+ let nextObj=null,nextMast=null,nextPhase=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null;nextPhase=phaseFor(n+1)}catch(e){}
  const nextBest=nextMast?masteryBest(n+1):null;
- const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}</span></div>`;
+ const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}${nextPhase?` · 🌗 Phase 2: ${nextPhase.icon} ${nextPhase.name} at send ${nextPhase.threshold}`:''}</span></div>`;
  setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
   (a,btn)=>{if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 coins ✓':'Lift added ✓';coinShow=null;updateBar()}return}
@@ -3216,7 +3469,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift')}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
+function lose(){anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);phaseRecordFail();pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
@@ -3436,7 +3689,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8d2b01</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f39c35</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -3549,6 +3802,9 @@ function lightsOnLeave(){if(dep%3===0){const lts=buses.filter(o=>o.lt&&o.st==='l
 // the ferry: docked for a while, then it sails off with whatever is parked on it and comes back
 function ferryTick(dt){if(!ferry)return;const sl=slots[7];ferry.t+=dt;
  const v=sl.bus>=0?buses[sl.bus]:null,busy=v&&(v.st==='drive'||v.st==='leave'||jumpers.some(j=>j.b===v));
+ // A Phase 2 ferry stays docked for the rest of the level: the reveal is a
+ // permanent opening, never a new timing trap.
+ if(typeof phaseFerryOpen!=='undefined'&&phaseFerryOpen){ferry.dock=true;ferry.t=0;sl.dx+=(0-sl.dx)*Math.min(1,dt*3);return}
  if(ferry.dock){if(ferry.t>9.5&&!busy){ferry.dock=false;ferry.t=0;sfx('lift')}}
  else if(ferry.t>4.5){ferry.dock=true;ferry.t=0;sfx('park')}
  const goal=ferry.dock?0:46;sl.dx+=(goal-sl.dx)*Math.min(1,dt*3)}
@@ -3651,7 +3907,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='8d2b01';let newBuild=null,updAskedFor=null;
+const BUILD='f39c35';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD){newBuild=j.build;if(state==='play')setTimeout(askUpdate,800)}}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -3669,6 +3925,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'4.0',date:'Dec 19',category:'levels',title:'Phase Reveal',body:['Finale and District Gate levels from level 45 now split into two readable phases','The HUD previews Phase 2 from the first second: garage wave, belt reverse, mystery reveal, ferry bay, second gate and more','Halfway through, a PHASE 2 banner plays and the board transforms: it only opens, reveals or unlocks, so it can never create a dead end','The victory sheet shows when Phase 2 arrived, and the next-level preview names the next reveal','No timers, no lives and no boosters needed: every level stays winnable by playing']},
  {version:'3.9',date:'Dec 19',category:'riders',title:'Character Requests',body:['From level 41, a named regular waits at each district bus stop: Ana at the market, Theo at the signals, Maya at the ferry, Bram at the terminus','Each request spans two levels: board riders for them, then send a vehicle their way','Requests start at your current levels, never expire, and never block progress','Miss a part? Finish it on a replay or your next level, no rush and no guilt','Complete a request for a sticker for your route page, plus coins and a booster']},
  {version:'3.8',date:'Dec 19',category:'challenges',title:'Relief and Mastery',body:['After 2 tough attempts on a level, free relief appears: an extra bay for this attempt, a solver-proven safe hint, or a Scenic version with +1 bay','Relief is always your choice, never costs coins, and Scenic or relief clears keep full progress, route and Momentum credit','From level 41, every level shows a par tap target and your personal best','Clear at or under par without boosters or a relief bay to earn a mastery star; collect 5 in a set for a claim-once reward','Replay anytime to improve your best or earn a missed star']},
  {version:'3.7',date:'Dec 19',category:'challenges',title:'Named Objectives',body:['From level 41, every level has one named optional objective in the HUD: Paint Arch, Tour Together, Tidy Taps and more','Objectives only ask for mechanics actually on that board, and missing one never blocks progress or rewards','Complete an objective to earn its stamp; replay a level anytime to earn a missed stamp','Collect all 5 stamps in an arc set for a claim-once coin and booster reward','The victory sheet shows complete, near-miss or missed, your set progress, and the exact next objective']},
@@ -4062,6 +4319,11 @@ function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
 // garages: a light blue tunnel box with a dark mouth facing the way its vehicles roll out, and an orange count of who is still inside
 function drawGarages(){const u=L.u;for(const g of gars){const w=g.w*u,h=g.h*u,x=gpx(g.x+g.w/2)-w/2,y=gpy(g.y+g.h/2)-h/2,left=g.q.length-g.qi;
  ctx.fillStyle='rgba(20,24,40,.22)';rr(x+1,y+4,w,h,6);ctx.fill();ctx.fillStyle='#5aa9d6';rr(x,y+3,w,h,6);ctx.fill();ctx.fillStyle='#8fd0f2';rr(x,y,w,h,6);ctx.fill();
+ if(typeof phaseGarageOpen!=='undefined'&&phaseGarageOpen){ctx.strokeStyle='#ffd23c';ctx.lineWidth=3;rr(x+1,y+1,w-2,h-2,6);ctx.stroke();
+  const nb=left>0?buses[g.q[g.qi]]:null;
+  if(nb){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+w-9,y+9,7,0,7);ctx.fill();ctx.strokeStyle='#b98410';ctx.lineWidth=1.6;ctx.stroke();
+   ctx.fillStyle=COL[nb.color].c;ctx.beginPath();ctx.arc(x+w-9,y+9,4.6,0,7);ctx.fill();
+   if(symOn())drawSym(ctx,nb.color,x+w-9,y+9,3.2)}}
  ctx.fillStyle='rgba(255,255,255,.35)';rr(x+3,y+2,w-6,Math.min(6,h*.25),3);ctx.fill();
  const d=g.dir,mw=d===0||d===2?w-8:h-8,mt=Math.min(9,(d===0||d===2?h:w)*.36);ctx.fillStyle='#24304d';
  if(d===0)rr(x+4,y-1,mw,mt,4);else if(d===2)rr(x+4,y+h-mt+1,mw,mt,4);else if(d===1)rr(x+w-mt+1,y+4,mt,mw,4);else rr(x-1,y+4,mt,mw,4);ctx.fill();
@@ -4079,15 +4341,19 @@ function drawBars(){const u=L.u;for(const br of bars){if(br.ot>=1)continue;const
 function drawSplit(){if(!lv.split||partOpen)return;const y=gpy(lv.split);ctx.strokeStyle='rgba(60,64,100,.55)';ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(L.rx0+4,y);ctx.lineTo(L.rx1-4,y);ctx.stroke();ctx.setLineDash([]);
  const x=200;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();ctx.strokeStyle='#8a8fa8';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y-3,4.5,Math.PI,0);ctx.stroke();ctx.fillStyle='#f5b82e';rr(x-6,y-3,12,9,2);ctx.fill()}
 // the conveyor belt: a dark rubber belt with moving slats between two tunnel ends; its cars ride along it
-function drawBelt(){if(!belt||L.beltTop<0)return;const u=L.u,x0=L.gx,x1=gpx(lv.cols),y0=gpy(L.beltTop),bh=5.2*u,off=((belt.t*belt.spd*u)%(u*2));
+function drawBelt(){if(!belt||L.beltTop<0)return;const u=L.u,x0=L.gx,x1=gpx(lv.cols),y0=gpy(L.beltTop),bh=5.2*u,off=(((belt.phase||0)*u)%(u*2)+u*2)%(u*2);
  ctx.fillStyle='rgba(20,24,40,.22)';rr(x0-4,y0+3,x1-x0+8,bh,8);ctx.fill();ctx.fillStyle='#3b4157';rr(x0-4,y0,x1-x0+8,bh,8);ctx.fill();
  ctx.save();rr(x0,y0+3,x1-x0,bh-6,5);ctx.clip();ctx.fillStyle='#4a5170';ctx.fillRect(x0,y0,x1-x0,bh);ctx.fillStyle='rgba(255,255,255,.08)';for(let x=x0-u*2+off;x<x1;x+=u*2)ctx.fillRect(x,y0,u*.9,bh);
  for(const b of buses){if(b.st!=='belt')continue;const[cx,cy]=busCenter(b);if(!beltVis(b))continue; // inside a tunnel: hidden (the 3D view can't be clipped like the flat one)
   let ox_=0,oy_=0;if(b.bump){const t=b.bump.t;oy_=-Math.sin(Math.min(1,t)*Math.PI)*b.bump.dist}const[bl,bw]=boardSize(b);drawVehicle(b,cx+ox_,cy-2+oy_,dirAng(0),bl,bw,{arrow:1,glow:pick})}ctx.restore();
+ // direction chevrons: gold and pointing left after a Phase 2 belt reverse
+ {const dir=belt.dir||1;ctx.fillStyle=dir<0?'#ffd23c':'rgba(255,255,255,.55)';
+  for(let cx=x0+u*2.2;cx<x1-u*1.6;cx+=u*3.2){const cy=y0+bh/2;ctx.beginPath();
+   ctx.moveTo(cx+dir*u*.55,cy);ctx.lineTo(cx-dir*u*.35,cy-u*.55);ctx.lineTo(cx-dir*u*.35,cy+u*.55);ctx.closePath();ctx.fill()}}
  for(const[tx,sgn]of[[x0,-1],[x1,1]]){const tw=u*2.2,ty=y0-u*.5,th=bh+u;ctx.fillStyle='rgba(20,24,40,.22)';rr(tx-tw/2+1,ty+4,tw,th,7);ctx.fill();ctx.fillStyle='#5aa9d6';rr(tx-tw/2,ty+3,tw,th,7);ctx.fill();ctx.fillStyle='#8fd0f2';rr(tx-tw/2,ty,tw,th,7);ctx.fill();
   ctx.fillStyle='#24304d';rr(tx-sgn*tw*.05-tw*.2+(sgn>0?-tw*.18:tw*.08),ty+u*.6,tw*.3,th-u*1.2,5);ctx.fill()}}
 // second gate: a sandy footpath across the park from the top of the loop to the bottom gate
-function drawFootpath(){if(!lv.feats.gates)return;const x=L.ocx,y0=L.ocy-L.ory*.95,y1=L.ocy+L.ory*.95;
+function drawFootpath(){if(!lv.feats.gates&&!(typeof phaseGateOpen!=='undefined'&&phaseGateOpen))return;const x=L.ocx,y0=L.ocy-L.ory*.95,y1=L.ocy+L.ory*.95;
  ctx.strokeStyle='rgba(20,24,40,.25)';ctx.lineWidth=16;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+2,y0+4);ctx.lineTo(x+2,y1+4);ctx.stroke();ctx.strokeStyle='#8b5a2b';ctx.lineWidth=15;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
  ctx.strokeStyle='#e9c48a';ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
  ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.setLineDash([5,6]);ctx.beginPath();ctx.moveTo(x,y0+4);ctx.lineTo(x,y1-4);ctx.stroke();ctx.setLineDash([]);
@@ -4096,7 +4362,8 @@ function drawFootpath(){if(!lv.feats.gates)return;const x=L.ocx,y0=L.ocy-L.ory*.
 function drawArches(){const u=L.u;for(const a of arcs){const xs=a.cells.map(c=>c[0]),ys=a.cells.map(c=>c[1]);let[x0,y0,x1,y1]=cellBox(Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1);const k=COL[a.c];if(x1-x0<y1-y0){x0-=4;x1+=4}else{y0-=4;y1+=4}
  const v=buses[a.bid],done=!v||v.st!=='lot';if(done)continue;ctx.globalAlpha=.92;
  ctx.fillStyle='rgba(20,24,40,.2)';rr(x0+1,y0+3,x1-x0,y1-y0,5);ctx.fill();
- ctx.lineWidth=Math.max(3,u*.45);ctx.strokeStyle=k.d;rr(x0+1,y0+2,x1-x0-2,y1-y0-2,5);ctx.stroke();ctx.strokeStyle=k.c;rr(x0+1,y0,x1-x0-2,y1-y0-2,5);ctx.stroke();
+ const surge=typeof phasePaintSurge!=='undefined'&&phasePaintSurge;if(surge){ctx.shadowColor=k.c;ctx.shadowBlur=12}
+ ctx.lineWidth=Math.max(3,u*(surge?.65:.45));ctx.strokeStyle=k.d;rr(x0+1,y0+2,x1-x0-2,y1-y0-2,5);ctx.stroke();ctx.strokeStyle=k.c;rr(x0+1,y0,x1-x0-2,y1-y0-2,5);ctx.stroke();ctx.shadowBlur=0;
  ctx.fillStyle=LIGHT[a.c];ctx.globalAlpha=.3;rr(x0+3,y0+2,x1-x0-6,y1-y0-6,4);ctx.fill();ctx.globalAlpha=.92;
  const cx=(x0+x1)/2,cy=(y0+y1)/2;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,6.5,0,7);ctx.fill();if(symOn())drawSym(ctx,a.c,cx,cy,4.2);else{ctx.fillStyle=k.c;ctx.beginPath();ctx.arc(cx,cy,4.5,0,7);ctx.fill()}ctx.globalAlpha=1}}
 // lot extras: tandem chains, traffic light counters, heavy marks
@@ -4223,6 +4490,27 @@ function render(){
   while(ctx.measureText(f.label).width>292&&fs>13){fs--;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif'}
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle='#fff';ctx.fillText(f.label,bx,by+3);ctx.restore()}
+ // Phase 2 banner: same bunting language as the Finale intro, one-second
+ // read, canvas only so input is never blocked. Motion-off is static.
+ for(const f of fx)if(f.k==='phase'){const t=f.t/f.life,xl=-ox/s,xr=400+ox/s,still=f.still;
+  const al=t<.08?t/.08:t>.82?(1-t)/.18:1;ctx.save();ctx.globalAlpha=al;
+  const dst=lv?districtStyleFor(lv.n):null,A=dst?dst.accent:'#2f9e44',B=dst?dst.accent2:'#ffd21f';
+  const bx=still?200:t<.16?lerp(xl-240,200,(t/.16)*(2-t/.16)):t>.84?lerp(200,xr+240,((t-.84)/.16)**2):200,by=L.boardTop+64;
+  ctx.strokeStyle='rgba(20,24,40,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx-150,by-52);ctx.quadraticCurveTo(bx,by-32,bx+150,by-52);ctx.stroke();
+  for(let i=0;i<9;i++){const tt=i/8,x=bx-150+300*tt,y=by-52+40*tt*(1-tt)+2;ctx.fillStyle=[A,B,'#ffd21f','#3fd96b'][i%4];
+   ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y);ctx.lineTo(x,y+15);ctx.closePath();ctx.fill()}
+  ctx.fillStyle='rgba(20,24,40,.32)';rr(bx-156,by-28,312,66,15);ctx.fill();
+  ctx.fillStyle='#14532d';rr(bx-156,by-33,312,66,15);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.22)';rr(bx-150,by-31,300,20,9);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;rr(bx-156,by-33,312,66,15);ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#ffd23c';ctx.font='700 15px Fredoka,Nunito,sans-serif';ctx.fillText(f.label,bx,by-17);
+  let fs=23;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif';
+  while(ctx.measureText(f.sub).width>292&&fs>13){fs--;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif'}
+  ctx.fillStyle='#fff';ctx.fillText(f.sub,bx,by+4);
+  let ds=12.5;ctx.font='700 '+ds+'px Fredoka,Nunito,sans-serif';
+  while(ctx.measureText(f.detail).width>292&&ds>9){ds-=.5;ctx.font='700 '+ds+'px Fredoka,Nunito,sans-serif'}
+  ctx.fillStyle='rgba(255,255,255,.88)';ctx.fillText(f.detail,bx,by+22);ctx.restore()}
  // first-level hint + solver-valid relief hint
  if(hintBus>=0&&state==='play'&&buses[hintBus]){const b=buses[hintBus];const[cx,cy]=busCenter(b);const bob=motionStill()?0:Math.sin(time*5)*5;
   const reliefHint=typeof reliefRun!=='undefined'&&reliefRun.hintId===hintBus;
@@ -4251,7 +4539,7 @@ addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,get reqRun(){return reqRun},set reqRun(v){reqRun=v},PHASE_TYPES,phaseSupported,phaseFor,phaseStart,phaseCheck,applyPhase,phaseHudText,phaseWinHtml,leaveLot,get phaseRun(){return phaseRun},set phaseRun(v){phaseRun=v},get phaseGateOpen(){return phaseGateOpen},get phaseFerryOpen(){return phaseFerryOpen},get phaseGarageOpen(){return phaseGarageOpen},get phasePaintSurge(){return phasePaintSurge},get belt(){return belt},get ferry(){return ferry},get lugShown(){return lugShown},win};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
