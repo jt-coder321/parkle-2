@@ -24,6 +24,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bootSet=(p,l)=>{try{if(window.__p2boot)window.__p2boot.set(p,l)}catch(e){}};
+bootSet(42,'Loading town…');
 
 // Parkle palette (rider colors) carried over from the original game
 const COL=[{c:'#ff3b4f',d:'#c21d33'},{c:'#2aa6ff',d:'#1468c2'},{c:'#ffd21f',d:'#c99400'},{c:'#3fd94b',d:'#1f962c'},{c:'#9d52ff',d:'#6524c4'},{c:'#ff8a1d',d:'#c45800'},{c:'#ff47b6',d:'#b81c7c'},{c:'#16bfae',d:'#0b8578'},{c:'#a8693a',d:'#6f4220'},{c:'#3346c9',d:'#1f2b85'},{c:'#2c2c38',d:'#121218'}];
@@ -773,6 +775,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(lv.super)tip('🚪 Gate · ×3 coins',1800);
  const NEWT={grp:'🚩 Groups board together',lug:'🧳 ? riders reveal later',paint:'🎨 Arch repaints',tan:'⛓️ Pair needs 2 spots',lt:'🚦 Turns every 3',heavy:'🚌 Heavy needs 2 spots',ferry:'⛴️ Boards when docked',gates:'🚪 Cross to board'};
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],2400);
+ if(state==='play'&&typeof started!=='undefined'&&started)try{maybeSysSplash(n)}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
 function goFx(){const a=lv?arcLabelFor(lv.n):null;

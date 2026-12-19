@@ -73,6 +73,7 @@ try{const im=localStorage.getItem('parkle2.import');if(im){loaded=mergeSave(load
 try{if(NATIVE&&NATIVE.getSave)loaded=mergeSave(loaded,readJSON(NATIVE.getSave(),'app'))}catch(e){}
 try{if(!loaded)loaded=readJSON(localStorage.getItem('parkle2.prev'),'prev')}catch(e){}
 if(loaded)save=Object.assign(save,loaded);
+try{if(typeof bootSet==='function')bootSet(58,'Loading progress…')}catch(e){}
 try{if(NATIVE&&NATIVE.getSb&&!localStorage.getItem('parkle2.sb')){const sb=NATIVE.getSb();if(sb)localStorage.setItem('parkle2.sb',sb)}}catch(e){}
 // ask the browser not to clear this site's storage when space runs low
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
