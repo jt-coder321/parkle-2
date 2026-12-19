@@ -31,7 +31,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #col{position:fixed;top:0;bottom:0;pointer-events:none}
 #hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 6px}
 #hud .mid{flex:1;text-align:center}
-#lvl{font:700 28px/1.1 var(--display);letter-spacing:.5px;color:#fff;text-shadow:2px 0 0 #2a3150,-2px 0 0 #2a3150,0 2px 0 #2a3150,0 -2px 0 #2a3150,1.5px 1.5px 0 #2a3150,-1.5px 1.5px 0 #2a3150,1.5px -1.5px 0 #2a3150,-1.5px -1.5px 0 #2a3150,0 4px 0 #2a3150}
+#lvl{font:700 21px/1.1 var(--display);white-space:nowrap;letter-spacing:.5px;color:#fff;text-shadow:2px 0 0 #2a3150,-2px 0 0 #2a3150,0 2px 0 #2a3150,0 -2px 0 #2a3150,1.5px 1.5px 0 #2a3150,-1.5px 1.5px 0 #2a3150,1.5px -1.5px 0 #2a3150,-1.5px -1.5px 0 #2a3150,0 4px 0 #2a3150}
 .rb{pointer-events:auto;width:46px;height:46px;border-radius:15px;border:2px solid #fff;background:linear-gradient(#5fa1ff,var(--blue) 55%,#2f6fd8);color:#fff;display:grid;place-items:center;box-shadow:0 4px 0 var(--blued),0 6px 8px rgba(20,30,60,.25);cursor:pointer;padding:0}
 .rb:active{transform:translateY(3px);box-shadow:0 1px 0 var(--blued)}
 .rb svg{width:24px;height:24px;filter:drop-shadow(0 1.5px 0 rgba(20,40,100,.45))}
@@ -53,9 +53,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #bar{padding-top:18px}
 .bst.on{box-shadow:0 0 0 3px var(--gold),0 5px 0 var(--blued)}
 .bst[disabled]{opacity:.55}
-#toast{position:absolute;left:50%;transform:translate(-50%,-8px);top:calc(env(safe-area-inset-top,0px) + 72px);background:rgba(34,40,58,.88);color:#fff;font:700 14px/1.25 var(--display);padding:7px 14px;border-radius:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:82%;width:max-content}
+#toast{position:absolute;left:50%;transform:translate(-50%,-8px);top:calc(env(safe-area-inset-top,0px) + 104px);background:rgba(34,40,58,.88);color:#fff;font:700 13px/1.2 var(--display);padding:6px 12px;border-radius:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:72%;width:max-content;max-height:44px;overflow:hidden}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-#banner{position:fixed;left:0;right:0;z-index:4;height:78px;display:grid;place-items:center;background:#fff3dc;font:700 34px var(--display);color:#5b3a19;box-shadow:0 6px 14px rgba(0,0,0,.25);pointer-events:none;animation:slide .35s cubic-bezier(.2,.9,.3,1.2)}
+#banner{position:fixed;left:0;right:0;z-index:4;height:56px;display:grid;place-items:center;background:#fff3dc;font:700 26px var(--display);color:#5b3a19;box-shadow:0 6px 14px rgba(0,0,0,.25);pointer-events:none;animation:slide .35s cubic-bezier(.2,.9,.3,1.2)}
 #banner::before,#banner::after{content:"";position:absolute;left:0;right:0;height:11px;background:repeating-linear-gradient(135deg,#ff8f2e 0 12px,#ffcf72 12px 24px)}
 #banner::before{top:0}#banner::after{bottom:0}
 @keyframes slide{from{transform:translateX(-100%)}}
@@ -94,7 +94,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .arcrow{display:flex;align-items:center;gap:8px;font:700 12px/1.2 var(--display);color:#68708c;text-transform:uppercase;letter-spacing:.4px}
 .arcdotsw{display:inline-flex;gap:4px}.arcdotsw i{width:10px;height:10px;border-radius:50%;background:#d9dbe6;box-shadow:inset 0 0 0 2px #fff}
 .arcdotsw i.done{background:#3fc94b}.arcdotsw i.next{background:#ffd25a;box-shadow:0 0 0 2px #f5b82e}
-#arc{display:inline-block;margin-top:2px;padding:1px 9px;border-radius:999px;background:rgba(255,248,234,.94);color:#39415f;font:700 12px/18px var(--display);box-shadow:0 2px 0 rgba(20,24,40,.25);white-space:nowrap}
+#arc{display:inline-flex;align-items:center;height:30px;padding:0 9px;border-radius:999px;background:rgba(255,248,234,.94);color:#39415f;font:700 12px/18px var(--display);box-shadow:0 2px 0 rgba(20,24,40,.25);white-space:nowrap}
 #arc[hidden]{display:none}
 #arc{border:2px solid var(--role,transparent)}
 .rolechip{display:inline-block;padding:0 8px;border-radius:999px;color:#fff;background:#5a6b8c;font-size:14px;line-height:1.35;vertical-align:1px}
@@ -165,7 +165,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .reward{display:flex;align-items:center;justify-content:center;gap:8px;font:700 26px var(--display);margin:6px 0 16px}
 @media (prefers-reduced-motion:reduce){.card,#banner,#face.pop{animation:none}#toast{transition:none}}
 
-#hard{display:inline-block;margin-bottom:2px;padding:1px 10px;border-radius:9px;background:linear-gradient(#ff6b5a,#e0322a);color:#fff;font:700 12px/18px var(--display);letter-spacing:1px;box-shadow:0 2px 0 #9a1c16}
+#hard{display:inline-flex;align-items:center;height:30px;padding:0 8px;border-radius:9px;background:linear-gradient(#ff6b5a,#e0322a);color:#fff;font:700 12px/18px var(--display);letter-spacing:1px;box-shadow:0 2px 0 #9a1c16}
 #hard[hidden]{display:none}
 .rb.gift{position:relative;width:40px;height:40px;border-radius:13px;background:linear-gradient(#ffb347,#ff8a1f 55%,#e86d00);box-shadow:0 4px 0 #b55300,0 6px 8px rgba(20,30,60,.25)}
 .rb.gift svg{width:24px;height:24px}
@@ -425,7 +425,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .choiceRow{display:flex;gap:8px;width:min(330px,100%);margin:0 auto 9px}.choiceRow button{flex:1;min-height:46px;border:0;border-radius:15px;background:linear-gradient(#ffd25a,var(--gold));color:#4a3200;box-shadow:0 4px 0 #b98410;font:800 15px var(--display);cursor:pointer}.choiceRow button[disabled]{background:#d6d9e3;color:#68708c;box-shadow:0 3px 0 #a9adbd}
 
 /* Named Objectives: compact HUD pill + win-sheet stamp card */
-#obj{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:rgba(34,40,58,.82);color:#fff;border:2px solid var(--role,#ffd25a);box-shadow:0 2px 0 rgba(20,24,40,.3);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
+/* HUD words budget: one compact icon/number chip row during play. Full
+   objective/request/mastery text lives in pause/win, never stacked pills. */
+.chiprow{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:3px;max-height:34px;overflow:hidden}
+.hchip{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:30px;padding:0 8px;border-radius:999px;font:800 12px/1 var(--display);white-space:nowrap;cursor:pointer;touch-action:manipulation}
+#obj{background:rgba(34,40,58,.82);color:#fff;border:2px solid var(--role,#ffd25a);box-shadow:0 2px 0 rgba(20,24,40,.3)}
 #obj[hidden]{display:none}
 .objwin{width:min(330px,100%);margin:0 auto 8px;padding:8px 12px;border-radius:16px;background:#fff7d6;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);text-align:center;border:2px solid #f5b82e}
 .objwin.done{background:linear-gradient(#fff3c4,#ffe58a)}
@@ -442,9 +446,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.card.routec{animation:none}}
 
 /* Transparent Relief + Personal Mastery */
-#mast{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:rgba(255,248,234,.94);color:#39415f;border:2px solid #f5b82e;box-shadow:0 2px 0 rgba(20,24,40,.25);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
+#mast{background:rgba(255,248,234,.94);color:#39415f;border:2px solid #f5b82e;box-shadow:0 2px 0 rgba(20,24,40,.25)}
 #mast[hidden],#reliefBtn[hidden]{display:none}
-#req{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:rgba(255,243,214,.96);color:#5a3a10;border:2px solid #e8a13a;box-shadow:0 2px 0 rgba(20,24,40,.25);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
+#req{background:rgba(255,243,214,.96);color:#5a3a10;border:2px solid #e8a13a;box-shadow:0 2px 0 rgba(20,24,40,.25)}
 #req[hidden]{display:none}
 .reqwin{width:min(330px,100%);margin:0 auto 8px;padding:8px 12px;border-radius:16px;background:#fff3d6;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);text-align:center;border:2px solid #e8a13a}
 .reqwin.done{background:linear-gradient(#ffe9b8,#ffd98a)}
@@ -459,7 +463,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sticker{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin:2px;border-radius:50%;background:#fff;border:2px dashed #e8a13a;font-size:19px;vertical-align:middle}
 .nosticker{color:#68708c}
 @media(max-width:380px){#req{font-size:11.5px;padding:3px 8px}.charavatar{width:54px;height:54px;flex-basis:54px}}
-#reliefBtn{pointer-events:auto;display:block;margin:4px auto 0;min-height:36px;padding:5px 14px;border:2px solid #fff;border-radius:999px;background:linear-gradient(#5ade82,#1d9a46);color:#fff;box-shadow:0 3px 0 #11702f,0 5px 10px rgba(20,30,60,.25);font:800 13px/1.2 var(--display);cursor:pointer;touch-action:manipulation}
+#reliefBtn{pointer-events:auto;min-height:30px;height:30px;padding:0 10px;border:2px solid #fff;border-radius:999px;background:linear-gradient(#5ade82,#1d9a46);color:#fff;box-shadow:0 3px 0 #11702f,0 5px 10px rgba(20,30,60,.25);font:800 12px/1 var(--display);cursor:pointer;touch-action:manipulation;white-space:nowrap}
 #reliefBtn:active{transform:translateY(2px)}
 .reliefcard{border:5px solid #3fc94b;background:linear-gradient(#fffdf4,#eaffef)}
 .reliefcard h2{color:#176b2d}
@@ -485,7 +489,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .winpanel .nextprev>span{font-size:12px}
 .progressw .mastline{color:#7a5200;font-weight:800}
 .progressw .scenicline{color:#176b2d;font-weight:800}
-@media(max-width:380px){#mast{font-size:11.5px;padding:3px 8px}.reliefchoice{font-size:15px}}
+@media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:19px}.reliefchoice{font-size:15px}}
+.huddetail{margin:0 0 10px;padding:9px 12px;border-radius:16px;background:#fff;text-align:left;box-shadow:0 2px 0 rgba(20,24,40,.12)}
+.huddetail div{font:700 13px/1.35 var(--display);color:#39415f;margin:2px 0}
 </style>
 </head>
 <body>
@@ -494,7 +500,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div id="hud">
   <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="obj" hidden></div><div id="req" hidden></div><div id="mast" hidden></div><button id="reliefBtn" hidden>🛟 Relief options</button></div>
+  <div class="mid"><div id="lvl">Level 1</div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>🛟</button></div></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>
@@ -531,7 +537,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='85c8e5';window.__p2build=__P2_BUILD;
+const __P2_BUILD='8dfae2';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1833,36 +1839,37 @@ function startLevel(n,opt){
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
- const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
+ const arcL=arcLabelFor(n);$('lvl').textContent='Lv '+n+(arcL?' · '+arcL.roleLabel:'');$('lvl').setAttribute('aria-label','Level '+n+(arcL?', '+arcL.roleLabel+', '+arcL.focus:''));
+ const arcEl=$('arc');if(arcEl){arcEl.hidden=true;arcEl.textContent='';arcEl.setAttribute('aria-label',arcL?'Arc stop '+arcL.pos+' of 5. '+arcL.focus+'. Tap for details.':'');if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
  resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;const F_=lv.feats;
- if(lv.hard&&!lv.super)tip(arcL?arcL.roleLabel+': '+arcL.focus+'. Double coins!':'Hard level: '+(lv.shape.name||'Finale')+'. Double coins!',3200);
- if(n===BOOST[0].lv)tip('New: Lift moves any vehicle to VIP. 1 free per level.',4200);
- if(n===4)tip('Tap a + spot to open it with coins.',3200);
- if(n===5)tip('New: ? vehicles show their color once clear.',3800);
- if(n===6&&F_.gar)tip('New: garages roll out the next vehicle.',4400);
- if(n===BOOST[1].lv)tip('New: Spot adds a parking spot.',3200);
- if(n===8)tip('New: tap a blocked turning vehicle to flip it.',4400);
- if(n===BOOST[2].lv)tip('New: Sort brings your riders to the front.',3600);
- if(n===9&&bars.length)tip('New: barriers lift after that many vehicles leave.',4200);
- if(n===11&&F_.belt)tip('New: tap a belt car when the lane above is clear.',4400);
- if(n===12&&buses.some(b=>b.color===LIMO))tip('New: the limo only takes top-hat riders.',3800);
- if(n===BOOST[3].lv)tip('New: Mix shuffles vehicle colors in the lot.',3800);
- if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('New: locked vans open when their count hits 0.',4400)}
+ if(lv.hard&&!lv.super)tip('🔥 ×2 coins',1800);
+ if(n===BOOST[0].lv)tip('Lift → VIP · 1 free',2400);
+ if(n===4)tip('Tap + to open',2000);
+ if(n===5)tip('? = hidden color',2200);
+ if(n===6&&F_.gar)tip('Garage rolls out next',2200);
+ if(n===BOOST[1].lv)tip('Spot = +1 bay',2000);
+ if(n===8)tip('Tap blocked ↩ to flip',2200);
+ if(n===BOOST[2].lv)tip('Sort = riders first',2000);
+ if(n===9&&bars.length)tip('Barriers lift later',2000);
+ if(n===11&&F_.belt)tip('Belt: tap when clear ↑',2200);
+ if(n===12&&buses.some(b=>b.color===LIMO))tip('Limo = 🎩 riders',2000);
+ if(n===BOOST[3].lv)tip('Mix = shuffle colors',2000);
+ if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('🔒 opens at 0',2000)}
  setTimeout(maybeAskName,1800);if(newBuild)setTimeout(askUpdate,1200);
- if(n===14&&lv.split)tip('New: clear the front lot to open the back.',3600);
- if(lv.super)tip(arcL?'District Gate: '+arcL.focus+'. Triple coins!':'Super hard! Triple coins.',3200);
- const NEWT={grp:'New: flag groups board together.',lug:'New: grey ? riders show their color after a vehicle leaves full.',paint:'New: arches repaint vehicles that pass through.',tan:'New: chained pairs leave together and need 2 spots.',lt:'New: light vehicles turn round every 3 departures.',heavy:'New: heavy buses need 2 spots.',ferry:'New: the ferry spot boards only while docked.',gates:'New: riders up top can cross the park to board.'};
- for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
+ if(n===14&&lv.split)tip('Clear front → back opens',2200);
+ if(lv.super)tip('🚪 Gate · ×3 coins',1800);
+ const NEWT={grp:'🚩 Groups board together',lug:'🧳 ? riders reveal later',paint:'🎨 Arch repaints',tan:'⛓️ Pair needs 2 spots',lt:'🚦 Turns every 3',heavy:'🚌 Heavy needs 2 spots',ferry:'⛴️ Boards when docked',gates:'🚪 Cross to board'};
+ for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],2400);
 }
 // "GO!" signs at each road mouth when the riders start to pour in
 function goFx(){const a=lv?arcLabelFor(lv.n):null;
- if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:(a.role==='gate'?'DISTRICT GATE':'FINALE')+' · '+a.focus,x:200,y:0,t:0,life:2.3});sfx('bump')}
- else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:2.3});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
+ if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:a.role==='gate'?'🚪 GATE':'🏁 FINALE',x:200,y:0,t:0,life:1.6});sfx('bump')}
+ else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
 const BOOST=[{k:'lift',lv:4,name:'Lift',cost:90,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'sort',lv:8,name:'Sort',cost:45,why:'riders to the front',short:'riders first'},{k:'mix',lv:13,name:'Mix',cost:35,why:'shuffle vehicle colors',short:'shuffle'}];
@@ -1897,7 +1904,7 @@ function updateBar(){const cs=coinShow??save.coins;$('coins').textContent=cs;$('
  updateGift();if(typeof updateReliefBtn==='function')updateReliefBtn()}
 let tipGen=0;function tip(msg,ms){tips.push([msg,ms]);if(tips.length===1)nextTip(tipGen)}
 function nextTip(g){if(g!==tipGen||!tips.length)return;const[m,ms]=tips[0];toast(m,ms);setTimeout(()=>{if(g!==tipGen)return;tips.shift();nextTip(g)},(ms||1600)+300)}
-let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||1600)}
+let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.setAttribute('aria-label',msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),Math.min(ms||1600,2600))} // HUD words budget: brief cues only during play
 
 // geometry
 // belt cars ride left to right between two tunnels and loop round inside them
@@ -1998,7 +2005,7 @@ for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;con
  if(id>=0)busTap(buses[id]);else if(pick){pick=false;updateBar()}
 });
 function slotTap(i){const sl=slots[i];
- if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('The VIP spot opens at level '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast(`Lift costs ${BOOST[0].cost} coins. Win levels to earn more.`);return}pick=!pick;sfx('ui');if(pick)toast('Tap any vehicle to lift it to the VIP spot',2200);updateBar();return}
+ if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('VIP opens Lv '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast('Lift · '+BOOST[0].cost+' coins');return}pick=!pick;sfx('ui');if(pick)toast('Tap vehicle → VIP',1800);updateBar();return}
  if(sl.k==='lock'&&!sl.open){if(lv.n>=BOOST[1].lv&&(free.spot||(save.ch.spot||0)>0)){pay('spot',0);openSpot(i)}else unlockAsk(i)}}
 function unlockCost(){return 75+unlockCount*40}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
@@ -2013,21 +2020,21 @@ function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
  if((b.st!=='lot'&&b.st!=='belt')||b.bump)return;tapped=true;lastAct=lvT;
  if(reliefRun.hintId>=0&&b.id!==reliefRun.hintId)clearReliefHint();
- if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');toast('Clear the front lot first. Then the back lot opens.');return}
- if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz(18);const k=b.lock-dep;toast(`Locked. Send out ${k} more vehicle${k>1?'s':''} to unlock it.`);return}
+ if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');toast('Clear front first');return}
+ if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz(18);const k=b.lock-dep;toast('🔒 '+k+' more');return}
  if(b.st==='belt'){const xs=clamp(Math.round(b.x),0,lv.cols-VW);if(!beltVis(b))return;
   if(pick){b.x=xs;b.st='lot';liftToVip(b);return}
-  if(beltCol(occ,lv.cols,lv.rows,xs)<0){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast('This car needs a clear lane straight up');return}
+  if(beltCol(occ,lv.cols,lv.rows,xs)<0){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast('Lane blocked ↑');return}
   if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');toast('No spots free');return}
   b.x=xs;b.y=lv.rows+1;objTap();sfx('tap');leaveLot(b);claim(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=dirAng(0);return}
  if(pick){liftToVip(b);return}
  if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){const r=tandemGo(b);
   if(r&&r.a){objTap();objTandem();sfx('tap');sendOff(r.a,0);sendOff(r.c,.28);return}
-  objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast(r&&r.why==='spots'?'A tandem pair needs 2 free spots':'Both chained vehicles need a clear road out');return}
+  objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast(r&&r.why==='spots'?'Needs 2 spots':'Both roads blocked');return}
  const pc=pathCheck(b,occ,lv.cols,lv.rows);
  if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');return}
  if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;b.bump={t:0,dist:pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz(18);moodTmp='😮';moodUntil=time+1.1;return}
- if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');toast(b.heavy?'A heavy bus needs 2 free spots side by side':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots free. Try the Lift booster':'No spots free');return}
+ if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
  objTap();sfx('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
@@ -2041,21 +2048,21 @@ function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y]
  checkPart();
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
  refreshLot()}
-function checkPart(){if(lv&&!partOpen&&!buses.some(o=>o.part===1&&(o.st==='lot'||o.st==='gar'))){partOpen=true;objSplitOpen();toast('The back lot is open!',1800);sfx('lift');refreshLot()}}
+function checkPart(){if(lv&&!partOpen&&!buses.some(o=>o.part===1&&(o.st==='lot'||o.st==='gar'))){partOpen=true;objSplitOpen();toast('Back open!',1400);sfx('lift');refreshLot()}}
 function flip(o){o.dir=(o.dir+2)%4;o.spin=1;if(reliefRun.hintId===o.id)clearReliefHint()}
 function barCenter(br){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);return[gpx((Math.min(...xs)+Math.max(...xs)+1)/2),gpy((Math.min(...ys)+Math.max(...ys)+1)/2)]}
 // hidden vehicles show their color once their road is clear
 function refreshLot(){if(!lv)return;for(const o of buses)if(o.st==='lot'&&o.hid&&!(lv.split&&!partOpen&&o.part===2)&&canGo(o,occ,lv.cols,lv.rows)>=0){objReveal(o);o.hid=false;o.pop=0;const[cx,cy]=busCenter(o);
  for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,t:0,life:.5,c:COL[o.color].c})}}
-function liftToVip(b){if(!pay('lift',BOOST[0].cost)){pick=false;toast(`Lift costs ${BOOST[0].cost} coins. Win levels to earn more.`);updateBar();return}
+function liftToVip(b){if(!pay('lift',BOOST[0].cost)){pick=false;toast('Lift · '+BOOST[0].cost+' coins');updateBar();return}
  pick=false;objTap();leaveLot(b);const[cx,cy]=busCenter(b);b.slot=0;slots[0].bus=b.id;b.st='drive';b.lift=true;b.rt=makeRoute([[cx,cy],slotCenter(0)]);b.d=0;b.v=0;b.hd=hAng(b);sfx('lift');warnT=-1;updateBar()}
 function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<bo.lv)return;
  if(bo.k==='lift'){slotTap(0);return}
- const c=costOf(bo);if(!canPay(bo.k,c)){toast(`${bo.name} costs ${c} coins. Win levels to earn more.`);return}
- if(bo.k==='spot'){const li=slots.findIndex(x=>!x.open);if(li<0){toast('Every spot is already open');return}pay('spot',c);openSpot(li);updateBar();return}
- if(bo.k==='sort'){const need=needColors();if(!need.size){toast('Park a vehicle first, then Sort brings its riders forward');return}
+ const c=costOf(bo);if(!canPay(bo.k,c)){toast(bo.name+' · '+c+' coins');return}
+ if(bo.k==='spot'){const li=slots.findIndex(x=>!x.open);if(li<0){toast('All spots open');return}pay('spot',c);openSpot(li);updateBar();return}
+ if(bo.k==='sort'){const need=needColors();if(!need.size){toast('Park first, then Sort');return}
   pay('sort',c);sortRing(need);sfx('coin');updateBar();return}
- if(bo.k==='mix'){if(!mixLot()){toast('Nothing left in the lot to mix');return}pay('mix',c);sfx('lift');toast('Mixed: the lot has new colors');updateBar()}}
+ if(bo.k==='mix'){if(!mixLot()){toast('Nothing to mix');return}pay('mix',c);sfx('lift');toast('🎨 Mixed!');updateBar()}}
 // Mix: shuffle colors among lot and garage vehicles with the same seat count, so every rider still has a ride
 function mixLot(){const grp={};for(const b of buses)if((b.st==='lot'||b.st==='gar'||b.st==='belt')&&b.color!==LIMO&&b.pc===undefined)(grp[b.cap]=grp[b.cap]||[]).push(b);
  let ch=false;const r=Math.random;
@@ -2068,7 +2075,7 @@ function sortRing(need){ // riders for parked vehicles move to the rows that rea
  const all=ring.map((q,i)=>q&&{q,i}).filter(Boolean);const first=all.filter(o=>need.has(o.q.c)),rest=all.filter(o=>!need.has(o.q.c));
  const list=first.concat(rest);ring.fill(null);let k=0;
  for(const r of rows)for(let l=0;l<NLR&&k<list.length;l++,k++){const{q,i}=list[k];const[ox_,oy_]=cellXY(rp,Math.floor(i/NLR),i%NLR),[nx,ny]=cellXY(rp,r,l);q.ox=(q.ox||0)+ox_-nx;q.oy=(q.oy||0)+oy_-ny;ring[r*NLR+l]=q}
- toast('Sorted: matching riders are up front')}
+ toast('Sorted!')}
 $('b0').onclick=()=>boost(0);$('b1').onclick=()=>boost(1);$('b2').onclick=()=>boost(2);$('b3').onclick=()=>boost(3);
 
 // ===== the crowd loop =====
@@ -2214,7 +2221,7 @@ function checkEnd(dt){
  if(freeSlot()>=0||(ferry&&!ferry.dock)){stuckT=0;return}
  if(anyBoardable()){stuckT=0;return}
  const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR){stuckT=0;return}
- if(slots[0].bus<0&&lv.n>=BOOST[0].lv&&buses.some(b=>b.st==='lot'||b.st==='belt')&&canPay('lift',BOOST[0].cost)){if(warnT<0){warnT=lvT;toast('All spots are full. The Lift booster can still save you',2600)}if(lvT-warnT<5)return}
+ if(slots[0].bus<0&&lv.n>=BOOST[0].lv&&buses.some(b=>b.st==='lot'||b.st==='belt')&&canPay('lift',BOOST[0].cost)){if(warnT<0){warnT=lvT;toast('Full · Lift can save you',2000)}if(lvT-warnT<5)return}
  stuckT+=dt;if(stuckT>1)lose();
 }
 
@@ -2245,11 +2252,16 @@ function objectiveHudText(obj){
  const set=objectiveSetState(obj.level),stamped=!!objInit().stamps[obj.level];
  return obj.icon+' '+obj.name+' · '+obj.text+' · Set '+set.stamps+'/5'+(stamped?' · ⭐ earned':'');
 }
+function objectiveChipText(){ // icon + numbers only during play; full text in pause/win
+ if(!objRun||!objRun.obj)return'';
+ const set=objectiveSetState(objRun.obj.level),stamped=!!objInit().stamps[objRun.obj.level];
+ return objRun.obj.icon+' '+(stamped?'⭐':set.stamps+'/5');
+}
 function updateObjectiveHud(){
  try{const el=$('obj');if(!el)return;
   if(!objRun||!objRun.obj){el.hidden=true;el.textContent='';return}
-  el.hidden=false;el.textContent=objectiveHudText(objRun.obj);
-  el.setAttribute('aria-label','Optional objective. '+objRun.obj.name+'. '+objRun.obj.text+'. Failing it never blocks progress.');
+  el.hidden=false;el.textContent=objectiveChipText();
+  el.setAttribute('aria-label','Optional objective. '+objRun.obj.name+'. '+objRun.obj.text+'. Tap for details. Failing it never blocks progress.');
  }catch(e){}
 }
 function objStart(board){
@@ -2490,11 +2502,17 @@ function reqHudText(){
  const prog=task.kind==='riders'?' · '+Math.min(reqRun.boarded,task.target)+'/'+task.target:'';
  return st.char.icon+' '+st.char.name+' '+st.progress+'/2 · '+task.text[0].toUpperCase()+task.text.slice(1)+prog;
 }
+function reqChipText(){ // icon + numbers only during play; full text in pause/win
+ if(!reqRun)return'';
+ const st=reqRun.state,task=reqRun.task;
+ if(!reqRun.eligible)return st.char.icon+' Lv'+st.nextLevel;
+ return st.char.icon+' '+st.progress+'/2';
+}
 function updateReqHud(){
  try{const el=$('req');if(!el)return;
   if(!reqRun){el.hidden=true;el.textContent='';return}
-  el.hidden=false;el.textContent=reqHudText();
-  el.setAttribute('aria-label','Character request. '+reqHudText()+'. Optional, never expires, never blocks progress.');
+  el.hidden=false;el.textContent=reqChipText();
+  el.setAttribute('aria-label','Character request. '+reqHudText()+'. Tap for details. Optional, never expires, never blocks progress.');
  }catch(e){}
 }
 function reqStart(n){
@@ -2628,18 +2646,24 @@ function masteryHudText(){
  const mode=reliefRun.mode==='normal'?'':' · '+reliefModeLabel(reliefRun.mode);
  return '⛳ Par '+mastRun.par+' · '+(best?'Best '+best.taps:'No best')+' · '+star+' · Set '+set.stars+'/5'+mode;
 }
+function masteryChipText(){ // icon + numbers only during play; full text in pause/win
+ if(!mastRun)return'';
+ const star=mastInit().star[mastRun.level]?'⭐':'☆';
+ const mode=reliefRun.mode==='scenic'?' 🌅':reliefRun.mode==='bay'?' 🛟':'';
+ return '⛳'+mastRun.par+' '+star+mode;
+}
 function updateMasteryHud(){
  try{const el=$('mast');if(!el)return;
   if(!mastRun){el.hidden=true;el.textContent='';return}
-  el.hidden=false;el.textContent=masteryHudText();
-  el.setAttribute('aria-label','Personal mastery. '+masteryHudText()+'. Past clears without tap data show no best until a replay or frontier clear.');
+  el.hidden=false;el.textContent=masteryChipText();
+  el.setAttribute('aria-label','Personal mastery. '+masteryHudText()+'. Tap for details.');
  }catch(e){}
 }
 function updateReliefBtn(){
  try{const el=$('reliefBtn');if(!el)return;
   const show=!!lv&&state==='play'&&reliefEligible(lv.n);
   el.hidden=!show;
-  if(show)el.textContent=reliefRun.hintUsed?'🛟 Relief options':'🛟 Relief · free hint';
+  if(show){el.textContent='🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
  }catch(e){}
 }
 function reliefStart(board,opt){
@@ -2648,7 +2672,7 @@ function reliefStart(board,opt){
  mastRun=board&&board.n>=41?{...masteryFor(board.n,board),taps:0,blocked:0,boosters:0}:null;
  if(mastRun)loopMastery(board.n,'starts');
  updateMasteryHud();updateReliefBtn();
- if(mode==='scenic')setTimeout(()=>toast('🌅 Scenic level: same level, +1 free bay, full progress credit',3200),350);
+ if(mode==='scenic')setTimeout(()=>toast('🌅 Scenic +1 bay',2000),350);
  return reliefRun;
 }
 function mastTap(){if(mastRun)mastRun.taps=(mastRun.taps||0)+1}
@@ -2956,10 +2980,10 @@ function showReliefHint(result){
  reliefRun.hintAction=result.action;reliefRun.hintText=result.reason;
  hintBus=result.id;tapped=false;
  loopRelief('hint');persist();updateReliefBtn();
- toast('💡 Safe next vehicle highlighted',2800);
+ toast('💡 Safe vehicle',1800);
 }
 function requestReliefHint(){
- if(reliefRun.hintUsed){toast('Free hint already used this attempt');return{status:'used'}}
+ if(reliefRun.hintUsed){toast('Hint used');return{status:'used'}}
  const result=solveReliefHint();
  if(result.status==='safe')showReliefHint(result);
  else if(result.status==='dead'){loopRelief('hintDead');persist()}
@@ -2992,7 +3016,7 @@ function applyReliefBay(){
  if(anaRun)anaRun.done=false;
  state='play';stuckT=0;warnT=-1;loseTok++;
  loopRelief('bay');persist();sfx('lift');updateBar();updateMasteryHud();updateReliefBtn();
- toast('🛟 Free relief bay open · full progress credit',2800);
+ toast('🛟 +1 bay',1800);
  return true;
 }
 function startScenic(){
@@ -3003,7 +3027,7 @@ function startHintRetry(){
  const n=lv.n;
  coinShow=null;breakTrip();startLevel(n);
  const result=requestReliefHint();
- if(result.status!=='safe')toast(result.reason,4200);
+ if(result.status!=='safe')toast(result.reason,2600);
  return result;
 }
 function reliefMenu(){
@@ -3013,7 +3037,7 @@ function reliefMenu(){
   reliefChoiceHtml('play')+
   '<div class="btns"><button class="big plain" data-a="relief-dismiss">Not now</button></div>',
  a=>{
-  if(a==='relief-bay'){closeModal();if(!applyReliefBay()){state='play';toast('No locked bay to open')}return}
+  if(a==='relief-bay'){closeModal();if(!applyReliefBay()){state='play';toast('No bay to open')}return}
   if(a==='relief-scenic'){closeModal();startScenic();return}
   if(a==='relief-hint'){
    const result=requestReliefHint();
@@ -3028,12 +3052,12 @@ function reliefMenu(){
  },'reliefcard');
 }
 function reliefMenuAction(a){
- if(a==='relief-bay'){closeModal();if(!applyReliefBay()){state='play';toast('No locked bay to open')}return}
+ if(a==='relief-bay'){closeModal();if(!applyReliefBay()){state='play';toast('No bay to open')}return}
  if(a==='relief-scenic'){closeModal();startScenic();return}
  if(a==='relief-hint'){
   const result=requestReliefHint();
   closeModal();state='play';
-  if(result.status!=='safe')toast(result.reason,4200);
+  if(result.status!=='safe')toast(result.reason,2600);
   return;
  }
  closeModal();
@@ -3073,7 +3097,7 @@ function rewardText(r,g){const parts=[];if(g&&g.coins)parts.push('+'+g.coins+' c
  for(const k of(g?g.boosts:r.boost||[]))parts.push(boostName(k)+' booster');
  for(const k of(g?g.converted:[]))parts.push(boostName(k)+' full, converted to coins');
  return parts.join(' · ')||r.label}
-function pauseMomentum(){const M=momInit();if(M.count>0&&!M.paused){M.paused=1;M.pauseSeq++;loopEvent('momentumPauses');persist();toast('Momentum paused — win to resume',1800);updateHomeProgress()}return M}
+function pauseMomentum(){const M=momInit();if(M.count>0&&!M.paused){M.paused=1;M.pauseSeq++;loopEvent('momentumPauses');persist();toast('⏸ Momentum paused',1600);updateHomeProgress()}return M}
 function breakTrip(){return pauseMomentum()} // old call sites now pause, never reset
 function awardMomentum(frontier){
  const M=momInit();
@@ -3322,10 +3346,12 @@ $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]')
 
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 $('reliefBtn').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');reliefMenu()};
+for(const id of['arc','obj','req','mast']){const el=$(id);if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
 function pauseMenu(){const lv_=[],top=Math.max(save.max||1,lv.n),beat=Object.keys(save.won||{}).length;for(let i=1;i<=Math.min(1000,Math.max(top+15,30));i++){const W_=save.won||{},done=!!W_[i],open=i===1||done||!!W_[i-1]||i===lv.n,cls=[i===lv.n?'cur':'',done?'done':open?'next':'lock'].join(' ');
   lv_.push(open?`<button data-a="lv${i}" class="${cls}" aria-label="Level ${i}${done?', beaten':', not beaten yet'}${objInit().stamps[i]?', objective stamp earned':''}${mastInit().star[i]?', mastery star earned':''}${relInit().scenic[i]?', scenic clear':''}">${i}${done?'<i>'+(mastInit().star[i]?'⭐':relInit().scenic[i]?'🌅':'✓')+'</i>':''}</button>`:`<button class="${cls}" disabled aria-label="Level ${i}, locked"><span class="lk">🔒</span>${i}</button>`)}
- modal(`<h2>Menu</h2><div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button></div><div class="lvhead"><b>Levels</b><small>${beat} beaten</small></div><div class="lvlegend"><span><i class="sw done"></i>Beaten</span><span><i class="sw next"></i>Up next</span><span><i class="sw lock"></i>Locked</span></div><div class="lvwrap"><div class="lvgrid" id="lvgrid">${lv_.join('')}</div><div class="lvfade" id="lvfade">Scroll for more ▾</div></div>`,
- a=>{if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){const n=+a.slice(2),W_=save.won||{};if(n>1&&!W_[n]&&!W_[n-1]){toast('Beat level '+(n-1)+' first');pauseMenu();return}breakTrip();startLevel(n)}});
+ const arcL=arcLabelFor(lv.n),detail=[arcL?'🗺️ '+arcL.focus+' · Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
+ modal(`<h2>Menu</h2>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button></div><div class="lvhead"><b>Levels</b><small>${beat} beaten</small></div><div class="lvlegend"><span><i class="sw done"></i>Beaten</span><span><i class="sw next"></i>Up next</span><span><i class="sw lock"></i>Locked</span></div><div class="lvwrap"><div class="lvgrid" id="lvgrid">${lv_.join('')}</div><div class="lvfade" id="lvfade">Scroll for more ▾</div></div>`,
+ a=>{if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){const n=+a.slice(2),W_=save.won||{};if(n>1&&!W_[n]&&!W_[n-1]){toast('Beat Lv '+(n-1)+' first');pauseMenu();return}breakTrip();startLevel(n)}});
  const g_=$('lvgrid'),f_=$('lvfade');if(g_&&g_.querySelector){const c=g_.querySelector('.cur')||g_.querySelector('.next');if(c&&c.offsetTop!==undefined)g_.scrollTop=Math.max(0,c.offsetTop-g_.offsetTop-60);const upd=()=>{if(f_)f_.hidden=g_.scrollTop+g_.clientHeight>=g_.scrollHeight-4};upd();g_.addEventListener('scroll',upd)}}
 let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
@@ -3493,7 +3519,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 85c8e5</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8dfae2</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -3501,7 +3527,7 @@ function readCode(s){try{s=(s||'').replace(/\s+/g,'');if(!/^P2-/.test(s))return 
 function backupMenu(){modal(`<h2>Back up progress</h2><p class="ldme">Copy this code and keep it somewhere safe. Paste it into Restore from a code on any phone, browser or the app to get your progress back.</p><textarea id="bakCode" class="code" readonly rows="5"></textarea><div class="btns"><button class="big blue" data-a="copy">Copy code</button><button class="big" data-a="back">Back</button></div>`,a=>{
  if(a==='copy'){const t=$('bakCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Code copied'),()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}settingsMenu()});$('bakCode').value=saveCode()}
 function restoreMenu(){modal(`<h2>Restore from a code</h2><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea><div class="btns"><button class="big blue" data-a="go">Restore</button><button class="big" data-a="back">Back</button></div>`,a=>{
- if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('That code does not look right. Check it was copied in full.');return}save=mergeSave(save,o);persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
+ if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
 let anaTaps=0,anaFilter='all';
 function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
  const tot=all.reduce((t,L)=>{t.starts+=L.starts;t.wins+=L.wins;t.dead+=L.deadEnds;t.boostWins+=L.winsAfterBooster;return t},{starts:0,wins:0,dead:0,boostWins:0});
@@ -3541,7 +3567,7 @@ function setAct(a){
  if(a==='t:music'){ensureAudio();MUSIC.setOn(save.music===false);settingsMenu();return}
  if(a==='t:sound'){save.sound=!save.sound;persist();settingsMenu();return}
  if(a==='t:vib'){save.vib=save.vib===false;persist();if(save.vib!==false)buzz(30);settingsMenu();return}
- if(a==='t:g3'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');settingsMenu();return}
+ if(a==='t:g3'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');settingsMenu();return}
  if(a==='t:fx'){save.fx=save.fx===false;persist();settingsMenu();return}
  if(a==='t:wx'){save.wx=save.wx!==true;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='t:sym'){save.sym=save.sym!==true;save.symSeq=Math.max(1,+save.symSeq||0)+1;persist();buildSprites();for(const k in prevCache)delete prevCache[k];settingsMenu();return}
@@ -3613,7 +3639,7 @@ function ferryTick(dt){if(!ferry)return;const sl=slots[7];ferry.t+=dt;
 function boardNote(c){if(time-lastBT>1.5||c!==lastBC)ladder=0;else ladder=Math.min(ladder+1,9);lastBT=time;lastBC=c;return ladder}
 function lugReveal(){if(lugShown||fulls<1)return;const any=ring.some(q=>q&&q.lug)||feeders.some(F=>F.q.some(q=>q.lug));lugShown=true;if(!any)return;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q||!q.lug)continue;const[x,y]=cellXY(RP,Math.floor(i/NLR),i%NLR);for(let k=0;k<3;k++)fx.push({k:'spark',x,y,vx:(Math.random()-.5)*90,vy:-30-Math.random()*60,t:0,life:.5,c:COL[q.c].c})}
- sfx('lift');toast('The luggage riders found their tickets!',1800)}
+ sfx('lift');toast('🧳 Tickets found!',1400)}
 // ===== claude.ai save and name leaderboard (built the same way as Parkle 1) =====
 // progress is kept on this phone and, when opened from its claude.ai link while signed in, in a private cloud save
 var DB=null,USR=null,cloudT=0,cloudReady=false,nameChecked=false,namePrompted=false,ldT=0,ldRetry=0,ldRefresh=0,ldBusy=false;
@@ -3627,7 +3653,7 @@ function cloudPush(){leaderSoon();if(!cloudReady||!DB||!USR)return;clearTimeout(
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
 async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
   if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
-   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();toast('Progress loaded from your claude.ai save',2200);if(!started)$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play'}}}
+   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();toast('Save loaded',1800);if(!started)$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play'}}}
   cloudReady=true;if(!snap.exists||(save.updatedAt||0)>((snap.data()||{}).updatedAt||0))cloudPush()}catch(e){cloudReady=true}
  // the board keeps the name too, so a cleared phone gets it back
  try{if(!save.lbName){const id=await USR.id();const ls=id&&await DB.doc('leaders/'+id).get();const v=ls&&ls.exists&&ls.data();if(v&&v.name){save.lbName=cleanName(v.name);persistLocal()}}}catch(e){}
@@ -3713,7 +3739,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='85c8e5';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='8dfae2';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -3781,7 +3807,7 @@ window.__p2recover=function(){
  recBump('crashes');
  const c=window.__p2crash,g=restartGuard(),now=Date.now();
  const tried=g&&now-g.at<10*60*1000?(g.n||0):0;
- if(c&&c.n>=2&&tried<1){toast('Parkle hit a snag twice — restarting with your progress saved',2200);
+ if(c&&c.n>=2&&tried<1){toast('Restarting · progress saved',2200);
   setTimeout(()=>hardRestart('crash'),600);return}
  recoverOverlay('Parkle hit a snag','Something crashed, but your progress is saved. Restarting usually fixes it.',
   [['Restart game',()=>hardRestart('crash')],['Keep playing',null]])};
@@ -3789,7 +3815,7 @@ window.__p2recover=function(){
 (function bootCheck(){
  const prev=window.__p2prevBoot;
  if(window.__p2recovered){try{persist()}catch(e){}
-  setTimeout(()=>toast('Progress recovered from your backup copy — nothing was lost',3200),1200)}
+  setTimeout(()=>toast('Backup restored ✓',2400),1200)}
  if(!prev||prev.ok||prev.build!==BUILD)return;
  recBump('bootFails');
  setTimeout(()=>recoverOverlay('Parkle didn\'t finish loading','Last time Parkle stopped while loading. Your progress is saved. Clearing the stale copy and restarting usually fixes it.',
@@ -3825,6 +3851,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.9.4',date:'Dec 19',category:'fix',title:'Clearer gameplay',body:['Words no longer cover the crowd: objective, request and mastery are now tiny icon chips during play','Tap a chip, or open Menu, to read the full detail','Level banners and tips are short and brief, so the board stays in view']},
  {version:'3.9.3',date:'Dec 19',category:'fix',title:'Weather off by default',body:['Weather is now off by default, including for existing players','Want rain, snow, falling leaves or petals over the board? Turn it on in Settings > Weather','Your choice sticks from now on']},
  {version:'3.9.2',date:'Dec 19',category:'fix',title:'Stuck or out of date? Parkle restarts itself',body:['If you open an older version, Parkle now restarts into the newest one automatically — progress, coins and items are saved first','If the game crashes or a level wedges, a recovery screen restarts you safely instead of leaving a frozen page','If your main save copy is ever damaged, Parkle restores your backup copy and tells you','Offline play is never interrupted: restarts only happen when a newer version is really there']},
  {version:'3.9.1',date:'Dec 19',category:'fix',title:'Color symbols off by default',body:['Color symbols are now off by default, including for existing players','Want a shape on every rider and vehicle? Turn them on in Settings > Color symbols','Your choice sticks from now on']},
@@ -4194,7 +4221,7 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  G3.R.render(G3.scene,G3.cam)}
 // speed watch: if the phone can't keep up, fall back to the flat look once and say so
 function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.frames<90)return;G3.slow=G3.slow*.97+(dt>.045?1:0)*.03;
- if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Switched to the flat look for speed. 3D is in Settings.')}catch(e){}}}
+ if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Flat look · 3D in Settings')}catch(e){}}}
 
 function drawRider(x,y,ci,k){if(G3&&G3.rec){rid3(x,y,ci,k);
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}
@@ -4358,14 +4385,14 @@ function render(){
    ctx.font='20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.m,0,1.5);ctx.restore()}}
  drawWeather();
  const nsp=(state==='play'||state==='lost')&&freeSlot()<0&&buses.some(b=>b.st==='lot'||b.st==='belt');if(nsp&&!nsWas&&state==='play')shk=Math.max(shk,.3);nsWas=nsp;
- if(nsp)pill('No spots available',200,L.boardTop+16,'rgba(34,40,58,.86)','#fff',14);
+ if(nsp)pill('No spots',200,L.boardTop+16,'rgba(34,40,58,.86)','#fff',14);
  if(hold3&&state==='play')pill('⏩ Fast',200,L.boardTop+(nsp?42:16),'rgba(255,205,60,.95)','#4a3200',14);
  // hard level: a red wash, a banner that slides in from the left and a fiery face
  for(const f of fx)if(f.k==='hard'){const t=f.t/f.life,xl=-ox/s,xr=400+ox/s,al=t<.1?t/.1:t>.8?(1-t)/.2:1;ctx.save();ctx.globalAlpha=al*.4;ctx.fillStyle='#d8241c';ctx.fillRect(xl,0,xr-xl,LH);ctx.globalAlpha=al;
   const bx=t<.18?lerp(xl-260,200,(t/.18)*(2-t/.18)):t>.82?lerp(200,xr+260,((t-.82)/.18)**2):200,by=L.boardTop+70;
   ctx.font='52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('😤',bx,by-62+Math.sin(time*12)*2);ctx.font='26px sans-serif';ctx.fillText('🔥',bx-38,by-48);ctx.fillText('🔥',bx+38,by-48);
   ctx.fillStyle='rgba(60,0,0,.35)';rr(bx-150,by-24,300,52,14);ctx.fill();ctx.fillStyle='#e8392e';rr(bx-150,by-28,300,52,14);ctx.fill();ctx.fillStyle='#ff6b5a';rr(bx-146,by-26,292,18,10);ctx.fill();
-  ctx.font='700 30px Fredoka,Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#8a1410';ctx.strokeText('HARD LEVEL',bx,by);ctx.fillStyle='#fff';ctx.fillText('HARD LEVEL',bx,by);ctx.restore()}
+  ctx.font='700 30px Fredoka,Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#8a1410';ctx.strokeText('HARD LEVEL',bx,by);ctx.fillStyle='#fff';ctx.fillText('🔥 HARD',bx,by);ctx.restore()}
  // Finale/Gate intro: bunting banner, readable in a second, never blocks play
  for(const f of fx)if(f.k==='finale'){const t=f.t/f.life,xl=-ox/s,xr=400+ox/s,still=reduced||save.fx===false;
   const al=t<.08?t/.08:t>.82?(1-t)/.18:1;ctx.save();ctx.globalAlpha=al;
@@ -4374,10 +4401,10 @@ function render(){
   ctx.strokeStyle='rgba(20,24,40,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx-150,by-44);ctx.quadraticCurveTo(bx,by-24,bx+150,by-44);ctx.stroke();
   for(let i=0;i<9;i++){const tt=i/8,x=bx-150+300*tt,y=by-44+40*tt*(1-tt)+2;ctx.fillStyle=[A,B,'#ffd21f','#ff8ac2'][i%4];
    ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y);ctx.lineTo(x,y+15);ctx.closePath();ctx.fill()}
-  ctx.fillStyle='rgba(20,24,40,.32)';rr(bx-156,by-20,312,54,15);ctx.fill();
-  ctx.fillStyle=f.gate?'#8a5a00':'#c22e2e';rr(bx-156,by-25,312,54,15);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.22)';rr(bx-150,by-23,300,18,9);ctx.fill();
-  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;rr(bx-156,by-25,312,54,15);ctx.stroke();
+  ctx.fillStyle='rgba(20,24,40,.32)';rr(bx-110,by-16,220,42,15);ctx.fill();
+  ctx.fillStyle=f.gate?'#8a5a00':'#c22e2e';rr(bx-110,by-20,220,42,15);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.22)';rr(bx-104,by-18,208,14,7);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;rr(bx-110,by-20,220,42,15);ctx.stroke();
   let fs=23;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif';
   while(ctx.measureText(f.label).width>292&&fs>13){fs--;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif'}
   ctx.textAlign='center';ctx.textBaseline='middle';
@@ -4388,7 +4415,7 @@ function render(){
   if(reliefHint){ctx.save();ctx.strokeStyle='#3fc94b';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,30,0,7);ctx.stroke();
    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,35,0,7);ctx.stroke();ctx.restore()}
   ctx.save();ctx.translate(cx+10,cy+14+bob);ctx.fillStyle='#fff';ctx.strokeStyle='#22283a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(7,20);ctx.lineTo(1,17);ctx.lineTo(-3,26);ctx.lineTo(-8,24);ctx.lineTo(-4,15);ctx.lineTo(-10,15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-  pill(reliefHint?(reliefRun.hintAction==='flip'?'💡 Safe flip, then tap again':'💡 Safe next vehicle'):'Tap a vehicle with a clear road',200,Math.min(L.ry1+18,L.boardBot-6),'rgba(34,40,58,.85)','#fff',14)}
+  pill(reliefHint?(reliefRun.hintAction==='flip'?'💡 Flip, tap again':'💡 Safe'):'Tap clear road',200,Math.min(L.ry1+18,L.boardBot-6),'rgba(34,40,58,.85)','#fff',14)}
  if(g3){G3.rec=false;ctx=cvx;try{G3.draw(shx)}catch(e){G3.on=false;G3.gl.style.display=G3.ov.style.display='none';bg=null;try{console.warn('3D draw failed',e)}catch(_){}}}
 }
 // the sky between levels: blue gradient, clouds and a little plane with a trail
@@ -4411,7 +4438,7 @@ layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame)
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,staleDecision,hardRestart,recoverOverlay,checkUpdate,get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,staleDecision,hardRestart,recoverOverlay,checkUpdate,get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));

@@ -747,36 +747,37 @@ function startLevel(n,opt){
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
- const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
+ const arcL=arcLabelFor(n);$('lvl').textContent='Lv '+n+(arcL?' · '+arcL.roleLabel:'');$('lvl').setAttribute('aria-label','Level '+n+(arcL?', '+arcL.roleLabel+', '+arcL.focus:''));
+ const arcEl=$('arc');if(arcEl){arcEl.hidden=true;arcEl.textContent='';arcEl.setAttribute('aria-label',arcL?'Arc stop '+arcL.pos+' of 5. '+arcL.focus+'. Tap for details.':'');if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
  resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;const F_=lv.feats;
- if(lv.hard&&!lv.super)tip(arcL?arcL.roleLabel+': '+arcL.focus+'. Double coins!':'Hard level: '+(lv.shape.name||'Finale')+'. Double coins!',3200);
- if(n===BOOST[0].lv)tip('New: Lift moves any vehicle to VIP. 1 free per level.',4200);
- if(n===4)tip('Tap a + spot to open it with coins.',3200);
- if(n===5)tip('New: ? vehicles show their color once clear.',3800);
- if(n===6&&F_.gar)tip('New: garages roll out the next vehicle.',4400);
- if(n===BOOST[1].lv)tip('New: Spot adds a parking spot.',3200);
- if(n===8)tip('New: tap a blocked turning vehicle to flip it.',4400);
- if(n===BOOST[2].lv)tip('New: Sort brings your riders to the front.',3600);
- if(n===9&&bars.length)tip('New: barriers lift after that many vehicles leave.',4200);
- if(n===11&&F_.belt)tip('New: tap a belt car when the lane above is clear.',4400);
- if(n===12&&buses.some(b=>b.color===LIMO))tip('New: the limo only takes top-hat riders.',3800);
- if(n===BOOST[3].lv)tip('New: Mix shuffles vehicle colors in the lot.',3800);
- if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('New: locked vans open when their count hits 0.',4400)}
+ if(lv.hard&&!lv.super)tip('🔥 ×2 coins',1800);
+ if(n===BOOST[0].lv)tip('Lift → VIP · 1 free',2400);
+ if(n===4)tip('Tap + to open',2000);
+ if(n===5)tip('? = hidden color',2200);
+ if(n===6&&F_.gar)tip('Garage rolls out next',2200);
+ if(n===BOOST[1].lv)tip('Spot = +1 bay',2000);
+ if(n===8)tip('Tap blocked ↩ to flip',2200);
+ if(n===BOOST[2].lv)tip('Sort = riders first',2000);
+ if(n===9&&bars.length)tip('Barriers lift later',2000);
+ if(n===11&&F_.belt)tip('Belt: tap when clear ↑',2200);
+ if(n===12&&buses.some(b=>b.color===LIMO))tip('Limo = 🎩 riders',2000);
+ if(n===BOOST[3].lv)tip('Mix = shuffle colors',2000);
+ if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('🔒 opens at 0',2000)}
  setTimeout(maybeAskName,1800);if(newBuild)setTimeout(askUpdate,1200);
- if(n===14&&lv.split)tip('New: clear the front lot to open the back.',3600);
- if(lv.super)tip(arcL?'District Gate: '+arcL.focus+'. Triple coins!':'Super hard! Triple coins.',3200);
- const NEWT={grp:'New: flag groups board together.',lug:'New: grey ? riders show their color after a vehicle leaves full.',paint:'New: arches repaint vehicles that pass through.',tan:'New: chained pairs leave together and need 2 spots.',lt:'New: light vehicles turn round every 3 departures.',heavy:'New: heavy buses need 2 spots.',ferry:'New: the ferry spot boards only while docked.',gates:'New: riders up top can cross the park to board.'};
- for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
+ if(n===14&&lv.split)tip('Clear front → back opens',2200);
+ if(lv.super)tip('🚪 Gate · ×3 coins',1800);
+ const NEWT={grp:'🚩 Groups board together',lug:'🧳 ? riders reveal later',paint:'🎨 Arch repaints',tan:'⛓️ Pair needs 2 spots',lt:'🚦 Turns every 3',heavy:'🚌 Heavy needs 2 spots',ferry:'⛴️ Boards when docked',gates:'🚪 Cross to board'};
+ for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],2400);
 }
 // "GO!" signs at each road mouth when the riders start to pour in
 function goFx(){const a=lv?arcLabelFor(lv.n):null;
- if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:(a.role==='gate'?'DISTRICT GATE':'FINALE')+' · '+a.focus,x:200,y:0,t:0,life:2.3});sfx('bump')}
- else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:2.3});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
+ if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:a.role==='gate'?'🚪 GATE':'🏁 FINALE',x:200,y:0,t:0,life:1.6});sfx('bump')}
+ else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
 const BOOST=[{k:'lift',lv:4,name:'Lift',cost:90,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'sort',lv:8,name:'Sort',cost:45,why:'riders to the front',short:'riders first'},{k:'mix',lv:13,name:'Mix',cost:35,why:'shuffle vehicle colors',short:'shuffle'}];
@@ -811,7 +812,7 @@ function updateBar(){const cs=coinShow??save.coins;$('coins').textContent=cs;$('
  updateGift();if(typeof updateReliefBtn==='function')updateReliefBtn()}
 let tipGen=0;function tip(msg,ms){tips.push([msg,ms]);if(tips.length===1)nextTip(tipGen)}
 function nextTip(g){if(g!==tipGen||!tips.length)return;const[m,ms]=tips[0];toast(m,ms);setTimeout(()=>{if(g!==tipGen)return;tips.shift();nextTip(g)},(ms||1600)+300)}
-let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||1600)}
+let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.setAttribute('aria-label',msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),Math.min(ms||1600,2600))} // HUD words budget: brief cues only during play
 
 // geometry
 // belt cars ride left to right between two tunnels and loop round inside them
