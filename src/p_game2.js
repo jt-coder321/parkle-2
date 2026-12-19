@@ -1,6 +1,8 @@
 // ===== input =====
 // tap and hold anywhere on the board: the crowd walks and boards faster while you hold
-let hold3=false,holdTm=0;const HOLD_K=2.6;
+let hold3=false,holdTm=0;const HOLD_K=2.6,PPL_K=1.2,CAR_K=1.25;let rush=false; // rush: every vehicle is parked, so nobody waits for the loop: riders run straight to their cars
+ // PPL_K: riders walk and board 20% quicker; CAR_K: vehicles drive 25% quicker
+
 cv.addEventListener('pointerdown',()=>{clearTimeout(holdTm);holdTm=setTimeout(()=>{if(state==='play'){hold3=true;sfx('ui')}},260)});
 for(const ev of['pointerup','pointercancel','pointerleave'])cv.addEventListener(ev,()=>{clearTimeout(holdTm);hold3=false});
 cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
@@ -98,7 +100,7 @@ function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
- const tgtK=!waiting?1:!pourDone?1.85:fill<.85?1.4:1;crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
+ const tgtK=rush?2.2:!waiting?1:!pourDone?1.85:fill<.85?1.4:1;crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi;phi+=ringV*dt;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
@@ -113,11 +115,11 @@ function updateCrowd(dt){
    if(b.gNext===undefined||b.gNext<time-.1)b.gNext=time;
    const sx=parkCenter(b)[0];
    while(b.gNext<=time&&wantsMore(b)){
-    if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
+    if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
     let bi=-1,bd=1e9;
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
     if(bi<0){b.gNext=time+.05;break}
-    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0),y+(q.oy||0),b);b.gNext+=.05}}}
+    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0),y+(q.oy||0),b);b.gNext+=rush?.03:.05}}}
  const k=Math.exp(-dt*7);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}continue}
@@ -145,7 +147,8 @@ function release(q,x,y,b){b.res++;
 // ===== update =====
 function update(dt){time+=dt;
  if(state==='play')lvT+=dt;
- const pk=hold3&&state==='play'?HOLD_K:1;updateCrowd(dt*pk);if(state==='play'){checkPart();ferryTick(dt);lightsSettle();lugReveal()}if(state==='play'||state==='lost')beltPos(dt);
+ rush=state==='play'&&buses.some(b=>b.st==='park')&&!buses.some(b=>b.st==='lot'||b.st==='belt'||b.st==='gar'||b.st==='drive'||b.st==='back');
+ const pk=(hold3&&state==='play'?HOLD_K:1)*PPL_K;updateCrowd(dt*pk);if(state==='play'){checkPart();ferryTick(dt);lightsSettle();lugReveal()}if(state==='play'||state==='lost')beltPos(dt);
  // garages: the next vehicle rolls out once the one in front has gone
  for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
   if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot()}else g.cool=.2}
@@ -155,7 +158,7 @@ function update(dt){time+=dt;
   if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
-  if(b.st==='drive'||b.st==='leave'||b.st==='back'){
+  if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K; // vehicles run a little quicker than real time, along exactly the same curves
    // driving feels like a real car: it brakes and eases into its spot, and a full vehicle backs out slowly,
    // turning toward the exit, stops for a moment, then pulls away along the lane
    const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?540:rev?130:b.st==='back'?300:480;
@@ -163,19 +166,19 @@ function update(dt){time+=dt;
    if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(wrapA(w-u));for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
    if(b.st==='drive'||b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
-   if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dt;max=0}}
-   b.v=b.v<max?Math.min(max,b.v+acc*dt):max===0?0:Math.max(max,b.v-2200*dt);
+   if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dv;max=0}}
+   b.v=b.v<max?Math.min(max,b.v+acc*dv):max===0?0:Math.max(max,b.v-2200*dv);
    // never turn faster than a real car can: if this step would swing the nose more than ~4.6 degrees, take a shorter step
-   if(!b.lift&&b.v>0){const d1=b.d+b.v*dt,dh=Math.abs(wrapA(routeDir(b.rt,d1)-routeDir(b.rt,b.d))),lim=5*dt;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
-   b.d+=b.v*dt;
+   if(!b.lift&&b.v>0){const d1=b.d+b.v*dv,dh=Math.abs(wrapA(routeDir(b.rt,d1)-routeDir(b.rt,b.d))),lim=5*dv;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
+   b.d+=b.v*dv;
    const p=routeAt(b.rt,b.d);b.px=p.x;b.py=p.y;
    const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(wrapA(c-a))*k;
    // the body always points along the road it is on (or straight back along it when reversing)
    let ta;if(b.st==='drive'&&b.lift)ta=PARK_A;else if(b.st==='drive')ta=lerpA(routeDir(b.rt,b.d),PARK_A,sm(clamp(1-rem/6,0,1)));else if(b.st==='back')ta=routeDir(b.rt,b.d)+Math.PI;else if(rev)ta=routeDir(b.rt,Math.min(b.d,b.revD-4))+Math.PI;else ta=routeDir(b.rt,Math.max(b.d,b.revD+4));
-   let da=wrapA(ta-b.hd);if(b.lift)b.hd+=da*Math.min(1,dt*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}b.hd=wrapA(b.hd);
+   let da=wrapA(ta-b.hd);if(b.lift)b.hd+=da*Math.min(1,dv*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}b.hd=wrapA(b.hd);
    const f=clamp(b.d/(b.rt.tot*.5),0,1),ps=b.st==='back'?boardSize(b):parkSize(b);
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
-   if(Math.random()<dt*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
+   if(Math.random()<dv*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
    if(b.st==='leave'&&b.d>22){if(slots[b.slot].bus===b.id)slots[b.slot].bus=-1;if(b.slot2!==undefined&&slots[b.slot2].bus===b.id)slots[b.slot2].bus=-1}
    if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=parkCenter(b);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz(8);const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
@@ -185,7 +188,7 @@ function update(dt){time+=dt;
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
- for(const j of jumpers){if(j.del>0){j.del-=dt*pk;continue}j.d+=250*dt*pk;if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
+ for(const j of jumpers){if(j.del>0){j.del-=dt*pk;continue}j.d+=250*dt*pk*(rush?1.8:1);if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play')checkEnd(dt);
