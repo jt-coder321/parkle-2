@@ -323,6 +323,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.shopc .brow .buy2 button,.card.shopc .bcard button,.card.shopc .fcard button,.card.shopc .lcard button{min-height:38px;border-radius:13px}
 .card.shopc .fine{color:#33507e;font-weight:700}
 /* settings rows: icon in a category-color circle, chevron links */
+/* Settings/analytics list must scroll vertically: groups keep natural height
+   (flex:none) so content overflows into the scroll area instead of shrinking/clipping */
+#modal.page .card.setc{display:flex;flex-direction:column;height:100dvh;max-height:100dvh;overflow:hidden}
+#modal.page .card.setc .shead{flex:none}
+#modal.page .card.setc .shop.setl{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+#modal.page .card.setc .shop.setl>*{flex:none}
 .card.setc .sgrp{overflow:hidden}
 .card.setc .setr{padding:13px 14px;border-bottom:1px solid #f0dfbd}
 .card.setc .si{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:23px;background:var(--sc,#ffc94d);box-shadow:inset 0 -5px 0 rgba(23,54,93,.14),0 3px 0 rgba(23,54,93,.14);border:2px solid rgba(255,255,255,.85)}
@@ -1760,7 +1766,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 142438</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build c81943</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1973,7 +1979,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='142438';let newBuild=null,updAskedFor=null;
+const BUILD='c81943';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -1991,6 +1997,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'2.8',date:'Dec 18',category:'fix',title:'Settings scrolls again',body:['Settings scrolls all the way down to Leaderboard, What\'s new, How to play and the version line']},
  {version:'2.7',date:'Dec 19',category:'levels',title:'Room to breathe',body:['Vehicles spread out across the lot with clear gaps','Hard levels start with 3 open spots, so an early mistake can cost the level','Every hard level has more than one way to win']},
  {version:'2.6',date:'Dec 18',category:'settings',title:'Difficulty analytics',body:['Tap the version line in Settings 7 times for a per-level funnel: starts, wins, dead ends and booster wins','Anonymous level counts queue for every player, with no name or device id','Copy the analytics JSON there to tune difficulty from data']},
  {version:'2.5',date:'Dec 18',category:'shop',title:'Sunny Cards everywhere',body:['Shop, Leaderboard and Settings now match Sunny Toy Town, with a card for everything']},
