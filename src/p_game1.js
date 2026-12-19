@@ -309,7 +309,7 @@ function pregenTick(ms){if(!preGen)return;const saved=TB,t0=performance.now();tr
 // can every vehicle on this board get out in some order? (a board where two vehicles block each other for good is thrown away)
 function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.gars,g.bars,g.split,false);for(let prog=true;prog;){prog=false;for(const id of[...D.on]){const b=g.buses[id];if(canGo(D.eff(b),D.o,P.cols,P.rows)>=0){D.go(b);prog=true}}}return D.gone.length===g.buses.length}finally{TB=saved}}
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
-const SALT={110:1,188:1,278:1,479:1,505:1,559:1,769:2,889:2,902:1};
+const SALT={38:1,110:1,188:1,250:1,278:1,279:2,285:1,479:1,505:1,519:1,559:1,736:1,769:2,889:2,902:1};
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
  for(let at=0;at<120;at++){
