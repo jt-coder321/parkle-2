@@ -1,3 +1,21 @@
+// colorblind-safe matching: every rider color also has its own shape, shown on riders and
+// vehicles so matching never depends on color alone. Settings > Color symbols turns it off.
+const SYM=['circle','square','triangle','diamond','star','plus','heart','hexagon','moon','ring'];
+const symOn=()=>typeof save==='undefined'||save.sym!==false;
+function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.translate(x,y);g.fillStyle=fg||'#2a3150';g.strokeStyle=fg||'#2a3150';
+ const poly=(n,rot,rr)=>{g.beginPath();for(let i=0;i<n;i++){const a=rot+i/n*Math.PI*2,px=Math.cos(a)*(rr||r),py=Math.sin(a)*(rr||r);i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath();g.fill()};
+ switch(SYM[ci]){
+  case'circle':g.beginPath();g.arc(0,0,r*.82,0,7);g.fill();break;
+  case'square':g.fillRect(-r*.72,-r*.72,r*1.44,r*1.44);break;
+  case'triangle':poly(3,-Math.PI/2,r);break;
+  case'diamond':poly(4,-Math.PI/2,r);break;
+  case'star':g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.48:r,px=Math.cos(a)*rr,py=Math.sin(a)*rr;i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath();g.fill();break;
+  case'plus':g.fillRect(-r*.34,-r,r*.68,r*2);g.fillRect(-r,-r*.34,r*2,r*.68);break;
+  case'heart':g.beginPath();g.moveTo(0,r*.85);g.bezierCurveTo(-r*1.25,r*.1,-r*.85,-r*.95,0,-r*.35);g.bezierCurveTo(r*.85,-r*.95,r*1.25,r*.1,0,r*.85);g.fill();break;
+  case'hexagon':poly(6,0,r);break;
+  case'moon':g.beginPath();g.arc(0,0,r*.9,Math.PI*.35,Math.PI*1.65);g.quadraticCurveTo(r*.15,0,r*.9*Math.cos(Math.PI*.35),r*.9*Math.sin(Math.PI*.35));g.closePath();g.fill();break;
+  case'ring':g.lineWidth=r*.52;g.beginPath();g.arc(0,0,r*.68,0,7);g.stroke();break}
+ g.restore()}
 // a chunky toy vehicle: drop shadow, extruded side wall, then the top face
 function drawVehicle(b,x,y,a,len,wid,o){if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
 function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
@@ -23,6 +41,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  else{ctx.fillStyle=glass;rr(L2-14,-W2+3.2,6,wid-6.4,2.5);ctx.fill();rr(-L2+4,-W2+4,3.6,wid-8,1.8);ctx.fill();ctx.fillStyle=lt;rr(-L2+9.5,-W2+3.6,len-25,wid-7.2,3.5);ctx.fill()}
  }
  if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
+ if(symOn()&&!hid&&!lk){const ci=b.pc!==undefined?b.pc:b.color;if(ci<SYM.length){const sr=Math.min(6.2,wid*.27);ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,0,-W2-1,sr*.64)}}
  if(!o.deco){ctx.fillStyle='#fff6c2';ctx.beginPath();ctx.arc(L2-1.6,-W2+3.4,1.7,0,7);ctx.arc(L2-1.6,W2-3.4,1.7,0,7);ctx.fill();ctx.fillStyle='#ff4a4a';rr(-L2+.4,-W2+2.2,2,3.4,1);ctx.fill();rr(-L2+.4,W2-5.6,2,3.4,1);ctx.fill()}
  if(b.color===LIMO&&!hid){ctx.strokeStyle='#ffcd3c';ctx.lineWidth=1.6;rr(-L2+1.5,-W2+1.5,len-3,wid-3,r-1);ctx.stroke()}
  if(hid){ctx.rotate(-a);ctx.fillStyle='#fff';ctx.strokeStyle='rgba(40,44,64,.55)';ctx.lineWidth=3;ctx.font=`700 ${Math.round(wid*.62)}px Fredoka,Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeText('?',0,1);ctx.fillText('?',0,1);ctx.rotate(a)}
