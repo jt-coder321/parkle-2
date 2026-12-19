@@ -32,6 +32,7 @@ gitignored `tests/game.js`, so a stale committed build cannot be masked.
 - Level-check JSON is uploaded when a level job fails.
 
 Quick includes build drift, save compatibility and fuzz/property checks, analytics,
+Arc Director/open-loop checks,
 shop, backup/restore, leaderboard, settings scroll, victory, deterministic level
 snapshots, and levels 1-60 plus every 10th level. Full replaces the sampled level
 check with all 1,000 levels.
@@ -76,3 +77,12 @@ claim they ran.
 Never lose player progress: keep the `parkle2` key and web address, only add save
 fields, merge saves instead of overwriting them, and set unreadable saves aside.
 Save compatibility and fuzz suites are required in every quick/full run.
+
+## Arc Director and open-loop telemetry
+
+Levels 41-60 carry label-only arcs over unchanged hand-set boards; levels 61+
+run authored five-level arcs: Discover, Play, Twist, Relief, Finale,
+with every 10th level as a district Gate. `tests/arc-director.js` checks the
+41-60 label/preview matching with board-hash proof of no generation change,
+61-80 prototype roles/combos, preview matching, anti-repeat rotation, and local win-to-next telemetry counting/merge
+safety. Telemetry is aggregate and local-only; it is not sent to Supabase.
