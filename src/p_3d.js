@@ -126,4 +126,4 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  G3.R.render(G3.scene,G3.cam)}
 // speed watch: if the phone can't keep up, fall back to the flat look once and say so
 function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.frames<90)return;G3.slow=G3.slow*.97+(dt>.045?1:0)*.03;
- if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Switched to the flat look for speed. 3D is in Settings.')}catch(e){}}}
+ if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Flat look · 3D in Settings')}catch(e){}}}
