@@ -441,7 +441,7 @@ function writeSave(){const j=JSON.stringify(save);try{const cur=localStorage.get
 // save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
 // Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
-function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if(typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
 function anaStart(n){try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
@@ -1730,7 +1730,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d02333</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8f4e56</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1888,14 +1888,27 @@ async function sbUpsert(name,level){const a=await sbAuth();if(!a.uid)throw new E
 async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=100',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);return r.json()}
 // anonymous difficulty analytics: level/event/booster/version only, no name, no device id, no account id.
 // Events queue in the save and flush when public.parkle2_analytics exists (see README for the one-time table + policies).
-let anaBusy=false,anaLastTry=0;
-async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()-anaLastTry<60000)return;anaBusy=true;anaLastTry=Date.now();
- try{const batch=save.anaQ.slice(0,100);const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(batch)});
-  if(r.ok){save.anaQ=save.anaQ.slice(batch.length);persistLocal();if(save.anaQ.length){anaLastTry=0;setTimeout(anaFlush,500)}}}catch(e){}finally{anaBusy=false}}
-async function anaAggregate(){if(!SB)return null;try{const r=await fetch(SB.url+'/rest/v1/parkle2_analytics?select=level,event,booster,moves,sec&limit=10000',{headers:{apikey:SB.key}});
- if(!r.ok)return null;const rows=await r.json(),lv={};for(const x of rows){const L=lv[x.level]=lv[x.level]||{starts:0,wins:0,dead:0,restarts:0,boosters:0};
-  if(x.event==='start')L.starts++;else if(x.event==='win')L.wins++;else if(x.event==='dead_end')L.dead++;else if(x.event==='restart')L.restarts++;else if(x.event==='booster')L.boosters++}
- return{rows:rows.length,lv}}catch(e){return null}}
+let anaBusy=false,anaNextTry=0,anaBackoff=0;
+// Batched, aggregate-only flushing: raw events coalesce into one row per level/event/booster/version.
+// Flush triggers: level end (win/dead end) and once per session start. Minimum 5 minutes between
+// attempts, exponential backoff on failure (5m, 10m, 20m, ... capped 6h), max 50 rows per request,
+// queue capped at 500 raw events. No per-tap or per-booster network calls.
+function anaAggregateQueue(q){const m={};for(const e of q){const k=[e.level,e.event,e.booster||'',e.version].join('|');
+ const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,moves:0,sec:0,count:0};
+ r.moves+=e.moves||0;r.sec+=e.sec||0;r.count++}return Object.values(m)}
+async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()<anaNextTry)return;anaBusy=true;
+ try{const rows=anaAggregateQueue(save.anaQ).slice(0,50);
+  const sentKeys=new Set(rows.map(r=>[r.level,r.event,r.booster||'',r.version].join('|')));
+  const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
+  if(r.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has([e.level,e.event,e.booster||'',e.version].join('|')));persistLocal();
+   anaBackoff=0;anaNextTry=Date.now()+5*60*1000}
+  else{anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}}
+ catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
+ finally{anaBusy=false}}
+async function anaAggregate(){if(!SB)return null;try{const r=await fetch(SB.url+'/rest/v1/parkle2_analytics?select=level,event,booster,moves,sec,count&limit=10000',{headers:{apikey:SB.key}});
+ if(!r.ok)return null;const rows=await r.json(),lv={};let total=0;for(const x of rows){const c=x.count||1;total+=c;const L=lv[x.level]=lv[x.level]||{starts:0,wins:0,dead:0,restarts:0,boosters:0};
+  if(x.event==='start')L.starts+=c;else if(x.event==='win')L.wins+=c;else if(x.event==='dead_end')L.dead+=c;else if(x.event==='restart')L.restarts+=c;else if(x.event==='booster')L.boosters+=c}
+ return{rows:total,lv}}catch(e){return null}}
 if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush()},1500);
 function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
@@ -1930,7 +1943,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='d02333';let newBuild=null,updAskedFor=null;
+const BUILD='8f4e56';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
