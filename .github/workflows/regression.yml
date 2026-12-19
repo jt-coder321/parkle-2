@@ -1,0 +1,107 @@
+name: Regression
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Nightly full 1,000-level check, 10:17 UTC.
+    - cron: '17 10 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quick:
+    name: Quick regression
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Install test dependencies
+        run: npm ci --prefix tests
+      - name: Build drift, save, feature, snapshot, and sampled-level checks
+        run: node tests/run.js --quick
+      - name: Upload level-check details on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-level-check
+          path: tests/checkall.last.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  browser:
+    name: Browser smoke and visual
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Install test dependencies
+        run: npm ci --prefix tests
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('tests/package-lock.json') }}
+      - name: Install Chromium headless shell
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: tests
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Install Chromium system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: tests
+        run: npx playwright install-deps chromium
+      - name: Phone smoke and visual regression
+        run: node tests/run.js --browser
+      - name: Upload browser screenshots and metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-visual
+          path: tests/artifacts
+          if-no-files-found: ignore
+          retention-days: 14
+
+  full-levels:
+    name: Full 1,000-level regression
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Install test dependencies
+        run: npm ci --prefix tests
+      - name: All levels, solver, play, and obstacle checks
+        run: node tests/run.js --full
+      - name: Upload level-check details on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-level-check
+          path: tests/checkall.last.json
+          if-no-files-found: ignore
+          retention-days: 14
