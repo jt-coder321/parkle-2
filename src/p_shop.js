@@ -45,7 +45,8 @@ function previewVehicle(k){const c=document.createElement('canvas'),S=2;c.width=
 function previewRiders(k){const R=6,c=document.createElement('canvas'),S=2;c.width=96*S;c.height=48*S;const g=c.getContext('2d');g.scale(S,S);
  [[26,0],[48,3],[70,6]].forEach(([x,ci])=>{const kc=COL[ci];g.save();g.translate(x,36);
   g.fillStyle=kc.d;g.beginPath();g.roundRect(-R*.98,-R*1.25,R*1.96,R*2.2,R*.85);g.fill();g.fillStyle=kc.c;g.beginPath();g.roundRect(-R*.9,-R*1.35,R*1.8,R*1.95,R*.8);g.fill();
-  g.fillStyle=kc.d;g.beginPath();g.arc(0,-R*1.55,R*.78,0,7);g.fill();g.fillStyle=kc.c;g.beginPath();g.arc(0,-R*1.66,R*.74,0,7);g.fill();drawHat(g,R,k);g.restore()});return c.toDataURL()}
+  g.fillStyle=kc.d;g.beginPath();g.arc(0,-R*1.55,R*.78,0,7);g.fill();g.fillStyle=kc.c;g.beginPath();g.arc(0,-R*1.66,R*.74,0,7);g.fill();
+  if(symOn()){g.fillStyle='#fff';g.beginPath();g.arc(0,-R*.42,R*.58,0,7);g.fill();drawSym(g,ci,0,-R*.42,R*.38)}drawHat(g,R,k);g.restore()});return c.toDataURL()}
 function themeSwatch(k){const t=THEMES[k];return `<span class="tsw" style="background:${t.base}"><i style="background:${t.isl}"></i><b style="background:${t.tr[1]}"></b><b style="background:${t.sh[0]}"></b></span>`}
 const prevCache={};function prevImg(cat,k){if(cat==='theme')return themeSwatch(k);const key=cat+k;if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):previewRiders(k)}catch(e){prevCache[key]=''}
  return prevCache[key]?`<img class="pv" src="${prevCache[key]}" alt="">`:''}
@@ -106,11 +107,11 @@ $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state
 // ===== settings: sound, vibration, 3D, effects, your name, and links =====
 let setFrom='hud';
 // Sunny Cards settings: future toggles/links are one row here or in settingsMenu; pass a color and it styles itself.
-const SET_CATS={music:'#ff8ac2',sound:'#7bd0ff',vib:'#ffb24a',g3:'#9fd8ff',fx:'#ffd25a',wx:'#8be3c7',name:'#ffc94d',backup:'#c39bff',lead:'#ffd25a',news:'#ff9f43',how:'#ff7b7b'};
+const SET_CATS={music:'#ff8ac2',sound:'#7bd0ff',vib:'#ffb24a',g3:'#9fd8ff',fx:'#ffd25a',wx:'#8be3c7',sym:'#a8e063',name:'#ffc94d',backup:'#c39bff',lead:'#ffd25a',news:'#ff9f43',how:'#ff7b7b'};
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false,'wx')}</div>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym!==false,'sym')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
@@ -165,6 +166,7 @@ function setAct(a){
  if(a==='t:g3'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');settingsMenu();return}
  if(a==='t:fx'){save.fx=save.fx===false;persist();settingsMenu();return}
  if(a==='t:wx'){save.wx=save.wx===false;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
+ if(a==='t:sym'){save.sym=save.sym===false;persist();buildSprites();for(const k in prevCache)delete prevCache[k];settingsMenu();return}
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
  if(a==='sver'){anaTaps=(anaTaps||0)+1;if(anaTaps>=7){anaTaps=0;anaMenu()}else if(anaTaps>=4)toast((7-anaTaps)+' more taps…');return}

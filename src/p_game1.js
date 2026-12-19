@@ -512,6 +512,7 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
   g.fillStyle=mix(k.c,'#ffffff',.28);g.beginPath();g.arc(-R*.18,-R*1.84,R*.42,0,7);g.fill();
   g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(-R*.3,-R*1.98,R*.16,0,7);g.fill();
   g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.ellipse(-R*.4,-R*.75,R*.22,R*.48,0,0,7);g.fill();
+  if(symOn()&&ci<COL.length){g.fillStyle='#fff';g.strokeStyle='rgba(20,24,40,.45)';g.lineWidth=1;g.beginPath();g.arc(0,-R*.42,R*.58,0,7);g.fill();g.stroke();drawSym(g,ci,0,-R*.42,R*.38)}
   if(ci!==LIMO&&ci<COL.length)drawHat(g,R,save.eq.hat);
   if(ci===LIMO){g.fillStyle='#1a1a22';g.fillRect(-R*.75,-R*2.32,R*1.5,R*.22);g.fillRect(-R*.45,-R*3.05,R*.9,R*.8);g.fillStyle='#ffcd3c';g.fillRect(-R*.45,-R*2.5,R*.9,R*.16)}
   return{c,w,h,ax,ay}})}
@@ -569,7 +570,7 @@ function startLevel(n,opt){
 function goFx(){if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:2.3});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
-const BOOST=[{k:'lift',lv:4,name:'Lift',cost:90},{k:'spot',lv:6,name:'Spot'},{k:'sort',lv:8,name:'Sort',cost:45},{k:'mix',lv:13,name:'Mix',cost:35}];
+const BOOST=[{k:'lift',lv:4,name:'Lift',cost:90,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'sort',lv:8,name:'Sort',cost:45,why:'riders to the front',short:'riders first'},{k:'mix',lv:13,name:'Mix',cost:35,why:'shuffle vehicle colors',short:'shuffle'}];
 const costOf=bo=>bo.k==='spot'?unlockCost():bo.cost;
 const ICON={lift:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="M6 10l6-6 6 6"/></svg>',
  spot:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
@@ -591,7 +592,7 @@ let barKey='';
 function updateBar(){const cs=coinShow??save.coins;$('coins').textContent=cs;$('ovCoinsN').textContent=cs;
  const n=lv?lv.n:1,key=[n,save.coins,JSON.stringify(free),JSON.stringify(save.ch),pick,slots[0]?.bus,state,slots.filter(x=>!x.open).length].join();if(key===barKey)return;barKey=key;
  BOOST.forEach((bo,i)=>{const el=$('b'+i);el.className='bst';el.disabled=false;
-  if(n<bo.lv){el.classList.add('lock');el.innerHTML=ICON.lock+'<span>Level '+bo.lv+'</span>';el.setAttribute('aria-label',bo.name+' unlocks at level '+bo.lv);return}
+  if(n<bo.lv){el.classList.add('lock');el.innerHTML=`<span class="lki">${ICON.lock}</span><span class="ga">${ART[bo.k]}</span><span>${bo.name}</span><small class="lk">Lv ${bo.lv} · ${bo.short}</small>`;el.setAttribute('aria-label',bo.name+' booster, '+bo.why+', unlocks at level '+bo.lv);return}
   const ch=save.ch[bo.k]||0,c=costOf(bo);
   const held=(free[bo.k]?1:0)+ch; // a red count when you hold some, a green plus when you have none and it costs coins
   const tag=held?`<span class="tg ct">${held}</span>`:`<span class="tg pl">+</span>`,price=held?'':`<small class="pr"><span class="coin"></span>${c}</small>`;
