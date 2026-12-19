@@ -83,11 +83,12 @@ const chainFx=G.fx.filter(f=>f.k==='chain');
 ok(G.chainN===2&&chainFx.length===1&&chainFx[0].n===2,'second quick departure shows Chain x2');
 ok(chainFx[0].still===true,'motion-off chain label is static');
 ok(G.fx.every(f=>f.k!=='conf'),'motion-off chain spawns no confetti burst');
-ok(G.fx.some(f=>f.k==='bayring'&&f.still),'motion-off still gets the bay ring');
+ok(G.fx.every(f=>f.k!=='bayring'),'no under-car circle/ring on chain (motion-off)');
 S.fx=true;
 G.resetChain();G.departureJuice({color:0},200,200);G.departureJuice({color:0},200,200);
 ok(G.fx.some(f=>f.k==='conf'),'motion-on chain bursts confetti');
 ok(G.fx.some(f=>f.k==='chain'&&!f.still),'motion-on chain label animates');
+ok(G.fx.every(f=>f.k!=='bayring'),'no under-car circle/ring on chain (motion-on)');
 
 // --- finale/gate dressing key: bg cache distinguishes finale levels ---
 ok(G.bgKey(44)!==G.bgKey(45),'bg cache key changes for Finale dressing');
