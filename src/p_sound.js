@@ -180,6 +180,16 @@ function loopInit(){
  L.requests.families=L.requests.families&&typeof L.requests.families==='object'?L.requests.families:{};
  for(const k in L.requests.families){const f=L.requests.families[k]=L.requests.families[k]&&typeof L.requests.families[k]==='object'?L.requests.families[k]:{};
   for(const x of['starts','complete'])f[x]=Math.max(0,+f[x]||0)}
+ // Phase Reveal aggregate only: starts, Phase 2 reach, wins and fails,
+ // split by whether Phase 2 was reached and by transformation type.
+ // Local device only; counts merge by max and no Supabase schema changes.
+ L.phase=L.phase&&typeof L.phase==='object'&&!Array.isArray(L.phase)?L.phase:{};
+ for(const k of['starts','reach','wins','winsBefore','fails','failsBefore'])
+  L.phase[k]=Math.max(0,+L.phase[k]||0);
+ L.phase.types=L.phase.types&&typeof L.phase.types==='object'&&!Array.isArray(L.phase.types)?L.phase.types:{};
+ for(const k in L.phase.types){
+  const t=L.phase.types[k]=L.phase.types[k]&&typeof L.phase.types[k]==='object'?L.phase.types[k]:{};
+  for(const f of['starts','reach','wins','winsBefore','fails','failsBefore'])t[f]=Math.max(0,+t[f]||0)}
  return L;
 }
 function loopBoot(){const L=loopInit(),unresolved=L.winSeq-L.nextSeq-L.quitSeq;
@@ -221,6 +231,14 @@ function loopRequest(kind,family){try{const R=loopInit().requests;
  if(family&&(kind==='starts'||kind==='complete')){
   const f=R.families[family]=R.families[family]||{starts:0,complete:0};f[kind]++}
  }catch(e){}}
+function loopPhase(kind,ph){try{
+ if(!ph||!kind)return;
+ const P=loopInit().phase;
+ if(!(kind in P))return;
+ P[kind]++;
+ const t=P.types[ph.type]=P.types[ph.type]||{starts:0,reach:0,wins:0,winsBefore:0,fails:0,failsBefore:0};
+ if(kind in t)t[kind]++;
+}catch(e){}}
 function loopExport(){const L=loopInit(),roles={};
  for(const r of LOOP_ROLES){const x=L.roles[r];roles[r]={...x,winRate:x.starts?+(x.wins/x.starts).toFixed(3):0}}
  return{wins:L.wins,next:L.next,winToNext:L.wins?+(L.next/L.wins).toFixed(3):0,quitAfterWin:L.quit,
@@ -231,7 +249,8 @@ function loopExport(){const L=loopInit(),roles={};
   objectives:JSON.parse(JSON.stringify(L.objectives)),
   relief:JSON.parse(JSON.stringify(L.relief)),
   mastery:JSON.parse(JSON.stringify(L.mastery)),
-  requests:JSON.parse(JSON.stringify(L.requests))};
+  requests:JSON.parse(JSON.stringify(L.requests)),
+  phase:JSON.parse(JSON.stringify(L.phase))};
 }
 
 let anaRun=null;

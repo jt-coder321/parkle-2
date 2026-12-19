@@ -310,6 +310,65 @@ function objectiveFor(n,board){
 }
 const objectiveSetStart=n=>41+Math.floor((Math.max(41,n)-41)/5)*5;
 
+// ===== Phase Reveal assignment =====
+// Finale and District Gate levels from 45 onward are two readable phases.
+// Phase 2 is previewed from the first second and arrives halfway by vehicles
+// sent out of the lot. Every transformation is monotonic: it opens, reveals,
+// unlocks or reverses a looping belt, so a known no-booster solution can
+// never be invalidated by the transition and no new dead end can appear.
+const PHASE_TYPES={
+ garage:{name:'Garage Wave',icon:'🏠',detail:'Garage doors open and waiting vehicles roll out'},
+ belt:{name:'Belt Reverses',icon:'🔄',detail:'The belt turns round and runs the other way'},
+ mystery:{name:'Mystery Reveal',icon:'❓',detail:'Every remaining ? vehicle shows its color'},
+ barrier:{name:'Barriers Lift',icon:'🚧',detail:'Every remaining barrier lifts at once'},
+ lock:{name:'Locked Vans Open',icon:'🔓',detail:'Every remaining locked van opens'},
+ split:{name:'Back Lot Opens',icon:'🧱',detail:'The back lot opens early'},
+ lights:{name:'Green Wave',icon:'🚦',detail:'Blocked light vehicles turn to a clear road'},
+ paint:{name:'Paint Arches Surge',icon:'🎨',detail:'Paint arches surge and the top gate opens'},
+ luggage:{name:'Luggage Reveal',icon:'🧳',detail:'Every grey ? rider shows their color'},
+ ferry:{name:'Ferry Bay Opens',icon:'⛴️',detail:'A ferry bay opens and stays docked'},
+ gate:{name:'Second Gate Opens',icon:'🌉',detail:'Riders up top can cross the park to board'}};
+const PHASE_PREF={
+ market:['garage','paint','mystery','gate','ferry','belt'],
+ signal:['belt','barrier','lock','lights','gate','ferry','garage','mystery'],
+ ferry:['ferry','belt','garage','mystery','gate','paint','barrier'],
+ terminus:['gate','ferry','lights','luggage','mystery','garage','lock']};
+function phaseSupported(type,f){
+ switch(type){
+  case 'garage':return f.garage>0;
+  case 'belt':return f.belt>=2;
+  case 'mystery':return f.mystery>0;
+  case 'barrier':return f.barrier>0;
+  case 'lock':return f.unlock>0;
+  case 'split':return f.split;
+  case 'lights':return f.lights>0;
+  case 'paint':return f.paint>0;
+  case 'luggage':return f.luggage>0;
+  case 'gate':return !f.gates;
+  case 'ferry':return true;
+  default:return false;
+ }
+}
+function phaseFor(n,board){
+ if(n<45)return null;
+ const arc=arcLabelFor(n);
+ if(!arc||(arc.role!=='finale'&&arc.role!=='gate'))return null;
+ const b=board||genLevel(n),f=objectiveFacts(b),total=f.total;
+ if(total<4)return null;
+ const dst=districtStyleFor(n),family=dst?dst.k:'market';
+ const pref=PHASE_PREF[family]||PHASE_PREF.market;
+ // Rotate the district preference every 20 levels so later districts do not
+ // repeat the same reveal forever, while staying fully deterministic.
+ const rot=Math.floor((n-45)/20)%pref.length;
+ const ordered=pref.slice(rot).concat(pref.slice(0,rot));
+ const type=ordered.find(t=>phaseSupported(t,f))||'ferry';
+ const meta=PHASE_TYPES[type];
+ const threshold=Math.max(2,Math.min(total-1,Math.ceil(total/2)));
+ return{level:n,role:arc.role,roleLabel:arc.roleLabel,district:arc.district,family,
+  type,name:meta.name,icon:meta.icon,detail:meta.detail,total,threshold,facts:f,
+  preview:'Phase 2 at send '+threshold+': '+meta.icon+' '+meta.name};
+}
+
 const SUPER=n=>tierOf(n)==='x';
 // where each new idea is first taught; from 3 levels later it can turn up anywhere
 const INTRO={grp:19,lug:22,paint:26,tan:28,lt:31,heavy:33,ferry:37,gates:39};
@@ -716,7 +775,7 @@ function startLevel(n,opt){
  const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
  arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
  buses=lv.buses.map(b=>({...b,color:rc(b.color),pc:b.pc===undefined?undefined:rc(b.pc),st:b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
- const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
+ const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,phase:0,dir:1,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
  if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else{const k0=L.ovKey,n0=NR;fitOval();if(L.ovKey!==k0||NR!==n0)bg=null;fitLot()}
  {const pre=nextBg;pickScene();if(L.beach)scene={l:scene.l,w:'sun'};if(bg&&bg.key!==bgKey())bg=pre&&pre.key===bgKey()?pre:null;wxInit()}
@@ -736,7 +795,7 @@ function startLevel(n,opt){
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
- resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);phaseStart(lv);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
@@ -757,6 +816,7 @@ function startLevel(n,opt){
  setTimeout(maybeAskName,1800);if(newBuild)setTimeout(askUpdate,1200);
  if(n===14&&lv.split)tip('New: clear the front lot to open the back.',3600);
  if(lv.super)tip(arcL?'District Gate: '+arcL.focus+'. Triple coins!':'Super hard! Triple coins.',3200);
+ if(phaseRun)tip(phaseRun.phase.preview+'. '+phaseRun.phase.detail+'.',4600);
  const NEWT={grp:'New: flag groups board together.',lug:'New: grey ? riders show their color after a vehicle leaves full.',paint:'New: arches repaint vehicles that pass through.',tan:'New: chained pairs leave together and need 2 spots.',lt:'New: light vehicles turn round every 3 departures.',heavy:'New: heavy buses need 2 spots.',ferry:'New: the ferry spot boards only while docked.',gates:'New: riders up top can cross the park to board.'};
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
 }
@@ -802,7 +862,7 @@ let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.class
 
 // geometry
 // belt cars ride left to right between two tunnels and loop round inside them
-function beltPos(dt){if(!belt)return;belt.t+=dt;for(const b of buses)if(b.st==='belt'){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
+function beltPos(dt){if(!belt)return;belt.t+=dt;belt.phase=(belt.phase||0)+dt*belt.spd*(belt.dir||1);for(const b of buses)if(b.st==='belt'){const raw=(b.bo+belt.phase)%belt.loop;b.x=(raw<0?raw+belt.loop:raw)-VW-1;b.y=lv.rows+1}}
 // a belt car is shown (and can be tapped) only while its whole body is out of both tunnels: the 3D view can't hide what is inside a tunnel
 const beltVis=b=>{const bw=boardSize(b)[1],cx=gpx(b.x+VW/2),t=L.u*1.1;return cx-bw/2>=L.gx+t-1&&cx+bw/2<=gpx(lv.cols)-t+1};
 function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);if(b.belt&&L.beltTop>=0)return[gpx(b.x+w/2),gpy(L.beltTop)+(b.y+h/2-L.beltTop)*L.u];return[gpx(b.x+w/2),gpy(b.y+h/2)]}
