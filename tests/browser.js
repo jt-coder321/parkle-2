@@ -430,6 +430,62 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok(await page.evaluate(() => window.__p2.save.loop.next >= 1 && !window.__p2.save.loop.pendingLevel),
       'Next tap records win-to-next conversion');
 
+    // Named Objectives: HUD, complete/near-miss win sheets, route set progress.
+    await page.evaluate(() => { window.__p2.startLevel(43); window.__runFrames(30, 16.666); });
+    await page.waitForFunction(() => window.__p2.lv.n === 43 &&
+      document.getElementById('obj').textContent.includes('Mystery Reveal'), null, {polling: 100});
+    const hudText = await page.locator('#obj').innerText();
+    ok(hudText.includes('Reveal every ? vehicle') && hudText.includes('Set 0/5'),
+      `objective HUD names the goal and set progress (${hudText})`);
+    await assertNoHorizontalOverflow(page, 'objective HUD');
+    await screenshot(page, 'objective-hud');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.startLevel(41);
+      G.objRun.scattered = 3; G.objRun.scatteredAt = 3;
+      G.win(41);
+    });
+    await assertVisible(page, '.objwin.done', 'objective complete win card');
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'objective win Next button');
+    const objWinText = await page.locator('.objwin').innerText();
+    ok(objWinText.includes('Objective complete') && objWinText.includes('Scattered Streets') &&
+      objWinText.includes('1/5'),
+      `complete win sheet shows stamp and set progress (${objWinText.replace(/\n/g, ' | ')})`);
+    ok((await page.locator('.nextprev').innerText()).includes('Early Unlock'),
+      'win sheet previews exact next objective');
+    await assertNoHorizontalOverflow(page, 'objective complete win');
+    await screenshot(page, 'objective-win');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.startLevel(42);
+      G.objRun.unlockAt = G.objRun.obj.deadline + 1;
+      G.win(42);
+    });
+    await assertVisible(page, '.objwin.near', 'objective near-miss win card');
+    const nearText = await page.locator('.objwin').innerText();
+    ok(nearText.includes('So close!') && nearText.includes('replay anytime'),
+      `near-miss win sheet is positive (${nearText.replace(/\n/g, ' | ')})`);
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'near-miss Next button');
+    await assertNoHorizontalOverflow(page, 'objective near-miss win');
+    await screenshot(page, 'objective-near');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.max = 45; G.save.level = 45;
+      G.objInit();
+      G.save.obj.stamps = {41: 1, 42: 1, 43: 1, 44: 1};
+      G.routeMenu();
+    });
+    await assertVisible(page, '.routec h2', 'District Route objective set progress');
+    const routeObjText = await page.locator('.routec').innerText();
+    ok(routeObjText.includes('Named Objectives') && routeObjText.includes('Levels 41-45') &&
+      routeObjText.includes('4/5 stamps'),
+      'route page shows objective set progress');
+    await assertNoHorizontalOverflow(page, 'objective route');
+    await screenshot(page, 'objective-route');
+
     ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
     ok(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
     ok(unexpectedExternal.length === 0,
