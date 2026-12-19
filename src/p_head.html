@@ -417,6 +417,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .progressw b{display:block;font:800 15px/1.2 var(--display)}.progressw span{display:block;margin-top:2px;font:700 13px/1.25 var(--display);color:#68708c}
 .choiceRow{display:flex;gap:8px;width:min(330px,100%);margin:0 auto 9px}.choiceRow button{flex:1;min-height:46px;border:0;border-radius:15px;background:linear-gradient(#ffd25a,var(--gold));color:#4a3200;box-shadow:0 4px 0 #b98410;font:800 15px var(--display);cursor:pointer}.choiceRow button[disabled]{background:#d6d9e3;color:#68708c;box-shadow:0 3px 0 #a9adbd}
 
+/* Phase Reveal: compact preview/progress pill on Finale and Gate levels */
+#phase{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:linear-gradient(#fff8ea,#ffe9b8);color:#5a3a10;border:2px solid var(--district,#f5b82e);box-shadow:0 2px 0 rgba(20,24,40,.25);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
+#phase[hidden]{display:none}
+#phase.phase2{background:linear-gradient(#eaffef,#c9f5d6);color:#14532d;border-color:#2f9e44}
+.progressw .phaseline{color:#14532d;font-weight:800}
+@media(max-width:380px){#phase{font-size:11.5px;padding:3px 8px}}
+
 /* Named Objectives: compact HUD pill + win-sheet stamp card */
 #obj{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:rgba(34,40,58,.82);color:#fff;border:2px solid var(--role,#ffd25a);box-shadow:0 2px 0 rgba(20,24,40,.3);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
 #obj[hidden]{display:none}
@@ -487,7 +494,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div id="hud">
   <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="obj" hidden></div><div id="req" hidden></div><div id="mast" hidden></div><button id="reliefBtn" hidden>🛟 Relief options</button></div>
+  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="phase" hidden></div><div id="obj" hidden></div><div id="req" hidden></div><div id="mast" hidden></div><button id="reliefBtn" hidden>🛟 Relief options</button></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>

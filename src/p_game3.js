@@ -152,6 +152,11 @@ function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
 // garages: a light blue tunnel box with a dark mouth facing the way its vehicles roll out, and an orange count of who is still inside
 function drawGarages(){const u=L.u;for(const g of gars){const w=g.w*u,h=g.h*u,x=gpx(g.x+g.w/2)-w/2,y=gpy(g.y+g.h/2)-h/2,left=g.q.length-g.qi;
  ctx.fillStyle='rgba(20,24,40,.22)';rr(x+1,y+4,w,h,6);ctx.fill();ctx.fillStyle='#5aa9d6';rr(x,y+3,w,h,6);ctx.fill();ctx.fillStyle='#8fd0f2';rr(x,y,w,h,6);ctx.fill();
+ if(typeof phaseGarageOpen!=='undefined'&&phaseGarageOpen){ctx.strokeStyle='#ffd23c';ctx.lineWidth=3;rr(x+1,y+1,w-2,h-2,6);ctx.stroke();
+  const nb=left>0?buses[g.q[g.qi]]:null;
+  if(nb){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+w-9,y+9,7,0,7);ctx.fill();ctx.strokeStyle='#b98410';ctx.lineWidth=1.6;ctx.stroke();
+   ctx.fillStyle=COL[nb.color].c;ctx.beginPath();ctx.arc(x+w-9,y+9,4.6,0,7);ctx.fill();
+   if(symOn())drawSym(ctx,nb.color,x+w-9,y+9,3.2)}}
  ctx.fillStyle='rgba(255,255,255,.35)';rr(x+3,y+2,w-6,Math.min(6,h*.25),3);ctx.fill();
  const d=g.dir,mw=d===0||d===2?w-8:h-8,mt=Math.min(9,(d===0||d===2?h:w)*.36);ctx.fillStyle='#24304d';
  if(d===0)rr(x+4,y-1,mw,mt,4);else if(d===2)rr(x+4,y+h-mt+1,mw,mt,4);else if(d===1)rr(x+w-mt+1,y+4,mt,mw,4);else rr(x-1,y+4,mt,mw,4);ctx.fill();
@@ -169,15 +174,19 @@ function drawBars(){const u=L.u;for(const br of bars){if(br.ot>=1)continue;const
 function drawSplit(){if(!lv.split||partOpen)return;const y=gpy(lv.split);ctx.strokeStyle='rgba(60,64,100,.55)';ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(L.rx0+4,y);ctx.lineTo(L.rx1-4,y);ctx.stroke();ctx.setLineDash([]);
  const x=200;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();ctx.strokeStyle='#8a8fa8';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y-3,4.5,Math.PI,0);ctx.stroke();ctx.fillStyle='#f5b82e';rr(x-6,y-3,12,9,2);ctx.fill()}
 // the conveyor belt: a dark rubber belt with moving slats between two tunnel ends; its cars ride along it
-function drawBelt(){if(!belt||L.beltTop<0)return;const u=L.u,x0=L.gx,x1=gpx(lv.cols),y0=gpy(L.beltTop),bh=5.2*u,off=((belt.t*belt.spd*u)%(u*2));
+function drawBelt(){if(!belt||L.beltTop<0)return;const u=L.u,x0=L.gx,x1=gpx(lv.cols),y0=gpy(L.beltTop),bh=5.2*u,off=(((belt.phase||0)*u)%(u*2)+u*2)%(u*2);
  ctx.fillStyle='rgba(20,24,40,.22)';rr(x0-4,y0+3,x1-x0+8,bh,8);ctx.fill();ctx.fillStyle='#3b4157';rr(x0-4,y0,x1-x0+8,bh,8);ctx.fill();
  ctx.save();rr(x0,y0+3,x1-x0,bh-6,5);ctx.clip();ctx.fillStyle='#4a5170';ctx.fillRect(x0,y0,x1-x0,bh);ctx.fillStyle='rgba(255,255,255,.08)';for(let x=x0-u*2+off;x<x1;x+=u*2)ctx.fillRect(x,y0,u*.9,bh);
  for(const b of buses){if(b.st!=='belt')continue;const[cx,cy]=busCenter(b);if(!beltVis(b))continue; // inside a tunnel: hidden (the 3D view can't be clipped like the flat one)
   let ox_=0,oy_=0;if(b.bump){const t=b.bump.t;oy_=-Math.sin(Math.min(1,t)*Math.PI)*b.bump.dist}const[bl,bw]=boardSize(b);drawVehicle(b,cx+ox_,cy-2+oy_,dirAng(0),bl,bw,{arrow:1,glow:pick})}ctx.restore();
+ // direction chevrons: gold and pointing left after a Phase 2 belt reverse
+ {const dir=belt.dir||1;ctx.fillStyle=dir<0?'#ffd23c':'rgba(255,255,255,.55)';
+  for(let cx=x0+u*2.2;cx<x1-u*1.6;cx+=u*3.2){const cy=y0+bh/2;ctx.beginPath();
+   ctx.moveTo(cx+dir*u*.55,cy);ctx.lineTo(cx-dir*u*.35,cy-u*.55);ctx.lineTo(cx-dir*u*.35,cy+u*.55);ctx.closePath();ctx.fill()}}
  for(const[tx,sgn]of[[x0,-1],[x1,1]]){const tw=u*2.2,ty=y0-u*.5,th=bh+u;ctx.fillStyle='rgba(20,24,40,.22)';rr(tx-tw/2+1,ty+4,tw,th,7);ctx.fill();ctx.fillStyle='#5aa9d6';rr(tx-tw/2,ty+3,tw,th,7);ctx.fill();ctx.fillStyle='#8fd0f2';rr(tx-tw/2,ty,tw,th,7);ctx.fill();
   ctx.fillStyle='#24304d';rr(tx-sgn*tw*.05-tw*.2+(sgn>0?-tw*.18:tw*.08),ty+u*.6,tw*.3,th-u*1.2,5);ctx.fill()}}
 // second gate: a sandy footpath across the park from the top of the loop to the bottom gate
-function drawFootpath(){if(!lv.feats.gates)return;const x=L.ocx,y0=L.ocy-L.ory*.95,y1=L.ocy+L.ory*.95;
+function drawFootpath(){if(!lv.feats.gates&&!(typeof phaseGateOpen!=='undefined'&&phaseGateOpen))return;const x=L.ocx,y0=L.ocy-L.ory*.95,y1=L.ocy+L.ory*.95;
  ctx.strokeStyle='rgba(20,24,40,.25)';ctx.lineWidth=16;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+2,y0+4);ctx.lineTo(x+2,y1+4);ctx.stroke();ctx.strokeStyle='#8b5a2b';ctx.lineWidth=15;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
  ctx.strokeStyle='#e9c48a';ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
  ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.setLineDash([5,6]);ctx.beginPath();ctx.moveTo(x,y0+4);ctx.lineTo(x,y1-4);ctx.stroke();ctx.setLineDash([]);
@@ -186,7 +195,8 @@ function drawFootpath(){if(!lv.feats.gates)return;const x=L.ocx,y0=L.ocy-L.ory*.
 function drawArches(){const u=L.u;for(const a of arcs){const xs=a.cells.map(c=>c[0]),ys=a.cells.map(c=>c[1]);let[x0,y0,x1,y1]=cellBox(Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1);const k=COL[a.c];if(x1-x0<y1-y0){x0-=4;x1+=4}else{y0-=4;y1+=4}
  const v=buses[a.bid],done=!v||v.st!=='lot';if(done)continue;ctx.globalAlpha=.92;
  ctx.fillStyle='rgba(20,24,40,.2)';rr(x0+1,y0+3,x1-x0,y1-y0,5);ctx.fill();
- ctx.lineWidth=Math.max(3,u*.45);ctx.strokeStyle=k.d;rr(x0+1,y0+2,x1-x0-2,y1-y0-2,5);ctx.stroke();ctx.strokeStyle=k.c;rr(x0+1,y0,x1-x0-2,y1-y0-2,5);ctx.stroke();
+ const surge=typeof phasePaintSurge!=='undefined'&&phasePaintSurge;if(surge){ctx.shadowColor=k.c;ctx.shadowBlur=12}
+ ctx.lineWidth=Math.max(3,u*(surge?.65:.45));ctx.strokeStyle=k.d;rr(x0+1,y0+2,x1-x0-2,y1-y0-2,5);ctx.stroke();ctx.strokeStyle=k.c;rr(x0+1,y0,x1-x0-2,y1-y0-2,5);ctx.stroke();ctx.shadowBlur=0;
  ctx.fillStyle=LIGHT[a.c];ctx.globalAlpha=.3;rr(x0+3,y0+2,x1-x0-6,y1-y0-6,4);ctx.fill();ctx.globalAlpha=.92;
  const cx=(x0+x1)/2,cy=(y0+y1)/2;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,6.5,0,7);ctx.fill();if(symOn())drawSym(ctx,a.c,cx,cy,4.2);else{ctx.fillStyle=k.c;ctx.beginPath();ctx.arc(cx,cy,4.5,0,7);ctx.fill()}ctx.globalAlpha=1}}
 // lot extras: tandem chains, traffic light counters, heavy marks
@@ -313,6 +323,27 @@ function render(){
   while(ctx.measureText(f.label).width>292&&fs>13){fs--;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif'}
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle='#fff';ctx.fillText(f.label,bx,by+3);ctx.restore()}
+ // Phase 2 banner: same bunting language as the Finale intro, one-second
+ // read, canvas only so input is never blocked. Motion-off is static.
+ for(const f of fx)if(f.k==='phase'){const t=f.t/f.life,xl=-ox/s,xr=400+ox/s,still=f.still;
+  const al=t<.08?t/.08:t>.82?(1-t)/.18:1;ctx.save();ctx.globalAlpha=al;
+  const dst=lv?districtStyleFor(lv.n):null,A=dst?dst.accent:'#2f9e44',B=dst?dst.accent2:'#ffd21f';
+  const bx=still?200:t<.16?lerp(xl-240,200,(t/.16)*(2-t/.16)):t>.84?lerp(200,xr+240,((t-.84)/.16)**2):200,by=L.boardTop+64;
+  ctx.strokeStyle='rgba(20,24,40,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx-150,by-52);ctx.quadraticCurveTo(bx,by-32,bx+150,by-52);ctx.stroke();
+  for(let i=0;i<9;i++){const tt=i/8,x=bx-150+300*tt,y=by-52+40*tt*(1-tt)+2;ctx.fillStyle=[A,B,'#ffd21f','#3fd96b'][i%4];
+   ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y);ctx.lineTo(x,y+15);ctx.closePath();ctx.fill()}
+  ctx.fillStyle='rgba(20,24,40,.32)';rr(bx-156,by-28,312,66,15);ctx.fill();
+  ctx.fillStyle='#14532d';rr(bx-156,by-33,312,66,15);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.22)';rr(bx-150,by-31,300,20,9);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;rr(bx-156,by-33,312,66,15);ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#ffd23c';ctx.font='700 15px Fredoka,Nunito,sans-serif';ctx.fillText(f.label,bx,by-17);
+  let fs=23;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif';
+  while(ctx.measureText(f.sub).width>292&&fs>13){fs--;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif'}
+  ctx.fillStyle='#fff';ctx.fillText(f.sub,bx,by+4);
+  let ds=12.5;ctx.font='700 '+ds+'px Fredoka,Nunito,sans-serif';
+  while(ctx.measureText(f.detail).width>292&&ds>9){ds-=.5;ctx.font='700 '+ds+'px Fredoka,Nunito,sans-serif'}
+  ctx.fillStyle='rgba(255,255,255,.88)';ctx.fillText(f.detail,bx,by+22);ctx.restore()}
  // first-level hint + solver-valid relief hint
  if(hintBus>=0&&state==='play'&&buses[hintBus]){const b=buses[hintBus];const[cx,cy]=busCenter(b);const bob=motionStill()?0:Math.sin(time*5)*5;
   const reliefHint=typeof reliefRun!=='undefined'&&reliefRun.hintId===hintBus;
@@ -341,7 +372,7 @@ addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,get reqRun(){return reqRun},set reqRun(v){reqRun=v},PHASE_TYPES,phaseSupported,phaseFor,phaseStart,phaseCheck,applyPhase,phaseHudText,phaseWinHtml,leaveLot,get phaseRun(){return phaseRun},set phaseRun(v){phaseRun=v},get phaseGateOpen(){return phaseGateOpen},get phaseFerryOpen(){return phaseFerryOpen},get phaseGarageOpen(){return phaseGarageOpen},get phasePaintSurge(){return phasePaintSurge},get belt(){return belt},get ferry(){return ferry},get lugShown(){return lugShown},win};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
