@@ -61,7 +61,7 @@ function saveFixture() {
     ch: {lift: 5, spot: 5, sort: 4, mix: 4},
     own: {style: ['classic'], hat: ['none'], theme: ['meadow']},
     eq: {style: 'classic', hat: 'none', theme: 'meadow'},
-    seenVer: latestNotesVersion(), lbName: 'Jonathan',
+    seenVer: '3.9.4', lbName: 'Jonathan',
     lbSent: {l: 28, n: 'Jonathan', sb: 1},
     deal: {day: dayKey(), t: 'pack', k: 'lift', sold: 1},
     sup: Date.now(), spin: dayKey(), trip: 2,
@@ -280,6 +280,29 @@ async function runFrames(page, frames, stepMs = 16.666) {
       }
     });
     await runFrames(page, 3);
+    // Silent update: returning player with unread What's new must land on
+    // home with only a NEW badge, even after the old 900ms auto-open delay.
+    await page.waitForTimeout(1200);
+    ok(await page.evaluate(() => document.getElementById('modal').hidden &&
+      !document.getElementById('title').hidden),
+      'unread update does not auto-open What\'s new on load');
+    ok(await page.evaluate(() => {
+      const b = document.querySelector('#btnNew .newsdot');
+      return !!b && !b.hidden && b.textContent === 'NEW' && window.__p2.newsUnread();
+    }), 'home What\'s new shows NEW badge while unread');
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.getElementById('modal').hidden &&
+      !document.getElementById('title').hidden),
+      'returning to the tab does not auto-open What\'s new');
+    ok(await page.evaluate(() => {
+      const G = window.__p2;
+      return G.holdSpeedFor(0) === 2 && G.holdSpeedFor(800) === 3 &&
+        G.holdSpeedFor(1600) === 4 && G.holdSpeedFor(99999) === 4 &&
+        G.holdSpeedFor(99999, true) === 2 && G.holdSpeed() === 1;
+    }), 'hold fast-forward ramps 2x to capped 4x, reduced-motion caps 2x');
     ok((await page.locator('#btnPlay').innerText()).includes('Play level 29'), 'home shows seeded Play level 29');
     await assertVisible(page, '#btnPlay', 'Play button');
     await assertNoHorizontalOverflow(page, 'home');
@@ -349,9 +372,15 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.locator('#btnNew').click();
     await assertVisible(page, '#mcard h2', "What's new heading");
     ok((await page.locator('#mcard').innerText()).includes('NEW'), "What's new shows latest badge");
+    ok((await page.locator('#mcard').innerText()).includes('Quiet updates, simple wins'),
+      "What's new v3.9.5 silent-updates entry present");
     await assertNoHorizontalOverflow(page, "What's new");
     await page.locator('#mcard button[data-a="nback"]').last().click();
     await assertVisible(page, '#btnPlay', "home after What's new back");
+    ok(await page.evaluate(() => {
+      const b = document.querySelector('#btnNew .newsdot');
+      return !!b && b.hidden && !window.__p2.newsUnread();
+    }), 'opening What\'s new clears the NEW badge');
 
     await page.locator('#btnPlay').click();
     await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
@@ -409,10 +438,14 @@ async function runFrames(page, frames, stepMs = 16.666) {
       preview64: window.__p2.previewFor(64),
       loop: window.__p2.save.loop,
     }));
-    ok(preview.text.includes('Next · Level 2'), 'win sheet previews specific next level');
-    const progressText = await page.locator('.progressw').innerText();
-    ok(progressText.includes('Momentum 2') && progressText.includes('District Route opens at Level 41'),
-      'win sheet shows momentum and route beat below artwork');
+    ok(preview.text.includes('Next 2'), 'win sheet previews specific next level, 1-2 word label');
+    const progressText = await page.locator('.winchips').innerText();
+    ok(progressText.includes('🚌 2') && !/[A-Za-z]{3,}/.test(progressText),
+      `win sheet chips are icons/numbers only (${progressText.replace(/\n/g, ' | ')})`);
+    ok(await page.locator('#windetail').isHidden(), 'win detail hidden until chip tap');
+    await page.locator('.winchip.routewin').click();
+    ok((await page.locator('#windetail').innerText()).includes('District Route opens at Level 41'),
+      'tap chip expands full route detail');
     ok(preview.arc43.role === 'twist' && preview.preview44.role === 'buildup' && preview.preview44.focus === 'Tour Gate',
       'browser hand-arc labels from level 41 match preview');
     ok(preview.arc63.role === 'twist' && preview.preview64.focus === 'Chain Lane',
@@ -450,11 +483,13 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '.objwin.done', 'objective complete win card');
     await assertVisible(page, '.winwrap button[data-a="next"]', 'objective win Next button');
     const objWinText = await page.locator('.objwin').innerText();
-    ok(objWinText.includes('Objective complete') && objWinText.includes('Scattered Streets') &&
-      objWinText.includes('1/5'),
-      `complete win sheet shows stamp and set progress (${objWinText.replace(/\n/g, ' | ')})`);
-    ok((await page.locator('.nextprev').innerText()).includes('Early Unlock'),
-      'win sheet previews exact next objective');
+    ok(objWinText.includes('⭐') && objWinText.includes('1/5') && !/[A-Za-z]{3,}/.test(objWinText),
+      `complete win chip is icon/number only (${objWinText})`);
+    ok((await page.locator('.objwin').getAttribute('aria-label')).includes('Objective complete'),
+      'objective chip aria label carries full detail');
+    ok((await page.locator('.nextprev').innerText()).includes('Next 42') &&
+      (await page.locator('.nextprev').getAttribute('aria-label')).includes('Early Unlock'),
+      'win sheet previews next level short, objective in aria/detail');
     await assertNoHorizontalOverflow(page, 'objective complete win');
     await screenshot(page, 'objective-win');
 
@@ -467,8 +502,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
     });
     await assertVisible(page, '.objwin.near', 'objective near-miss win card');
     const nearText = await page.locator('.objwin').innerText();
-    ok(nearText.includes('So close!') && nearText.includes('replay anytime'),
-      `near-miss win sheet is positive (${nearText.replace(/\n/g, ' | ')})`);
+    ok(nearText.includes('🌟') && !/[A-Za-z]{3,}/.test(nearText) &&
+      (await page.locator('.objwin').getAttribute('aria-label')).includes('So close!'),
+      `near-miss win chip icon only, positive detail in aria (${nearText})`);
     await assertVisible(page, '.winwrap button[data-a="next"]', 'near-miss Next button');
     await assertNoHorizontalOverflow(page, 'objective near-miss win');
     await screenshot(page, 'objective-near');
@@ -544,9 +580,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
       G.win();
     });
     await assertVisible(page, '.winwrap button[data-a="next"]', 'scenic win Next button');
-    const scenicText = await page.locator('.progressw').innerText();
-    ok(scenicText.includes('Scenic clear') && scenicText.includes('full progress credit'),
-      `scenic win is marked honestly with full credit (${scenicText.replace(/\n/g, ' | ')})`);
+    const scenicText = await page.locator('.winchips').innerText();
+    ok(scenicText.includes('🌅') && (await page.locator('.mastwin').getAttribute('aria-label')).includes('Scenic'),
+      `scenic win chip marked, detail in aria (${scenicText.replace(/\n/g, ' | ')})`);
     ok(await page.evaluate(() => window.__p2.save.rel.scenic[45] === 1 &&
       window.__p2.save.rel.lv[45].f === 0),
       'scenic win records mark and resets fails');
@@ -562,12 +598,13 @@ async function runFrames(page, frames, stepMs = 16.666) {
       G.win();
     });
     await page.waitForFunction(() =>
-      document.querySelector('.progressw')?.innerText.includes('Mastery star earned'),
+      document.querySelector('.mastwin')?.getAttribute('aria-label').includes('Mastery star earned'),
       null, {polling: 100});
     await assertVisible(page, '.winwrap button[data-a="next"]', 'mastery win Next button');
-    const masteryText = await page.locator('.progressw').innerText();
-    ok(masteryText.includes('Mastery star earned') && masteryText.includes('personal best'),
-      `mastery win shows star, taps vs par and best (${masteryText.replace(/\n/g, ' | ')})`);
+    const masteryText = await page.locator('.winchips').innerText();
+    ok(masteryText.includes('⭐') && !/[A-Za-z]{3,}/.test(masteryText) &&
+      (await page.locator('.mastwin').getAttribute('aria-label')).includes('personal best'),
+      `mastery win chip icon/numbers, best in aria (${masteryText.replace(/\n/g, ' | ')})`);
     await assertNoHorizontalOverflow(page, 'mastery win');
     await screenshot(page, 'mastery-win');
 
@@ -638,8 +675,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
     });
     await assertVisible(page, '.reqwin.done', 'request part 1 win card');
     const partWinText = await page.locator('.reqwin').innerText();
-    ok(partWinText.includes('Request 1/2 done') && partWinText.includes('Level 42'),
-      `part 1 win sheet previews part 2 level (${partWinText.replace(/\n/g, ' | ')})`);
+    ok(partWinText.includes('1/2 ✓') && !/[A-Za-z]{3,}/.test(partWinText) &&
+      (await page.locator('.reqwin').getAttribute('aria-label')).includes('Part 2 waits on Level 42'),
+      `part 1 win chip icon only, part 2 in aria (${partWinText})`);
     await assertVisible(page, '.winwrap button[data-a="next"]', 'request win Next button');
     await assertNoHorizontalOverflow(page, 'character request part win');
     await screenshot(page, 'request-win');
@@ -651,12 +689,11 @@ async function runFrames(page, frames, stepMs = 16.666) {
       G.win();
     });
     await page.waitForFunction(() =>
-      document.querySelector('.reqwin')?.innerText.includes('sticker'), null, {polling: 100});
+      document.querySelector('.reqwin')?.getAttribute('aria-label').includes('sticker'), null, {polling: 100});
     const completeText = await page.locator('.reqwin').innerText();
-    ok(completeText.includes("Ana's request complete") &&
-       completeText.includes('Market Stall sticker') &&
-       completeText.includes('waits at Level 43'),
-      `completion win sheet shows sticker and next request (${completeText.replace(/\n/g, ' | ')})`);
+    ok(completeText.includes('✓') && !/[A-Za-z]{3,}/.test(completeText) &&
+       (await page.locator('.reqwin').getAttribute('aria-label')).includes('waits at Level 43'),
+      `completion win chip icon only, sticker/next in aria (${completeText})`);
     await assertVisible(page, '.winwrap button[data-a="next"]', 'request complete Next button');
     await assertNoHorizontalOverflow(page, 'character request complete');
     await screenshot(page, 'request-complete');

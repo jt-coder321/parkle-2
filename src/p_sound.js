@@ -51,6 +51,10 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  const sa=+a.symSeq||0,sb=+b.symSeq||0;
  if(sa<1&&sb<1){r.sym=false;r.symSeq=1}
  else{const newer=sb>sa?b:a;r.sym=newer.sym===true;r.symSeq=Math.max(sa,sb)}
+ // What's new read state: keep the newest version either copy has read, so
+ // merging an older copy cannot resurrect the NEW badge after it was opened.
+ const verCmp=(x,y)=>{const px=String(x||'0').split('.'),py=String(y||'0').split('.');for(let i=0;i<Math.max(px.length,py.length);i++){const d=(+px[i]||0)-(+py[i]||0);if(d)return d}return 0};
+ if(a.seenVer||b.seenVer)r.seenVer=verCmp(a.seenVer,b.seenVer)>=0?a.seenVer:b.seenVer;
  // Weather default OFF (v3.9.3 hotfix): same sequence rule as symbols, so
  // an old pre-hotfix copy (wx:true or absent, no seq) can never resurrect
  // weather over the migrated/explicit choice. Two pre-hotfix copies merge

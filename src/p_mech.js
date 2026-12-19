@@ -73,7 +73,7 @@ function cloudPush(){leaderSoon();if(!cloudReady||!DB||!USR)return;clearTimeout(
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
 async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
   if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
-   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();toast('Save loaded',1800);if(!started)$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play'}}}
+   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();if(typeof updateNewsBadge==='function')updateNewsBadge();toast('Save loaded',1800);if(!started)$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play'}}}
   cloudReady=true;if(!snap.exists||(save.updatedAt||0)>((snap.data()||{}).updatedAt||0))cloudPush()}catch(e){cloudReady=true}
  // the board keeps the name too, so a cleared phone gets it back
  try{if(!save.lbName){const id=await USR.id();const ls=id&&await DB.doc('leaders/'+id).get();const v=ls&&ls.exists&&ls.data();if(v&&v.name){save.lbName=cleanName(v.name);persistLocal()}}}catch(e){}
@@ -271,6 +271,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.9.5',date:'Dec 19',category:'fix',title:'Quiet updates, simple wins',body:['What\'s new no longer opens by itself when the game loads or updates','Tap What\'s new on the home screen, in Menu, or in Settings whenever you want to read it','A small NEW badge marks an unread update, and clears once you open it','Victory screens are now icons and numbers only — tap a chip for detail','Hold the board to fast-forward: the longer you hold, the faster, up to 4×']},
  {version:'3.9.4',date:'Dec 19',category:'fix',title:'Clearer gameplay',body:['Words no longer cover the crowd: objective, request and mastery are now tiny icon chips during play','Tap a chip, or open Menu, to read the full detail','Level banners and tips are short and brief, so the board stays in view']},
  {version:'3.9.3',date:'Dec 19',category:'fix',title:'Weather off by default',body:['Weather is now off by default, including for existing players','Want rain, snow, falling leaves or petals over the board? Turn it on in Settings > Weather','Your choice sticks from now on']},
  {version:'3.9.2',date:'Dec 19',category:'fix',title:'Stuck or out of date? Parkle restarts itself',body:['If you open an older version, Parkle now restarts into the newest one automatically — progress, coins and items are saved first','If the game crashes or a level wedges, a recovery screen restarts you safely instead of leaving a frozen page','If your main save copy is ever damaged, Parkle restores your backup copy and tells you','Offline play is never interrupted: restarts only happen when a newer version is really there']},
@@ -306,7 +307,10 @@ const NOTES=[
  {version:'1.3',date:'Dec 18',category:'challenges',title:'New challenges',body:['8 new challenges: groups, luggage, paint, tandems, lights, heavy buses, ferry, second gate','Colors change each try','Progress saves on your phone','Name leaderboard']},
  {version:'1.2',date:'Dec 18',category:'shop',title:'Coin shop',body:['Coin shop with boosters, colors and hats','Daily deal']},
 ];
-function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].version;persist();
+function newsUnread(){return save.seenVer!==NOTES[0].version}
+function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
+function updateNewsBadge(){const b=$('btnNew');if(!b)return;let badge=b.querySelector?b.querySelector('.newsdot'):null;if(!badge){if(!b.appendChild)return;badge=document.createElement('span');badge.className='newsdot';badge.textContent='NEW';badge.setAttribute('aria-hidden','true');b.appendChild(badge)}badge.hidden=!newsUnread();b.setAttribute('aria-label',newsUnread()?"What's new, unread update":"What's new")}
+function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].version;persist();updateNewsBadge();
  modal(`<div class="newshead"><button class="newsx" data-a="nback" aria-label="Back">‹</button><div class="newstitle"><h2>What's new</h2><div class="newsbrand"><span>⭐</span> Parkle 2</div></div><div class="newscone" aria-hidden="true">🚧</div></div><div class="newsl"></div><div class="btns"><button class="big" data-a="nback">Got it</button></div>`,
   ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'newsc');
  const box=$('mcard').querySelector('.newsl');
@@ -322,6 +326,6 @@ function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';s
   if(items.length===1){const p=document.createElement('p');p.textContent=items[0];text.appendChild(p)}
   else{const ul=document.createElement('ul');for(const item of items){const li=document.createElement('li');li.textContent=item;ul.appendChild(li)}text.appendChild(ul)}
   row.appendChild(text);card.appendChild(row);box.appendChild(card)})}
-// show the note once to players who played before this update; new players just start
-function maybeShowNews(){if(save.seenVer===NOTES[0].version)return;if((save.max||1)<=1){save.seenVer=NOTES[0].version;persist();return}if(state==='title'){$('title').hidden=true;whatsNew('title')}}
-setTimeout(maybeShowNews,900);
+// Updates are silent: What's new is tap-to-open only (home, Menu, Settings).
+// It must never auto-open on load, update, or return; the NEW badge is the only cue.
+updateNewsBadge();

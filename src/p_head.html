@@ -135,7 +135,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tagline{align-self:center;margin:12px 0 0;padding:6px 14px;border-radius:999px;background:rgba(255,248,234,.92);box-shadow:0 3px 0 rgba(34,40,58,.18);font:700 clamp(14px,4vw,17px) var(--display);color:var(--ink);white-space:nowrap}
 .tspacer{flex:1;min-height:16vh}
 .tbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.tbtns .big{min-height:clamp(58px,8.5vh,68px);padding:0 8px;border-radius:19px;font-size:clamp(17px,5vw,21px);white-space:nowrap}
+.tbtns .big{position:relative;min-height:clamp(58px,8.5vh,68px);padding:0 8px;border-radius:19px;font-size:clamp(17px,5vw,21px);white-space:nowrap}
+.newsdot{position:absolute;top:-7px;right:-4px;background:#ff3b4f;color:#fff;font:700 11px var(--display);padding:2px 7px;border-radius:999px;border:2px solid #fff;pointer-events:none}.newsdot[hidden]{display:none}
+.sgrp.links button .newsdot{position:static;margin-left:auto}
 .tbtns .big.plain{background:rgba(255,248,234,.97)}
 #btnPlay{grid-column:1/-1;min-height:clamp(72px,11vh,88px);border-radius:23px;background:linear-gradient(#e05236,#c93a24);box-shadow:0 6px 0 #9c2a16,0 10px 18px rgba(20,30,60,.28);font-size:clamp(28px,8vw,36px)}
 #btnPlay::before{content:"\25B6";font-size:.72em;margin-right:2px}
@@ -482,6 +484,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .winpanel .nextprev>span{font-size:12px}
 .progressw .mastline{color:#7a5200;font-weight:800}
 .progressw .scenicline{color:#176b2d;font-weight:800}
+.winchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(330px,100%);margin:0 auto 7px}
+.winchip{min-height:36px;border:2px solid rgba(20,24,40,.14);border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);padding:5px 12px;font:800 15px var(--display);cursor:pointer}
+.winchip.done{background:linear-gradient(#fff3c4,#ffe58a);border-color:#f5b82e}
+.winchip.near{background:linear-gradient(#e9f6ff,#d4ecff);border-color:#7cc0ff}
+.windetail{width:min(330px,100%);margin:0 auto 7px;padding:8px 12px;border-radius:14px;background:#fff;color:#39415f;box-shadow:0 2px 0 rgba(20,24,40,.12);font:700 13px/1.35 var(--display);text-align:center}
+button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:center;gap:8px;align-items:center}
 @media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:19px}.reliefchoice{font-size:15px}}
 .huddetail{margin:0 0 10px;padding:9px 12px;border-radius:16px;background:#fff;text-align:left;box-shadow:0 2px 0 rgba(20,24,40,.12)}
 .huddetail div{font:700 13px/1.35 var(--display);color:#39415f;margin:2px 0}
