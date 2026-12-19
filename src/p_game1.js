@@ -148,8 +148,8 @@ function* placeTiltG(r,P,F){let ops=0;
  bs.forEach(b=>{if(gone.has(b.id))o[b.y*cols+b.x]=b.id});gone=yield* runG();
  const nb=bs.filter(b=>gone.has(b.id)).map((b,i)=>({...b,id:i}));
  TB=nb;const o3=new Array(cols*rows).fill(-1);nb.forEach(b=>o3[b.y*cols+b.x]=b.id);
- const blocked=nb.filter(b=>!tiltPath(b,o3).ok).length/Math.max(1,nb.length);
- return{buses:nb,gars:[],bars:[],split:null,blocked,o3};
+ const nBlk=nb.filter(b=>!tiltPath(b,o3).ok).length,blocked=nBlk/Math.max(1,nb.length);
+ return{buses:nb,gars:[],bars:[],split:null,blocked,o3,free:nb.length-nBlk};
 }
  // vehicles are 3 half-cells wide; a car is 4 long, a van 5, a bus 7
 function dims(b){return b.tilt?[1,1]:b.h?[b.len,VW]:[VW,b.len]}
@@ -243,8 +243,8 @@ function* placeLotG(r,P,F){let ops=0;
  // how many start blocked (in play, empty garage lanes are open road)
  const o3=new Array(cols*rows).fill(-1);gNew.forEach(g=>g.box.forEach(([x,y])=>o3[at(x,y)]=10000+g.id));barNew.forEach(b=>b.cells.forEach(([x,y])=>o3[at(x,y)]=20000+b.id));
  const lotB=nb.filter(b=>!b.belt&&(b.gar===undefined||gNew[b.gar].q[0]===b.id));lotB.forEach(b=>cellsOf(b).forEach(([x,y])=>o3[at(x,y)]=b.id));
- TB=nb;const blocked=lotB.filter(b=>canGo(b,o3,cols,rows)<0).length/Math.max(1,lotB.length);
- return{buses:nb,gars:gNew,bars:barNew,split,blocked,o3};
+ TB=nb;const nBlk=lotB.filter(b=>canGo(b,o3,cols,rows)<0).length,blocked=nBlk/Math.max(1,lotB.length);
+ return{buses:nb,gars:gNew,bars:barNew,split,blocked,o3,free:lotB.length-nBlk};
 }
 const capOf=(b,n,r)=>b.color===LIMO?6:b.len>=7?40:b.len===5?[20,24][Math.floor(r()*2)]:n<=3?16:(n>=20?[4,8,12,16,16]:[8,12,16,16])[Math.floor(r()*(n>=20?5:4))];
 const plainV=b=>b.gar===undefined&&!b.belt&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&!b.lock&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined&&!b.part;
@@ -309,14 +309,17 @@ function pregenTick(ms){if(!preGen)return;const saved=TB,t0=performance.now();tr
 // can every vehicle on this board get out in some order? (a board where two vehicles block each other for good is thrown away)
 function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.gars,g.bars,g.split,false);for(let prog=true;prog;){prog=false;for(const id of[...D.on]){const b=g.buses[id];if(canGo(D.eff(b),D.o,P.cols,P.rows)>=0){D.go(b);prog=true}}}return D.gone.length===g.buses.length}finally{TB=saved}}
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
+// levels whose first pick of layout left only one vehicle free at the start: these need at least 3 free, so there is a real choice
+const OPEN3=new Set([96,193,287,336,453,512,515,532,588,647,773,830,837,863,932,940,980]);
+const LSALT={453:1,512:1,532:1,863:1}; // a different set of layouts to pick from, for levels that need one
 const SALT={38:1,110:1,188:1,250:1,278:1,279:2,285:1,479:1,505:1,519:1,559:1,736:1,769:2,889:2,902:1};
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
  for(let at=0;at<120;at++){
-  const r=mulberry32(hashStr('parkle2c:'+n+':'+at)),g=P.tilt?yield* placeTiltG(r,P,F):yield* placeLotG(r,P,F);
+  const r=mulberry32(hashStr('parkle2c:'+n+':'+at+(LSALT[n]?':L'+LSALT[n]:''))),g=P.tilt?yield* placeTiltG(r,P,F):yield* placeLotG(r,P,F);
   const area=shapeMask(P.shape.k,P.cols,P.rows).reduce((a,v)=>a+v,0)/(P.cols*P.rows);
   const sc=Math.min(g.buses.length/(P.minBus*Math.max(.6,area)),1)+Math.min(g.blocked/P.minBlocked,1)+(g.gars.length>=F.gar?.2:0)+(g.buses.filter(b=>b.belt).length>=F.belt?.1:0)+(g.bars.length>=F.bar?.2:0)+(!F.split||g.split?.2:0);
-  if(sc>bs&&(drainOK(P,g)||!best)){bs=sc;best=g}
+  if(sc>bs&&(drainOK(P,g)||!best)&&(!OPEN3.has(n)||g.free>=3||!best)){bs=sc;best=g}
   if(sc>=2.7&&best===g)break;yield;
  }
  const r=mulberry32(hashStr('parkle2q:'+n));const buses=best.buses,{gars,bars,split}=best;TB=buses;

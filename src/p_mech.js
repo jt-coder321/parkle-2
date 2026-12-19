@@ -174,7 +174,7 @@ const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color
 const NOTES=[
  {version:'2.9',date:'Dec 18',category:'home',title:'Living home screen',body:['Sunny Toy Town is alive: buses loop the town road while riders dance on the sidewalks']},
  {version:'2.8',date:'Dec 18',category:'fix',title:'Settings scrolls again',body:['Settings scrolls all the way down to Leaderboard, What\'s new, How to play and the version line']},
- {version:'2.7',date:'Dec 19',category:'levels',title:'Room to breathe',body:['Vehicles spread out across the lot with clear gaps','Hard levels start with 3 open spots, so an early mistake can cost the level','Every hard level has more than one way to win']},
+ {version:'2.7',date:'Dec 19',category:'levels',title:'Room to breathe',body:['Vehicles spread out across the lot with clear gaps','Hard levels start with 3 open spots, so an early mistake can cost the level','Every level has at least 2 ways to win']},
  {version:'2.6',date:'Dec 18',category:'settings',title:'Difficulty analytics',body:['Tap the version line in Settings 7 times for a per-level funnel: starts, wins, dead ends and booster wins','Anonymous level counts queue for every player, with no name or device id','Copy the analytics JSON there to tune difficulty from data']},
  {version:'2.5',date:'Dec 18',category:'shop',title:'Sunny Cards everywhere',body:['Shop, Leaderboard and Settings now match Sunny Toy Town, with a card for everything']},
  {version:'2.4',date:'Dec 18',category:'news',title:'Sunny Cards update page',body:["What's new now matches Sunny Toy Town, with a card for every update"]},
