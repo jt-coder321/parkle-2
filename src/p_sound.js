@@ -7,7 +7,13 @@ let save={level:1,max:1,coins:80,sound:true};
 const SAVE_V=1,NATIVE=(()=>{try{return window.ParkleNative||null}catch(e){return null}})();
 function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
  const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
- const base=(b.max||1)>(a.max||1)?b:a;return mg(base,base===b?a:b)}
+ const base=(b.max||1)>(a.max||1)?b:a,r=mg(base,base===b?a:b);
+ // Momentum pause/resume is a sequence, not a max: the copy with the later
+ // pauseSeq decides paused, while counts/claims/pending choices merge by max/union.
+ if(a.mom&&b.mom&&typeof a.mom==='object'&&typeof b.mom==='object'){
+  const newer=(+b.mom.pauseSeq||0)>(+a.mom.pauseSeq||0)?b.mom:a.mom;
+  r.mom.paused=newer.paused?1:0;r.mom.pauseSeq=Math.max(+a.mom.pauseSeq||0,+b.mom.pauseSeq||0)}
+ return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
  try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
@@ -22,6 +28,23 @@ try{if(NATIVE&&NATIVE.getSb&&!localStorage.getItem('parkle2.sb')){const sb=NATIV
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 save.v=Math.max(save.v||0,SAVE_V);
 save.ch=save.ch||{};save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
+// District Route + Forgiving Momentum (fields only added). Old Road Trip stops
+// migrate into momentum count and are marked paid, so no reward is paid twice
+// and no earned stop is lost. Route claims are a level->1 union across copies.
+function momInit(){
+ const oldTrip=Math.max(0,Math.min(4,+save.trip||0));
+ save.mom=save.mom&&typeof save.mom==='object'&&!Array.isArray(save.mom)?save.mom:{};
+ const M=save.mom;
+ for(const k of['count','total','paidThrough','paused','pauseSeq'])M[k]=Math.max(0,+M[k]||0);
+ M.pending=M.pending&&typeof M.pending==='object'&&!Array.isArray(M.pending)?M.pending:{};
+ if(M.count<oldTrip){M.count=oldTrip;M.paidThrough=Math.max(M.paidThrough,oldTrip)}
+ M.total=Math.max(M.total,M.count);M.paused=M.paused?1:0;
+ save.trip=M.count%5;
+ save.route=save.route&&typeof save.route==='object'&&!Array.isArray(save.route)?save.route:{};
+ save.route.claims=save.route.claims&&typeof save.route.claims==='object'&&!Array.isArray(save.route.claims)?save.route.claims:{};
+ return M;
+}
+momInit();
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
 function persist(){save.updatedAt=Date.now();const r=writeSave();try{cloudPush()}catch(e){}return r}
 // write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage.
@@ -58,7 +81,7 @@ function loopRole(n){if(n<41)return'other';if(n%10===0)return'gate';if(n<=60)ret
 function loopInit(){
  save.loop=save.loop&&typeof save.loop==='object'&&!Array.isArray(save.loop)?save.loop:{};
  const L=save.loop;
- for(const k of['wins','next','quit','winSeq','nextSeq','quitSeq','pendingLevel','pendingAt'])L[k]=Math.max(0,+L[k]||0);
+ for(const k of['wins','next','quit','winSeq','nextSeq','quitSeq','pendingLevel','pendingAt','routeOpens','landmarkWins','checkpointClaims','gateClaims','momentumWins','momentumPauses','choiceClaims'])L[k]=Math.max(0,+L[k]||0);
  L.pendingRole=typeof L.pendingRole==='string'?L.pendingRole:'';
  L.buckets=L.buckets&&typeof L.buckets==='object'?L.buckets:{};
  for(const k of['lt2','2to5','5to15','15to60','gt60'])L.buckets[k]=Math.max(0,+L.buckets[k]||0);
@@ -78,11 +101,14 @@ function loopNext(ms){try{const L=loopInit();if(L.winSeq<=L.nextSeq+L.quitSeq)re
  L.next++;L.nextSeq=L.winSeq-L.quitSeq;
  const sec=Math.max(0,(+ms||0)/1000),k=sec<2?'lt2':sec<5?'2to5':sec<15?'5to15':sec<60?'15to60':'gt60';
  L.buckets[k]++;L.pendingLevel=0;L.pendingAt=0;L.pendingRole=''}catch(e){}}
+function loopEvent(k,amt){try{const L=loopInit();if(k in L)L[k]+=amt||1}catch(e){}}
 function loopExport(){const L=loopInit(),roles={};
  for(const r of LOOP_ROLES){const x=L.roles[r];roles[r]={...x,winRate:x.starts?+(x.wins/x.starts).toFixed(3):0}}
  return{wins:L.wins,next:L.next,winToNext:L.wins?+(L.next/L.wins).toFixed(3):0,quitAfterWin:L.quit,
   pending:L.winSeq>L.nextSeq+L.quitSeq?{level:L.pendingLevel,role:L.pendingRole}:null,
-  nextTapBuckets:{...L.buckets},roles};
+  nextTapBuckets:{...L.buckets},roles,
+  route:{opens:L.routeOpens,landmarkWins:L.landmarkWins,checkpointClaims:L.checkpointClaims,gateClaims:L.gateClaims},
+  momentum:{wins:L.momentumWins,pauses:L.momentumPauses,choiceClaims:L.choiceClaims,count:momInit().count,paused:!!momInit().paused}};
 }
 
 let anaRun=null;

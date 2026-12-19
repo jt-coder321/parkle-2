@@ -20,6 +20,7 @@ const SUITES = [
   {id: 'save-fuzz', name: 'Save fuzz/properties', cmd: [node, ['tests/save-fuzz.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'analytics', name: 'Difficulty analytics', cmd: [node, ['tests/analytics.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'arc-director', name: 'Arc Director/open loop', cmd: [node, ['tests/arc-director.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
+  {id: 'district-momentum', name: 'District Route/Momentum', cmd: [node, ['tests/district-momentum.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'shop', name: 'Shop/settings flow', cmd: [node, ['shop.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'backup', name: 'Backup/restore flow', cmd: [node, ['bak.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'leaderboard', name: 'Leaderboard submit', cmd: [node, ['sb.js', '412', '915']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
