@@ -212,9 +212,9 @@ function* placeLotG(r,P,F){let ops=0;
  for(let a=0;a<1600&&used<goal;a++){if(++ops%200===0)yield;
   const len=lenPick(),h=r()<.5,[w,hh]=dims({len,h});
   const b={x:cb(0,cols-w),y:cb(0,rows-hh),len,h,dir:h?(r()<.5?1:3):(r()<.7||F.belt?0:2)}; // with a belt along the bottom, nothing faces down
-  if(r()<.8){if(h)b.y=Math.min(rows-hh,Math.round(b.y/VW)*VW);else b.x=Math.min(cols-w,Math.round(b.x/VW)*VW)} // mostly line up in rows and columns, with some loose ones
+  if(r()<.3){if(h)b.y=Math.min(rows-hh,Math.round(b.y/VW)*VW);else b.x=Math.min(cols-w,Math.round(b.x/VW)*VW)} // scattered like a real lot: only a few line up in rows and columns
   if(!fits(b))continue;put(b);
-  const mx=cols-w-b.x;if(r()<.55&&mx!==b.x){const m={x:mx,y:b.y,len,h,dir:b.dir===1?3:b.dir===3?1:b.dir};if(fits(m))put(m)}
+  const mx=cols-w-b.x;if(r()<.15&&mx!==b.x){const m={x:mx,y:b.y,len,h,dir:b.dir===1?3:b.dir===3?1:b.dir};if(fits(m))put(m)}
  }
  // barriers: a gate bar right in front of a vehicle that lifts after a few vehicles have left
  for(let bi=0,tries=0;bi<F.bar&&tries<120&&bs.length;tries++){const b=bs[Math.floor(r()*bs.length)];if(b.gar!==undefined)continue;

@@ -817,9 +817,9 @@ function* placeLotG(r,P,F){let ops=0;
  for(let a=0;a<1600&&used<goal;a++){if(++ops%200===0)yield;
   const len=lenPick(),h=r()<.5,[w,hh]=dims({len,h});
   const b={x:cb(0,cols-w),y:cb(0,rows-hh),len,h,dir:h?(r()<.5?1:3):(r()<.7||F.belt?0:2)}; // with a belt along the bottom, nothing faces down
-  if(r()<.8){if(h)b.y=Math.min(rows-hh,Math.round(b.y/VW)*VW);else b.x=Math.min(cols-w,Math.round(b.x/VW)*VW)} // mostly line up in rows and columns, with some loose ones
+  if(r()<.3){if(h)b.y=Math.min(rows-hh,Math.round(b.y/VW)*VW);else b.x=Math.min(cols-w,Math.round(b.x/VW)*VW)} // scattered like a real lot: only a few line up in rows and columns
   if(!fits(b))continue;put(b);
-  const mx=cols-w-b.x;if(r()<.55&&mx!==b.x){const m={x:mx,y:b.y,len,h,dir:b.dir===1?3:b.dir===3?1:b.dir};if(fits(m))put(m)}
+  const mx=cols-w-b.x;if(r()<.15&&mx!==b.x){const m={x:mx,y:b.y,len,h,dir:b.dir===1?3:b.dir===3?1:b.dir};if(fits(m))put(m)}
  }
  // barriers: a gate bar right in front of a vehicle that lifts after a few vehicles have left
  for(let bi=0,tries=0;bi<F.bar&&tries<120&&bs.length;tries++){const b=bs[Math.floor(r()*bs.length)];if(b.gar!==undefined)continue;
@@ -1632,7 +1632,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 59fcf2</p></div>`,setAct,'shopc setc');
+  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 1a0d9e</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1787,7 +1787,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='59fcf2';let newBuild=null,updAskedFor=null;
+const BUILD='1a0d9e';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -1800,6 +1800,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
+ {v:'2.3',d:'Dec 18',items:['Cars are scattered at angles again, no more perfect lines']},
  {v:'2.2',d:'Dec 18',items:['Victory page now rotates 10 designs and 10 cheers, never the same one twice in a row']},
  {v:'2.1',d:'Dec 18',items:['New Sunny Toy Town home screen','Cleaner toy look in game: warm cream lot, grass edges, painted lines, glossier vehicles and clearer arrows']},
  {v:'2.0',d:'Dec 18',items:['Levels follow a rhythm: easy, easy, medium, medium, hard, and a super hard level every 10th','Hard levels have bigger lots with more vehicles','The middle loop is sized to each level, so riders always queue to get in','Vehicles drive around obstacles, never over them','At most 8 colors per level','When an update is out, the next level offers to reload']},
@@ -1869,7 +1870,7 @@ function drawBg(c){ // static scenery, cached
  g.fillStyle='#f3e3c4';g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
  g.fillStyle='#69b84f';g.fillRect(xl,L.boardTop-8,14,LH-L.boardTop+8);g.fillRect(xr-14,L.boardTop-8,14,LH-L.boardTop+8);
  g.fillStyle='#57a843';for(let y=L.boardTop;y<LH;y+=13){g.beginPath();g.arc(xl+7,y,7,0,7);g.arc(xr-7,y+6,7,0,7);g.fill()}
- g.strokeStyle='rgba(190,160,110,.28)';g.lineWidth=2;g.setLineDash([12,12]);for(let x=54;x<400;x+=58){g.beginPath();g.moveTo(x,L.boardTop+18);g.lineTo(x,LH-14);g.stroke()}for(let y=L.boardTop+54;y<LH-20;y+=72){g.beginPath();g.moveTo(28,y);g.lineTo(372,y);g.stroke()}g.setLineDash([]);
+ g.fillStyle='rgba(190,160,110,.16)';for(let x=44;x<390;x+=46)for(let y=L.boardTop+34;y<LH-16;y+=52){g.beginPath();g.arc(x+((x*y)%17),y,2.2,0,7);g.fill()}
  g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.beginPath();g.moveTo(18,L.boardTop+8);g.lineTo(18,LH-10);g.moveTo(382,L.boardTop+8);g.lineTo(382,LH-10);g.stroke();
  g.fillStyle='#fff8ea';g.fillRect(xl,L.boardTop-8,xr-xl,3);g.fillStyle='rgba(120,90,50,.12)';g.fillRect(xl,L.boardTop-5,xr-xl,2);
 }
@@ -2156,8 +2157,8 @@ function render(){
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
-  if(b.jit===undefined)b.jit=b.tilt?0:((hashStr(lv.n+':j:'+b.id)%1000)/1000-.5)*.12; // a slight random skew so tidy grid boards don't look machine-made
-  drawVehicle(b,cx,cy-2,hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
+  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*.34;b.jx=b.tilt?0:(h2-.5)*7;b.jy=b.tilt?0:(h3-.5)*7} // scattered parking: every grid vehicle sits at its own angle and offset
+  drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}
