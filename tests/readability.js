@@ -21,7 +21,7 @@ ok(/f\.k==='blk'/.test(g3) && /setLineDash\(\[7,6\]\)/.test(g3), 'ghost path + b
 ok(/still=reduced\|\|save\.fx===false/.test(g3), 'ghost respects Motion/reduced-motion (static, no pulse)');
 
 // --- leaderboard full page + cone clear of title ---
-ok(/\(shopc\|newsc\|leadc\|routec\)/.test(g2), 'leaderboard opens as a full page');
+ok(/\(shopc\|newsc\|leadc\|routec|levelsc\)/.test(g2), 'leaderboard opens as a full page');
 ok(/#modal\.page \.card\.leadc\{[^}]*height:100%/.test(head), 'leaderboard page fills the screen (no gameplay bleed)');
 ok(/\.card\.leadc \.leadhead\{[^}]*padding:[^}]*74px/.test(head), 'leaderboard title padded clear of the cone');
 

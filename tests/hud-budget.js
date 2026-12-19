@@ -53,18 +53,19 @@ function loadGame() {
 }
 const G = loadGame();
 const S = G.save;
-const wordy = t => /[A-Za-z]{3,}/.test(t || '');
+const labelled = t => /^(Goal|Task|Par) /.test(t || '');
 
 for (const n of [41, 45, 50, 56, 60, 65, 70, 80]) {
   S.max = Math.max(S.max || 1, n); S.level = n;
   S.req = {parts: {}, done: {}, seen: {}, cur: null, seq: 0};
+  S.seenSys = {goal:1,req:1,par:1,route:1,mom:1};
   G.startLevel(n);
   const chips = {
     obj: G.objectiveChipText(), req: G.reqChipText(), mast: G.masteryChipText(),
   };
   for (const [k, t] of Object.entries(chips)) {
-    ok(t.length > 0 && [...t].length <= 12 && !wordy(t),
-      `Lv ${n} ${k} chip icon/number only (${JSON.stringify(t)})`);
+    ok(t.length > 0 && [...t].length <= 16 && labelled(t),
+      `Lv ${n} ${k} chip one-word label + icon/numbers (${JSON.stringify(t)})`);
   }
   // Full detail still exists for pause/win/aria.
   ok(G.objectiveHudText(G.objRun.obj).length > chips.obj.length,
@@ -72,6 +73,14 @@ for (const n of [41, 45, 50, 56, 60, 65, 70, 80]) {
   ok(G.reqHudText().length > chips.req.length,
     `Lv ${n} request full text retained for pause/win`);
 }
+
+// First-time splash: shows once per system, then never again.
+S.seenSys = {}; S.max = 41; S.level = 41;
+S.req = {parts: {}, done: {}, seen: {}, cur: null, seq: 0};
+G.startLevel(41); G.maybeSysSplash(41);
+ok(S.seenSys.goal && S.seenSys.req && S.seenSys.par && S.seenSys.route && S.seenSys.mom,
+  'first 41+ level marks Goal/Task/Par/Route/Streak splash seen');
+ok(G.maybeSysSplash(41) === false, 'chip splash never repeats');
 
 // Toast strings during play stay short: scan gameplay sources.
 const src = ['p_game1.js', 'p_game2.js', 'p_game3.js', 'p_mech.js', 'p_3d.js', 'p_shop.js', 'p_route.js']

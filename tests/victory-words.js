@@ -31,5 +31,9 @@ ok(/function win\(\)\{resetHold\(\)/.test(g2) && /function lose\(\)\{resetHold\(
 ok(/steps=Math\.max\(1,Math\.ceil\(sp\)\)/.test(g2), 'update substeps at speed, no tunneling');
 ok(/lvT\+=realDt/.test(g2), 'level clock stays real-time under fast-forward');
 ok(/pill\('⏩ '\+Math\.floor\(holdSpeed\(\)\)\+'×'/.test(g3), 'indicator is icon + Nx only');
+ok(/'Goal '\+o\.icon/.test(g2) && /'Task '\+char\.icon/.test(g2) &&
+   /'Par '\+\(scenic/.test(g2) && /'Streak 🚌 '/.test(g2) && /'Route 🗺️ '/.test(g2),
+  'victory chips one-word labels: Goal/Task/Par/Streak/Route');
+ok(/\.hchip:after,\.winchip:after\{content:'›'/.test(head), 'chips show tap affordance');
 console.log(fails ? fails + ' failed' : 'victory-words all passed');
 process.exit(fails ? 1 : 0);
