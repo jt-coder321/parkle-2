@@ -16,4 +16,13 @@ let put=null;s=boot({parkle2:JSON.stringify({max:3,level:3,coins:500,own:{hat:['
 ok(s.max===20&&s.level===20&&s.coins===500&&s.own.hat.includes('cap')&&s.own.hat.includes('crown')&&s.won[19]===1,'app copy merges: level 20, 500 coins, both hats');
 // 5. the hand-over key merges the same way and is cleared
 const st2={parkle2:JSON.stringify({max:5,level:5}),'parkle2.import':JSON.stringify({max:8,level:8,coins:10})};s=boot(st2);ok(s.max===8&&!st2['parkle2.import'],'hand-over merges and is cleared');
+// 6. v3.9.1 hotfix: existing default-ON symbols reset OFF once, progress kept
+s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,sym:true,won:{29:1}})});
+ok(s.sym===false&&s.symSeq===1&&s.max===30&&s.coins===777&&s.won[29]===1,'existing symbols ON reset OFF once, progress/coins kept');
+// 7. explicit opt-in after migration persists on load
+s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,sym:true,symSeq:2})});
+ok(s.sym===true&&s.symSeq===2,'explicit symbols opt-in persists');
+// 8. old app copy with symbols ON cannot resurrect over migrated OFF
+s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,sym:false,symSeq:1})},{getSave:()=>JSON.stringify({max:31,level:31,coins:10,sym:true}),putSave:()=>{}});
+ok(s.sym===false&&s.symSeq===1&&s.max===31&&s.coins===777,'old app copy cannot resurrect symbols, further progress still merges');
 process.exitCode=fail?1:0;console.log(fail?fail+' failed':'all passed');
