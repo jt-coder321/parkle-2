@@ -28,6 +28,19 @@ Every update must keep every player's progress, in the browser and in the app. T
 - Players can copy a backup code from Settings and restore it anywhere.
 - Run `node tests/savecompat.js` before every push. It must say "all passed".
 
+## Level arcs
+
+Levels 1-60 are hand-set; from level 41 they gain label-only five-stop arcs
+(Discover, Play, Twist, Build-Up, Finale/Gate) derived from their existing
+mechanics and tier, with boards and difficulty unchanged. From level 61, the
+Arc Director runs authored five-level arcs (Discover, Play, Twist, Relief,
+Finale) with rotating mechanic
+families (Market, Beltworks, Ferry Pier, Old Town) and a district Gate every
+10th level. The HUD names the role/focus, and the victory sheet previews the
+exact next level. Local aggregate telemetry tracks win-to-next conversion,
+Next-tap timing buckets, quit-after-win, and starts/wins/fails/restarts by role;
+it stays on the device and is included in the hidden analytics export.
+
 ## Checking every level
 
 - `node tests/checkall.js` builds each of the 1000 levels once and, on every CPU core at once: proves it can be won without boosters at its real middle-loop size, plays it in the flat look and with a 3D stand-in (catching crashes), and checks no vehicle drives over another vehicle, a garage, a barrier or the belt. About 7 minutes on 4 cores; it used to take over 40 minutes across separate scripts.
@@ -55,7 +68,8 @@ The game is written in parts under `src/`. Run `python3 build.py` to put them to
 Install pinned test dependencies once with `npm ci --prefix tests`, then use the same
 entrypoint locally and in CI:
 
-- `node tests/run.js --quick`: build drift, save compatibility/fuzz, analytics, shop,
+- `node tests/run.js --quick`: build drift, save compatibility/fuzz, analytics,
+  Arc Director/open-loop, shop,
   backup, leaderboard, settings, victory, level snapshots, and sampled levels.
 - `node tests/run.js --browser`: phone-viewport smoke and visual regression. First run
   also needs `cd tests && npx playwright install --only-shell chromium`.
