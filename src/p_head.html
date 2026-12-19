@@ -81,7 +81,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .winwrap .gj{text-transform:uppercase;font-size:clamp(30px,9vw,42px);text-align:center;line-height:1.05}
 .winpanel .pile{margin:2px 0 6px;font-size:26px;color:var(--ink);text-shadow:none}
 .winpanel .pile .stack{width:38px;height:34px}.winpanel .pile .stack .coin{width:28px;height:28px}
-.card.win .winpanel .tripw{margin:0 auto 10px;padding:6px 10px;font-size:13px;background:#fff;box-shadow:0 2px 0 rgba(20,24,40,.12)}
+.card.win .winpanel .tripw{margin:0 auto 8px;padding:6px 10px;font-size:13px;background:#fff;box-shadow:0 2px 0 rgba(20,24,40,.12)}
+.nextprev{width:min(320px,100%);margin:0 auto 10px;padding:8px 12px;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.nextprev b{font:700 16px/1.15 var(--display)}.nextprev>span{font:700 13px/1.2 var(--display);color:#68708c}
+.arcrow{display:flex;align-items:center;gap:8px;font:700 12px/1.2 var(--display);color:#68708c;text-transform:uppercase;letter-spacing:.4px}
+.arcdotsw{display:inline-flex;gap:4px}.arcdotsw i{width:10px;height:10px;border-radius:50%;background:#d9dbe6;box-shadow:inset 0 0 0 2px #fff}
+.arcdotsw i.done{background:#3fc94b}.arcdotsw i.next{background:#ffd25a;box-shadow:0 0 0 2px #f5b82e}
+#arc{display:inline-block;margin-top:2px;padding:1px 9px;border-radius:999px;background:rgba(255,248,234,.94);color:#39415f;font:700 12px/18px var(--display);box-shadow:0 2px 0 rgba(20,24,40,.25);white-space:nowrap}
+#arc[hidden]{display:none}
 .winwrap .btns{width:min(260px,100%)}.winwrap .big.orange{width:100%;min-height:56px;font-size:23px}
 .win-trophy{background-color:#20294d}.win-bus{background-color:#20294d}
 .win-star{background-color:#20294d}.win-party{background-color:#20294d}
@@ -371,7 +378,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div id="hud">
   <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div></div>
+  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>
