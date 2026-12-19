@@ -34,6 +34,16 @@ Every update must keep every player's progress, in the browser and in the app. T
 - `QUICK=1 node tests/checkall.js` checks levels 1-60 and every 10th level in about a minute. CI runs this before building the APK.
 - `A=100 B=200 node tests/checkall.js` checks a range. Results are saved to tests/checkall.last.json.
 
+## Adding a What's new entry
+
+Claude or Muse: add one entry at the top of `NOTES` in `src/p_mech.js`. No HTML or CSS needed; Sunny Cards styles it automatically and the top entry gets the NEW badge.
+
+```js
+{version:'2.5',date:'Dec 19',category:'layout',title:'Short title',body:['One change','Another change']},
+```
+
+Categories: `layout`, `victory`, `home`, `levels`, `fix`, `leaderboard`, `polish`, `music`, `settings`, `look`, `riders`, `challenges`, `shop`, `news`. Each category supplies its icon and color. An unknown category falls back to sparkles on orange, and an optional `icon:'🚀'` overrides the category icon. Long titles and body text wrap; the page scrolls vertically only.
+
 ## Build
 
 The game is written in parts under `src/`. Run `python3 build.py` to put them together into `index.html` (and `tests/game.js` for the tests).
