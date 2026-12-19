@@ -36,6 +36,14 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
    if(!ok(y)){r.mast.best[n]={taps:+x.taps,blocked:Math.max(0,+x.blocked||0)};continue}
    const pick=(+y.taps<+x.taps||(+y.taps===+x.taps&&(+y.blocked||0)<(+x.blocked||0)))?y:x;
    r.mast.best[n]={taps:+pick.taps,blocked:Math.max(0,+pick.blocked||0)}}}
+ // Character request cursor is a sequence: the copy with the later seq
+ // decides the active request/part, so an old copy cannot resurrect a
+ // completed part. Parts, stickers and seen marks union above.
+ if(a.req&&b.req&&typeof a.req==='object'&&typeof b.req==='object'){
+  r.req=r.req&&typeof r.req==='object'?r.req:{};
+  const newer=(+b.req.seq||0)>(+a.req.seq||0)?b.req:a.req;
+  r.req.cur=newer.cur&&typeof newer.cur==='object'?{...newer.cur}:null;
+  r.req.seq=Math.max(+a.req.seq||0,+b.req.seq||0)}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -89,6 +97,19 @@ function mastInit(){
  return save.mast;
 }
 relInit();mastInit();
+// Character Requests (fields only added). save.req.parts[level]=1 and
+// save.req.done[requestStart]=1 are claim-once unions; save.req.cur is the
+// active {start,part} cursor with a merge sequence; seen[start]=1 marks the
+// request-start telemetry so it counts once. No expiry: a request waits.
+function reqInit(){
+ save.req=save.req&&typeof save.req==='object'&&!Array.isArray(save.req)?save.req:{};
+ for(const k of['parts','done','seen'])save.req[k]=save.req[k]&&typeof save.req[k]==='object'&&!Array.isArray(save.req[k])?save.req[k]:{};
+ save.req.seq=Math.max(0,+save.req.seq||0);
+ const c=save.req.cur;
+ save.req.cur=c&&typeof c==='object'&&+c.start>=41&&(c.part===1||c.part===2)?{start:+c.start,part:c.part}:null;
+ return save.req;
+}
+reqInit();
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
 function persist(){save.updatedAt=Date.now();const r=writeSave();try{cloudPush()}catch(e){}return r}
 // write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage.
@@ -152,6 +173,13 @@ function loopInit(){
  for(const r of LOOP_ROLES){L.mastery.roles[r]=L.mastery.roles[r]&&typeof L.mastery.roles[r]==='object'?L.mastery.roles[r]:{};
   for(const k of['starts','wins','stars','best'])L.mastery.roles[r][k]=Math.max(0,+L.mastery.roles[r][k]||0)}
  L.mastery.setRewards=Math.max(0,+L.mastery.setRewards||0);
+ // Character Requests aggregate only: starts, part completions, full
+ // completions and missed-part wins, by district family. Local only.
+ L.requests=L.requests&&typeof L.requests==='object'&&!Array.isArray(L.requests)?L.requests:{};
+ for(const k of['starts','part1','part2','complete','missed'])L.requests[k]=Math.max(0,+L.requests[k]||0);
+ L.requests.families=L.requests.families&&typeof L.requests.families==='object'?L.requests.families:{};
+ for(const k in L.requests.families){const f=L.requests.families[k]=L.requests.families[k]&&typeof L.requests.families[k]==='object'?L.requests.families[k]:{};
+  for(const x of['starts','complete'])f[x]=Math.max(0,+f[x]||0)}
  return L;
 }
 function loopBoot(){const L=loopInit(),unresolved=L.winSeq-L.nextSeq-L.quitSeq;
@@ -188,6 +216,11 @@ function loopMastery(n,kind){try{const M=loopInit().mastery;
  if(kind==='set'){M.setRewards++;return}
  const r=M.roles[loopRole(n)];if(r&&kind in r)r[kind]++;
  }catch(e){}}
+function loopRequest(kind,family){try{const R=loopInit().requests;
+ if(kind in R)R[kind]++;
+ if(family&&(kind==='starts'||kind==='complete')){
+  const f=R.families[family]=R.families[family]||{starts:0,complete:0};f[kind]++}
+ }catch(e){}}
 function loopExport(){const L=loopInit(),roles={};
  for(const r of LOOP_ROLES){const x=L.roles[r];roles[r]={...x,winRate:x.starts?+(x.wins/x.starts).toFixed(3):0}}
  return{wins:L.wins,next:L.next,winToNext:L.wins?+(L.next/L.wins).toFixed(3):0,quitAfterWin:L.quit,
@@ -197,7 +230,8 @@ function loopExport(){const L=loopInit(),roles={};
   momentum:{wins:L.momentumWins,pauses:L.momentumPauses,choiceClaims:L.choiceClaims,count:momInit().count,paused:!!momInit().paused},
   objectives:JSON.parse(JSON.stringify(L.objectives)),
   relief:JSON.parse(JSON.stringify(L.relief)),
-  mastery:JSON.parse(JSON.stringify(L.mastery))};
+  mastery:JSON.parse(JSON.stringify(L.mastery)),
+  requests:JSON.parse(JSON.stringify(L.requests))};
 }
 
 let anaRun=null;

@@ -437,6 +437,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* Transparent Relief + Personal Mastery */
 #mast{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:rgba(255,248,234,.94);color:#39415f;border:2px solid #f5b82e;box-shadow:0 2px 0 rgba(20,24,40,.25);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
 #mast[hidden],#reliefBtn[hidden]{display:none}
+#req{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:rgba(255,243,214,.96);color:#5a3a10;border:2px solid #e8a13a;box-shadow:0 2px 0 rgba(20,24,40,.25);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
+#req[hidden]{display:none}
+.reqwin{width:min(330px,100%);margin:0 auto 8px;padding:8px 12px;border-radius:16px;background:#fff3d6;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);text-align:center;border:2px solid #e8a13a}
+.reqwin.done{background:linear-gradient(#ffe9b8,#ffd98a)}
+.reqwin.miss{background:#fff;border-color:#d9dbe6}
+.reqwin b{display:block;font:800 15px/1.2 var(--display)}
+.reqwin span{display:block;margin-top:2px;font:700 12.5px/1.25 var(--display);color:#5d667c;overflow-wrap:anywhere}
+.winpanel .reqwin{padding:6px 10px;margin-bottom:6px}.winpanel .reqwin b{font-size:14px}.winpanel .reqwin span{font-size:12px}
+.reqhead{display:flex;gap:12px;align-items:flex-start}
+.charavatar{width:64px;height:64px;flex:0 0 64px;border-radius:50%;box-shadow:0 3px 0 rgba(23,54,93,.18)}
+.reqhead>div{min-width:0}
+.stickershelf{margin-top:10px!important}
+.sticker{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin:2px;border-radius:50%;background:#fff;border:2px dashed #e8a13a;font-size:19px;vertical-align:middle}
+.nosticker{color:#68708c}
+@media(max-width:380px){#req{font-size:11.5px;padding:3px 8px}.charavatar{width:54px;height:54px;flex-basis:54px}}
 #reliefBtn{pointer-events:auto;display:block;margin:4px auto 0;min-height:36px;padding:5px 14px;border:2px solid #fff;border-radius:999px;background:linear-gradient(#5ade82,#1d9a46);color:#fff;box-shadow:0 3px 0 #11702f,0 5px 10px rgba(20,30,60,.25);font:800 13px/1.2 var(--display);cursor:pointer;touch-action:manipulation}
 #reliefBtn:active{transform:translateY(2px)}
 .reliefcard{border:5px solid #3fc94b;background:linear-gradient(#fffdf4,#eaffef)}
@@ -472,7 +487,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div id="hud">
   <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="obj" hidden></div><div id="mast" hidden></div><button id="reliefBtn" hidden>🛟 Relief options</button></div>
+  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="obj" hidden></div><div id="req" hidden></div><div id="mast" hidden></div><button id="reliefBtn" hidden>🛟 Relief options</button></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>

@@ -291,6 +291,7 @@ function objTap(){mastTap();if(objRun)objRun.taps++}
 function objBooster(){mastBooster();if(objRun)objRun.boosters++}
 function objReveal(b){if(objRun&&b&&b.hid)objRun.mystery[b.id]=dep}
 function objSend(b){
+ reqSend(b);
  if(!objRun||!b)return;
  const at=Math.max(1,dep);objRun.sends=at;
  if(b.pc!==undefined){objRun.painted++;if(!objRun.paintedAt)objRun.paintedAt=at}
@@ -309,6 +310,7 @@ function objTandem(){if(objRun&&!objRun.tandemAt)objRun.tandemAt=dep+2}
 function objSplitOpen(){if(objRun&&!objRun.splitAt)objRun.splitAt=Math.max(1,dep)}
 function objBarrier(){if(objRun&&!objRun.barrierAt)objRun.barrierAt=Math.max(1,dep)}
 function objBoard(q,b,top){
+ reqBoard(q);
  if(!objRun||!q||!b)return;
  if(top&&lv&&lv.feats&&lv.feats.gates)objRun.gate++;
  if(q.lug){objRun.luggage++;if(objRun.luggage>=objRun.obj.target&&!objRun.luggageAt)objRun.luggageAt=Math.max(1,dep)}
@@ -418,6 +420,191 @@ function objectiveWinHtml(award){
   (award.setText?'<span class="objsetreward">'+award.setText+'</span>':'')+'</div>';
 }
 
+
+
+// ===== character requests: two-level micro-requests at the bus stop =====
+// One named regular waits at each district's bus stop landmark and asks for
+// help across two levels: part 1 on the request's first level, part 2 on the
+// next. Requests anchor to the player's frontier pair (41-42, 43-44, ...),
+// so existing players start at their current pair with no retroactive missed
+// requests and no backlog. A missed part never expires and never blocks
+// progress: it stays open and can be finished by replaying its level or on
+// any later level (the task re-targets that board's colors). Completion
+// pays a claim-once sticker plus coins/booster; stickers live on the route
+// page. No expiry, guilt, lives, ads or paid anything.
+const REQ_CHARS={
+ market:{name:'Ana',role:'market stall keeper',icon:'🧺',skin:'#f2b183',hair:'#5a3421',hat:'#e8572a',top:'#0e7c7b',
+  stickers:[['🧺','Market Stall'],['🌸','Flower Cart'],['🍞','Bread Basket'],['🏮','Lantern String'],['🍎','Fruit Crates']],
+  lines:['Help me open the stall — first, {task}.','Almost open! Now {task}.','The stall is open. Thank you!']},
+ signal:{name:'Theo',role:'signal keeper',icon:'🚦',skin:'#c68642',hair:'#22283a',hat:'#d98a00',top:'#14666b',
+  stickers:[['🚦','Signal Lantern'],['🔔','Crossing Bell'],['🕐','Timetable Board'],['🗝️','Brass Key'],['🌙','Night Signal']],
+  lines:['Signals ready? First, {task}.','One more green light: {task}.','All signals green. Lovely work!']},
+ ferry:{name:'Maya',role:'ferry captain',icon:'⛴️',skin:'#8d5524',hair:'#14100c',hat:'#1673b8',top:'#e23b3b',
+  stickers:[['🚩','Ferry Flag'],['🛟','Life Ring'],['🧢','Captain Cap'],['🌊','Tide Chart'],['⚓','Harbor Anchor']],
+  lines:['The ferry sails soon — first, {task}.','Tide is turning! Now {task}.','We sail on time. Thank you, friend!']},
+ terminus:{name:'Bram',role:'station master',icon:'🕰️',skin:'#ffdbac',hair:'#8a8f9e',hat:'#7a3b8f',top:'#c98a12',
+  stickers:[['🕰️','Clock Hands'],['🪧','Platform Sign'],['🎟️','Old Ticket'],['🏮','Station Lamp'],['🏰','Grand Arch']],
+  lines:['Mind the clock — first, {task}.','Nearly departure time: {task}.','Right on time. Splendid!']}};
+const REQ_COLORS=['red','blue','yellow','green','purple','orange','pink','teal','brown','navy'];
+const reqPairStart=n=>41+2*Math.floor((Math.max(41,n)-41)/2);
+function requestFor(start){
+ start=reqPairStart(start);
+ const dst=districtStyleFor(start),family=dst?dst.k:'market',char=REQ_CHARS[family];
+ const idx=Math.floor((start-41)/2),slot=((start-41)%10)/2,cycle=Math.floor((start-41)/40);
+ const sticker=char.stickers[slot],boosts=['sort','mix','spot','lift'];
+ return{start,end:start+1,idx,family,char,district:dst?dst.district:'Harbor Market',
+  stickerIcon:sticker[0],stickerName:sticker[1]+(cycle?' '+(cycle+1):''),
+  reward:{coins:40+(idx%3)*10,boost:[boosts[idx%4]],
+   label:'+'+(40+(idx%3)*10)+' coins and '+boostName(boosts[idx%4])},
+  colorPref:hashStr('req:'+start)%8};
+}
+function reqStateOf(cur){
+ const req=requestFor(cur.start),R=reqInit();
+ return{...req,part:cur.part,progress:cur.part-1,nextLevel:cur.start+cur.part-1,
+  stickers:Object.keys(R.done).length};
+}
+function ensureRequest(){
+ const R=reqInit();
+ if(R.cur&&!R.done[R.cur.start])return reqStateOf(R.cur);
+ const frontier=reqPairStart(save.max||1);
+ let start=R.cur?Math.max(frontier,R.cur.start+2):frontier;
+ while(R.done[start])start+=2;
+ R.cur={start,part:R.parts[start]?2:1};R.seq++;
+ const st=reqStateOf(R.cur);
+ if(!R.seen[start]){R.seen[start]=1;loopRequest('starts',st.family)}
+ return st;
+}
+function requestTaskFor(req,part,board){
+ const bs=(board&&board.buses)||[],q=(board&&board.queue)||[];
+ const riders={},vehicles={};
+ for(const r of q)if(r.c!==LIMO)riders[r.c]=(riders[r.c]||0)+1;
+ for(const b of bs)if(b.color!==LIMO)vehicles[b.color]=(vehicles[b.color]||0)+1;
+ const pick=counts=>{
+  const colors=Object.keys(counts).map(Number).filter(c=>counts[c]>0);
+  if(!colors.length)return -1;
+  return colors.sort((a,b)=>counts[b]-counts[a]||
+   Math.abs(a-req.colorPref)-Math.abs(b-req.colorPref)||a-b)[0];
+ };
+ const total=Math.max(1,bs.length);
+ let kind=part===1?'riders':'send',color=pick(kind==='riders'?riders:vehicles);
+ if(color<0){kind=kind==='riders'?'send':'riders';color=pick(kind==='riders'?riders:vehicles)}
+ if(color<0)return null;
+ const colorName=REQ_COLORS[color]||'colorful';
+ if(kind==='riders'){
+  const target=Math.max(1,Math.min(8,Math.ceil(riders[color]/3)));
+  const deadline=Math.max(3,Math.ceil(total*.75));
+  return{kind,color,colorName,target,deadline,total,
+   text:'board '+target+' '+colorName+' riders by send '+deadline};
+ }
+ const deadline=Math.max(3,Math.ceil(total*.75));
+ return{kind,color,colorName,target:1,deadline,total,
+  text:'send a '+colorName+' vehicle by send '+deadline};
+}
+let reqRun=null;
+function reqHudText(){
+ if(!reqRun)return'';
+ const st=reqRun.state,task=reqRun.task;
+ if(!reqRun.eligible)return st.char.icon+' '+st.char.name+' waits at Level '+st.nextLevel+' · Request '+st.progress+'/2';
+ const prog=task.kind==='riders'?' · '+Math.min(reqRun.boarded,task.target)+'/'+task.target:'';
+ return st.char.icon+' '+st.char.name+' '+st.progress+'/2 · '+task.text[0].toUpperCase()+task.text.slice(1)+prog;
+}
+function updateReqHud(){
+ try{const el=$('req');if(!el)return;
+  if(!reqRun){el.hidden=true;el.textContent='';return}
+  el.hidden=false;el.textContent=reqHudText();
+  el.setAttribute('aria-label','Character request. '+reqHudText()+'. Optional, never expires, never blocks progress.');
+ }catch(e){}
+}
+function reqStart(n){
+ if(n<41){reqRun=null;updateReqHud();return null}
+ const st=ensureRequest();
+ const queue=[];for(const F of feeders)for(const q of F.q)queue.push(q);
+ const task=requestTaskFor(st,st.part,{buses,queue});
+ reqRun=task?{state:st,level:n,task,boarded:0,firstSend:0,eligible:n>=st.start}:null;
+ updateReqHud();
+ return reqRun;
+}
+function reqBoard(q){
+ if(!reqRun||!reqRun.eligible||reqRun.task.kind!=='riders'||!q)return;
+ if(q.c===reqRun.task.color&&dep<=reqRun.task.deadline){reqRun.boarded++;updateReqHud()}
+}
+function reqSend(b){
+ if(!reqRun||!reqRun.eligible||reqRun.task.kind!=='send'||!b)return;
+ if(b.color===reqRun.task.color&&!reqRun.firstSend)reqRun.firstSend=Math.max(1,dep);
+}
+function requestEvaluate(run){
+ run=run||reqRun;if(!run)return null;
+ const t=run.task;
+ const complete=run.eligible&&(t.kind==='riders'?run.boarded>=t.target
+  :!!run.firstSend&&run.firstSend<=t.deadline);
+ const progress=t.kind==='riders'
+  ?Math.min(run.boarded,t.target)+' of '+t.target+' '+t.colorName+' riders boarded in time'
+  :run.firstSend?'First '+t.colorName+' vehicle sent on send '+run.firstSend+' of '+t.deadline
+  :'No '+t.colorName+' vehicle sent';
+ return{complete,progress};
+}
+function awardRequest(n){
+ if(n<41||!reqRun||reqRun.level!==n||!reqRun.eligible)return null;
+ const R=reqInit(),st=reqRun.state;
+ if(!R.cur||R.cur.start!==st.start||R.cur.part!==st.part||R.done[st.start])return null;
+ const ev=requestEvaluate();
+ if(!ev.complete){loopRequest('missed',st.family);
+  return{state:st,task:reqRun.task,complete:false,progress:ev.progress}}
+ R.parts[st.start+st.part-1]=1;
+ loopRequest(st.part===1?'part1':'part2',st.family);
+ if(st.part===1){
+  R.cur={start:st.start,part:2};R.seq++;
+  return{state:st,task:reqRun.task,complete:true,progress:ev.progress,next:reqStateOf(R.cur)};
+ }
+ R.done[st.start]=1;R.cur=null;R.seq++;
+ const grant=grantReward(st.reward);
+ loopRequest('complete',st.family);
+ const next=ensureRequest();
+ return{state:st,task:reqRun.task,complete:true,progress:ev.progress,
+  grant,rewardText:rewardText(st.reward,grant),next};
+}
+function reqWinHtml(award){
+ if(!award)return'';
+ const st=award.state,char=st.char;
+ if(!award.complete)return '<div class="reqwin miss"><b>'+char.icon+' '+char.name+' · Request '+st.progress+'/2 still open</b>'+
+  '<span>'+award.progress+' · No rush: replay Level '+st.nextLevel+' or finish it on your next level. It never expires.</span></div>';
+ if(st.part===1)return '<div class="reqwin done"><b>'+char.icon+' '+char.name+' · Request 1/2 done!</b>'+
+  '<span>'+char.lines[1].replace('{task}','the next part')+' Part 2 waits on Level '+(st.start+1)+'.</span></div>';
+ return '<div class="reqwin done"><b>🎉 '+char.name+'\'s request complete! '+st.stickerIcon+' '+st.stickerName+' sticker</b>'+
+  '<span>'+char.lines[2]+' Reward: '+award.rewardText+' · '+award.next.char.icon+' '+award.next.char.name+
+  ' waits at Level '+award.next.nextLevel+' · Stickers '+award.next.stickers+'</span></div>';
+}
+function charAvatarSvg(char){
+ const hat=char===REQ_CHARS.market
+  ?'<path d="M13 23h38l-4 7H17z" fill="'+char.hat+'"/><path d="M22 23l-2 7M32 23v7M42 23l2 7" stroke="#fff" stroke-width="3"/>'
+  :char===REQ_CHARS.signal
+  ?'<path d="M16 25a16 12 0 0 1 32 0z" fill="'+char.hat+'"/><circle cx="24" cy="21" r="3" fill="#ff5a4e"/><circle cx="32" cy="18" r="3" fill="#ffd21f"/><circle cx="40" cy="21" r="3" fill="#3fd94b"/>'
+  :char===REQ_CHARS.ferry
+  ?'<path d="M15 25a17 12 0 0 1 34 0z" fill="#fff"/><rect x="13" y="24" width="38" height="5" rx="2" fill="'+char.hat+'"/><circle cx="32" cy="18" r="3.5" fill="'+char.top+'"/>'
+  :'<rect x="20" y="10" width="24" height="18" rx="3" fill="'+char.hat+'"/><rect x="12" y="27" width="40" height="5" rx="2" fill="'+char.hat+'"/><circle cx="32" cy="19" r="5" fill="#fff8e6"/><path d="M32 19v-3M32 19l2 2" stroke="#2b3556" stroke-width="1.6" stroke-linecap="round"/>';
+ return '<svg class="charavatar" viewBox="0 0 64 64" role="img" aria-label="'+char.name+', '+char.role+'">'+
+  '<circle cx="32" cy="32" r="30" fill="#dff2fb"/><path d="M8 64a24 18 0 0 1 48 0z" fill="'+char.top+'"/>'+
+  '<circle cx="32" cy="34" r="15" fill="'+char.skin+'"/><path d="M17 32a15 15 0 0 1 30 0l-3-9a16 12 0 0 0-24 0z" fill="'+char.hair+'"/>'+hat+
+  '<circle cx="26" cy="35" r="2" fill="#22283a"/><circle cx="38" cy="35" r="2" fill="#22283a"/>'+
+  '<path d="M26 42q6 5 12 0" fill="none" stroke="#22283a" stroke-width="2.4" stroke-linecap="round"/>'+
+  '<circle cx="21" cy="40" r="3" fill="rgba(255,120,140,.55)"/><circle cx="43" cy="40" r="3" fill="rgba(255,120,140,.55)"/></svg>';
+}
+function reqCardHtml(){
+ const st=ensureRequest(),char=st.char,R=reqInit();
+ const earned=Object.keys(R.done).map(Number).sort((a,b)=>a-b);
+ const shelf=earned.length
+  ?earned.slice(-10).map(s=>{const r=requestFor(s);
+     return '<span class="sticker" title="'+r.stickerName+' — '+r.char.name+'">'+r.stickerIcon+'</span>'}).join('')
+  :'<span class="nosticker">Finished requests leave a sticker here.</span>';
+ const taskKind=st.part===1?'board riders for '+char.name:'send a vehicle for '+char.name;
+ return '<section class="momcard reqcard"><div class="reqhead">'+charAvatarSvg(char)+
+  '<div><h3>🚏 '+char.name+' at the '+st.district+' stop</h3>'+
+  '<p>“'+char.lines[st.part-1].replace('{task}',taskKind)+'”</p>'+
+  '<p><b>Request '+st.progress+'/2</b> · Part '+st.part+' on Level '+st.nextLevel+
+  ' · Reward '+st.stickerIcon+' '+st.stickerName+' sticker, '+st.reward.label+'</p>'+
+  '<p>Optional and patient: a missed part can be finished on a replay or your next level. It never expires.</p></div></div>'+
+  '<p class="stickershelf"><b>Stickers '+earned.length+'</b> '+shelf+'</p></section>';
+}
 
 // ===== transparent relief + personal mastery =====
 // Relief is offered, never imposed, after 2 consecutive fails on a level.
@@ -995,8 +1182,9 @@ function routeSummaryText(){const M=momInit(),next=momNext(M.count);
   sub:'Momentum '+M.count+(M.paused?' paused':'')+' · Next at '+next.at+': '+next.label,claim:0};
  const st=routeState(),claim=st.claimable.length;
  const nextPiece=st.pieces<5?LANDMARK_PIECES[st.pieces]+' in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):'Landmark complete';
+ const rq=ensureRequest();
  return{title:'🗺️ '+st.first+' '+st.currentStop+'/10',
-  sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at+' · Objectives '+objectiveSetState(save.max||41).stamps+'/5 · Mastery '+masterySetState(save.max||41).stars+'/5',claim}}
+  sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at+' · Objectives '+objectiveSetState(save.max||41).stamps+'/5 · Mastery '+masterySetState(save.max||41).stars+'/5 · '+rq.char.icon+' '+rq.char.name+' '+rq.progress+'/2',claim}}
 function updateHomeProgress(){try{const t=$('routeHomeTitle'),s=$('routeHomeSub'),b=$('btnRoute');if(!t||!s||!b)return;
  const r=routeSummaryText();t.textContent=r.title;s.textContent=r.sub;
  const art=$('routeHomeArt');if(art)art.innerHTML=landmarkSvg(routeState(routeStartFor(save.max||1)),true);
@@ -1023,6 +1211,7 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
  modal(`<div class="routehead"><button class="x back" data-a="rback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="routesub"><h2>District Route</h2><p>${st.district} · Levels ${st.start}-${st.end}</p></div></div>
  <div class="routescroll">
   <section class="routescene"><h3>${st.first} landmark</h3>${landmarkHtml(st)}<p>${st.pieces} of 5 pieces built${st.winsToLandmark?' · Next piece in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):' · Landmark complete'} · Checkpoint at Level ${st.start+4} · Gate at Level ${st.end}</p></section>
+  ${reqCardHtml()}
   <section class="momcard"><h3>🚌 Momentum ${M.count}${M.paused?' · Paused':''}</h3><p>${M.paused?'Momentum paused — win a new level to resume. It never resets.':'Frontier wins climb the ladder. Failing or restarting pauses it; it never resets.'} Next at ${next.at}: ${next.label}.</p>${momLadderHtml()}</section>
   ${objCard}${mastCard}${claims}${choice}
   <div class="routestops">${stops}</div>
@@ -1066,12 +1255,13 @@ function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin
  let routeClaim=null;if(frontier&&n>=41&&(n%10===5||n%10===0))routeClaim=claimRouteReward(n);
  const objAward=n>=41?awardObjective(n):null;
  const mastAward=n>=41?awardMastery(n):null;
+ const reqAward=n>=41?awardRequest(n):null;
  reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
  rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
- const progressHtml=objectiveWinHtml(objAward)+`<div class="progressw">${masteryWinHtml(mastAward)}<span><b>🚌 ${mom.text}</b> · 🗺️ ${routeLine}</span></div>`;
+ const progressHtml=reqWinHtml(reqAward)+objectiveWinHtml(objAward)+`<div class="progressw">${masteryWinHtml(mastAward)}<span><b>🚌 ${mom.text}</b> · 🗺️ ${routeLine}</span></div>`;
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins">+60 coins</button><button data-a="choice:${mom.choiceAt}:lift">Lift booster</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
  let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
