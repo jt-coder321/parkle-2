@@ -1,19 +1,19 @@
 
 // ===== coin shop: boosters, packs, a starter bundle, a daily deal, and looks you buy once and keep =====
 // coins come only from playing. No real money, no coin packs, no passes, no ads.
-// prices: a normal win pays 20 coins (hard 40, super hard 60), so a booster costs about 2 to 5 wins and a look 8 to 30
-const SHOP_BOOST={lift:{one:90,pack:240,d:'Any vehicle to the VIP spot'},spot:{one:75,pack:200,d:'An extra spot for this level'},
- sort:{one:45,pack:120,d:'Right riders to the front'},mix:{one:35,pack:95,d:'Shuffle colors in the lot'}};
-const STARTER={price:180,worth:245};
+// prices: a new-level win pays 5 coins (hard 10, gate 15), replay pays 0; a booster costs about 2 to 5 wins
+const SHOP_BOOST={lift:{one:25,pack:60,d:'Any vehicle to the VIP spot'},spot:{one:20,pack:50,d:'An extra spot for this level'},
+ sort:{one:15,pack:35,d:'Right riders to the front'},mix:{one:10,pack:25,d:'Shuffle colors in the lot'}};
+const STARTER={price:50,worth:70};
 const LOOKS={
- style:{title:'Vehicle styles',short:'Styles',free:'classic',items:[{k:'classic',n:'Classic',p:0},{k:'stripes',n:'Racing stripes',p:200},{k:'dots',n:'Polka dots',p:260},{k:'checker',n:'Checkers',p:340},{k:'gold',n:'Gold trim',p:600}]},
- hat:{title:'Rider hats',short:'Hats',free:'none',items:[{k:'none',n:'No hat',p:0},{k:'cap',n:'Ball cap',p:160},{k:'flower',n:'Flower',p:200},{k:'party',n:'Party hat',p:260},{k:'tophat',n:'Top hat',p:340},{k:'crown',n:'Crown',p:600}]},
- theme:{title:'Lawn themes',short:'Lawns',free:'meadow',items:[{k:'meadow',n:'Meadow',p:0},{k:'autumn',n:'Autumn',p:400},{k:'candy',n:'Candy',p:480},{k:'snow',n:'Snowfield',p:560}]}};
+ style:{title:'Vehicle styles',short:'Styles',free:'classic',items:[{k:'classic',n:'Classic',p:0},{k:'stripes',n:'Racing stripes',p:60},{k:'dots',n:'Polka dots',p:75},{k:'checker',n:'Checkers',p:90},{k:'gold',n:'Gold trim',p:150}]},
+ hat:{title:'Rider hats',short:'Hats',free:'none',items:[{k:'none',n:'No hat',p:0},{k:'cap',n:'Ball cap',p:40},{k:'flower',n:'Flower',p:50},{k:'party',n:'Party hat',p:65},{k:'tophat',n:'Top hat',p:85},{k:'crown',n:'Crown',p:150}]},
+ theme:{title:'Lawn themes',short:'Lawns',free:'meadow',items:[{k:'meadow',n:'Meadow',p:0},{k:'autumn',n:'Autumn',p:100},{k:'candy',n:'Candy',p:120},{k:'snow',n:'Snowfield',p:140}]}};
 const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a',sh:['#4f9a55','#6fb36a','#7fc27a'],tr:['#3f8f47','#58a85a','#7cc477']},
  autumn:{base:'#e6b560',speck:'#d9a24c',isl:'#f2cd86',tuft:'#c4883a',sh:['#c8642a','#e08a3a','#f0b04a'],tr:['#b8452a','#d86a2e','#f0a040']},
  candy:{base:'#f5b9d3',speck:'#eda5c6',isl:'#ffd6ea',tuft:'#de8ab3',sh:['#c76aa8','#e38ac4','#f4b0da'],tr:['#9b5fd0','#b985e8','#d7b2f7']},
  snow:{base:'#e9f0f8',speck:'#dbe5f1',isl:'#ffffff',tuft:'#c3d2e4',sh:['#4f8a7a','#6aa596','#dfeef0'],tr:['#2f6f5e','#4a8a76','#f4fbff']}};
-const CONFIRM_AT=150,DEAL_OFF=.25;
+const CONFIRM_AT=50,DEAL_OFF=.25;
 // weather and scenery: OFF by default (v3.9.3); opt in for a new mix every
 // level (lawn + weather). Off keeps the chosen lawn with no weather overlay.
 const SCENES=[{l:'meadow',w:'sun'},{l:'meadow',w:'rain'},{l:'meadow',w:'petals'},{l:'autumn',w:'leaves'},{l:'autumn',w:'rain'},{l:'snow',w:'snow'},{l:'candy',w:'petals'},{l:'candy',w:'sun'}];
