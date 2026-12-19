@@ -130,12 +130,21 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
   L_.innerHTML='';rows.forEach((r,i)=>{const row=document.createElement('div');row.className='bdrow'+(r.id===me?' me':'');const a=document.createElement('b');a.textContent=i<3?['🥇','🥈','🥉'][i]:(i+1)+'.';const n=document.createElement('span');n.textContent=r.name+(r.id===me?' (you)':'');const l=document.createElement('em');l.textContent='Level '+r.level;row.append(a,n,l);L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
+// updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
+const BUILD='@BUILDCODE@';let newBuild=null,updAskedFor=null;
+function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
+ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
+function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
+ modal(`<h2>Update ready</h2><p>A new version of Parkle 2 is out. Your progress is saved.</p><div class="btns"><button class="big" data-a="upnow">Update now</button><button class="lnk" data-a="uplater">Later</button></div>`,
+  a=>{if(a==='upnow'){persist();try{location.reload()}catch(e){}return}closeModal();state='play'})}
+let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?4*60*1000:8000)}updTick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='play')return;namePrompted=true;state='paused';
  modal(`<h2>Join the leaderboard</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();state='play'})}
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
+ {v:'2.0',d:'Dec 18',items:['Levels follow a rhythm: easy, easy, medium, medium, hard, and a super hard level every 10th','Hard levels have bigger lots with more vehicles','The middle loop is sized to each level, so riders always queue to get in','Vehicles drive around obstacles, never over them','At most 8 colors per level','When an update is out, the next level offers to reload']},
  {v:'1.11',d:'Dec 18',items:["What's new opens on one tap and fills the whole screen"]},
  {v:'1.10',d:'Dec 18',items:['Leaderboard now updates seconds after you win, and refreshes while it is open','Your board level can never go down']},
  {v:'1.9',d:'Dec 18',items:['Tips are shorter and sit at the top, out of the way','Riders and vehicles move a little faster','Once every vehicle is parked, riders run straight to them instead of going round the loop','Weather and scenery change every level: sun, rain, snow, falling leaves or petals (Settings > Weather to keep one look)','Your name now shows on the leaderboard','Cars no longer spin in circles on the way to a spot','Fixed an error when tapping a barrier or garage','Fixed a crash in the 3D look on levels with mystery riders']},

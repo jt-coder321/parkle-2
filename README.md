@@ -28,6 +28,12 @@ Every update must keep every player's progress, in the browser and in the app. T
 - Players can copy a backup code from Settings and restore it anywhere.
 - Run `node tests/savecompat.js` before every push. It must say "all passed".
 
+## Checking every level
+
+- `node tests/checkall.js` builds each of the 1000 levels once and, on every CPU core at once: proves it can be won without boosters at its real middle-loop size, plays it in the flat look and with a 3D stand-in (catching crashes), and checks no vehicle drives over another vehicle, a garage, a barrier or the belt. About 7 minutes on 4 cores; it used to take over 40 minutes across separate scripts.
+- `QUICK=1 node tests/checkall.js` checks levels 1-60 and every 10th level in about a minute. CI runs this before building the APK.
+- `A=100 B=200 node tests/checkall.js` checks a range. Results are saved to tests/checkall.last.json.
+
 ## Build
 
 The game is written in parts under `src/`. Run `python3 build.py` to put them together into `index.html` (and `tests/game.js` for the tests).

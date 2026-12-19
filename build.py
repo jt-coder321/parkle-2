@@ -7,7 +7,8 @@ g3=S('p_game3.js').replace('/*@VEH@*/',S('p_veh.js')).replace('/*@3D@*/',S('p_3d
 head=S('p_head.html').replace('/*@THREE@*/',open(os.path.join(d,'vendor','three.classic.js')).read())  # three.js r169 (MIT), see vendor/THREE-LICENSE
 out=head+g1+g2+g3
 import hashlib
-out=out.replace('@BUILDCODE@',hashlib.sha1(out.encode()).hexdigest()[:6])
+code=hashlib.sha1(out.encode()).hexdigest()[:6];out=out.replace('@BUILDCODE@',code)
+open(os.path.join(d,'version.json'),'w').write('{"build":"'+code+'"}\n')  # read by the game to offer a reload when a newer build is out
 assert '/*@' not in out
 open(os.path.join(d,'index.html'),'w').write(out)
 a=out.index('\n{\n// ===== helpers')+1;b=out.rindex('</script>')

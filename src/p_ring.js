@@ -18,3 +18,13 @@ function ringRoute(b,si){
  const fb=pursue(gp.concat([[gp[gp.length-1][0],ly],[sx,ly],[sx,sy]]),a,26,30);fb.push([sx,sy]);return makeRoute(fb);
 }
 
+// test helper: how much of a vehicle's trip to a bay passes over other vehicles, garages, barriers or the belt
+function routeHits(b,si){const rt=ringRoute(b,si),[bl,bw]=boardSize(b),hits=new Set();let worst=0;
+ const obs=[];for(const o of buses){if(o===b||o.st!=='lot')continue;const[x,y]=busCenter(o),[l,w]=boardSize(o);obs.push({k:'veh'+o.id,x,y,a:hAng(o),hl:l/2,hw:w/2})}
+ for(const g of gars){const u=L.u;obs.push({k:'gar'+g.id,x:L.gx+(g.x+g.w/2)*u,y:L.gy+(g.y+g.h/2)*u,a:0,hl:g.w*u/2,hw:g.h*u/2})}
+ for(const br of bars){if(br.open)continue;const u=L.u,xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]),x0=Math.min(...xs),x1=Math.max(...xs)+1,y0=Math.min(...ys),y1=Math.max(...ys)+1;obs.push({k:'bar'+br.id,x:L.gx+(x0+x1)/2*u,y:L.gy+(y0+y1)/2*u,a:0,hl:(x1-x0)*u/2,hw:(y1-y0)*u/2})}
+ if(belt&&L.beltTop>=0&&!b.belt){const u=L.u;obs.push({k:'belt',x:L.gx+lv.cols*u/2,y:L.gy+(L.beltTop+2.6)*u,a:0,hl:lv.cols*u/2,hw:2.6*u})}
+ const pen=(o,px,py,r)=>{const dx=px-o.x,dy=py-o.y,c=Math.cos(o.a),s=Math.sin(o.a),lx=Math.abs(dx*c+dy*s)-o.hl,ly=Math.abs(-dx*s+dy*c)-o.hw;const d=Math.hypot(Math.max(lx,0),Math.max(ly,0))+Math.min(Math.max(lx,ly),0);return r-d};
+ for(let d=bl*.6;d<rt.tot;d+=3){const p=routeAt(rt,d),h=routeDir(rt,d),c=Math.cos(h),s=Math.sin(h),r=bw*.45;
+  for(const k of[-.3,0,.3]){const px=p.x+c*bl*k,py=p.y+s*bl*k;for(const o of obs){const v=pen(o,px,py,r);if(v>1.5){hits.add(o.k);worst=Math.max(worst,v)}}}}
+ return{hits:[...hits],worst}}

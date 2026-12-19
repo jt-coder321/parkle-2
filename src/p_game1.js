@@ -20,9 +20,14 @@ function mix(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const
 /*@SOUND@*/
 // ===== level generator (original layouts on a half-cell grid, seeded per level) =====
 const SUB=2,LIMO=10;
-const HARD=n=>n>=10&&n%5===0;
+// difficulty rhythm, from Parkle 1: each block of 10 levels goes easy, easy, medium, medium, HARD, medium, medium,
+// a breather, HARD, then a SUPER HARD finale on every 10th. Levels 1-10 keep their hand-made teaching order, and a level
+// that introduces something new is always easy.
+const RHY=['x','e','e','m','m','h','m','m','e','h'];
+function tierOf(n){const h=HAND[n]?handOf(n):null;if(h&&(n<=10||h.tier==='e'))return h.tier;return RHY[n%10]}
+const HARD=n=>{const t=tierOf(n);return t==='h'||t==='x'};
 const HARD_SHAPES=[['fan','The Fan'],['crown','The Crown'],['tree','The Tree'],['pinwheel','The Pinwheel'],['arch','The Arch'],['diamond','The Diamond'],['twin','Twin Towers'],['wedge','The Wedge']];
-function shapeFor(n){if(HARD(n)){const h=HARD_SHAPES[(n/5-2)%HARD_SHAPES.length];return{k:h[0],name:h[1]}}
+function shapeFor(n){if(HARD(n)){const h=HARD_SHAPES[Math.floor(n/5)%HARD_SHAPES.length];return{k:h[0],name:h[1]}}
  if(n<4||(handOf(n)||{}).tier==='e')return{k:'blob'};const r=mulberry32(hashStr('shape:'+n));return{k:['blob','blob','fan','wedge','diamond','twin','blob','pinwheel'][Math.floor(r()*8)]}}
 function shapeMask(k,cols,rows){const m=new Array(cols*rows).fill(1);if(k==='blob')return m;
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const u=(x+.5)/cols*2-1,v=(y+.5)/rows*2-1,au=Math.abs(u);let ok=true;
@@ -45,7 +50,7 @@ const HAND={1:'2e',2:'2e',3:'3e',4:'3m',5:'3m hid2',6:'3m gar1',7:'4m hid2',8:'4
  41:'7m tilt hid3 lug',42:'8m paint2 lock1 turn1',43:'8m heavy1 ferry hid2',44:'8m grp gates bar2',45:'9h gar2 turn2 hid3 belt8',46:'8m tilt hid3 limo1 grp',47:'8m tan2 lt3',48:'8m split hid3 lug',49:'9m heavy1 paint2 gar1',50:'9x gar2 bar2 turn2 hid4 lock1',
  51:'8e ferry gates grp',52:'9m tilt hid3 lock1',53:'9m belt10 lt3 turn1',54:'9m tan1 heavy1 hid3',55:'10h gar2 paint2 hid3 bar1',56:'9e grp lug ferry',57:'9m tilt hid4 limo1',58:'10m split tan1 lt3 gar1',59:'10m heavy1 belt9 bar2 hid3',60:'10x gar2 turn3 hid4 lock1 paint1 lt3'};
 function handOf(n){const s=HAND[n];if(!s)return null;const[a,...rest]=s.split(' '),o={nc:parseInt(a),tier:a.slice(-1)};for(const t of rest){const m=t.match(/^([a-z]+)(\d*)$/);o[m[1]]=m[2]?+m[2]:1}return o}
-const SUPER=n=>n===25||n===50||n===60||(n>60&&n%25===0);
+const SUPER=n=>tierOf(n)==='x';
 // where each new idea is first taught; from 3 levels later it can turn up anywhere
 const INTRO={grp:19,lug:22,paint:26,tan:28,lt:31,heavy:33,ferry:37,gates:39};
 function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0};
@@ -55,7 +60,7 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
  // the new ideas: never more than 2 on one level up to 135, 3 after that
  const xs=shuffle(r,['grp','lug','paint','tan','lt','heavy','ferry','gates']).slice(0,n<=135?ri(r,0,2):ri(r,1,3)),X={};
  // levels the no-booster solver could not finish with tourist groups: they play without them
- const NOGRP=new Set([206,263,284,328,402,431,495,578,611,800,894,907]);if(NOGRP.has(n)){const i=xs.indexOf('grp');if(i>=0)xs.splice(i,1)}
+ const NOGRP=new Set([130,147,206,236,263,284,328,343,390,402,431,495,578,611,622,800,819,844,888,894,907,985]);if(NOGRP.has(n)){const i=xs.indexOf('grp');if(i>=0)xs.splice(i,1)}
  for(const k of xs)X[k]=k==='paint'?ri(r,1,2):k==='tan'?ri(r,1,2):k==='lt'?3:k==='heavy'?1:1;
  if(isTilt(n))return{...Z,hid:Math.min(4,1+Math.floor(r()*3)),limo:r()<.35?1:0,tilt:true,lock,grp:X.grp||0,lug:X.lug||0,ferry:X.ferry||0,gates:X.gates||0};
  return{...Z,...X,gar:(r()<.55?1:0)+(hard?1:0),
@@ -65,15 +70,18 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
   bar:r()<.5?1+(r()<.3?1:0):0,
   limo:r()<.35?1:0,
   split:!hard&&r()<.25,lock}}
-function params(n){const hard=HARD(n),h=handOf(n),tier=h?h.tier:SUPER(n)?'x':hard?'h':'m',tilt=isTilt(n);
- const nc=h?h.nc:Math.min(10,(n<=60?9:10)+(hard?1:0));
+// how many vehicles a level aims for: it grows slowly with the level number, and harder levels get clearly more
+function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
+function params(n){const hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n);
+ const nc=Math.min(8,h?h.nc:9+(hard?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
  const K=n<=2?2:tier==='e'?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
- const dens=.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='x'?.04:0);
+ const dens=Math.min(.95,.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0));
  const minB=(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?.7:1)+(tier==='x'?.12:0);
- return{n,hard,tier,cols:tilt?23:n<=1?13:n<=2?15:17,rows:tilt?29:n<=1?17:21,nc,
+ const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'?-1:0; // harder levels get a bigger lot with more vehicles
+ return{n,hard,tier,cols:tilt?23+big*2:n<=1?13:n<=2?15:17+big*2,rows:tilt?29+big*3:n<=1?17:21+big*3,nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
   rmin:2,rmax:tier==='x'?3:n<=6?6:4,
-  minBlocked:Math.min(.85,minB),minBus:n<=1?10:n<=2?12:Math.min(24,15+n),
+  minBlocked:Math.min(.85,minB),minBus:n<=1?10:n<=2?12:busTarget(n,tier),
   nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:isBeach(n),nl:isBeach(n)?6:4};
 }
 const VW=3,isBus=b=>b.len>5;
@@ -149,7 +157,7 @@ function pathCheck(b,occ,cols,rows,dir){ // sweep the lane ahead of the vehicle:
  const[w,h]=dims(b),d=dir??b.dir,own=30000+(b.gar??-9);
  for(let k=1;;k++){
   const c=[];for(let j=0;j<VW;j++)c.push(d===0?[b.x+j,b.y-k]:d===2?[b.x+j,b.y+h-1+k]:d===1?[b.x+w-1+k,b.y+j]:[b.x-k,b.y+j]);
-  const[cx,cy]=c[0];if(cx<0||cy<0||cx>=cols||cy>=rows)return{ok:true,steps:k-1};
+  const[cx,cy]=c[0];if(cx<0||cy<0||cx>=cols||cy>=rows){if(d===2&&cy>=rows&&TB.some(x=>x.belt))return{ok:false,steps:k-1,blocker:-2};return{ok:true,steps:k-1}} // the conveyor belt runs along the bottom: nothing drives down across it
   for(const[x,y]of c){const o=occ[y*cols+x];if(o>=0&&o!==b.id&&o!==own)return{ok:false,steps:k-1,blocker:o}}
  }
 }
@@ -189,7 +197,7 @@ function* placeLotG(r,P,F){let ops=0;
  const cb=(lo,hi)=>Math.round(lerp(lo,hi,(r()+r()+r())/3));
  // garages and belts: a box with a lane in front; its vehicles roll out one at a time
  for(let gi=0,tries=0;gi<F.gar&&tries<400;tries++){
-  const kind='garage',dep=3,dir=r()<.5?0:ri(r,1,3),h=dir===1||dir===3;
+  const kind='garage',dep=3,dir0=r()<.5?0:ri(r,1,3),dir=F.belt&&dir0===2?0:dir0,h=dir===1||dir===3;
   const bw=h?dep:VW,bh=h?VW:dep,x=cb(0,cols-bw),y=cb(0,rows-bh),box=[],lane=[];
   for(let j=0;j<bh;j++)for(let i=0;i<bw;i++)box.push([x+i,y+j]);
   for(let k=1;k<=7;k++)for(let j=0;j<VW;j++)lane.push(dir===0?[x+j,y-k]:dir===2?[x+j,y+bh-1+k]:dir===1?[x+bw-1+k,y+j]:[x-k,y+j]);
@@ -203,7 +211,7 @@ function* placeLotG(r,P,F){let ops=0;
   gars.push(g);gi++}
  for(let a=0;a<1600&&used<goal;a++){if(++ops%200===0)yield;
   const len=lenPick(),h=r()<.5,[w,hh]=dims({len,h});
-  const b={x:cb(0,cols-w),y:cb(0,rows-hh),len,h,dir:h?(r()<.5?1:3):(r()<.7?0:2)};
+  const b={x:cb(0,cols-w),y:cb(0,rows-hh),len,h,dir:h?(r()<.5?1:3):(r()<.7||F.belt?0:2)}; // with a belt along the bottom, nothing faces down
   if(r()<.8){if(h)b.y=Math.min(rows-hh,Math.round(b.y/VW)*VW);else b.x=Math.min(cols-w,Math.round(b.x/VW)*VW)} // mostly line up in rows and columns, with some loose ones
   if(!fits(b))continue;put(b);
   const mx=cols-w-b.x;if(r()<.55&&mx!==b.x){const m={x:mx,y:b.y,len,h,dir:b.dir===1?3:b.dir===3?1:b.dir};if(fits(m))put(m)}
@@ -222,7 +230,7 @@ function* placeLotG(r,P,F){let ops=0;
   bs.forEach(b=>b.part=b.belt?2:b.gar!==undefined?(gars[b.gar].y+gars[b.gar].h/2<split?1:2):cy(b)<split?1:2)}
  // keep only what can all leave (leaving never blocks anyone, gates only open, so a greedy run finds the full set)
  const D=drain(P,bs,gars,bars,split,true);
- for(let prog=true;prog;){prog=false;for(const id of[...D.on]){const b=bs[id];if(D.locked(b)||canGo(b,D.o,cols,rows)<0)continue;D.go(b);prog=true}}
+ TB=bs;for(let prog=true;prog;){prog=false;for(const id of[...D.on]){const b=bs[id];if(D.locked(b)||canGo(b,D.o,cols,rows)<0)continue;D.go(b);prog=true}}
  const keepG=gars.filter(g=>D.gone.includes(g.q[0])),ok=new Set(D.gone);
  const keep=bs.filter(b=>ok.has(b.id)&&(b.gar===undefined||keepG.includes(gars[b.gar])));
  const map=new Map();keep.forEach((b,i)=>{map.set(b.id,i)});
@@ -233,7 +241,7 @@ function* placeLotG(r,P,F){let ops=0;
  // how many start blocked (in play, empty garage lanes are open road)
  const o3=new Array(cols*rows).fill(-1);gNew.forEach(g=>g.box.forEach(([x,y])=>o3[at(x,y)]=10000+g.id));barNew.forEach(b=>b.cells.forEach(([x,y])=>o3[at(x,y)]=20000+b.id));
  const lotB=nb.filter(b=>!b.belt&&(b.gar===undefined||gNew[b.gar].q[0]===b.id));lotB.forEach(b=>cellsOf(b).forEach(([x,y])=>o3[at(x,y)]=b.id));
- const blocked=lotB.filter(b=>canGo(b,o3,cols,rows)<0).length/Math.max(1,lotB.length);
+ TB=nb;const blocked=lotB.filter(b=>canGo(b,o3,cols,rows)<0).length/Math.max(1,lotB.length);
  return{buses:nb,gars:gNew,bars:barNew,split,blocked,o3};
 }
 const capOf=(b,n,r)=>b.color===LIMO?6:b.len>=7?40:b.len===5?[20,24][Math.floor(r()*2)]:n<=3?16:(n>=20?[4,8,12,16,16]:[8,12,16,16])[Math.floor(r()*(n>=20?5:4))];
@@ -283,14 +291,16 @@ function genLevel(n){if(!LVCACHE.has(n)){const it=preGen&&preGen.n===n?preGen.it
 function pregen(n){if(n<1||n>9999||LVCACHE.has(n)||(preGen&&preGen.n===n))return;preGen={n,it:genSteps(n)}}
 // run the background build for a few milliseconds of this frame, then hand the shared vehicle list back to the game
 function pregenTick(ms){if(!preGen)return;const saved=TB,t0=performance.now();try{while(performance.now()-t0<ms){const x=preGen.it.next();if(x.done){keepLv(preGen.n,x.value);preGen=null;break}}}catch(e){preGen=null}finally{TB=saved}}
+// can every vehicle on this board get out in some order? (a board where two vehicles block each other for good is thrown away)
+function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.gars,g.bars,g.split,false);for(let prog=true;prog;){prog=false;for(const id of[...D.on]){const b=g.buses[id];if(canGo(D.eff(b),D.o,P.cols,P.rows)>=0){D.go(b);prog=true}}}return D.gone.length===g.buses.length}finally{TB=saved}}
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
  for(let at=0;at<120;at++){
   const r=mulberry32(hashStr('parkle2c:'+n+':'+at)),g=P.tilt?yield* placeTiltG(r,P,F):yield* placeLotG(r,P,F);
   const area=shapeMask(P.shape.k,P.cols,P.rows).reduce((a,v)=>a+v,0)/(P.cols*P.rows);
   const sc=Math.min(g.buses.length/(P.minBus*Math.max(.6,area)),1)+Math.min(g.blocked/P.minBlocked,1)+(g.gars.length>=F.gar?.2:0)+(g.buses.filter(b=>b.belt).length>=F.belt?.1:0)+(g.bars.length>=F.bar?.2:0)+(!F.split||g.split?.2:0);
-  if(sc>bs){bs=sc;best=g}
-  if(sc>=2.7)break;yield;
+  if(sc>bs&&(drainOK(P,g)||!best)){bs=sc;best=g}
+  if(sc>=2.7&&best===g)break;yield;
  }
  const r=mulberry32(hashStr('parkle2q:'+n));const buses=best.buses,{gars,bars,split}=best;TB=buses;
  // limousines (a bus-length vehicle for 6 special riders), hidden vehicles, colors and seats
@@ -327,9 +337,8 @@ function layout(){
  L.stripTop=T;L.slotY=T+38;L.badgeY=T+77;L.laneY=T+99;L.stripBot=T+112;
  L.boardTop=T+120;L.boardBot=LH-barH-4;
  // the plaza: a looping road the crowd circles, fed by roads coming down from the top
- L.nf=lv?lv.nf:1;L.arch=!!(lv&&lv.hard);L.beach=!!(lv&&lv.beach);NLR=L.beach?6:4;LANE=L.beach?10:11.6;HW=NLR*LANE/2+5; // the reference's loop holds about 150 riders with one road in, about 105 with two
- L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}L.ocx=200;L.ocy=T-16-HW-L.ory;
- buildPlaza();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
+ L.nf=lv?lv.nf:1;L.arch=!!(lv&&lv.hard);L.beach=!!(lv&&lv.beach);LANE=L.beach?10:11.6;L.hudB=hudB; // the reference's loop holds about 150 riders with one road in, about 105 with two
+ fitOval();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
 function fitLot(){
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=(x,y,w,h)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+w);y1=Math.max(y1,y+h)};
@@ -353,11 +362,27 @@ function pathAt(pa,d){const{pts,len}=pa;let lo=0,hi=len.length-1;d=clamp(d,0,pa.
 // the loop: an oval sampled clockwise, split into rows of NLR riders
 let RG=null,RT=0,NR=0,ROWR=ROWT,FP=[];
 function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
+// the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
+// so a queue is always waiting outside to come in. Big levels use the full-size loop.
+const OVAL_FR=.4,OVAL_MAX=.5;
+function ovalTarget(){return lv&&lv.queue&&lv.queue.length?lv.queue.length*OVAL_FR:0}
+function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
+ L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
+ L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
+function setOval(k){L.orx=L.orx0*k;L.ory=L.ory0*k;L.ocy=T-16-HW-L.ory;buildPlaza()}
+// pick the number of lanes first (fewer lanes keep the loop's shape), then shrink the loop no further than about half size
+function fitOval(){const def=L.beach?6:4,tgt=ovalTarget(),MINK=.55;let lanes=def,k=1;
+ if(tgt&&lv._ov){lanes=lv._ov[0];k=lv._ov[1]}
+ else if(tgt){for(lanes=def;lanes>=2;lanes--){NLR=lanes;baseOval();setOval(1);const c1=NR*NLR;if(c1<=tgt/OVAL_FR*OVAL_MAX){k=1;break}const kk=tgt/c1;if(kk>=MINK||lanes===2){k=Math.max(MINK,kk);break}}
+  lanes=Math.max(2,lanes)}
+ NLR=lanes;baseOval();setOval(k);
+ if(tgt&&!lv._ov&&k<1){for(let i=0;i<3;i++){const c=NR*NLR;if(Math.abs(c-tgt)<=NLR*2)break;k=clamp(k*tgt/c,MINK,1);setOval(k)}}
+ if(tgt&&lv)lv._ov=[lanes,k];L.ovKey=lanes*10000+Math.round(k*1000)}
 function buildPlaza(){
  const N=480,P=[];for(let i=0;i<=N;i++){const t=i/N*Math.PI*2;P.push(loopPt(t,L.orx,L.ory))}
  const len=[0];for(let i=1;i<=N;i++)len.push(len[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));RG={pts:P,len,tot:len[N]};RT=len[N];
  const sT=t=>len[Math.round(((t%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/(2*Math.PI)*N)];
- const nr=Math.max(24,Math.floor(RT/ROWT));if(nr!==NR){remapRing(nr)}NR=nr;ROWR=RT/NR;
+ const nr=Math.max(8,Math.floor(RT/ROWT));if(nr!==NR){remapRing(nr)}NR=nr;ROWR=RT/NR;
  L.sG=sT(Math.PI/2+.1);const g=ringAt(L.sG);L.gateX=g.x;L.gateY=g.y+HW-2;
  // feeder roads: from the loop's upper left and upper right, up and off the top edge
  FP=[-1,1].map(side=>{const B=L.beach,sv=sT(side<0?Math.PI+(B?1.15:.3):Math.PI*2-(B?1.15:.3)),p=ringAt(sv),x0=side<0?(B?HW-4:HW+12):(B?404-HW:400-HW-12);
@@ -398,7 +423,7 @@ function startLevel(n,opt){
  buses=lv.buses.map(b=>({...b,color:rc(b.color),pc:b.pc===undefined?undefined:rc(b.pc),st:b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
- if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else fitLot();
+ if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else{const k0=L.ovKey,n0=NR;fitOval();if(L.ovKey!==k0||NR!==n0)bg=null;fitLot()}
  {const pre=nextBg;pickScene();if(L.beach)scene={l:scene.l,w:'sun'};if(bg&&bg.key!==bgKey())bg=pre&&pre.key===bgKey()?pre:null;wxInit()}
  occ=new Array(lv.cols*lv.rows).fill(-1);
  gars.forEach(g=>g.box.forEach(([x,y])=>occ[y*lv.cols+x]=10000+g.id));bars.forEach(b=>b.cells.forEach(([x,y])=>occ[y*lv.cols+x]=20000+b.id));
@@ -429,7 +454,7 @@ function startLevel(n,opt){
  if(n===12&&buses.some(b=>b.color===LIMO))tip('New: the limo only takes top-hat riders.',3800);
  if(n===BOOST[3].lv)tip('New: Mix shuffles vehicle colors in the lot.',3800);
  if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('New: locked vans open when their count hits 0.',4400)}
- setTimeout(maybeAskName,1800);
+ setTimeout(maybeAskName,1800);if(newBuild)setTimeout(askUpdate,1200);
  if(n===14&&lv.split)tip('New: clear the front lot to open the back.',3600);
  if(lv.super)tip('Super hard! Triple coins.',3200);
  const NEWT={grp:'New: flag groups board together.',lug:'New: grey ? riders show their color after a vehicle leaves full.',paint:'New: arches repaint vehicles that pass through.',tan:'New: chained pairs leave together and need 2 spots.',lt:'New: light vehicles turn round every 3 departures.',heavy:'New: heavy buses need 2 spots.',ferry:'New: the ferry spot boards only while docked.',gates:'New: riders up top can cross the park to board.'};
