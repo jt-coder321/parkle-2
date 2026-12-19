@@ -12,7 +12,8 @@ ok(/save\.sym===true/.test(shop), 'audit: color symbols OFF by default (opt-in)'
 ok(/save\.music!==false/.test(shop) && /!!save\.sound/.test(shop), 'audit: music + sound effects ON by default, Settings toggles');
 ok(/save\.vib!==false/.test(shop), 'audit: vibration ON by default, Settings toggle');
 ok(/save\.fx!==false/.test(shop) && /prefers-reduced-motion/.test(head), 'audit: motion effects ON by default, reduced-motion respected');
-ok(/save\.wx!==false/.test(shop), 'audit: weather overlay ON by default, Settings toggle');
+ok(/save\.wx===true/.test(shop) && /a==='t:wx'/.test(shop) && /wxSeq/.test(shop),
+  'audit: weather overlay OFF by default (v3.9.3), Settings opt-in with sequence');
 ok(/want3d\(\)\{return save\.g3!==false\}/.test(read('src/p_3d.js')), 'audit: 3D look ON by default, Settings/Pause toggle + slow auto-off');
 ok(!/Notification|requestPermission/.test(g1 + g3 + mech + shop), 'audit: no notifications, no permission prompts');
 ok(/anaQueue/.test(sound) && /anaFlush/.test(mech), 'audit: anonymous analytics submission ON by default (flagged for J, unchanged)');
@@ -70,6 +71,7 @@ ok(/__p2frame/.test(g3) && /now-frameAt>6000/.test(mech), 'frozen frame loop det
 ok(/invalid=!lv/.test(mech) && /Restart level/.test(mech) && /Go home/.test(mech), 'invalid board state offers restart level / home');
 ok(/document\.hidden/.test(mech.split('stuck watchdog')[1] || ''), 'watchdog ignores hidden tab');
 ok(/version:'3\.9\.2'/.test(mech), "What's New v3.9.2 entry present");
+ok(/version:'3\.9\.3'/.test(mech) && /Weather off by default/.test(mech), "What's New v3.9.3 weather entry present");
 
 process.exitCode = fail ? 1 : 0;
 console.log(fail ? fail + ' failed' : 'all passed');

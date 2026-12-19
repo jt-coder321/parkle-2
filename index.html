@@ -531,7 +531,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='fd973b';window.__p2build=__P2_BUILD;
+const __P2_BUILD='85c8e5';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -561,7 +561,7 @@ const LIGHT=COL.map(k=>mix(k.c,'#ffffff',.32));
 function mix(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(lerp(v,B[i],t)).toString(16).padStart(2,'0')).join('')}
 
 // ===== save =====
-let save={level:1,max:1,coins:80,sound:true,sym:false}; // no symSeq here: its absence marks a pre-hotfix save for the migration below
+let save={level:1,max:1,coins:80,sound:true,sym:false,wx:false}; // no symSeq/wxSeq here: absence marks a pre-hotfix save for the migrations below
 // ---- keeping progress safe ----
 // Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
 // or removed), and saves from different places are merged, never replaced: the further level, the most coins,
@@ -613,6 +613,13 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  const sa=+a.symSeq||0,sb=+b.symSeq||0;
  if(sa<1&&sb<1){r.sym=false;r.symSeq=1}
  else{const newer=sb>sa?b:a;r.sym=newer.sym===true;r.symSeq=Math.max(sa,sb)}
+ // Weather default OFF (v3.9.3 hotfix): same sequence rule as symbols, so
+ // an old pre-hotfix copy (wx:true or absent, no seq) can never resurrect
+ // weather over the migrated/explicit choice. Two pre-hotfix copies merge
+ // to OFF once.
+ const wa=+a.wxSeq||0,wb=+b.wxSeq||0;
+ if(wa<1&&wb<1){r.wx=false;r.wxSeq=1}
+ else{const newer=wb>wa?b:a;r.wx=newer.wx===true;r.wxSeq=Math.max(wa,wb)}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -632,6 +639,10 @@ save.v=Math.max(save.v||0,SAVE_V);
 // told apart from an explicit opt-in. Reset to OFF once (symSeq marker);
 // Settings > Color symbols turns them back on and that choice then persists.
 if(!(+save.symSeq>=1)){save.sym=false;save.symSeq=1}
+// v3.9.3 hotfix: weather was default-ON, so existing ON cannot be told apart
+// from an explicit opt-in. Reset to OFF once (wxSeq marker); Settings >
+// Weather turns it back on and that choice then persists.
+if(!(+save.wxSeq>=1)){save.wx=false;save.wxSeq=1}
 // Recovery telemetry (aggregate counts on this device only, no personal data).
 // Fields only added; mergeSave keeps the larger count from either copy.
 function recInit(){save.rec=save.rec&&typeof save.rec==='object'&&!Array.isArray(save.rec)?save.rec:{};
@@ -1807,7 +1818,7 @@ function startLevel(n,opt){
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
  if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else{const k0=L.ovKey,n0=NR;fitOval();if(L.ovKey!==k0||NR!==n0)bg=null;fitLot()}
- {const pre=nextBg;pickScene();if(L.beach)scene={l:scene.l,w:'sun'};if(bg&&bg.key!==bgKey())bg=pre&&pre.key===bgKey()?pre:null;wxInit()}
+ {const pre=nextBg;pickScene();if(L.beach&&save.wx===true)scene={l:scene.l,w:'sun'};if(bg&&bg.key!==bgKey())bg=pre&&pre.key===bgKey()?pre:null;wxInit()}
  occ=new Array(lv.cols*lv.rows).fill(-1);
  gars.forEach(g=>g.box.forEach(([x,y])=>occ[y*lv.cols+x]=10000+g.id));bars.forEach(b=>b.cells.forEach(([x,y])=>occ[y*lv.cols+x]=20000+b.id));
  buses.forEach(b=>{if(b.st==='lot')cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)});
@@ -3381,13 +3392,13 @@ const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a
  candy:{base:'#f5b9d3',speck:'#eda5c6',isl:'#ffd6ea',tuft:'#de8ab3',sh:['#c76aa8','#e38ac4','#f4b0da'],tr:['#9b5fd0','#b985e8','#d7b2f7']},
  snow:{base:'#e9f0f8',speck:'#dbe5f1',isl:'#ffffff',tuft:'#c3d2e4',sh:['#4f8a7a','#6aa596','#dfeef0'],tr:['#2f6f5e','#4a8a76','#f4fbff']}};
 const CONFIRM_AT=150,DEAL_OFF=.25;
-// weather and scenery: a new mix every level (lawn + weather), unless the player turns it off and keeps one lawn
+// weather and scenery: OFF by default (v3.9.3); opt in for a new mix every
+// level (lawn + weather). Off keeps the chosen lawn with no weather overlay.
 const SCENES=[{l:'meadow',w:'sun'},{l:'meadow',w:'rain'},{l:'meadow',w:'petals'},{l:'autumn',w:'leaves'},{l:'autumn',w:'rain'},{l:'snow',w:'snow'},{l:'candy',w:'petals'},{l:'candy',w:'sun'}];
-const LAWN_WX={meadow:'sun',autumn:'leaves',candy:'petals',snow:'snow'};
-let scene=SCENES[0],nextScene=null;
-function rollScene(prev){if(save.wx===false){const l=save.eq.theme||'meadow';return{l,w:LAWN_WX[l]||'sun'}}
+let scene={l:'meadow',w:'none'},nextScene=null;
+function rollScene(prev){if(save.wx!==true){const l=save.eq.theme||'meadow';return{l,w:'none'}}
  const pool=SCENES.filter(c=>!prev||c.l!==prev.l||c.w!==prev.w);return pool[Math.floor(Math.random()*pool.length)]}
-function pickScene(){scene=nextScene&&save.wx!==false?nextScene:rollScene(scene);nextScene=rollScene(scene);nextBg=null}
+function pickScene(){scene=nextScene&&save.wx===true?nextScene:rollScene(scene);nextScene=rollScene(scene);nextBg=null}
 const theme=()=>THEMES[scene.l]||THEMES.meadow;
 const owns=(cat,k)=>save.own[cat].includes(k);
 const lookOf=(cat,k)=>LOOKS[cat].items.find(i=>i.k===k);
@@ -3467,7 +3478,7 @@ function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} 
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu()}
-function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme'){save.wx=false;scene=rollScene(null);nextBg=null;bg=null;wxInit()}}
+function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
 function openShop(from,tab){shopFrom=from||'hud';shopMenu(tab||shopTab)}
 $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')};
 
@@ -3478,11 +3489,11 @@ const SET_CATS={music:'#ff8ac2',sound:'#7bd0ff',vib:'#ffb24a',g3:'#9fd8ff',fx:'#
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}</div>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build fd973b</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 85c8e5</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -3532,7 +3543,7 @@ function setAct(a){
  if(a==='t:vib'){save.vib=save.vib===false;persist();if(save.vib!==false)buzz(30);settingsMenu();return}
  if(a==='t:g3'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');settingsMenu();return}
  if(a==='t:fx'){save.fx=save.fx===false;persist();settingsMenu();return}
- if(a==='t:wx'){save.wx=save.wx===false;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
+ if(a==='t:wx'){save.wx=save.wx!==true;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='t:sym'){save.sym=save.sym!==true;save.symSeq=Math.max(1,+save.symSeq||0)+1;persist();buildSprites();for(const k in prevCache)delete prevCache[k];settingsMenu();return}
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
@@ -3702,7 +3713,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='fd973b';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='85c8e5';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -3814,6 +3825,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.9.3',date:'Dec 19',category:'fix',title:'Weather off by default',body:['Weather is now off by default, including for existing players','Want rain, snow, falling leaves or petals over the board? Turn it on in Settings > Weather','Your choice sticks from now on']},
  {version:'3.9.2',date:'Dec 19',category:'fix',title:'Stuck or out of date? Parkle restarts itself',body:['If you open an older version, Parkle now restarts into the newest one automatically — progress, coins and items are saved first','If the game crashes or a level wedges, a recovery screen restarts you safely instead of leaving a frozen page','If your main save copy is ever damaged, Parkle restores your backup copy and tells you','Offline play is never interrupted: restarts only happen when a newer version is really there']},
  {version:'3.9.1',date:'Dec 19',category:'fix',title:'Color symbols off by default',body:['Color symbols are now off by default, including for existing players','Want a shape on every rider and vehicle? Turn them on in Settings > Color symbols','Your choice sticks from now on']},
  {version:'3.9',date:'Dec 19',category:'riders',title:'Character Requests',body:['From level 41, a named regular waits at each district bus stop: Ana at the market, Theo at the signals, Maya at the ferry, Bram at the terminus','Each request spans two levels: board riders for them, then send a vehicle their way','Requests start at your current levels, never expire, and never block progress','Miss a part? Finish it on a replay or your next level, no rush and no guilt','Complete a request for a sticker for your route page, plus coins and a booster']},
@@ -4407,10 +4419,10 @@ function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?
 function wxInit(){WX=[];const w=scene.w,n=w==='rain'?90:w==='snow'?90:w==='leaves'?26:w==='petals'?30:0;
  for(let i=0;i<n;i++)WX.push({x:Math.random(),y:Math.random(),z:.6+Math.random()*.7,p:Math.random()*7,r:Math.random()*7,c:i%4})}
 // the next level's scenery is painted ahead of time while the win screen is up, so the switch never waits on it
-function prepNextBg(){if(nextBg||!nextScene||!lv||!bg||save.wx===false)return;const s0=scene,lv0=lv;scene=nextScene;
+function prepNextBg(){if(nextBg||!nextScene||!lv||!bg||save.wx!==true)return;const s0=scene,lv0=lv;scene=nextScene;
  // paint with the next level number so district dressing matches on arrival
  try{lv={...lv0,n:lv0.n+1};const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;drawBg(c);c.key=bgKey(lv0.n+1);nextBg=c}finally{scene=s0;lv=lv0}}
-function drawWeather(){const w=scene.w;if(!lv||w==='none')return;const xl=-ox/s,xr=400+ox/s,Wd=xr-xl,still=reduced||save.fx===false;
+function drawWeather(){const w=scene.w;if(!lv||save.wx!==true||w==='none')return;const xl=-ox/s,xr=400+ox/s,Wd=xr-xl,still=reduced||save.fx===false;
  if(w==='sun'){const p=.85+.15*Math.sin(time*.7),gr=ctx.createRadialGradient(xr-30,10,0,xr-30,10,260);if(!gr)return;gr.addColorStop(0,`rgba(255,244,190,${.38*p})`);gr.addColorStop(1,'rgba(255,244,190,0)');ctx.fillStyle=gr;ctx.fillRect(xl,0,Wd,LH*.6);return}
  if(w==='rain'){ctx.fillStyle='rgba(40,60,100,.13)';ctx.fillRect(xl,0,Wd,LH)}
  if(still||!WX.length)return;

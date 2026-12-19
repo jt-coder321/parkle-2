@@ -1,5 +1,5 @@
 // ===== save =====
-let save={level:1,max:1,coins:80,sound:true,sym:false}; // no symSeq here: its absence marks a pre-hotfix save for the migration below
+let save={level:1,max:1,coins:80,sound:true,sym:false,wx:false}; // no symSeq/wxSeq here: absence marks a pre-hotfix save for the migrations below
 // ---- keeping progress safe ----
 // Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
 // or removed), and saves from different places are merged, never replaced: the further level, the most coins,
@@ -51,6 +51,13 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  const sa=+a.symSeq||0,sb=+b.symSeq||0;
  if(sa<1&&sb<1){r.sym=false;r.symSeq=1}
  else{const newer=sb>sa?b:a;r.sym=newer.sym===true;r.symSeq=Math.max(sa,sb)}
+ // Weather default OFF (v3.9.3 hotfix): same sequence rule as symbols, so
+ // an old pre-hotfix copy (wx:true or absent, no seq) can never resurrect
+ // weather over the migrated/explicit choice. Two pre-hotfix copies merge
+ // to OFF once.
+ const wa=+a.wxSeq||0,wb=+b.wxSeq||0;
+ if(wa<1&&wb<1){r.wx=false;r.wxSeq=1}
+ else{const newer=wb>wa?b:a;r.wx=newer.wx===true;r.wxSeq=Math.max(wa,wb)}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -70,6 +77,10 @@ save.v=Math.max(save.v||0,SAVE_V);
 // told apart from an explicit opt-in. Reset to OFF once (symSeq marker);
 // Settings > Color symbols turns them back on and that choice then persists.
 if(!(+save.symSeq>=1)){save.sym=false;save.symSeq=1}
+// v3.9.3 hotfix: weather was default-ON, so existing ON cannot be told apart
+// from an explicit opt-in. Reset to OFF once (wxSeq marker); Settings >
+// Weather turns it back on and that choice then persists.
+if(!(+save.wxSeq>=1)){save.wx=false;save.wxSeq=1}
 // Recovery telemetry (aggregate counts on this device only, no personal data).
 // Fields only added; mergeSave keeps the larger count from either copy.
 function recInit(){save.rec=save.rec&&typeof save.rec==='object'&&!Array.isArray(save.rec)?save.rec:{};

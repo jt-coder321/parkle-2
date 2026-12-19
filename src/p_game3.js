@@ -350,10 +350,10 @@ function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?
 function wxInit(){WX=[];const w=scene.w,n=w==='rain'?90:w==='snow'?90:w==='leaves'?26:w==='petals'?30:0;
  for(let i=0;i<n;i++)WX.push({x:Math.random(),y:Math.random(),z:.6+Math.random()*.7,p:Math.random()*7,r:Math.random()*7,c:i%4})}
 // the next level's scenery is painted ahead of time while the win screen is up, so the switch never waits on it
-function prepNextBg(){if(nextBg||!nextScene||!lv||!bg||save.wx===false)return;const s0=scene,lv0=lv;scene=nextScene;
+function prepNextBg(){if(nextBg||!nextScene||!lv||!bg||save.wx!==true)return;const s0=scene,lv0=lv;scene=nextScene;
  // paint with the next level number so district dressing matches on arrival
  try{lv={...lv0,n:lv0.n+1};const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;drawBg(c);c.key=bgKey(lv0.n+1);nextBg=c}finally{scene=s0;lv=lv0}}
-function drawWeather(){const w=scene.w;if(!lv||w==='none')return;const xl=-ox/s,xr=400+ox/s,Wd=xr-xl,still=reduced||save.fx===false;
+function drawWeather(){const w=scene.w;if(!lv||save.wx!==true||w==='none')return;const xl=-ox/s,xr=400+ox/s,Wd=xr-xl,still=reduced||save.fx===false;
  if(w==='sun'){const p=.85+.15*Math.sin(time*.7),gr=ctx.createRadialGradient(xr-30,10,0,xr-30,10,260);if(!gr)return;gr.addColorStop(0,`rgba(255,244,190,${.38*p})`);gr.addColorStop(1,'rgba(255,244,190,0)');ctx.fillStyle=gr;ctx.fillRect(xl,0,Wd,LH*.6);return}
  if(w==='rain'){ctx.fillStyle='rgba(40,60,100,.13)';ctx.fillRect(xl,0,Wd,LH)}
  if(still||!WX.length)return;

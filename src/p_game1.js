@@ -732,7 +732,7 @@ function startLevel(n,opt){
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
  if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else{const k0=L.ovKey,n0=NR;fitOval();if(L.ovKey!==k0||NR!==n0)bg=null;fitLot()}
- {const pre=nextBg;pickScene();if(L.beach)scene={l:scene.l,w:'sun'};if(bg&&bg.key!==bgKey())bg=pre&&pre.key===bgKey()?pre:null;wxInit()}
+ {const pre=nextBg;pickScene();if(L.beach&&save.wx===true)scene={l:scene.l,w:'sun'};if(bg&&bg.key!==bgKey())bg=pre&&pre.key===bgKey()?pre:null;wxInit()}
  occ=new Array(lv.cols*lv.rows).fill(-1);
  gars.forEach(g=>g.box.forEach(([x,y])=>occ[y*lv.cols+x]=10000+g.id));bars.forEach(b=>b.cells.forEach(([x,y])=>occ[y*lv.cols+x]=20000+b.id));
  buses.forEach(b=>{if(b.st==='lot')cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)});
