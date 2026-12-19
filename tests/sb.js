@@ -20,5 +20,5 @@ function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;f(T);for(co
  // board level never goes down: existing row is 12, local beaten is 7, upsert must send 12
  const ups=calls.filter(c=>/on_conflict/.test(c[0]));console.log('never-lower',ups.length&&JSON.parse(ups[ups.length-1][2]).level===12?'PASS':'FAIL '+JSON.stringify(ups));
  // a win persist (cloudPush) must schedule a submit even with no claude.ai cloud (DB/USR null)
- G.save.max=20;G.save.seenVer='2.1';S.cloudPush();step(2500);for(let i=0;i<20;i++)await Promise.resolve();
+ G.save.max=20;G.save.seenVer='2.2';S.cloudPush();step(2500);for(let i=0;i<20;i++)await Promise.resolve();
  const ups2=calls.filter(c=>/on_conflict/.test(c[0]));console.log('live-submit',ups2.length>ups.length&&JSON.parse(ups2[ups2.length-1][2]).level===19?'PASS':'FAIL '+JSON.stringify(ups2.map(c=>c[2])))})();
