@@ -141,6 +141,175 @@ function districtStyleFor(n){
 const ROLE_TRIM={discover:'#0e7c7b',play:'#1673b8',twist:'#7a3b8f',buildup:'#b26a00',relief:'#1d7a3a',finale:'#c22e2e',gate:'#8a5a00'};
 const roleTrim=role=>ROLE_TRIM[role]||'#5a6b8c';
 
+// ===== named objectives: one optional stamp goal from level 41 =====
+// Assignment reads the generated board, never just feats(): generator fallbacks
+// can drop paint/tandem/heavy, and an objective must never ask for a mechanic
+// that is not actually on the board. Families sit in four rotating groups keyed
+// by level % 4, so a family cannot repeat within 3 levels by construction.
+// Every group also has a guaranteed generic fallback. Failing an objective
+// never fails the level, blocks progress, or reduces normal rewards.
+const OBJ_FAMILIES={
+ tidy:{name:'Tidy Taps',icon:'🧹',generic:true},
+ paint:{name:'Paint Arch',icon:'🎨'},
+ group:{name:'Tour Together',icon:'🚩'},
+ split:{name:'Open Sesame',icon:'🚪'},
+ limo:{name:'VIP Arrival',icon:'🎩'},
+ par:{name:'Under Par',icon:'⛳',generic:true},
+ ferry:{name:'Ferry Departure',icon:'⛴️'},
+ luggage:{name:'Lost & Found',icon:'🧳'},
+ belt:{name:'Belt Line',icon:'🎢'},
+ unlock:{name:'Early Unlock',icon:'🔓'},
+ noboost:{name:'Pure Parking',icon:'🌟',generic:true},
+ tandem:{name:'Tandem Team',icon:'⛓️'},
+ mystery:{name:'Mystery Reveal',icon:'❓'},
+ garage:{name:'Garage Rush',icon:'🏠'},
+ chain:{name:'Chain Reaction',icon:'🔥',generic:true},
+ cleanstart:{name:'Clean Start',icon:'✨',generic:true},
+ heavy:{name:'Heavy Haul',icon:'🚛'},
+ barrier:{name:'Barrier Lift',icon:'🚧'},
+ lights:{name:'Green Light',icon:'🚦'},
+ gates:{name:'Second Gate',icon:'🌉'},
+ scattered:{name:'Scattered Streets',icon:'🧭'}};
+const OBJ_GROUPS=[
+ ['tidy','paint','group','split','limo'],
+ ['par','ferry','luggage','belt','unlock'],
+ ['noboost','tandem','mystery','garage','chain'],
+ ['cleanstart','heavy','barrier','lights']];
+const OBJ_FOCUS={paint:'paint',group:'grp',split:'split',limo:'limo',ferry:'ferry',luggage:'lug',belt:'belt',unlock:'lock',tandem:'tan',mystery:'hid',garage:'gar',heavy:'heavy',barrier:'bar',lights:'lt',gates:'gates',scattered:'tilt'};
+function objectiveFacts(board){
+ const bs=board.buses||[],q=board.queue||[],groups={};
+ for(const r of q)if(r.g!==undefined){const g=groups[r.g]=groups[r.g]||{size:0,color:r.c};g.size++}
+ const groupList=Object.values(groups).filter(g=>bs.some(b=>b.color===g.color&&b.cap>=g.size));
+ const locks=bs.filter(b=>b.lock).map(b=>b.lock);
+ return{total:bs.length,
+  paint:bs.filter(b=>b.pc!==undefined).length+(board.arches?board.arches.length:0),
+  groups:groupList.length,groupSizes:groupList.map(g=>g.size),
+  split:!!board.split,front:bs.filter(b=>b.part===1).length,
+  limo:bs.filter(b=>b.color===LIMO).length,
+  ferry:!!(board.feats&&board.feats.ferry),
+  luggage:q.filter(r=>r.lug).length,
+  belt:bs.filter(b=>b.belt).length,
+  unlock:locks.length,minLock:locks.length?Math.min(...locks):0,
+  tandem:bs.filter(b=>b.tan!==undefined).length/2,
+  mystery:bs.filter(b=>b.hid).length,
+  garage:(board.gars||[]).length,
+  heavy:bs.filter(b=>b.heavy).length,
+  barrier:(board.bars||[]).length,minBarrier:(board.bars||[]).length?Math.min(...board.bars.map(b=>b.n)):0,
+  lights:bs.filter(b=>b.lt).length,
+  gates:!!(board.feats&&board.feats.gates),
+  scattered:bs.filter(b=>b.tilt).length};
+}
+function objectiveAvailable(family,f){
+ switch(family){
+  case 'paint':return f.paint>0;
+  case 'group':return f.groups>0;
+  case 'split':return f.split&&f.front>0&&f.front<f.total;
+  case 'limo':return f.limo>0;
+  case 'ferry':return f.ferry;
+  case 'luggage':return f.luggage>0;
+  case 'belt':return f.belt>=2;
+  case 'unlock':return f.unlock>0&&f.minLock<Math.ceil(f.total*.75);
+  case 'tandem':return f.tandem>0;
+  case 'mystery':return f.mystery>0;
+  case 'garage':return f.garage>0;
+  case 'heavy':return f.heavy>0;
+  case 'barrier':return f.barrier>0;
+  case 'lights':return f.lights>0;
+  case 'gates':return f.gates;
+  case 'scattered':return f.scattered>=3;
+  case 'chain':return f.total>=6;
+  default:return true;
+ }
+}
+
+// Deterministic choice sequence from intended features (cheap for any level),
+// excluding the previous 3 choices. If the generated board dropped the chosen
+// mechanic, objectiveFor falls back to that level's rotating-group generic:
+// mechanic choices cannot collide with a neighbour's generic fallback, and
+// generic choices are constrained to the rotating group, so the actual
+// assigned family still cannot repeat within 3 levels.
+const OBJ_CHOICE_CACHE=[];
+function objectiveChoiceFor(n){
+ if(n<41)return null;
+ for(let level=41;level<=n;level++){
+  if(OBJ_CHOICE_CACHE[level])continue;
+  const arc=arcLabelFor(level),role=arc.role,f=feats(level);
+  const spicy=role==='twist'||role==='buildup'||role==='finale'||role==='gate';
+  const groupGeneric=OBJ_GROUPS[level%4].find(family=>OBJ_FAMILIES[family].generic);
+  const prev=[1,2,3].map(d=>OBJ_CHOICE_CACHE[level-d]).filter(Boolean);
+  const candidates=Object.keys(OBJ_FAMILIES).filter(family=>{
+   if(prev.includes(family))return false;
+   const meta=OBJ_FAMILIES[family];
+   if(meta.generic)return family==='chain'||family===groupGeneric;
+   if(family==='scattered')return isTilt(level);
+   const key=OBJ_FOCUS[family];
+   return !!(key&&f[key]);
+  });
+  const score=family=>{
+   const meta=OBJ_FAMILIES[family];
+   let s=hashStr('obj:'+level+':'+arc.district+':'+role+':'+family)%23;
+   if(role==='relief')s+=meta.generic?72:28;
+   else if(role==='discover')s+=meta.generic?24:62;
+   else if(spicy)s+=meta.generic?34:66;
+   else s+=meta.generic?30:58;
+   const key=OBJ_FOCUS[family];
+   if(key&&f[key])s+=26;
+   if(family==='chain'&&role!=='relief'&&role!=='finale'&&role!=='gate')s-=28;
+   if(family==='ferry')s-=8; // slot/timing objective: present, but never the default ask
+   if(family==='gates')s-=6; // boarding-path objective: tracking-tested, not solver-proven
+   return s;
+  };
+  OBJ_CHOICE_CACHE[level]=candidates.slice().sort((a,b)=>score(b)-score(a)||a.localeCompare(b))[0]||groupGeneric;
+ }
+ return OBJ_CHOICE_CACHE[n];
+}
+function objectiveFor(n,board){
+ if(n<41)return null;
+ const arc=arcLabelFor(n);if(!arc)return null;
+ const b=board||genLevel(n),f=objectiveFacts(b),role=arc.role;
+ const spicy=role==='twist'||role==='buildup'||role==='finale'||role==='gate';
+ const deadline=frac=>spicy?Math.max(3,Math.ceil(f.total*frac)):0;
+ const chosen=objectiveChoiceFor(n);
+ const fallback=OBJ_GROUPS[n%4].find(family=>OBJ_FAMILIES[family].generic);
+ const family=objectiveAvailable(chosen,f)?chosen:fallback;
+ const meta=OBJ_FAMILIES[family];
+ const o={level:n,family,name:meta.name,icon:meta.icon,role,roleLabel:arc.roleLabel,district:arc.district,
+  setStart:41+Math.floor((n-41)/5)*5,setPos:((n-41)%5)+1,total:f.total,facts:f,target:1,deadline:0,text:''};
+ switch(family){
+  case 'tidy':o.target=role==='discover'?2:role==='relief'||role==='gate'?0:1;
+   o.text='Finish with '+(o.target===0?'no blocked taps':'at most '+o.target+' blocked tap'+(o.target===1?'':'s'));break;
+  case 'par':o.target=f.total+(role==='discover'?4:role==='play'?3:2);
+   o.text='Clear in '+o.target+' vehicle taps or fewer';break;
+  case 'noboost':o.text='Clear without boosters';break;
+  case 'cleanstart':o.target=Math.min(5,f.total);o.text='First '+o.target+' sends, no blocked taps';break;
+  case 'chain':o.target=2;o.text='Get a Chain ×2 departure';break;
+  case 'paint':o.deadline=deadline(.68);o.text='Send a vehicle through paint'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'group':o.text='Board a flag group together';break;
+  case 'split':o.deadline=Math.min(f.total,f.front+2);o.text='Open the back lot by send '+o.deadline;break;
+  case 'limo':o.deadline=deadline(.72);o.text='Send the limo'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'ferry':o.text='Fill a vehicle on the ferry';break;
+  case 'luggage':o.target=f.luggage;o.deadline=deadline(.82);
+   o.text='Board every luggage rider'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'belt':o.target=Math.min(3,f.belt);o.deadline=deadline(.78);
+   o.text='Send '+o.target+' belt cars'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'unlock':o.deadline=Math.min(f.total,Math.max(f.minLock+3,Math.ceil(f.total*.58)));
+   o.text='Send a locked van by send '+o.deadline;break;
+  case 'tandem':o.deadline=deadline(.72);o.text='Send a chained pair together'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'mystery':o.target=f.mystery;o.deadline=deadline(.82);
+   o.text='Reveal every ? vehicle'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'garage':o.deadline=deadline(.82);o.text='Empty a garage'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'heavy':o.deadline=deadline(.72);o.text='Send the heavy bus'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'barrier':o.deadline=Math.min(f.total,f.minBarrier+2);o.text='Lift a barrier by send '+o.deadline;break;
+  case 'lights':o.deadline=Math.min(f.total,Math.max(6,Math.ceil(f.total*.38)));
+   o.text='Send a light vehicle by send '+o.deadline;break;
+  case 'gates':o.target=spicy?5:1;o.text='Board '+o.target+' rider'+(o.target===1?'':'s')+' through the top gate';break;
+  case 'scattered':o.target=3;o.deadline=deadline(.62);
+   o.text='Send 3 scattered vehicles'+(o.deadline?' by send '+o.deadline:'');break;
+ }
+ return o;
+}
+const objectiveSetStart=n=>41+Math.floor((Math.max(41,n)-41)/5)*5;
+
 const SUPER=n=>tierOf(n)==='x';
 // where each new idea is first taught; from 3 levels later it can turn up anywhere
 const INTRO={grp:19,lug:22,paint:26,tan:28,lt:31,heavy:33,ferry:37,gates:39};
@@ -564,7 +733,7 @@ function startLevel(n,opt){
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
- resetChain();$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ resetChain();objStart(lv);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
