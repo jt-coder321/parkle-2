@@ -61,7 +61,7 @@ function solve(n,limit0){let limit=limit0;
   return false}
  const K=G.openSpots(lv);const r=dfs({seq:[],bays:[],bd:new Uint8Array(Q.length),qp:0,fulls:0});
  // strategy: how many different first moves still lead to a win, and how often tapping any open vehicle at random wins
- let ways=0,firsts=0,rnd=null;
+ let ways=0,firsts=0,rnd=null,npre=0;
  if(process.env.STRAT&&r){const init=()=>({seq:[],bays:[],bd:new Uint8Array(Q.length),qp:0,fulls:0});
   const optsOf=st=>{const used=st.bays.reduce((a,b)=>a+b.w,0);const D=mk(st.seq);const can=(b,o)=>!D.locked(b)&&G.canGo(D.eff(b),o||D.o,P.cols,P.rows)>=0;const opts=[];
    for(const id of D.on){const b=bs[id];if(!can(b))continue;if(b.tan!==undefined){const p=bs[b.tan];if(!D.on.has(p.id)||D.locked(p))continue;const o2=D.o.slice();G.cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);if(G.canGo(D.eff(p),o2,P.cols,P.rows)<0)continue;if(used+2>K)continue;opts.push([id,p.id]);continue}if(used+w(b)>K)continue;opts.push([id])}return opts};
@@ -70,12 +70,12 @@ function solve(n,limit0){let limit=limit0;
   const s0=init();absorb(s0);const o1=optsOf(s0);firsts=o1.length;const lim2=+(process.env.WAYLIM||4000);
   // a "way" is a different order for the first three vehicles that still wins (a forced first move can still leave choices after it)
   const pre=[];(function walk(st,d,acc){if(pre.length>=60)return;if(d===3||!acc.length&&d>0&&false){pre.push(st);return}absorb(st);const op=optsOf(st);if(!op.length){if(d>0)pre.push(st);return}for(const o of op){if(pre.length>=60)return;walk(apply(st,o),d+1,acc.concat(o))}})(s0,0,[]);
-  for(const s of pre){seen.clear();nodes=0;limit=lim2;const rr=dfs(s);if(rr){ways++;if(ways>=6)break}}
+  npre=pre.length;for(const s of pre){seen.clear();nodes=0;limit=lim2;const rr=dfs(s);if(rr){ways++;if(ways>=6)break}}
   // random play: tap any vehicle that can go, the way a player who does not plan would
   let wins=0;const T=+(process.env.TRIALS||40);for(let t=0;t<T;t++){let st=init();for(let g=0;g<400;g++){absorb(st);if(st.seq.length===N&&!st.bays.length&&st.qp>=Q.length){wins++;break}
    if(st.bays.reduce((a,b)=>a+b.w,0)>=K)break;const op=optsOf(st);if(!op.length)break;st=apply(st,op[Math.floor(Math.random()*op.length)])}}rnd=wins/T}
  const f=lv.feats,ex=['grp','lug','paint','tan','lt','heavy','ferry','gates'].filter(k=>f[k]).join('+');
- return{n,N,riders:Q.length,res:r?'win':r===null?'unknown':'NOWIN',nodes,hard:lv.hard,f,ex,ways,firsts,rnd}
+ return{n,N,riders:Q.length,res:r?'win':r===null?'unknown':'NOWIN',nodes,hard:lv.hard,f,ex,ways,firsts,rnd,npre}
 }
 
 function REALC(n){G.g3=null;G.startLevel(n);return G.NR*G.NLR}
@@ -86,12 +86,12 @@ function play(n,use3,full){G.g3=null;G.startLevel(n);if(use3)G.g3=stub();step(25
  G.g3=null;return G.state}
 function hitsOf(n){G.startLevel(n);step(300);const out=[];for(const b of G.buses){if(!G.canTap(b)||b.st!=='lot'||!G.pathCheck(b).ok)continue;const r=G.routeHits(b.id,2);if(r.worst>3)out.push(b.id+':'+r.hits.join('+'))}return out}
 function checkLevel(n,o){const r={n};const t0=Date.now();
- if(o.solve){const s=solve(n,o.lim);r.solve=s.res;r.veh=s.N;r.riders=s.riders;r.tier=G.lv?G.lv.tier:'';if(process.env.STRAT){r.ways=s.ways;r.rnd=s.rnd}}
+ if(o.solve){const s=solve(n,o.lim);r.solve=s.res;r.veh=s.N;r.riders=s.riders;r.tier=G.lv?G.lv.tier:'';if(process.env.STRAT){r.ways=s.ways;r.rnd=s.rnd;r.firsts=s.firsts;r.npre=s.npre}}
  if(o.play){for(const use3 of[false,true]){try{r[use3?'p3':'p2']=play(n,use3,o.full&&n<=o.full)}catch(e){r.err=(r.err||[]).concat((use3?'3D ':'flat ')+e.message)}}}
  if(o.hits){try{const h=hitsOf(n);if(h.length)r.hits=h}catch(e){r.err=(r.err||[]).concat('hits '+e.message)}}
  if(o.cap){r.share=+(G.NR*G.NLR/G.lv.queue.length).toFixed(2)}
  r.ms=Date.now()-t0;return r}
-function fixLevel(n){for(let s=1;s<=+(process.env.SMAX||12);s++){G.setSalt(n,s);const r=solve(n,200000);if(r.res==='win'&&r.ways>=2)return{n,salt:s,ways:r.ways,rnd:r.rnd}}G.setSalt(n,0);return{n,salt:0}}
+function fixLevel(n){const set=process.env.LAYOUT?G.setLSalt:G.setSalt;for(let s=1;s<=+(process.env.SMAX||12);s++){set(n,s);const r=solve(n,200000);if(r.res==='win'&&r.ways>=2)return{n,salt:s,ways:r.ways,rnd:r.rnd}}set(n,0);return{n,salt:0}}
 process.on('message',m=>{if(m.fix){for(const n of m.levels)process.send({fx:fixLevel(n)});process.send({done:1});return}if(m.go){for(const n of m.levels){let r;try{r=checkLevel(n,m.o)}catch(e){r={n,err:['crash '+e.message]}}process.send({r})}process.send({done:1})}});
 
 }else{
