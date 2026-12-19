@@ -90,7 +90,9 @@ function step(ms) {
   }
 }
 ok(G.SYM.length === 10 && G.symOn() === false && G.save.sym === false && G.save.symSeq >= 1, 'symbols OFF by default for new saves (v3.9.1 hotfix)');
+ok(G.save.wx === false && G.save.wxSeq >= 1, 'weather OFF by default for new saves (v3.9.3 hotfix)');
 G.startLevel(1); step(200); G.barKey = ''; G.updateBar();
+ok(G.scene.w === 'none', 'weather off scene has no overlay');
 for (const [i, name, lv] of [[0, 'Lift', 4], [1, 'Spot', 6], [2, 'Sort', 8], [3, 'Mix', 13]]) {
   const html = els['b' + i].innerHTML;
   ok(html.includes(name) && html.includes('Lv ' + lv) && /<svg/.test(html),
@@ -121,6 +123,19 @@ ok(mergedOptIn.sym === true && mergedOptIn.symSeq === 2,
 const mergedOptOut = G.mergeSave({max: 9, level: 9, coins: 90, sym: true, symSeq: 2}, {max: 5, level: 5, coins: 500, sym: false, symSeq: 3});
 ok(mergedOptOut.sym === false && mergedOptOut.symSeq === 3,
   'merge: later explicit opt-out OFF persists over opt-in ON');
+// weather hotfix merge rules mirror symbols
+const wxMerged = G.mergeSave({max: 5, level: 5, coins: 500, wx: false, wxSeq: 1}, {max: 9, level: 9, coins: 90, wx: true});
+ok(wxMerged.max === 9 && wxMerged.coins === 500 && wxMerged.wx === false && wxMerged.wxSeq === 1,
+  'merge: migrated weather OFF beats old pre-hotfix ON, progress/coins preserved');
+const wxMergedOld = G.mergeSave({max: 9, level: 9, coins: 90}, {max: 5, level: 5, coins: 500, wx: true});
+ok(wxMergedOld.wx === false && wxMergedOld.wxSeq === 1 && wxMergedOld.max === 9,
+  'merge: two pre-hotfix copies migrate to weather OFF once');
+const wxMergedOptIn = G.mergeSave({max: 9, level: 9, coins: 90, wx: false, wxSeq: 1}, {max: 5, level: 5, coins: 500, wx: true, wxSeq: 2});
+ok(wxMergedOptIn.wx === true && wxMergedOptIn.wxSeq === 2,
+  'merge: later explicit weather opt-in ON persists over migrated OFF');
+const wxMergedOptOut = G.mergeSave({max: 9, level: 9, coins: 90, wx: true, wxSeq: 2}, {max: 5, level: 5, coins: 500, wx: false, wxSeq: 3});
+ok(wxMergedOptOut.wx === false && wxMergedOptOut.wxSeq === 3,
+  'merge: later explicit weather opt-out OFF persists over opt-in ON');
 
 console.log(fail ? fail + ' failed' : 'readability all passed');
 process.exit(fail ? 1 : 0);

@@ -25,4 +25,13 @@ ok(s.sym===true&&s.symSeq===2,'explicit symbols opt-in persists');
 // 8. old app copy with symbols ON cannot resurrect over migrated OFF
 s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,sym:false,symSeq:1})},{getSave:()=>JSON.stringify({max:31,level:31,coins:10,sym:true}),putSave:()=>{}});
 ok(s.sym===false&&s.symSeq===1&&s.max===31&&s.coins===777,'old app copy cannot resurrect symbols, further progress still merges');
+// 9. v3.9.3 hotfix: existing default-ON weather resets OFF once, progress kept
+s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,wx:true,won:{29:1}})});
+ok(s.wx===false&&s.wxSeq===1&&s.max===30&&s.coins===777&&s.won[29]===1,'existing weather ON reset OFF once, progress/coins kept');
+// 10. explicit weather opt-in after migration persists on load
+s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,wx:true,wxSeq:2})});
+ok(s.wx===true&&s.wxSeq===2,'explicit weather opt-in persists');
+// 11. old app copy with weather ON/absent cannot resurrect over migrated OFF
+s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,wx:false,wxSeq:1})},{getSave:()=>JSON.stringify({max:31,level:31,coins:10,wx:true}),putSave:()=>{}});
+ok(s.wx===false&&s.wxSeq===1&&s.max===31&&s.coins===777,'old app copy cannot resurrect weather, further progress still merges');
 process.exitCode=fail?1:0;console.log(fail?fail+' failed':'all passed');
