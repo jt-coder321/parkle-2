@@ -736,7 +736,7 @@ function startLevel(n,opt){
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
- resetChain();objStart(lv);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
