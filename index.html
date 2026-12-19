@@ -1058,17 +1058,23 @@ const slotOk=i=>slots[i].open&&slots[i].bus<0&&(slots[i].k!=='ferry'||(ferry&&fe
 function freeSlot(){for(let i=1;i<slots.length;i++)if(slotOk(i))return i;return-1}
 function freeCount(){let n=0;for(let i=1;i<slots.length;i++)if(slotOk(i))n++;return n}
 function slotCenter(i){return[SLOT_X(i)+(slots[i]&&slots[i].dx||0),L.slotY]}
+// the difference between two angles, always between -180 and 180 degrees, however large the angles have grown
+const wrapA=v=>Math.atan2(Math.sin(v),Math.cos(v));
 function makeRoute(pts){const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,len,tot:len[len.length-1]}}
 function roundPts(pts,R){const out=[pts[0]];for(let i=1;i<pts.length-1;i++){const p=pts[i],a=pts[i-1],b=pts[i+1],l1=Math.hypot(p[0]-a[0],p[1]-a[1]),l2=Math.hypot(b[0]-p[0],b[1]-p[1]),r=Math.min(R,l1/2,l2/2);if(r<1){out.push(p);continue}
  const s1=[p[0]+(a[0]-p[0])*r/l1,p[1]+(a[1]-p[1])*r/l1],e1=[p[0]+(b[0]-p[0])*r/l2,p[1]+(b[1]-p[1])*r/l2];for(let k=0;k<=12;k++){const t=k/12,u=1-t;out.push([u*u*s1[0]+2*u*t*p[0]+t*t*e1[0],u*u*s1[1]+2*u*t*p[1]+t*t*e1[1]])}}out.push(pts[pts.length-1]);return out}
 // soften every bend once more (corner cutting), keeping both ends where they are
 function smoothPts(pts,it){for(let n=0;n<it;n++){const q=[pts[0]];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}q.push(pts[pts.length-1]);pts=q}return pts}
 // drive the guide line the way a real car would: it can't turn tighter than radius R, so it steers toward a point a little way ahead (pure pursuit)
-function pursue(pts,h0,R,La){const g=makeRoute(pts),E=pts[pts.length-1],ds=1.5;let x=pts[0][0],y=pts[0][1],h=h0,s=0;const out=[[x,y]];
- for(let i=0;i<4000;i++){let best=s,bd=1e18;for(let q=s;q<=Math.min(g.tot,s+8);q+=.5){const p=routeAt(g,q),dd=(p.x-x)**2+(p.y-y)**2;if(dd<bd){bd=dd;best=q}}s=best;
-  const de=Math.hypot(E[0]-x,E[1]-y);if(de<2.5)break;
-  const T=routeAt(g,Math.min(g.tot,s+La)),Ld=Math.max(3,Math.hypot(T.x-x,T.y-y));let al=Math.atan2(T.y-y,T.x-x)-h;al=((al+Math.PI*3)%(Math.PI*2))-Math.PI;
-  const k=Math.max(-1/R,Math.min(1/R,2*Math.sin(al)/Ld));h+=k*ds;x+=Math.cos(h)*ds;y+=Math.sin(h)*ds;out.push([x,y])}
+function pursue(pts,h0,R,La){const g=makeRoute(pts),E=pts[pts.length-1],ds=1.5;let x=pts[0][0],y=pts[0][1],h=h0,s=0,turned=0;const out=[[x,y]];
+ for(let i=0;i<4000;i++){let best=s,bd=1e18;for(let q=s;q<=Math.min(g.tot,s+12);q+=.5){const p=routeAt(g,q),dd=(p.x-x)**2+(p.y-y)**2;if(dd<bd){bd=dd;best=q}}s=best;
+  // stop once the guide is (nearly) used up, or if the car has already turned more than ~300 degrees: the smooth curve into the bay takes over from wherever it is,
+  // so the car can never get stuck circling a point it can't reach (that was the 'spinning in circles' bug)
+  if(Math.hypot(E[0]-x,E[1]-y)<2.5||s>=g.tot-4||turned>Math.PI*1.65)break;
+  // aim at a point far enough ahead that it is outside the tightest circle the car can turn, otherwise it orbits it forever
+  let q=Math.min(g.tot,s+La),T=routeAt(g,q),Ld,al;
+  for(;;){Ld=Math.max(3,Math.hypot(T.x-x,T.y-y));al=Math.atan2(T.y-y,T.x-x)-h;al=wrapA(al);if(Ld>=2*R*Math.abs(Math.sin(al))+1||q>=g.tot)break;q=Math.min(g.tot,q+4);T=routeAt(g,q)}
+  const k=Math.max(-1/R,Math.min(1/R,2*Math.sin(al)/Ld));h+=k*ds;turned+=Math.abs(k*ds);x+=Math.cos(h)*ds;y+=Math.sin(h)*ds;out.push([x,y])}
  out.h=h;out.open=true;return out}
 // direction of travel at distance d, averaged over a few pixels so it turns smoothly
 function routeDir(rt,d){const a=routeAt(rt,Math.max(0,d-4)),b=routeAt(rt,Math.min(rt.tot,d+4));return Math.hypot(b.x-a.x,b.y-a.y)<.01?a.a:Math.atan2(b.y-a.y,b.x-a.x)}
@@ -1085,7 +1091,7 @@ function dubinsAll(x0,y0,h0,x1,y1,h1,R){const M=v=>{v%=Math.PI*2;return v<0?v+Ma
  tmp=(6-d*d+2*cab+2*d*(sb-sa))/8;if(Math.abs(tmp)<=1){const p=M(Math.PI*2-Math.acos(tmp)),t=M(-a-Math.atan2(ca-cb,d+sa-sb)+p/2);add('LRL',t,p,M(M(b)-a-t+p))}
  const res=[];for(const c of out){const pts=[[x0,y0]];let x=x0,y=y0,h=h0;const ds=.5;
   for(let i=0;i<3;i++){const ty=c.w[i],L=c.s[i]*R,k=ty==='L'?1/R:ty==='R'?-1/R:0,n=Math.ceil(L/ds);for(let j=0;j<n;j++){const st=L/n;h+=k*st/2;x+=Math.cos(h)*st;y+=Math.sin(h)*st;h+=k*st/2;if(j%3===2||j===n-1)pts.push([x,y])}}
-  if(Math.hypot(x-x1,y-y1)<2.5){pts.push([x1,y1]);res.push({w:c.w,len:(c.s[0]+c.s[1]+c.s[2])*R,pts})}}
+  if(Math.hypot(x-x1,y-y1)<2.5){pts.push([x1,y1]);res.push({w:c.w,len:(c.s[0]+c.s[1]+c.s[2])*R,turn:c.s[0]+c.s[2]+(c.w[1]==='S'?0:c.s[1]),pts})}}
  return res.sort((p,q)=>p.len-q.len)}
 
 function ringRoute(b,si){
@@ -1101,7 +1107,9 @@ function ringRoute(b,si){
  const head=gp.length>1?pursue(gp,a,26,30):Object.assign([[cx,cy]],{h:a}),e=head[head.length-1],he=head.h;
  // a candidate may rise into the row of bays only in the target bay's own column, and must stay out of the lot and on screen
  const bb=sy+SLOT_H/2+3,ok=c=>c.pts.every(([x,y])=>y>=sy-4&&y<=Math.max(e[1],ry0)+4&&x>=4&&x<=396&&(y>=bb||Math.abs(x-sx)<30));
- for(const R of[30,24,19]){const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,R).find(ok);if(c)return makeRoute(head.concat(c.pts.slice(1)))}
+ // prefer a gentle curve; take a tighter one rather than loop round, and never a path that circles more than about once
+ let pick=null;for(const R of[30,24,19,15,11]){const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,R).filter(ok).sort((a,b)=>a.turn-b.turn||a.len-b.len)[0];if(!c)continue;if(c.turn<=Math.PI*1.25){pick=c;break}if(!pick||c.turn<pick.turn)pick=c}
+ if(pick)return makeRoute(head.concat(pick.pts.slice(1)));
  const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,22)[0];if(c)return makeRoute(head.concat(c.pts.slice(1)));
  const fb=pursue(gp.concat([[gp[gp.length-1][0],ly],[sx,ly],[sx,sy]]),a,26,30);fb.push([sx,sy]);return makeRoute(fb);
 }
@@ -1269,19 +1277,19 @@ function update(dt){time+=dt;
    // turning toward the exit, stops for a moment, then pulls away along the lane
    const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?540:rev?130:b.st==='back'?300:480;
    // slow down for bends: look a little way ahead and ease off the more the road turns
-   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(((w-u+Math.PI*3)%(Math.PI*2))-Math.PI);for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
+   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(wrapA(w-u));for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
    if(b.st==='drive'||b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
    if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dt;max=0}}
    b.v=b.v<max?Math.min(max,b.v+acc*dt):max===0?0:Math.max(max,b.v-2200*dt);
    // never turn faster than a real car can: if this step would swing the nose more than ~4.6 degrees, take a shorter step
-   if(!b.lift&&b.v>0){const d1=b.d+b.v*dt,dh=Math.abs(((routeDir(b.rt,d1)-routeDir(b.rt,b.d)+Math.PI*3)%(Math.PI*2))-Math.PI),lim=5*dt;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
+   if(!b.lift&&b.v>0){const d1=b.d+b.v*dt,dh=Math.abs(wrapA(routeDir(b.rt,d1)-routeDir(b.rt,b.d))),lim=5*dt;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
    b.d+=b.v*dt;
    const p=routeAt(b.rt,b.d);b.px=p.x;b.py=p.y;
-   const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(((c-a+Math.PI*3)%(Math.PI*2))-Math.PI)*k;
+   const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(wrapA(c-a))*k;
    // the body always points along the road it is on (or straight back along it when reversing)
    let ta;if(b.st==='drive'&&b.lift)ta=PARK_A;else if(b.st==='drive')ta=lerpA(routeDir(b.rt,b.d),PARK_A,sm(clamp(1-rem/6,0,1)));else if(b.st==='back')ta=routeDir(b.rt,b.d)+Math.PI;else if(rev)ta=routeDir(b.rt,Math.min(b.d,b.revD-4))+Math.PI;else ta=routeDir(b.rt,Math.max(b.d,b.revD+4));
-   let da=((ta-b.hd+Math.PI*3)%(Math.PI*2))-Math.PI;if(b.lift)b.hd+=da*Math.min(1,dt*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}
+   let da=wrapA(ta-b.hd);if(b.lift)b.hd+=da*Math.min(1,dt*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}b.hd=wrapA(b.hd);
    const f=clamp(b.d/(b.rt.tot*.5),0,1),ps=b.st==='back'?boardSize(b):parkSize(b);
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
    if(Math.random()<dt*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
@@ -1526,7 +1534,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 46cc45</p></div>`,setAct,'shopc setc');
+  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 9b26a5</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -2080,7 +2088,7 @@ addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},genSteps,sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
+window.__p2={set hold(v){hold3=v},genSteps,ringRoute,dubinsAll,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
 }
 </script>
 </body>

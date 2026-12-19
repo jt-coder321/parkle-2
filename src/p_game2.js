@@ -160,19 +160,19 @@ function update(dt){time+=dt;
    // turning toward the exit, stops for a moment, then pulls away along the lane
    const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?540:rev?130:b.st==='back'?300:480;
    // slow down for bends: look a little way ahead and ease off the more the road turns
-   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(((w-u+Math.PI*3)%(Math.PI*2))-Math.PI);for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
+   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(wrapA(w-u));for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
    if(b.st==='drive'||b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
    if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dt;max=0}}
    b.v=b.v<max?Math.min(max,b.v+acc*dt):max===0?0:Math.max(max,b.v-2200*dt);
    // never turn faster than a real car can: if this step would swing the nose more than ~4.6 degrees, take a shorter step
-   if(!b.lift&&b.v>0){const d1=b.d+b.v*dt,dh=Math.abs(((routeDir(b.rt,d1)-routeDir(b.rt,b.d)+Math.PI*3)%(Math.PI*2))-Math.PI),lim=5*dt;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
+   if(!b.lift&&b.v>0){const d1=b.d+b.v*dt,dh=Math.abs(wrapA(routeDir(b.rt,d1)-routeDir(b.rt,b.d))),lim=5*dt;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
    b.d+=b.v*dt;
    const p=routeAt(b.rt,b.d);b.px=p.x;b.py=p.y;
-   const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(((c-a+Math.PI*3)%(Math.PI*2))-Math.PI)*k;
+   const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(wrapA(c-a))*k;
    // the body always points along the road it is on (or straight back along it when reversing)
    let ta;if(b.st==='drive'&&b.lift)ta=PARK_A;else if(b.st==='drive')ta=lerpA(routeDir(b.rt,b.d),PARK_A,sm(clamp(1-rem/6,0,1)));else if(b.st==='back')ta=routeDir(b.rt,b.d)+Math.PI;else if(rev)ta=routeDir(b.rt,Math.min(b.d,b.revD-4))+Math.PI;else ta=routeDir(b.rt,Math.max(b.d,b.revD+4));
-   let da=((ta-b.hd+Math.PI*3)%(Math.PI*2))-Math.PI;if(b.lift)b.hd+=da*Math.min(1,dt*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}
+   let da=wrapA(ta-b.hd);if(b.lift)b.hd+=da*Math.min(1,dt*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}b.hd=wrapA(b.hd);
    const f=clamp(b.d/(b.rt.tot*.5),0,1),ps=b.st==='back'?boardSize(b):parkSize(b);
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
    if(Math.random()<dt*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});

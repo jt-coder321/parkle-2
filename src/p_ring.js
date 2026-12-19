@@ -11,7 +11,9 @@ function ringRoute(b,si){
  const head=gp.length>1?pursue(gp,a,26,30):Object.assign([[cx,cy]],{h:a}),e=head[head.length-1],he=head.h;
  // a candidate may rise into the row of bays only in the target bay's own column, and must stay out of the lot and on screen
  const bb=sy+SLOT_H/2+3,ok=c=>c.pts.every(([x,y])=>y>=sy-4&&y<=Math.max(e[1],ry0)+4&&x>=4&&x<=396&&(y>=bb||Math.abs(x-sx)<30));
- for(const R of[30,24,19]){const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,R).find(ok);if(c)return makeRoute(head.concat(c.pts.slice(1)))}
+ // prefer a gentle curve; take a tighter one rather than loop round, and never a path that circles more than about once
+ let pick=null;for(const R of[30,24,19,15,11]){const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,R).filter(ok).sort((a,b)=>a.turn-b.turn||a.len-b.len)[0];if(!c)continue;if(c.turn<=Math.PI*1.25){pick=c;break}if(!pick||c.turn<pick.turn)pick=c}
+ if(pick)return makeRoute(head.concat(pick.pts.slice(1)));
  const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,22)[0];if(c)return makeRoute(head.concat(c.pts.slice(1)));
  const fb=pursue(gp.concat([[gp[gp.length-1][0],ly],[sx,ly],[sx,sy]]),a,26,30);fb.push([sx,sy]);return makeRoute(fb);
 }
