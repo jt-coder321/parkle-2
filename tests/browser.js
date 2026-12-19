@@ -668,6 +668,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
       G.save.max = 45; G.save.level = 45;
       G.startLevel(45);
       window.__runFrames(30, 16.666);
+      // Toast timing is real-time, not frame-stepped: hide it so the visual
+      // baseline only pins the phase HUD/banner, not toast fade state.
+      const toast = document.getElementById('toast');
+      if (toast) { toast.classList.remove('show'); toast.style.display = 'none'; }
     });
     await page.waitForFunction(() => window.__p2.lv.n === 45 &&
       document.getElementById('phase').textContent.includes('Phase 1/2'), null, {polling: 100});
@@ -684,6 +688,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
         G.leaveLot(G.buses.find(x => x.st === 'lot'));
       }
       window.__runFrames(12, 16.666);
+      const toast = document.getElementById('toast');
+      if (toast) { toast.classList.remove('show'); toast.style.display = 'none'; }
     });
     await page.waitForFunction(() => window.__p2.phaseRun.reached &&
       document.getElementById('phase').textContent.includes('Phase 2/2'), null, {polling: 100});
