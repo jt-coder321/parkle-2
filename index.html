@@ -81,19 +81,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ov.dim{background:rgba(8,10,22,.72)}
 .card.win{position:relative;background:transparent;box-shadow:none;animation:none;padding:0 10px;overflow:visible}
 .card.win{width:min(430px,100%)}
-.winwrap{position:relative;overflow:hidden;min-height:min(80dvh,680px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:18px 14px 16px;background-size:cover;background-position:center;border-radius:34px;border:4px solid rgba(255,255,255,.75);box-shadow:0 10px 0 rgba(20,24,40,.28),0 22px 44px rgba(0,0,0,.28);background:linear-gradient(160deg,#3a4a7a,#20294d)}
-.winwrap:before{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(12,16,38,.55) 55%,rgba(12,16,38,.78));pointer-events:none}
-.winpanel{width:min(360px,100%);display:flex;flex-direction:column;align-items:center;padding:14px 16px 16px;border-radius:26px;background:rgba(18,22,48,.42);border:2px solid rgba(255,255,255,.55);box-shadow:0 10px 28px rgba(0,0,0,.28);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:pop .45s .35s both}
+.winwrap{position:relative;overflow:hidden;height:min(84dvh,700px);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;padding:0;background-size:cover;background-position:center top;background-repeat:no-repeat;border-radius:34px;border:4px solid rgba(255,255,255,.75);box-shadow:0 10px 0 rgba(20,24,40,.28),0 22px 44px rgba(0,0,0,.28);background-color:#20294d}
+.winpanel{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 16px 14px;border-radius:28px 28px 0 0;background:#fff8ea;border-top:4px solid rgba(255,255,255,.9);box-shadow:0 -8px 24px rgba(0,0,0,.18);animation:pop .45s .35s both}
 .winwrap>*{position:relative;z-index:1}.wscene{font-size:30px;letter-spacing:10px;margin-bottom:2px;animation:pop .45s .15s both}
 .whero{font-size:132px;line-height:1.12;filter:drop-shadow(0 10px 0 rgba(0,0,0,.18));animation:mpop .55s .3s cubic-bezier(.2,1.5,.4,1) both}
-.winwrap .gj{text-transform:uppercase;font-size:clamp(38px,11vw,54px);text-align:center}
-.winwrap .btns{width:min(240px,100%)}.winwrap .big.orange{width:100%;min-height:62px;font-size:24px}
-.win-trophy{background:linear-gradient(160deg,#ffe27a,#f59e0b 58%,#b45309)}.win-bus{background:linear-gradient(160deg,#7dd3fc,#38bdf8 45%,#2563eb)}
-.win-star{background:linear-gradient(160deg,#312e81,#6d28d9 58%,#db2777)}.win-party{background:linear-gradient(160deg,#fda4af,#ec4899 55%,#9333ea)}
-.win-medal{background:linear-gradient(160deg,#86efac,#22c55e 55%,#15803d)}.win-rocket{background:linear-gradient(160deg,#0f172a,#1d4ed8 58%,#06b6d4)}
-.win-crown{background:linear-gradient(160deg,#581c87,#9333ea 55%,#f59e0b)}.win-beach{background:linear-gradient(160deg,#fef3c7,#fde68a 42%,#38bdf8)}
-.win-rainbow{background:linear-gradient(160deg,#fda4af,#fde68a 34%,#86efac 62%,#93c5fd)}
-@media (max-height:680px){.winwrap{min-height:min(86dvh,560px);padding:12px 10px}.winpanel{padding:10px 12px 12px}.winwrap .gj{font-size:36px}}
+.winwrap .gj{text-transform:uppercase;font-size:clamp(30px,9vw,42px);text-align:center;line-height:1.05}
+.winpanel .pile{margin:2px 0 6px;font-size:26px;color:var(--ink);text-shadow:none}
+.winpanel .pile .stack{width:38px;height:34px}.winpanel .pile .stack .coin{width:28px;height:28px}
+.card.win .winpanel .tripw{margin:0 auto 10px;padding:6px 10px;font-size:13px;background:#fff;box-shadow:0 2px 0 rgba(20,24,40,.12)}
+.winwrap .btns{width:min(260px,100%)}.winwrap .big.orange{width:100%;min-height:56px;font-size:23px}
+.win-trophy{background-color:#20294d}.win-bus{background-color:#20294d}
+.win-star{background-color:#20294d}.win-party{background-color:#20294d}
+.win-medal{background-color:#20294d}.win-rocket{background-color:#20294d}
+.win-crown{background-color:#20294d}.win-beach{background-color:#20294d}
+.win-rainbow{background-color:#20294d}
+@media (max-height:680px){.winwrap{height:min(88dvh,600px)}.winpanel{padding:9px 12px 11px}.winwrap .gj{font-size:30px}.winwrap .big.orange{min-height:50px}}
 @media (prefers-reduced-motion:reduce){.whero,.wscene{animation:none}}
 .parky{display:block;width:150px;height:165px;margin:0 auto -4px;animation:mpop .55s .35s cubic-bezier(.2,1.5,.4,1) both}
 .parky .arm{transform-box:fill-box;animation:wave .5s 1s ease-in-out infinite alternate}.parky .arm.l{transform-origin:100% 100%}.parky .arm.r{transform-origin:0 100%;animation-delay:1.25s}
@@ -1776,7 +1778,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 04d1a7</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 497a13</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1989,7 +1991,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='04d1a7';let newBuild=null,updAskedFor=null;
+const BUILD='497a13';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD){newBuild=j.build;if(state==='play')setTimeout(askUpdate,800)}}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -2007,6 +2009,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.1',date:'Dec 18',category:'victory',title:'Victory art, front and center',body:['Victory artwork now fills the top of the screen with nothing covering it','Cheer, coins, road trip and Next sit in a compact sheet below the art']},
  {version:'3.0',date:'Dec 18',category:'victory',title:'Victory art, amped up',body:['All 10 victory screens now have rich high-fidelity artwork: Parky fireworks, trophy, party bus, star night, balloons, podium, rocket, royal crown, beach and rainbow']},
  {version:'2.9',date:'Dec 18',category:'home',title:'Living home screen',body:['Sunny Toy Town is alive: buses loop the town road while riders dance on the sidewalks']},
  {version:'2.8',date:'Dec 18',category:'fix',title:'Settings scrolls again',body:['Settings scrolls all the way down to Leaderboard, What\'s new, How to play and the version line']},
