@@ -284,6 +284,19 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '#btnPlay', 'Play button');
     await assertNoHorizontalOverflow(page, 'home');
     await screenshot(page, 'home');
+    ok((await page.locator('#btnRoute').innerText()).includes('District Route opens at Level 41'),
+      'home route card shows district and momentum');
+    await page.locator('#btnRoute').click();
+    await assertVisible(page, '.routec h2', 'District Route heading');
+    const routeText = await page.locator('.routec').innerText();
+    ok(routeText.includes('Harbor Market') && routeText.includes('Momentum 2') && routeText.includes('never resets'),
+      'route page shows district stops and forgiving momentum');
+    ok(await page.evaluate(() => document.getElementById('modal').classList.contains('page')),
+      'route is a full page');
+    await assertNoHorizontalOverflow(page, 'route');
+    await screenshot(page, 'route');
+    await page.locator('.routec button[data-a="rback"]').click();
+    await assertVisible(page, '#btnPlay', 'home after route back');
 
     await page.locator('#btnShop2').click();
     await assertVisible(page, '#mcard h2', 'Shop heading');
@@ -342,6 +355,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
 
     await page.locator('#btnPause').click();
     await assertVisible(page, '#mcard button[data-a="restart"]', 'restart button');
+    await page.locator('#mcard button[data-a="route"]').click();
+    await assertVisible(page, '.routec h2', 'District Route from pause');
+    await page.locator('.routec button[data-a="rback"]').click();
+    await assertVisible(page, '#mcard button[data-a="restart"]', 'pause after route back');
     await page.locator('#mcard button[data-a="restart"]').click();
     await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
     await runFrames(page, 10);
@@ -384,6 +401,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
       loop: window.__p2.save.loop,
     }));
     ok(preview.text.includes('Next · Level 2'), 'win sheet previews specific next level');
+    const progressText = await page.locator('.progressw').innerText();
+    ok(progressText.includes('Momentum 2') && progressText.includes('District Route opens at Level 41'),
+      'win sheet shows momentum and route beat below artwork');
     ok(preview.arc43.role === 'twist' && preview.preview44.role === 'buildup' && preview.preview44.focus === 'Tour Gate',
       'browser hand-arc labels from level 41 match preview');
     ok(preview.arc63.role === 'twist' && preview.preview64.focus === 'Chain Lane',
