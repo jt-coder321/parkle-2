@@ -375,6 +375,22 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok(victory.state === 'won', `bot wins level 1 in browser (${JSON.stringify(victory)})`);
     await assertVisible(page, '.winwrap', 'victory artwork');
     await assertVisible(page, '.winwrap button[data-a="next"]', 'victory Next button');
+    const preview = await page.evaluate(() => ({
+      text: document.querySelector('.nextprev')?.innerText || '',
+      arc43: window.__p2.arcLabelFor(43),
+      preview44: window.__p2.previewFor(44),
+      arc63: window.__p2.arcFor(63),
+      preview64: window.__p2.previewFor(64),
+      loop: window.__p2.save.loop,
+    }));
+    ok(preview.text.includes('Next · Level 2'), 'win sheet previews specific next level');
+    ok(preview.arc43.role === 'twist' && preview.preview44.role === 'buildup' && preview.preview44.focus === 'Tour Gate',
+      'browser hand-arc labels from level 41 match preview');
+    ok(preview.arc63.role === 'twist' && preview.preview64.focus === 'Chain Lane',
+      'browser arc config matches preview');
+    ok(preview.loop && preview.loop.wins >= 1 && preview.loop.pendingLevel === 1,
+      'win records local open-loop telemetry');
+
     await assertNoHorizontalOverflow(page, 'victory');
     await screenshot(page, 'victory');
 
@@ -382,6 +398,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await runFrames(page, 180);
     await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 2, null, {polling: 100});
     ok(true, 'victory Next transitions to level 2');
+    ok(await page.evaluate(() => window.__p2.save.loop.next >= 1 && !window.__p2.save.loop.pendingLevel),
+      'Next tap records win-to-next conversion');
 
     ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
     ok(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);

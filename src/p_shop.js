@@ -145,6 +145,7 @@ function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n
    <div class="anasum"><span class="si" style="--sc:#ffd9c2">🪧</span><span><small>DEAD ENDS</small><b>${tot.dead}</b></span></div>
    <div class="anasum"><span class="si" style="--sc:#fff0b3">⚡</span><span><small>BOOSTER WINS</small><b>${tot.boostWins}</b></span></div>
   </div>
+  <div class="sgrp"><div class="setr"><span class="si">➡️</span><span class="st"><b>One-more loop (this device)</b><small>Win→Next ${ex.loop?Math.round(ex.loop.winToNext*100):0}% · ${ex.loop?ex.loop.next:0}/${ex.loop?ex.loop.wins:0} wins continued · quit after win ${ex.loop?ex.loop.quitAfterWin:0}. Local only, not sent.</small></span></div></div>
   <div class="tabs anatabs">${tab('all','All')}${tab('hard','Hardest')}${tab('boost','⚡ Booster-heavy')}</div>
   <h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>
   ${rows}
