@@ -296,6 +296,56 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .newstext p,.newstext li{font:650 16.5px/1.35 var(--f,system-ui);overflow-wrap:anywhere}.newstext p{margin:0}.newstext ul{margin:0;padding-left:19px}.newstext li{margin:4px 0}
 .card.newsc .btns .big{width:100%;min-height:64px;border-radius:20px;font-size:24px;background:linear-gradient(#ff8a5c,#ff5f45);box-shadow:0 6px 0 #c23d2b}
 @media(max-width:380px){.newscone{display:none}.newsrow{gap:10px}.newstext p,.newstext li{font-size:15.5px}}
+
+/* Sunny Cards shop + settings (same system as What's new: sky, grass, cream chunky cards) */
+#modal.page .card.shopc{background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%);position:relative}
+#modal.page .card.shopc:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 54px at 8% 6%,rgba(255,255,255,.95),transparent 70%),radial-gradient(ellipse 220px 64px at 92% 4%,rgba(255,255,255,.9),transparent 70%),linear-gradient(transparent 90%,rgba(63,180,74,.5) 90%)}
+.card.shopc>*{position:relative;z-index:1}
+.card.shopc .shead h2{font-size:clamp(32px,9vw,42px);line-height:1;color:#17365d;text-shadow:0 2px 0 rgba(255,255,255,.75)}
+.card.shopc .shead .x.back{width:54px;height:54px;border-radius:17px;box-shadow:0 4px 0 rgba(23,54,93,.18)}
+.card.shopc .shead .bal{padding:8px 14px 8px 9px;font-size:18px;box-shadow:0 4px 0 rgba(23,54,93,.16)}
+.card.shopc .tabs{background:rgba(255,248,234,.88);border-radius:18px;padding:5px;box-shadow:0 4px 0 rgba(23,54,93,.12)}
+.card.shopc .tabs button{min-height:42px;border-radius:14px;font-size:16px}
+.card.shopc .tabs button.on{background:linear-gradient(#ff8a5c,#ff5f45);color:#fff;box-shadow:0 3px 0 #c23d2b}
+.card.shopc .chips button{background:rgba(255,248,234,.92);border-color:transparent;box-shadow:0 3px 0 rgba(23,54,93,.12);min-height:40px}
+.card.shopc .chips button.on{background:#fff;border-color:var(--blue);color:var(--blue)}
+.card.shopc .shop{gap:12px;padding:4px 2px 14px;scrollbar-width:none}.card.shopc .shop::-webkit-scrollbar{display:none}
+.card.shopc .shop h3{font-size:19px;color:#17365d;margin:10px 4px 0}
+.card.shopc .brow,.card.shopc .fcard,.card.shopc .lcard,.card.shopc .have4>span,.card.shopc .sgrp{background:linear-gradient(#fffdf4,#fff6df);border:2px solid rgba(255,255,255,.95);border-radius:22px;box-shadow:0 5px 0 rgba(23,54,93,.13),0 10px 20px rgba(23,54,93,.1)}
+.card.shopc .brow{padding:12px;border-left:8px solid #ffc94d}
+.card.shopc .brow[data-k=lift]{border-left-color:#f2700f}.card.shopc .brow[data-k=spot]{border-left-color:#1d9a46}
+.card.shopc .brow[data-k=sort]{border-left-color:#6b3fe0}.card.shopc .brow[data-k=mix]{border-left-color:#e0308a}
+.card.shopc .bx b{font-size:18px;color:#21365d}.card.shopc .bx small{font-size:13px}
+.card.shopc .fcard.deal{border-color:#f5b82e}.card.shopc .fcard.star{border-color:#7cc0ff}
+.card.shopc .lcard{padding:10px 7px}.card.shopc .lcard.on{border-color:#3fc94b;background:linear-gradient(#f2fff0,#e4f9df)}
+.card.shopc .lcard .pv,.card.shopc .lcard .tsw{border-radius:14px}
+.card.shopc .have4>span{padding:12px 4px}
+.card.shopc .brow .buy2 button,.card.shopc .bcard button,.card.shopc .fcard button,.card.shopc .lcard button{min-height:38px;border-radius:13px}
+.card.shopc .fine{color:#33507e;font-weight:700}
+/* settings rows: icon in a category-color circle, chevron links */
+.card.setc .sgrp{overflow:hidden}
+.card.setc .setr{padding:13px 14px;border-bottom:1px solid #f0dfbd}
+.card.setc .si{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:23px;background:var(--sc,#ffc94d);box-shadow:inset 0 -5px 0 rgba(23,54,93,.14),0 3px 0 rgba(23,54,93,.14);border:2px solid rgba(255,255,255,.85)}
+.card.setc .st b{color:#21365d;font-size:17px}.card.setc .st small{font-size:13px}
+.card.setc .sw{width:56px;height:34px;box-shadow:inset 0 2px 4px rgba(23,54,93,.2)}.card.setc .sw i{width:28px;height:28px}.card.setc .sw.on{background:#3fc94b}.card.setc .sw.on i{left:25px}
+.card.setc .sgrp.links button{background:transparent;border-bottom:1px solid #f0dfbd;padding:15px 14px;font-size:16px;display:flex;align-items:center;gap:10px}
+.card.setc .sgrp.links button:after{content:"›";margin-left:auto;font-size:22px;color:#8aa0c2}
+.card.setc .ldform input{border:2px solid #f0dfbd;border-radius:15px;background:#fff;min-height:50px}
+.card.setc .ldform .big{border-radius:15px}
+/* Sunny Cards leaderboard */
+.card.leadc{background:linear-gradient(#fffdf4,#fff6df);border:3px solid rgba(255,255,255,.95);border-radius:30px;box-shadow:0 8px 0 rgba(23,54,93,.25),0 20px 40px rgba(20,24,40,.3);padding:0 16px 18px;overflow:hidden}
+.card.leadc .leadhead{margin:0 -16px 12px;padding:18px 16px 14px;background:linear-gradient(#55bfff,#aee6ff 75%,#b9ec9d);position:relative}
+.card.leadc .leadhead h2{margin:0;font-size:clamp(30px,9vw,38px);color:#17365d;text-shadow:0 2px 0 rgba(255,255,255,.75)}
+.card.leadc .leadhead .ldme{margin:4px 0 0;color:#33507e;font-weight:700}
+.card.leadc .leadcone{position:absolute;right:14px;top:12px;font-size:42px;transform:rotate(6deg);filter:drop-shadow(0 3px 0 rgba(23,54,93,.18))}
+.card.leadc .ldform input{border:2px solid #f0dfbd;border-radius:15px;background:#fff;min-height:52px}
+.card.leadc .ldform .big{border-radius:15px}
+.card.leadc .ldlist{background:transparent;max-height:44vh;display:flex;flex-direction:column;gap:7px;padding:2px}
+.card.leadc .bdrow{background:#fff;border:2px solid #f6ead0;border-radius:16px;padding:10px 12px;box-shadow:0 3px 0 rgba(23,54,93,.1);font-size:16px}
+.card.leadc .bdrow.me{background:linear-gradient(#fff3c4,#ffe58a);border-color:#f5b82e}
+.card.leadc .bdrow.muted{background:rgba(255,255,255,.75);text-align:center;justify-content:center;white-space:normal}
+.card.leadc .btns .big{width:100%;min-height:58px;border-radius:19px;font-size:21px;background:linear-gradient(#ff8a5c,#ff5f45);box-shadow:0 6px 0 #c23d2b}
+@media(max-width:380px){.card.leadc .leadcone{display:none}.card.shopc .shead .bal{font-size:16px}}
 </style>
 </head>
 <body>
@@ -1604,7 +1654,7 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
  if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d),showStar=!save.starter&&save.max>=BOOST[0].lv;
   body+='<div class="blist">';
   for(const b of BOOST){const sb=SHOP_BOOST[b.k],have=save.ch[b.k]||0,open=save.max>=b.lv;
-   body+=`<div class="brow${open?'':' off'}"><span class="btw">${open?tile(b.k):`<span class="bt k-lock">${ICON.lock}</span>`}${open&&have?`<i class="ct">${have}</i>`:''}</span><span class="bx"><b>${b.name}</b><small>${open?sb.d:'Unlocks at level '+b.lv}</small></span>`+
+   body+=`<div class="brow${open?'':' off'}" data-k="${b.k}"><span class="btw">${open?tile(b.k):`<span class="bt k-lock">${ICON.lock}</span>`}${open&&have?`<i class="ct">${have}</i>`:''}</span><span class="bx"><b>${b.name}</b><small>${open?sb.d:'Unlocks at level '+b.lv}</small></span>`+
     (open?`<span class="buy2">${priceBtn('one:'+b.k,sb.one,'×1')}${priceBtn('pack:'+b.k,sb.pack,'×3','pk')}</span>`:'')+`</div>`}
   body+='</div><h3>Offers</h3>';
   body+=`<div class="feat${showStar?'':' one'}"><div class="fcard deal"><span class="rib">${Math.round(DEAL_OFF*100)}% off</span><div class="fi">${di.icon}</div><span class="ft"><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> · ${d.sold?'sold out':fmtLeft(msToMidnight())+' left'}</small></span>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
@@ -1646,14 +1696,16 @@ $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state
 
 // ===== settings: sound, vibration, 3D, effects, your name, and links =====
 let setFrom='hud';
-function swRow(a,icon,name,sub,on){return `<div class="setr"><span class="si">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
+// Sunny Cards settings: future toggles/links are one row here or in settingsMenu; pass a color and it styles itself.
+const SET_CATS={music:'#ff8ac2',sound:'#7bd0ff',vib:'#ffb24a',g3:'#9fd8ff',fx:'#ffd25a',wx:'#8be3c7',name:'#ffc94d',backup:'#c39bff',lead:'#ffd25a',news:'#ff9f43',how:'#ff7b7b'};
+function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false)}${swRow('t:sound','🔊','Sound effects','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false)}</div>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false,'wx')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 83bbc3</p></div>`,setAct,'shopc setc');
+  <p class="fine">Parkle 2 · version ${NOTES[0].version} · build 85280b</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1792,9 +1844,9 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
 function leaderMenu(back){clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
- modal(`<h2>Leaderboard</h2><p class="ldme"></p><div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="ldsave">Save name</button></div><div class="ldlist" id="ldList"><div class="bdrow muted">Loading players…</div></div><div class="btns"><button class="big" data-a="ldback">Back</button></div>`,
+ modal(`<div class="leadhead"><h2>🏆 Leaderboard</h2><p class="ldme"></p><div class="leadcone" aria-hidden="true">🚧</div></div><div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="ldsave">Save name</button></div><div class="ldlist" id="ldList"><div class="bdrow muted">Loading players…</div></div><div class="btns"><button class="big" data-a="ldback">Back</button></div>`,
   a=>{if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
-   clearInterval(ldRefresh);ldRefresh=0;closeModal();if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
+   clearInterval(ldRefresh);ldRefresh=0;closeModal();if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'leadc');
  $('ldName').value=save.lbName||'';$('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
 async function loadLeaders(){const list=$('ldList');if(!list)return;
@@ -1808,7 +1860,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='83bbc3';let newBuild=null,updAskedFor=null;
+const BUILD='85280b';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -1826,6 +1878,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'2.5',date:'Dec 18',category:'shop',title:'Sunny Cards everywhere',body:['Shop, Leaderboard and Settings now match Sunny Toy Town, with a card for everything']},
  {version:'2.4',date:'Dec 18',category:'news',title:'Sunny Cards update page',body:["What's new now matches Sunny Toy Town, with a card for every update"]},
  {version:'2.3',date:'Dec 18',category:'layout',title:'Cars scattered again',body:['Cars are scattered at angles again, no more perfect lines']},
  {version:'2.2',date:'Dec 18',category:'victory',title:'Victory page rotation',body:['Victory page now rotates 10 designs and 10 cheers, never the same one twice in a row']},
