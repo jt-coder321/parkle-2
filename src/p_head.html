@@ -316,6 +316,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.shopc .brow .buy2 button,.card.shopc .bcard button,.card.shopc .fcard button,.card.shopc .lcard button{min-height:38px;border-radius:13px}
 .card.shopc .fine{color:#33507e;font-weight:700}
 /* settings rows: icon in a category-color circle, chevron links */
+/* Settings/analytics list must scroll vertically: groups keep natural height
+   (flex:none) so content overflows into the scroll area instead of shrinking/clipping */
+#modal.page .card.setc{display:flex;flex-direction:column;height:100dvh;max-height:100dvh;overflow:hidden}
+#modal.page .card.setc .shead{flex:none}
+#modal.page .card.setc .shop.setl{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+#modal.page .card.setc .shop.setl>*{flex:none}
 .card.setc .sgrp{overflow:hidden}
 .card.setc .setr{padding:13px 14px;border-bottom:1px solid #f0dfbd}
 .card.setc .si{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:23px;background:var(--sc,#ffc94d);box-shadow:inset 0 -5px 0 rgba(23,54,93,.14),0 3px 0 rgba(23,54,93,.14);border:2px solid rgba(255,255,255,.85)}
