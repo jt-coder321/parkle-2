@@ -416,23 +416,23 @@ function startLevel(n,opt){
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;const F_=lv.feats;
- if(lv.hard&&!lv.super)tip('Hard level: '+lv.shape.name+'. Wins pay double.',3200);
- if(n===BOOST[0].lv)tip('New: the VIP spot. Tap Lift, then any vehicle, to move it there even if it is blocked. 1 free use per level.',4200);
- if(n===4)tip('Short on room? Tap a + spot to open it with coins.',3200);
- if(n===5)tip('New: hidden vehicles. A ? vehicle shows its color once its road is clear.',3800);
- if(n===6&&F_.gar)tip('New: garages. When the front vehicle leaves, the next one rolls out. The number shows how many are left inside.',4400);
- if(n===BOOST[1].lv)tip('New booster: Spot opens an extra parking spot.',3200);
- if(n===8)tip('New: turning vehicles. If one is blocked, tap it to turn it round, then tap again to drive the other way.',4400);
- if(n===BOOST[2].lv)tip('New booster: Sort brings riders for your parked vehicles to the front.',3600);
- if(n===9&&bars.length)tip('New: barriers. The number counts how many vehicles must leave before the bar lifts.',4200);
- if(n===11&&F_.belt)tip('New: the conveyor belt. Its cars ride past the lot. Tap one when the lane straight above it is clear.',4400);
- if(n===12&&buses.some(b=>b.color===LIMO))tip('New: the limousine. It only takes the riders in top hats.',3800);
- if(n===BOOST[3].lv)tip('New booster: Mix shuffles the colors of the vehicles still in the lot.',3800);
- if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('New: locked vans. Every vehicle you send out counts the number down. At 0 the van shows its color and can go.',4400)}
+ if(lv.hard&&!lv.super)tip('Hard level: '+lv.shape.name+'. Double coins!',3200);
+ if(n===BOOST[0].lv)tip('New: Lift moves any vehicle to VIP. 1 free per level.',4200);
+ if(n===4)tip('Tap a + spot to open it with coins.',3200);
+ if(n===5)tip('New: ? vehicles show their color once clear.',3800);
+ if(n===6&&F_.gar)tip('New: garages roll out the next vehicle.',4400);
+ if(n===BOOST[1].lv)tip('New: Spot adds a parking spot.',3200);
+ if(n===8)tip('New: tap a blocked turning vehicle to flip it.',4400);
+ if(n===BOOST[2].lv)tip('New: Sort brings your riders to the front.',3600);
+ if(n===9&&bars.length)tip('New: barriers lift after that many vehicles leave.',4200);
+ if(n===11&&F_.belt)tip('New: tap a belt car when the lane above is clear.',4400);
+ if(n===12&&buses.some(b=>b.color===LIMO))tip('New: the limo only takes top-hat riders.',3800);
+ if(n===BOOST[3].lv)tip('New: Mix shuffles vehicle colors in the lot.',3800);
+ if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('New: locked vans open when their count hits 0.',4400)}
  setTimeout(maybeAskName,1800);
- if(n===14&&lv.split)tip('New: a two-part lot. Clear the front lot to open the back.',3600);
- if(lv.super)tip('Super hard level! Wins pay triple.',3200);
- const NEWT={grp:'New: tour groups. Riders with a flag stick together and only board a vehicle with room for the whole group.',lug:'New: lost luggage. Grey ? riders wait until the first full vehicle leaves, then show their color.',paint:'New: paint arches. A vehicle takes the color of the arch it drives through.',tan:'New: tandem pairs. Chained vehicles leave together and need 2 spots.',lt:'New: traffic lights. Every 3 vehicles that leave, the light vehicles turn round. The number counts down.',heavy:'New: heavy buses. They need 2 spots side by side.',ferry:'New: the ferry spot. It sails away now and then. Riders only board it while it is docked.',gates:'New: a second gate. Riders at the top of the loop can cross the park to board too.'};
+ if(n===14&&lv.split)tip('New: clear the front lot to open the back.',3600);
+ if(lv.super)tip('Super hard! Triple coins.',3200);
+ const NEWT={grp:'New: flag groups board together.',lug:'New: grey ? riders show their color after a vehicle leaves full.',paint:'New: arches repaint vehicles that pass through.',tan:'New: chained pairs leave together and need 2 spots.',lt:'New: light vehicles turn round every 3 departures.',heavy:'New: heavy buses need 2 spots.',ferry:'New: the ferry spot boards only while docked.',gates:'New: riders up top can cross the park to board.'};
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
 }
 // "GO!" signs at each road mouth when the riders start to pour in

@@ -53,7 +53,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #bar{padding-top:18px}
 .bst.on{box-shadow:0 0 0 3px var(--gold),0 5px 0 var(--blued)}
 .bst[disabled]{opacity:.55}
-#toast{position:absolute;left:50%;transform:translate(-50%,-8px);top:40%;background:rgba(34,40,58,.9);color:#fff;font:700 16px var(--display);padding:10px 18px;border-radius:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:88%}
+#toast{position:absolute;left:50%;transform:translate(-50%,-8px);top:calc(env(safe-area-inset-top,0px) + 72px);background:rgba(34,40,58,.88);color:#fff;font:700 14px/1.25 var(--display);padding:7px 14px;border-radius:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:82%;width:max-content}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #banner{position:fixed;left:0;right:0;z-index:4;height:78px;display:grid;place-items:center;background:#fff3dc;font:700 34px var(--display);color:#5b3a19;box-shadow:0 6px 14px rgba(0,0,0,.25);pointer-events:none;animation:slide .35s cubic-bezier(.2,.9,.3,1.2)}
 #banner::before,#banner::after{content:"";position:absolute;left:0;right:0;height:11px;background:repeating-linear-gradient(135deg,#ff8f2e 0 12px,#ffcf72 12px 24px)}
@@ -988,23 +988,23 @@ function startLevel(n,opt){
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;const F_=lv.feats;
- if(lv.hard&&!lv.super)tip('Hard level: '+lv.shape.name+'. Wins pay double.',3200);
- if(n===BOOST[0].lv)tip('New: the VIP spot. Tap Lift, then any vehicle, to move it there even if it is blocked. 1 free use per level.',4200);
- if(n===4)tip('Short on room? Tap a + spot to open it with coins.',3200);
- if(n===5)tip('New: hidden vehicles. A ? vehicle shows its color once its road is clear.',3800);
- if(n===6&&F_.gar)tip('New: garages. When the front vehicle leaves, the next one rolls out. The number shows how many are left inside.',4400);
- if(n===BOOST[1].lv)tip('New booster: Spot opens an extra parking spot.',3200);
- if(n===8)tip('New: turning vehicles. If one is blocked, tap it to turn it round, then tap again to drive the other way.',4400);
- if(n===BOOST[2].lv)tip('New booster: Sort brings riders for your parked vehicles to the front.',3600);
- if(n===9&&bars.length)tip('New: barriers. The number counts how many vehicles must leave before the bar lifts.',4200);
- if(n===11&&F_.belt)tip('New: the conveyor belt. Its cars ride past the lot. Tap one when the lane straight above it is clear.',4400);
- if(n===12&&buses.some(b=>b.color===LIMO))tip('New: the limousine. It only takes the riders in top hats.',3800);
- if(n===BOOST[3].lv)tip('New booster: Mix shuffles the colors of the vehicles still in the lot.',3800);
- if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('New: locked vans. Every vehicle you send out counts the number down. At 0 the van shows its color and can go.',4400)}
+ if(lv.hard&&!lv.super)tip('Hard level: '+lv.shape.name+'. Double coins!',3200);
+ if(n===BOOST[0].lv)tip('New: Lift moves any vehicle to VIP. 1 free per level.',4200);
+ if(n===4)tip('Tap a + spot to open it with coins.',3200);
+ if(n===5)tip('New: ? vehicles show their color once clear.',3800);
+ if(n===6&&F_.gar)tip('New: garages roll out the next vehicle.',4400);
+ if(n===BOOST[1].lv)tip('New: Spot adds a parking spot.',3200);
+ if(n===8)tip('New: tap a blocked turning vehicle to flip it.',4400);
+ if(n===BOOST[2].lv)tip('New: Sort brings your riders to the front.',3600);
+ if(n===9&&bars.length)tip('New: barriers lift after that many vehicles leave.',4200);
+ if(n===11&&F_.belt)tip('New: tap a belt car when the lane above is clear.',4400);
+ if(n===12&&buses.some(b=>b.color===LIMO))tip('New: the limo only takes top-hat riders.',3800);
+ if(n===BOOST[3].lv)tip('New: Mix shuffles vehicle colors in the lot.',3800);
+ if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('New: locked vans open when their count hits 0.',4400)}
  setTimeout(maybeAskName,1800);
- if(n===14&&lv.split)tip('New: a two-part lot. Clear the front lot to open the back.',3600);
- if(lv.super)tip('Super hard level! Wins pay triple.',3200);
- const NEWT={grp:'New: tour groups. Riders with a flag stick together and only board a vehicle with room for the whole group.',lug:'New: lost luggage. Grey ? riders wait until the first full vehicle leaves, then show their color.',paint:'New: paint arches. A vehicle takes the color of the arch it drives through.',tan:'New: tandem pairs. Chained vehicles leave together and need 2 spots.',lt:'New: traffic lights. Every 3 vehicles that leave, the light vehicles turn round. The number counts down.',heavy:'New: heavy buses. They need 2 spots side by side.',ferry:'New: the ferry spot. It sails away now and then. Riders only board it while it is docked.',gates:'New: a second gate. Riders at the top of the loop can cross the park to board too.'};
+ if(n===14&&lv.split)tip('New: clear the front lot to open the back.',3600);
+ if(lv.super)tip('Super hard! Triple coins.',3200);
+ const NEWT={grp:'New: flag groups board together.',lug:'New: grey ? riders show their color after a vehicle leaves full.',paint:'New: arches repaint vehicles that pass through.',tan:'New: chained pairs leave together and need 2 spots.',lt:'New: light vehicles turn round every 3 departures.',heavy:'New: heavy buses need 2 spots.',ferry:'New: the ferry spot boards only while docked.',gates:'New: riders up top can cross the park to board.'};
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],4600);
 }
 // "GO!" signs at each road mouth when the riders start to pour in
@@ -1545,7 +1545,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 980a77</p></div>`,setAct,'shopc setc');
+  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build e677d0</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1688,7 +1688,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
- {v:'1.9',d:'Dec 18',items:['Riders and vehicles move a little faster','Once every vehicle is parked, riders run straight to them instead of going round the loop','Weather and scenery change every level: sun, rain, snow, falling leaves or petals (Settings > Weather to keep one look)','Your name now shows on the leaderboard','Cars no longer spin in circles on the way to a spot','Fixed an error when tapping a barrier or garage','Fixed a crash in the 3D look on levels with mystery riders']},
+ {v:'1.9',d:'Dec 18',items:['Tips are shorter and sit at the top, out of the way','Riders and vehicles move a little faster','Once every vehicle is parked, riders run straight to them instead of going round the loop','Weather and scenery change every level: sun, rain, snow, falling leaves or petals (Settings > Weather to keep one look)','Your name now shows on the leaderboard','Cars no longer spin in circles on the way to a spot','Fixed an error when tapping a barrier or garage','Fixed a crash in the 3D look on levels with mystery riders']},
  {v:'1.8',d:'Dec 18',items:['Scrambled boards: vehicles parked at every angle, in a new shape each level','Your progress is kept safe through every update','Back up progress and Restore from a code, in Settings','Smooth switch to the next level: it is built ahead of time','Vehicles stay one size, in the lot and when parked','Turning vehicles only turn round when you tap them','Belt cars stay inside the belt and its tunnels']},
  {v:'1.7',d:'Dec 18',items:['Level list shows beaten, up next and locked levels','The crowd fills the loop faster, still walking','Vehicles drive like real cars: smooth curves, no sharp turns, and they line up with the bay as they pull in','Fixed a rare stuck state when a tour group was bigger than any seats left','Simpler top bar: one menu button','Chunkier toy vehicles','Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
  {v:'1.6',d:'Dec 18',items:['Settings screen: sound, vibration, 3D, effects and your name','New booster artwork, in the shop and in play','Cleaner shop that scrolls smoothly','Prices rebalanced']},
@@ -1938,7 +1938,7 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  G3.R.render(G3.scene,G3.cam)}
 // speed watch: if the phone can't keep up, fall back to the flat look once and say so
 function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.frames<90)return;G3.slow=G3.slow*.97+(dt>.045?1:0)*.03;
- if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Switched to the flat look so it runs smoothly. Turn 3D back on in Pause.')}catch(e){}}}
+ if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Switched to the flat look for speed. 3D is in Settings.')}catch(e){}}}
 
 function drawRider(x,y,ci,k){if(G3&&G3.rec){rid3(x,y,ci,k);return}const S=SPR[ci];k=k||1;ctx.drawImage(S.c,x-S.ax*k,y-S.ay*k,S.w*k,S.h*k)}
 function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
