@@ -114,7 +114,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -123,6 +123,40 @@ function backupMenu(){modal(`<h2>Back up progress</h2><p class="ldme">Copy this 
  if(a==='copy'){const t=$('bakCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Code copied'),()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}settingsMenu()});$('bakCode').value=saveCode()}
 function restoreMenu(){modal(`<h2>Restore from a code</h2><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea><div class="btns"><button class="big blue" data-a="go">Restore</button><button class="big" data-a="back">Back</button></div>`,a=>{
  if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('That code does not look right. Check it was copied in full.');return}save=mergeSave(save,o);persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
+let anaTaps=0,anaFilter='all';
+function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
+ const tot=all.reduce((t,L)=>{t.starts+=L.starts;t.wins+=L.wins;t.dead+=L.deadEnds;t.boostWins+=L.winsAfterBooster;return t},{starts:0,wins:0,dead:0,boostWins:0});
+ const wr=tot.starts?Math.round(tot.wins/tot.starts*100):0;
+ const boostUsed=L=>Object.values(L.boostersUsed).reduce((a,b)=>a+b,0);
+ let list=all.slice();
+ if(anaFilter==='hard')list.sort((a,b)=>(a.winRate-b.winRate)||(b.deadEnds-a.deadEnds));
+ else if(anaFilter==='boost')list.sort((a,b)=>boostUsed(b)-boostUsed(a));
+ else list.sort((a,b)=>a.n-b.n);
+ const badge=L=>L.winRate<.45?'<span class="anabadge vh">Very Hard</span>':L.winRate<.65?'<span class="anabadge h">Hard</span>':'<span class="anabadge e">OK</span>';
+ const rows=list.length?list.map((L,i)=>{const bw=Object.entries(L.winsAfterBoosterByType).map(([k,v])=>k+' '+v).join(', ')||'none';
+  return `<div class="sgrp anac"><div class="setr"><span class="anarank r${Math.min(i+1,5)}">${i+1}</span><span class="st"><b>Level ${L.n} ${badge(L)}</b><small>▶ ${L.starts} starts · 🏆 ${L.wins} wins · ✕ ${L.fails} fails · ⚡ ${boostUsed(L)} boosters</small><small>Avg win ${L.avgSecPerWin}s · ${L.avgMovesPerWin} moves · clean ${L.winsNoBooster} · booster wins ${L.winsAfterBooster} (${bw}) · ${L.restarts} restarts · ${L.rescues} rescues</small></span><b class="anawr">${Math.round(L.winRate*100)}% win</b></div><div class="anafun"><span>Starts → Wins</span><div class="anabar"><i style="width:${Math.round(L.winRate*100)}%"></i></div><span class="anafail">${L.fails} fails</span></div></div>`}).join('')
+  :'<div class="sgrp"><div class="setr"><span class="st"><b>No levels played yet</b><small>Play a level and the funnel will show up here.</small></span></div></div>';
+ const tab=(k,label)=>`<button data-a="af:${k}" class="${anaFilter===k?'on':''}">${label}</button>`;
+ modal(`<div class="shead"><button class="x back" data-a="aback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Difficulty analytics</h2></div><div class="shop setl">
+  <div class="anagrid">
+   <div class="anasum"><span class="si" style="--sc:#bfe0ff">▶️</span><span><small>STARTS</small><b>${tot.starts}</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#c9f2c9">🏆</span><span><small>WIN RATE</small><b>${wr}%</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#ffd9c2">🪧</span><span><small>DEAD ENDS</small><b>${tot.dead}</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#fff0b3">⚡</span><span><small>BOOSTER WINS</small><b>${tot.boostWins}</b></span></div>
+  </div>
+  <div class="tabs anatabs">${tab('all','All')}${tab('hard','Hardest')}${tab('boost','⚡ Booster-heavy')}</div>
+  <h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>
+  ${rows}
+  <div class="sgrp"><div class="setr"><span class="si">🌍</span><span class="st"><b>All players (anonymous)</b><small id="anaAgg">Checking shared analytics… ${save.anaQ?save.anaQ.length:0} events queued on this device. No name or device id is sent.</small></span></div></div>
+  <div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea><button class="big blue" data-a="acopy">Copy analytics JSON</button></div></div>
+  <p class="fine">Hidden: tap the version line in Settings 7 times</p></div>`,a=>{
+  if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
+  if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
+  settingsMenu()},'shopc setc');
+ const t=$('anaCode');if(t)t.value=JSON.stringify(ex,null,1);
+ if(typeof anaAggregate==='function')anaAggregate().then(g=>{const el=$('anaAgg');if(!el)return;
+  if(!g){el.textContent='Shared table not set up yet, so events stay queued on each device ('+(save.anaQ?save.anaQ.length:0)+' here). They send automatically once it exists. No name or device id.';return}
+  const ns2=Object.keys(g.lv).sort((a,b)=>a-b);el.textContent=g.rows+' anonymous events · '+ns2.slice(0,12).map(n=>{const L=g.lv[n];return 'L'+n+' '+L.wins+'/'+L.starts+' wins, '+L.dead+' dead'}).join(' · ')})}
 function setAct(a){
  if(a==='t:music'){ensureAudio();MUSIC.setOn(save.music===false);settingsMenu();return}
  if(a==='t:sound'){save.sound=!save.sound;persist();settingsMenu();return}
@@ -132,6 +166,7 @@ function setAct(a){
  if(a==='t:wx'){save.wx=save.wx===false;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
+ if(a==='sver'){anaTaps=(anaTaps||0)+1;if(anaTaps>=7){anaTaps=0;anaMenu()}else if(anaTaps>=4)toast((7-anaTaps)+' more taps…');return}
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
  if(a==='show'){modal(`<h2>How to play</h2><ul class="how">${$('title').querySelector('.how').innerHTML}</ul><div class="btns"><button class="big" data-a="hback">Got it</button></div>`,()=>settingsMenu());return}
  closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play'}

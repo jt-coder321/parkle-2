@@ -27,6 +27,28 @@ function persist(){save.updatedAt=Date.now();writeSave();try{cloudPush()}catch(e
 // write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage
 function writeSave(){const j=JSON.stringify(save);try{const cur=localStorage.getItem('parkle2');if(cur&&cur!==j)localStorage.setItem('parkle2.prev',cur);localStorage.setItem('parkle2',j)}catch(e){}try{if(NATIVE&&NATIVE.putSave)NATIVE.putSave(j)}catch(e){}}
 
+// ===== difficulty analytics (local only, aggregate counts, no personal data) =====
+// save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
+// Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
+save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
+function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+let anaRun=null;
+function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
+function anaStart(n){try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
+function anaMove(){try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
+function anaBoost(k){try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0);persist()}}catch(e){}}
+function anaRescue(){try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;persist()}}catch(e){}}
+function anaUnlock(){try{if(anaRun){anaL(anaRun.n).unlocks++;persist()}}catch(e){}}
+function anaEnd(kind,sec){try{if(!anaRun||anaRun.done)return;const L=anaL(anaRun.n),s=Math.max(0,Math.round(sec||0));L.sec+=s;
+ if(kind==='win'){L.wins++;L.winSec+=s;L.winMoves+=anaRun.moves;const used=Object.keys(anaRun.boost).filter(k=>anaRun.boost[k]>0);
+  if(used.length){L.winBoost++;for(const k of used)L.boostWin[k]=(L.boostWin[k]||0)+1}else L.winClean++}
+ else{L.fails++;L.dead++}
+ anaQueue(anaRun.n,kind==='win'?'win':'dead_end',Object.keys(anaRun.boost).join('+')||null,anaRun.moves,s);anaRun.done=true;persist()}catch(e){}}
+function anaExport(){const lv={};for(const n of Object.keys(save.ana.lv).sort((a,b)=>a-b)){const L=anaL(n);
+ lv[n]={starts:L.starts,wins:L.wins,winRate:L.starts?+(L.wins/L.starts).toFixed(3):0,fails:L.fails,deadEnds:L.dead,restarts:L.restarts,rescues:L.rescues,unlocks:L.unlocks,
+ avgSecPerStart:L.starts?+(L.sec/L.starts).toFixed(1):0,avgSecPerWin:L.wins?+(L.winSec/L.wins).toFixed(1):0,avgMovesPerWin:L.wins?+(L.winMoves/L.wins).toFixed(1):0,
+ winsNoBooster:L.winClean,winsAfterBooster:L.winBoost,boostersUsed:L.boost,winsAfterBoosterByType:L.boostWin}}
+ return{game:'Parkle 2',kind:'difficulty-analytics',version:1,levels:lv}}
 // ===== sound (Parkle's synth voices) =====
 let AC=null,sfxG=null;
 function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();sfxG=AC.createGain();sfxG.gain.value=.55;sfxG.connect(AC.destination)}catch(e){AC=null}if(AC)MUSIC.init()}

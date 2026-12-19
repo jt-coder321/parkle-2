@@ -22,10 +22,10 @@ function unlockCost(){return 75+unlockCount*40}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
  modal(`<h2>Open a spot</h2><p>${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p><div class="btns">${can?`<button class="big gold" data-a="buy"><span class="coin"></span>${c}</button>`:''}<button class="big plain" data-a="close">${can?'Not now':'OK'}</button></div>`,
  a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()})}
-function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;persist();openSpot(i)}
+function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();openSpot(i)}
 function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
-function pay(k,cost){const r=pay0(k,cost);if(r)boostFx(k);return r}
+function pay(k,cost){const r=pay0(k,cost);if(r){boostFx(k);anaBoost(k)}return r}
 function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
@@ -48,7 +48,7 @@ function busTap(b){
  sfx('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
-function leaveLot(b){if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;b.hid=false;b.spin=0;dep++;
+function leaveLot(b){anaMove();if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;b.hid=false;b.spin=0;dep++;
  if(b.pc!==undefined){b.pc=undefined;b.painted=1}
  lightsOnLeave();
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
@@ -226,7 +226,7 @@ function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);i
  const d=pick(WIN_DESIGNS.length,lastWinDesign),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
  try{sessionStorage.setItem('parkle2.lastWin',JSON.stringify({d,p}))}catch(e){}
  return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
-function win(){state='won';const n=lv.n,old=save.coins;
+function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;
  save.trip=(save.trip||0)+1;const stop=save.trip,bonus=TRIP[stop-1];let chest=false;
  if(stop>=5){chest=true;for(const k of['lift','spot','sort','mix'])save.ch[k]=(save.ch[k]||0)+1;save.trip=0}
  rewNow=(lv.super?60:lv.hard?40:20)+bonus;save.coins+=rewNow;save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;persist();coinShow=old;sfx('win');updateBar();
@@ -254,7 +254,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift')}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){state='lost';shk=.5;sfx('lose');buzz([30,60,30]);updateBar();const tk=++loseTok;
+function lose(){anaEnd('dead',lvT);state='lost';shk=.5;sfx('lose');buzz([30,60,30]);updateBar();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
@@ -262,7 +262,7 @@ function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,
 function losePanel(){const c=unlockCost(),can=save.coins>=c,lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
  modal(`<h2>Out of Spots</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles${lockI>=0?' and <b>unlock</b> 1 extra spot!':' and send their riders back to the crowd!'}</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}<div class="btns"><button class="big gold" data-a="rescue" ${can?'':'disabled'}><span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
  a=>{closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'oos')}
-function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;save.coins-=c;unlockCount++;persist();
+function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;save.coins-=c;unlockCount++;anaRescue();if(anaRun)anaRun.done=false;persist();
  const back=[];
  for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park')continue;
   for(const g in grpOwner)if(grpOwner[g]===b.id)delete grpOwner[g];b.hold=0;if(b.slot2!==undefined){slots[b.slot2].bus=-1;delete b.slot2}

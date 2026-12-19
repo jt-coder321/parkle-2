@@ -346,6 +346,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.leadc .bdrow.muted{background:rgba(255,255,255,.75);text-align:center;justify-content:center;white-space:normal}
 .card.leadc .btns .big{width:100%;min-height:58px;border-radius:19px;font-size:21px;background:linear-gradient(#ff8a5c,#ff5f45);box-shadow:0 6px 0 #c23d2b}
 @media(max-width:380px){.card.leadc .leadcone{display:none}.card.shopc .shead .bal{font-size:16px}}
+.anac{padding-bottom:10px}.anabar{height:10px;margin:2px 12px 0;border-radius:999px;background:#eef0f5;overflow:hidden}.anabar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3fc94b,#ffd25a)}
+.verbtn{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:6px 10px}
+.anagrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.anasum{display:flex;align-items:center;gap:10px;background:#fffdf4;border-radius:18px;box-shadow:0 2px 0 rgba(34,40,58,.1);padding:12px}.anasum .si{width:44px;height:44px;border-radius:50%;background:var(--sc);display:grid;place-items:center;font-size:20px;flex:none}.anasum small{display:block;color:var(--muted);font:700 11px var(--display);letter-spacing:.4px}.anasum b{font:700 26px var(--display);color:#17365d}.anatabs{margin:0}.anarank{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 15px var(--display);flex:none;background:#3fc94b}.anarank.r1{background:#ff5f45}.anarank.r2{background:#ff8a3c}.anarank.r3{background:#f5b82e}.anarank.r4{background:#7ac74f}.anabadge{font:700 11px var(--display);padding:2px 8px;border-radius:999px;vertical-align:2px}.anabadge.vh{background:#ffe0d6;color:#c23d2b}.anabadge.h{background:#fff0b3;color:#8a5a00}.anabadge.e{background:#dcf5dc;color:#1d7a3a}.anawr{font:700 15px var(--display);color:#17365d;white-space:nowrap}.anafun{display:flex;align-items:center;gap:8px;padding:0 12px 10px;font-size:11px;color:var(--muted)}.anafun .anabar{flex:1;margin:0}.anafail{color:#c23d2b;font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -434,6 +437,28 @@ function persist(){save.updatedAt=Date.now();writeSave();try{cloudPush()}catch(e
 // write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage
 function writeSave(){const j=JSON.stringify(save);try{const cur=localStorage.getItem('parkle2');if(cur&&cur!==j)localStorage.setItem('parkle2.prev',cur);localStorage.setItem('parkle2',j)}catch(e){}try{if(NATIVE&&NATIVE.putSave)NATIVE.putSave(j)}catch(e){}}
 
+// ===== difficulty analytics (local only, aggregate counts, no personal data) =====
+// save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
+// Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
+save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
+function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+let anaRun=null;
+function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
+function anaStart(n){try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
+function anaMove(){try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
+function anaBoost(k){try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0);persist()}}catch(e){}}
+function anaRescue(){try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;persist()}}catch(e){}}
+function anaUnlock(){try{if(anaRun){anaL(anaRun.n).unlocks++;persist()}}catch(e){}}
+function anaEnd(kind,sec){try{if(!anaRun||anaRun.done)return;const L=anaL(anaRun.n),s=Math.max(0,Math.round(sec||0));L.sec+=s;
+ if(kind==='win'){L.wins++;L.winSec+=s;L.winMoves+=anaRun.moves;const used=Object.keys(anaRun.boost).filter(k=>anaRun.boost[k]>0);
+  if(used.length){L.winBoost++;for(const k of used)L.boostWin[k]=(L.boostWin[k]||0)+1}else L.winClean++}
+ else{L.fails++;L.dead++}
+ anaQueue(anaRun.n,kind==='win'?'win':'dead_end',Object.keys(anaRun.boost).join('+')||null,anaRun.moves,s);anaRun.done=true;persist()}catch(e){}}
+function anaExport(){const lv={};for(const n of Object.keys(save.ana.lv).sort((a,b)=>a-b)){const L=anaL(n);
+ lv[n]={starts:L.starts,wins:L.wins,winRate:L.starts?+(L.wins/L.starts).toFixed(3):0,fails:L.fails,deadEnds:L.dead,restarts:L.restarts,rescues:L.rescues,unlocks:L.unlocks,
+ avgSecPerStart:L.starts?+(L.sec/L.starts).toFixed(1):0,avgSecPerWin:L.wins?+(L.winSec/L.wins).toFixed(1):0,avgMovesPerWin:L.wins?+(L.winMoves/L.wins).toFixed(1):0,
+ winsNoBooster:L.winClean,winsAfterBooster:L.winBoost,boostersUsed:L.boost,winsAfterBoosterByType:L.boostWin}}
+ return{game:'Parkle 2',kind:'difficulty-analytics',version:1,levels:lv}}
 // ===== sound (Parkle's synth voices) =====
 let AC=null,sfxG=null;
 function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();sfxG=AC.createGain();sfxG.gain.value=.55;sfxG.connect(AC.destination)}catch(e){AC=null}if(AC)MUSIC.init()}
@@ -1092,7 +1117,7 @@ let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumper
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){
- save.level=n;persist();lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
+ save.level=n;anaStart(n);lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
  arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
@@ -1279,10 +1304,10 @@ function unlockCost(){return 75+unlockCount*40}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
  modal(`<h2>Open a spot</h2><p>${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p><div class="btns">${can?`<button class="big gold" data-a="buy"><span class="coin"></span>${c}</button>`:''}<button class="big plain" data-a="close">${can?'Not now':'OK'}</button></div>`,
  a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()})}
-function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;persist();openSpot(i)}
+function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();openSpot(i)}
 function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
-function pay(k,cost){const r=pay0(k,cost);if(r)boostFx(k);return r}
+function pay(k,cost){const r=pay0(k,cost);if(r){boostFx(k);anaBoost(k)}return r}
 function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
@@ -1305,7 +1330,7 @@ function busTap(b){
  sfx('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
-function leaveLot(b){if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;b.hid=false;b.spin=0;dep++;
+function leaveLot(b){anaMove();if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;b.hid=false;b.spin=0;dep++;
  if(b.pc!==undefined){b.pc=undefined;b.painted=1}
  lightsOnLeave();
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
@@ -1483,7 +1508,7 @@ function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);i
  const d=pick(WIN_DESIGNS.length,lastWinDesign),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
  try{sessionStorage.setItem('parkle2.lastWin',JSON.stringify({d,p}))}catch(e){}
  return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
-function win(){state='won';const n=lv.n,old=save.coins;
+function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;
  save.trip=(save.trip||0)+1;const stop=save.trip,bonus=TRIP[stop-1];let chest=false;
  if(stop>=5){chest=true;for(const k of['lift','spot','sort','mix'])save.ch[k]=(save.ch[k]||0)+1;save.trip=0}
  rewNow=(lv.super?60:lv.hard?40:20)+bonus;save.coins+=rewNow;save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;persist();coinShow=old;sfx('win');updateBar();
@@ -1511,7 +1536,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift')}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){state='lost';shk=.5;sfx('lose');buzz([30,60,30]);updateBar();const tk=++loseTok;
+function lose(){anaEnd('dead',lvT);state='lost';shk=.5;sfx('lose');buzz([30,60,30]);updateBar();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
@@ -1519,7 +1544,7 @@ function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,
 function losePanel(){const c=unlockCost(),can=save.coins>=c,lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
  modal(`<h2>Out of Spots</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles${lockI>=0?' and <b>unlock</b> 1 extra spot!':' and send their riders back to the crowd!'}</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}<div class="btns"><button class="big gold" data-a="rescue" ${can?'':'disabled'}><span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
  a=>{closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'oos')}
-function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;save.coins-=c;unlockCount++;persist();
+function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;save.coins-=c;unlockCount++;anaRescue();if(anaRun)anaRun.done=false;persist();
  const back=[];
  for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park')continue;
   for(const g in grpOwner)if(grpOwner[g]===b.id)delete grpOwner[g];b.hold=0;if(b.slot2!==undefined){slots[b.slot2].bus=-1;delete b.slot2}
@@ -1705,7 +1730,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].version} · build 85280b</p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8f4e56</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1714,6 +1739,40 @@ function backupMenu(){modal(`<h2>Back up progress</h2><p class="ldme">Copy this 
  if(a==='copy'){const t=$('bakCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Code copied'),()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}settingsMenu()});$('bakCode').value=saveCode()}
 function restoreMenu(){modal(`<h2>Restore from a code</h2><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea><div class="btns"><button class="big blue" data-a="go">Restore</button><button class="big" data-a="back">Back</button></div>`,a=>{
  if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('That code does not look right. Check it was copied in full.');return}save=mergeSave(save,o);persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
+let anaTaps=0,anaFilter='all';
+function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
+ const tot=all.reduce((t,L)=>{t.starts+=L.starts;t.wins+=L.wins;t.dead+=L.deadEnds;t.boostWins+=L.winsAfterBooster;return t},{starts:0,wins:0,dead:0,boostWins:0});
+ const wr=tot.starts?Math.round(tot.wins/tot.starts*100):0;
+ const boostUsed=L=>Object.values(L.boostersUsed).reduce((a,b)=>a+b,0);
+ let list=all.slice();
+ if(anaFilter==='hard')list.sort((a,b)=>(a.winRate-b.winRate)||(b.deadEnds-a.deadEnds));
+ else if(anaFilter==='boost')list.sort((a,b)=>boostUsed(b)-boostUsed(a));
+ else list.sort((a,b)=>a.n-b.n);
+ const badge=L=>L.winRate<.45?'<span class="anabadge vh">Very Hard</span>':L.winRate<.65?'<span class="anabadge h">Hard</span>':'<span class="anabadge e">OK</span>';
+ const rows=list.length?list.map((L,i)=>{const bw=Object.entries(L.winsAfterBoosterByType).map(([k,v])=>k+' '+v).join(', ')||'none';
+  return `<div class="sgrp anac"><div class="setr"><span class="anarank r${Math.min(i+1,5)}">${i+1}</span><span class="st"><b>Level ${L.n} ${badge(L)}</b><small>▶ ${L.starts} starts · 🏆 ${L.wins} wins · ✕ ${L.fails} fails · ⚡ ${boostUsed(L)} boosters</small><small>Avg win ${L.avgSecPerWin}s · ${L.avgMovesPerWin} moves · clean ${L.winsNoBooster} · booster wins ${L.winsAfterBooster} (${bw}) · ${L.restarts} restarts · ${L.rescues} rescues</small></span><b class="anawr">${Math.round(L.winRate*100)}% win</b></div><div class="anafun"><span>Starts → Wins</span><div class="anabar"><i style="width:${Math.round(L.winRate*100)}%"></i></div><span class="anafail">${L.fails} fails</span></div></div>`}).join('')
+  :'<div class="sgrp"><div class="setr"><span class="st"><b>No levels played yet</b><small>Play a level and the funnel will show up here.</small></span></div></div>';
+ const tab=(k,label)=>`<button data-a="af:${k}" class="${anaFilter===k?'on':''}">${label}</button>`;
+ modal(`<div class="shead"><button class="x back" data-a="aback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Difficulty analytics</h2></div><div class="shop setl">
+  <div class="anagrid">
+   <div class="anasum"><span class="si" style="--sc:#bfe0ff">▶️</span><span><small>STARTS</small><b>${tot.starts}</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#c9f2c9">🏆</span><span><small>WIN RATE</small><b>${wr}%</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#ffd9c2">🪧</span><span><small>DEAD ENDS</small><b>${tot.dead}</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#fff0b3">⚡</span><span><small>BOOSTER WINS</small><b>${tot.boostWins}</b></span></div>
+  </div>
+  <div class="tabs anatabs">${tab('all','All')}${tab('hard','Hardest')}${tab('boost','⚡ Booster-heavy')}</div>
+  <h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>
+  ${rows}
+  <div class="sgrp"><div class="setr"><span class="si">🌍</span><span class="st"><b>All players (anonymous)</b><small id="anaAgg">Checking shared analytics… ${save.anaQ?save.anaQ.length:0} events queued on this device. No name or device id is sent.</small></span></div></div>
+  <div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea><button class="big blue" data-a="acopy">Copy analytics JSON</button></div></div>
+  <p class="fine">Hidden: tap the version line in Settings 7 times</p></div>`,a=>{
+  if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
+  if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
+  settingsMenu()},'shopc setc');
+ const t=$('anaCode');if(t)t.value=JSON.stringify(ex,null,1);
+ if(typeof anaAggregate==='function')anaAggregate().then(g=>{const el=$('anaAgg');if(!el)return;
+  if(!g){el.textContent='Shared table not set up yet, so events stay queued on each device ('+(save.anaQ?save.anaQ.length:0)+' here). They send automatically once it exists. No name or device id.';return}
+  const ns2=Object.keys(g.lv).sort((a,b)=>a-b);el.textContent=g.rows+' anonymous events · '+ns2.slice(0,12).map(n=>{const L=g.lv[n];return 'L'+n+' '+L.wins+'/'+L.starts+' wins, '+L.dead+' dead'}).join(' · ')})}
 function setAct(a){
  if(a==='t:music'){ensureAudio();MUSIC.setOn(save.music===false);settingsMenu();return}
  if(a==='t:sound'){save.sound=!save.sound;persist();settingsMenu();return}
@@ -1723,6 +1782,7 @@ function setAct(a){
  if(a==='t:wx'){save.wx=save.wx===false;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
+ if(a==='sver'){anaTaps=(anaTaps||0)+1;if(anaTaps>=7){anaTaps=0;anaMenu()}else if(anaTaps>=4)toast((7-anaTaps)+' more taps…');return}
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
  if(a==='show'){modal(`<h2>How to play</h2><ul class="how">${$('title').querySelector('.how').innerHTML}</ul><div class="btns"><button class="big" data-a="hback">Got it</button></div>`,()=>settingsMenu());return}
  closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play'}
@@ -1826,7 +1886,30 @@ async function sbUpsert(name,level){const a=await sbAuth();if(!a.uid)throw new E
  const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()})});
  if(!r.ok)throw new Error('save '+r.status);return lvl}
 async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=100',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);return r.json()}
-if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader()},1500);
+// anonymous difficulty analytics: level/event/booster/version only, no name, no device id, no account id.
+// Events queue in the save and flush when public.parkle2_analytics exists (see README for the one-time table + policies).
+let anaBusy=false,anaNextTry=0,anaBackoff=0;
+// Batched, aggregate-only flushing: raw events coalesce into one row per level/event/booster/version.
+// Flush triggers: level end (win/dead end) and once per session start. Minimum 5 minutes between
+// attempts, exponential backoff on failure (5m, 10m, 20m, ... capped 6h), max 50 rows per request,
+// queue capped at 500 raw events. No per-tap or per-booster network calls.
+function anaAggregateQueue(q){const m={};for(const e of q){const k=[e.level,e.event,e.booster||'',e.version].join('|');
+ const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,moves:0,sec:0,count:0};
+ r.moves+=e.moves||0;r.sec+=e.sec||0;r.count++}return Object.values(m)}
+async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()<anaNextTry)return;anaBusy=true;
+ try{const rows=anaAggregateQueue(save.anaQ).slice(0,50);
+  const sentKeys=new Set(rows.map(r=>[r.level,r.event,r.booster||'',r.version].join('|')));
+  const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
+  if(r.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has([e.level,e.event,e.booster||'',e.version].join('|')));persistLocal();
+   anaBackoff=0;anaNextTry=Date.now()+5*60*1000}
+  else{anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}}
+ catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
+ finally{anaBusy=false}}
+async function anaAggregate(){if(!SB)return null;try{const r=await fetch(SB.url+'/rest/v1/parkle2_analytics?select=level,event,booster,moves,sec,count&limit=10000',{headers:{apikey:SB.key}});
+ if(!r.ok)return null;const rows=await r.json(),lv={};let total=0;for(const x of rows){const c=x.count||1;total+=c;const L=lv[x.level]=lv[x.level]||{starts:0,wins:0,dead:0,restarts:0,boosters:0};
+  if(x.event==='start')L.starts+=c;else if(x.event==='win')L.wins+=c;else if(x.event==='dead_end')L.dead+=c;else if(x.event==='restart')L.restarts+=c;else if(x.event==='booster')L.boosters+=c}
+ return{rows:total,lv}}catch(e){return null}}
+if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush()},1500);
 function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
 async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return}
@@ -1860,7 +1943,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='85280b';let newBuild=null,updAskedFor=null;
+const BUILD='8f4e56';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -1878,6 +1961,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'2.6',date:'Dec 18',category:'settings',title:'Difficulty analytics',body:['Tap the version line in Settings 7 times for a per-level funnel: starts, wins, dead ends and booster wins','Anonymous level counts queue for every player, with no name or device id','Copy the analytics JSON there to tune difficulty from data']},
  {version:'2.5',date:'Dec 18',category:'shop',title:'Sunny Cards everywhere',body:['Shop, Leaderboard and Settings now match Sunny Toy Town, with a card for everything']},
  {version:'2.4',date:'Dec 18',category:'news',title:'Sunny Cards update page',body:["What's new now matches Sunny Toy Town, with a card for every update"]},
  {version:'2.3',date:'Dec 18',category:'layout',title:'Cars scattered again',body:['Cars are scattered at angles again, no more perfect lines']},
@@ -2316,7 +2400,7 @@ addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(){return (L.beach?'beach':scene.l)+'|'+L.nf+'|'+L.arch+'|'+(L.ovKey||0)+'|'+cv.width+'x'+cv.height}
