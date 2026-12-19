@@ -661,6 +661,46 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertNoHorizontalOverflow(page, 'character request complete');
     await screenshot(page, 'request-complete');
 
+    // Phase Reveal: HUD preview, halfway transition, win-sheet beat.
+    await page.evaluate(() => {
+      const G = window.__p2;
+      document.getElementById('modal').hidden = true;
+      G.save.max = 45; G.save.level = 45;
+      G.startLevel(45);
+      window.__runFrames(30, 16.666);
+    });
+    await page.waitForFunction(() => window.__p2.lv.n === 45 &&
+      document.getElementById('phase').textContent.includes('Phase 1/2'), null, {polling: 100});
+    const phaseHud = await page.locator('#phase').innerText();
+    ok(phaseHud.includes('Garage Wave') && phaseHud.includes('0/15'),
+      `phase HUD previews Phase 2 (${phaseHud})`);
+    await assertVisible(page, '#phase', 'phase pill');
+    await assertNoHorizontalOverflow(page, 'phase preview');
+    await screenshot(page, 'phase-preview');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      for (let i = 0; i < G.phaseRun.phase.threshold; i++) {
+        G.leaveLot(G.buses.find(x => x.st === 'lot'));
+      }
+      window.__runFrames(12, 16.666);
+    });
+    await page.waitForFunction(() => window.__p2.phaseRun.reached &&
+      document.getElementById('phase').textContent.includes('Phase 2/2'), null, {polling: 100});
+    ok(await page.evaluate(() => window.__p2.phaseGarageOpen &&
+      window.__p2.fx.some(f => f.k === 'phase')),
+      'phase transition opens garages and queues the banner');
+    await assertNoHorizontalOverflow(page, 'phase transition');
+    await screenshot(page, 'phase-transition');
+
+    await page.evaluate(() => { window.__p2.win(); });
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'phase win Next button');
+    const phaseWinText = await page.locator('.progressw').innerText();
+    ok(phaseWinText.includes('Phase 2 reached') && phaseWinText.includes('Garage Wave'),
+      `win sheet shows phase beat below artwork (${phaseWinText.replace(/\n/g, ' | ')})`);
+    await assertNoHorizontalOverflow(page, 'phase win');
+    await screenshot(page, 'phase-win');
+
     ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
     ok(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
     ok(unexpectedExternal.length === 0,

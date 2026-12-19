@@ -24,6 +24,7 @@ const SUITES = [
   {id: 'named-objectives', name: 'Named Objectives (assignment/tracking/solver)', cmd: [node, ['tests/named-objectives.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
   {id: 'relief-mastery', name: 'Relief + Mastery (offer/hint/par/best/merge)', cmd: [node, ['tests/relief-mastery.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'character-requests', name: 'Character Requests (rotation/parts/merge)', cmd: [node, ['tests/character-requests.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
+  {id: 'phase-reveal', name: 'Phase Reveal (assignment/transition/solver)', cmd: [node, ['tests/phase-reveal.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
   {id: 'district-juice', name: 'District Juice (dressing/landmark/chain)', cmd: [node, ['tests/district-juice.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'shop', name: 'Shop/settings flow', cmd: [node, ['shop.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'backup', name: 'Backup/restore flow', cmd: [node, ['bak.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
