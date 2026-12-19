@@ -80,6 +80,21 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #hud,#bar{transition:opacity .3s}#col.trans #hud,#col.trans #bar{opacity:0;pointer-events:none}
 .ov.dim{background:rgba(8,10,22,.72)}
 .card.win{position:relative;background:transparent;box-shadow:none;animation:none;padding:0 10px;overflow:visible}
+.card.win{width:min(430px,100%)}
+.winwrap{position:relative;overflow:hidden;min-height:min(72dvh,640px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px 24px;border-radius:34px;border:4px solid rgba(255,255,255,.75);box-shadow:0 10px 0 rgba(20,24,40,.28),0 22px 44px rgba(0,0,0,.28);background:linear-gradient(160deg,#3a4a7a,#20294d)}
+.winwrap:before,.winwrap:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
+.winwrap:before{width:230px;height:230px;left:-90px;top:-100px}.winwrap:after{width:280px;height:280px;right:-120px;bottom:-150px}
+.winwrap>*{position:relative;z-index:1}.wscene{font-size:30px;letter-spacing:10px;margin-bottom:2px;animation:pop .45s .15s both}
+.whero{font-size:132px;line-height:1.12;filter:drop-shadow(0 10px 0 rgba(0,0,0,.18));animation:mpop .55s .3s cubic-bezier(.2,1.5,.4,1) both}
+.winwrap .gj{text-transform:uppercase;font-size:clamp(38px,11vw,54px);text-align:center}
+.winwrap .btns{width:min(240px,100%)}.winwrap .big.orange{width:100%;min-height:62px;font-size:24px}
+.win-trophy{background:linear-gradient(160deg,#ffe27a,#f59e0b 58%,#b45309)}.win-bus{background:linear-gradient(160deg,#7dd3fc,#38bdf8 45%,#2563eb)}
+.win-star{background:linear-gradient(160deg,#312e81,#6d28d9 58%,#db2777)}.win-party{background:linear-gradient(160deg,#fda4af,#ec4899 55%,#9333ea)}
+.win-medal{background:linear-gradient(160deg,#86efac,#22c55e 55%,#15803d)}.win-rocket{background:linear-gradient(160deg,#0f172a,#1d4ed8 58%,#06b6d4)}
+.win-crown{background:linear-gradient(160deg,#581c87,#9333ea 55%,#f59e0b)}.win-beach{background:linear-gradient(160deg,#fef3c7,#fde68a 42%,#38bdf8)}
+.win-rainbow{background:linear-gradient(160deg,#fda4af,#fde68a 34%,#86efac 62%,#93c5fd)}
+@media (max-height:680px){.winwrap{min-height:0;padding:16px 14px}.whero{font-size:96px}.parky{width:112px;height:123px}.wscene{font-size:24px}}
+@media (prefers-reduced-motion:reduce){.whero,.wscene{animation:none}}
 .parky{display:block;width:150px;height:165px;margin:0 auto -4px;animation:mpop .55s .35s cubic-bezier(.2,1.5,.4,1) both}
 .parky .arm{transform-box:fill-box;animation:wave .5s 1s ease-in-out infinite alternate}.parky .arm.l{transform-origin:100% 100%}.parky .arm.r{transform-origin:0 100%;animation-delay:1.25s}
 @keyframes mpop{from{transform:scale(0) translateY(60px);opacity:0}}
@@ -1379,12 +1394,31 @@ function checkEnd(dt){
 const TRIP=[10,15,20,25,150];let rewNow=20;
 function tripDots(k){return '<div class="trip">'+TRIP.map((_,i)=>`<i class="${i===4?'end ':''}${i<k?'on':''}">${i===4?'★':i+1}</i>`).join('')+'</div>'}
 function breakTrip(){if(save.trip){save.trip=0;persist();toast("Parky's Road Trip starts over",1800)}}
+const WIN_PHRASES=['Victory!','You did it!','You passed!','Nailed it!','All aboard!','Smooth parking!','Champion!','Woohoo!','Perfect route!','Level cleared!'];
+const WIN_DESIGNS=[
+ {k:'cone',hero:null,scene:'🎆 ✨ 🎇',label:'Parky fireworks'},
+ {k:'trophy',hero:'🏆',scene:'✨ 🏅 ✨',label:'Gold trophy'},
+ {k:'bus',hero:'🚌',scene:'🎉 🚏 🎊',label:'Party bus'},
+ {k:'star',hero:'⭐',scene:'🌙 ✨ 💫',label:'Star night'},
+ {k:'party',hero:'🎉',scene:'🎈 🥳 🎈',label:'Balloon party'},
+ {k:'medal',hero:'🥇',scene:'🏁 👏 🏁',label:'Podium medal'},
+ {k:'rocket',hero:'🚀',scene:'🪐 ✨ 🌟',label:'Rocket route'},
+ {k:'crown',hero:'👑',scene:'💎 ✨ 💎',label:'Royal crown'},
+ {k:'beach',hero:'🏖️',scene:'🌴 ☀️ 🌊',label:'Beach day'},
+ {k:'rainbow',hero:'🌈',scene:'☁️ 🚌 ☁️',label:'Rainbow riders'}];
+let lastWinDesign=-1,lastWinPhrase=-1;
+try{const lw=JSON.parse(sessionStorage.getItem('parkle2.lastWin')||'null');if(lw){lastWinDesign=lw.d;lastWinPhrase=lw.p}}catch(e){}
+function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);if(len>1&&i===last)i=(i+1+Math.floor(Math.random()*(len-1)))%len;return i};
+ const d=pick(WIN_DESIGNS.length,lastWinDesign),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
+ try{sessionStorage.setItem('parkle2.lastWin',JSON.stringify({d,p}))}catch(e){}
+ return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
 function win(){state='won';const n=lv.n,old=save.coins;
  save.trip=(save.trip||0)+1;const stop=save.trip,bonus=TRIP[stop-1];let chest=false;
  if(stop>=5){chest=true;for(const k of['lift','spot','sort','mix'])save.ch[k]=(save.ch[k]||0)+1;save.trip=0}
  rewNow=(lv.super?60:lv.hard?40:20)+bonus;save.coins+=rewNow;save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;persist();coinShow=old;sfx('win');updateBar();
  const tw=chest?`Road trip done! Chest: +${bonus} coins and 1 of each booster`:`Road trip stop ${stop} of 5: +${bonus}`;
- setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;modal(`<div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>${PARKY}<h2 class="gj">GREAT JOB!</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div><div class="tripw">${tw}${tripDots(chest?5:stop)}</div><div class="btns"><button class="big orange" data-a="next">Next</button></div>`,
+ const wp=pickWin(),wd=wp.design;
+ setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="wscene" aria-hidden="true">${wd.scene}</div>${wd.hero?`<div class="whero" role="img" aria-label="${wd.label}">${wd.hero}</div>`:PARKY}<h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div><div class="tripw">${tw}${tripDots(chest?5:stop)}</div><div class="btns"><button class="big orange" data-a="next">Next</button></div></div>`,
   (a,btn)=>{if(a!=='next'||btn.disabled)return;btn.disabled=true;collect(()=>{closeModal();transition(n+1)})},'win')},800)}
 // coins fly from the pile to the counter, which counts up as they land
 function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=from.getBoundingClientRect();tr=to.getBoundingClientRect()}catch(e){}
@@ -1598,7 +1632,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 5aab4a</p></div>`,setAct,'shopc setc');
+  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 59fcf2</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1753,7 +1787,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='5aab4a';let newBuild=null,updAskedFor=null;
+const BUILD='59fcf2';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -1766,6 +1800,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
+ {v:'2.2',d:'Dec 18',items:['Victory page now rotates 10 designs and 10 cheers, never the same one twice in a row']},
  {v:'2.1',d:'Dec 18',items:['New Sunny Toy Town home screen','Cleaner toy look in game: warm cream lot, grass edges, painted lines, glossier vehicles and clearer arrows']},
  {v:'2.0',d:'Dec 18',items:['Levels follow a rhythm: easy, easy, medium, medium, hard, and a super hard level every 10th','Hard levels have bigger lots with more vehicles','The middle loop is sized to each level, so riders always queue to get in','Vehicles drive around obstacles, never over them','At most 8 colors per level','When an update is out, the next level offers to reload']},
  {v:'1.11',d:'Dec 18',items:["What's new opens on one tap and fills the whole screen"]},
@@ -2188,7 +2223,7 @@ addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(){return (L.beach?'beach':scene.l)+'|'+L.nf+'|'+L.arch+'|'+(L.ovKey||0)+'|'+cv.width+'x'+cv.height}

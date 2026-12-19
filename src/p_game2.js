@@ -208,12 +208,31 @@ function checkEnd(dt){
 const TRIP=[10,15,20,25,150];let rewNow=20;
 function tripDots(k){return '<div class="trip">'+TRIP.map((_,i)=>`<i class="${i===4?'end ':''}${i<k?'on':''}">${i===4?'★':i+1}</i>`).join('')+'</div>'}
 function breakTrip(){if(save.trip){save.trip=0;persist();toast("Parky's Road Trip starts over",1800)}}
+const WIN_PHRASES=['Victory!','You did it!','You passed!','Nailed it!','All aboard!','Smooth parking!','Champion!','Woohoo!','Perfect route!','Level cleared!'];
+const WIN_DESIGNS=[
+ {k:'cone',hero:null,scene:'🎆 ✨ 🎇',label:'Parky fireworks'},
+ {k:'trophy',hero:'🏆',scene:'✨ 🏅 ✨',label:'Gold trophy'},
+ {k:'bus',hero:'🚌',scene:'🎉 🚏 🎊',label:'Party bus'},
+ {k:'star',hero:'⭐',scene:'🌙 ✨ 💫',label:'Star night'},
+ {k:'party',hero:'🎉',scene:'🎈 🥳 🎈',label:'Balloon party'},
+ {k:'medal',hero:'🥇',scene:'🏁 👏 🏁',label:'Podium medal'},
+ {k:'rocket',hero:'🚀',scene:'🪐 ✨ 🌟',label:'Rocket route'},
+ {k:'crown',hero:'👑',scene:'💎 ✨ 💎',label:'Royal crown'},
+ {k:'beach',hero:'🏖️',scene:'🌴 ☀️ 🌊',label:'Beach day'},
+ {k:'rainbow',hero:'🌈',scene:'☁️ 🚌 ☁️',label:'Rainbow riders'}];
+let lastWinDesign=-1,lastWinPhrase=-1;
+try{const lw=JSON.parse(sessionStorage.getItem('parkle2.lastWin')||'null');if(lw){lastWinDesign=lw.d;lastWinPhrase=lw.p}}catch(e){}
+function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);if(len>1&&i===last)i=(i+1+Math.floor(Math.random()*(len-1)))%len;return i};
+ const d=pick(WIN_DESIGNS.length,lastWinDesign),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
+ try{sessionStorage.setItem('parkle2.lastWin',JSON.stringify({d,p}))}catch(e){}
+ return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
 function win(){state='won';const n=lv.n,old=save.coins;
  save.trip=(save.trip||0)+1;const stop=save.trip,bonus=TRIP[stop-1];let chest=false;
  if(stop>=5){chest=true;for(const k of['lift','spot','sort','mix'])save.ch[k]=(save.ch[k]||0)+1;save.trip=0}
  rewNow=(lv.super?60:lv.hard?40:20)+bonus;save.coins+=rewNow;save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;persist();coinShow=old;sfx('win');updateBar();
  const tw=chest?`Road trip done! Chest: +${bonus} coins and 1 of each booster`:`Road trip stop ${stop} of 5: +${bonus}`;
- setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;modal(`<div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>${PARKY}<h2 class="gj">GREAT JOB!</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div><div class="tripw">${tw}${tripDots(chest?5:stop)}</div><div class="btns"><button class="big orange" data-a="next">Next</button></div>`,
+ const wp=pickWin(),wd=wp.design;
+ setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="wscene" aria-hidden="true">${wd.scene}</div>${wd.hero?`<div class="whero" role="img" aria-label="${wd.label}">${wd.hero}</div>`:PARKY}<h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div><div class="tripw">${tw}${tripDots(chest?5:stop)}</div><div class="btns"><button class="big orange" data-a="next">Next</button></div></div>`,
   (a,btn)=>{if(a!=='next'||btn.disabled)return;btn.disabled=true;collect(()=>{closeModal();transition(n+1)})},'win')},800)}
 // coins fly from the pile to the counter, which counts up as they land
 function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=from.getBoundingClientRect();tr=to.getBoundingClientRect()}catch(e){}
