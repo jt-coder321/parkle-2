@@ -123,18 +123,34 @@ function backupMenu(){modal(`<h2>Back up progress</h2><p class="ldme">Copy this 
  if(a==='copy'){const t=$('bakCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Code copied'),()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}settingsMenu()});$('bakCode').value=saveCode()}
 function restoreMenu(){modal(`<h2>Restore from a code</h2><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea><div class="btns"><button class="big blue" data-a="go">Restore</button><button class="big" data-a="back">Back</button></div>`,a=>{
  if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('That code does not look right. Check it was copied in full.');return}save=mergeSave(save,o);persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
-let anaTaps=0;
-function anaMenu(){const ex=anaExport(),ns=Object.keys(ex.levels);
- const tot=ns.reduce((t,n)=>{const L=ex.levels[n];t.starts+=L.starts;t.wins+=L.wins;t.dead+=L.deadEnds;t.restarts+=L.restarts;return t},{starts:0,wins:0,dead:0,restarts:0});
- const rows=ns.length?ns.map(n=>{const L=ex.levels[n],bw=Object.entries(L.winsAfterBoosterByType).map(([k,v])=>k+' '+v).join(', ')||'none';
-  return `<div class="sgrp anac"><div class="setr"><span class="si">🎯</span><span class="st"><b>Level ${n}</b><small>${L.starts} starts · ${L.wins} wins (${Math.round(L.winRate*100)}%) · ${L.deadEnds} dead ends · ${L.restarts} restarts</small><small>Avg win ${L.avgSecPerWin}s · ${L.avgMovesPerWin} moves · clean wins ${L.winsNoBooster} · booster wins ${L.winsAfterBooster} (${bw})</small></span></div><div class="anabar"><i style="width:${Math.round(L.winRate*100)}%"></i></div></div>`}).join('')
+let anaTaps=0,anaFilter='all';
+function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
+ const tot=all.reduce((t,L)=>{t.starts+=L.starts;t.wins+=L.wins;t.dead+=L.deadEnds;t.boostWins+=L.winsAfterBooster;return t},{starts:0,wins:0,dead:0,boostWins:0});
+ const wr=tot.starts?Math.round(tot.wins/tot.starts*100):0;
+ const boostUsed=L=>Object.values(L.boostersUsed).reduce((a,b)=>a+b,0);
+ let list=all.slice();
+ if(anaFilter==='hard')list.sort((a,b)=>(a.winRate-b.winRate)||(b.deadEnds-a.deadEnds));
+ else if(anaFilter==='boost')list.sort((a,b)=>boostUsed(b)-boostUsed(a));
+ else list.sort((a,b)=>a.n-b.n);
+ const badge=L=>L.winRate<.45?'<span class="anabadge vh">Very Hard</span>':L.winRate<.65?'<span class="anabadge h">Hard</span>':'<span class="anabadge e">OK</span>';
+ const rows=list.length?list.map((L,i)=>{const bw=Object.entries(L.winsAfterBoosterByType).map(([k,v])=>k+' '+v).join(', ')||'none';
+  return `<div class="sgrp anac"><div class="setr"><span class="anarank r${Math.min(i+1,5)}">${i+1}</span><span class="st"><b>Level ${L.n} ${badge(L)}</b><small>▶ ${L.starts} starts · 🏆 ${L.wins} wins · ✕ ${L.fails} fails · ⚡ ${boostUsed(L)} boosters</small><small>Avg win ${L.avgSecPerWin}s · ${L.avgMovesPerWin} moves · clean ${L.winsNoBooster} · booster wins ${L.winsAfterBooster} (${bw}) · ${L.restarts} restarts · ${L.rescues} rescues</small></span><b class="anawr">${Math.round(L.winRate*100)}% win</b></div><div class="anafun"><span>Starts → Wins</span><div class="anabar"><i style="width:${Math.round(L.winRate*100)}%"></i></div><span class="anafail">${L.fails} fails</span></div></div>`}).join('')
   :'<div class="sgrp"><div class="setr"><span class="st"><b>No levels played yet</b><small>Play a level and the funnel will show up here.</small></span></div></div>';
+ const tab=(k,label)=>`<button data-a="af:${k}" class="${anaFilter===k?'on':''}">${label}</button>`;
  modal(`<div class="shead"><button class="x back" data-a="aback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Difficulty analytics</h2></div><div class="shop setl">
-  <div class="sgrp"><div class="setr"><span class="si">📊</span><span class="st"><b>${tot.starts} starts · ${tot.wins} wins</b><small>${tot.dead} dead ends · ${tot.restarts} restarts · your device only below</small></span></div></div>
+  <div class="anagrid">
+   <div class="anasum"><span class="si" style="--sc:#bfe0ff">▶️</span><span><small>STARTS</small><b>${tot.starts}</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#c9f2c9">🏆</span><span><small>WIN RATE</small><b>${wr}%</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#ffd9c2">🪧</span><span><small>DEAD ENDS</small><b>${tot.dead}</b></span></div>
+   <div class="anasum"><span class="si" style="--sc:#fff0b3">⚡</span><span><small>BOOSTER WINS</small><b>${tot.boostWins}</b></span></div>
+  </div>
+  <div class="tabs anatabs">${tab('all','All')}${tab('hard','Hardest')}${tab('boost','⚡ Booster-heavy')}</div>
+  <h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>
+  ${rows}
   <div class="sgrp"><div class="setr"><span class="si">🌍</span><span class="st"><b>All players (anonymous)</b><small id="anaAgg">Checking shared analytics… ${save.anaQ?save.anaQ.length:0} events queued on this device. No name or device id is sent.</small></span></div></div>
-  <h3>Your device</h3>${rows}
   <div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea><button class="big blue" data-a="acopy">Copy analytics JSON</button></div></div>
   <p class="fine">Hidden: tap the version line in Settings 7 times</p></div>`,a=>{
+  if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
   if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
   settingsMenu()},'shopc setc');
  const t=$('anaCode');if(t)t.value=JSON.stringify(ex,null,1);
