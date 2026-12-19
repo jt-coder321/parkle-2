@@ -529,7 +529,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <button id="peek" hidden>Hold to see the map</button>
 </div>
 <script>
-addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#22283a;color:#fff;font:13px sans-serif;padding:8px;border-radius:8px';d.textContent='Parkle 2 error: '+(e.message||e)+' line '+(e.lineno||'');document.body.appendChild(d)});
+// Crash/boot markers run before anything else, so a build that dies while loading
+// is noticed on the next open and routed to recovery instead of a frozen page.
+const __P2_BUILD='fd973b';window.__p2build=__P2_BUILD;
+(function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
+ window.__p2prevBoot=prev;
+ try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
+ const note=msg=>{try{let c=null;try{c=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
+  const lv=(window.__p2&&window.__p2.lv)?window.__p2.lv.n:0;
+  if(!c||c.build!==__P2_BUILD||Date.now()-c.at>864e5)c={build:__P2_BUILD,at:Date.now(),n:0,lv:0};
+  c.n++;c.at=Date.now();c.lv=lv;c.msg=String(msg||'').slice(0,120);
+  localStorage.setItem('parkle2.crash',JSON.stringify(c));window.__p2crash=c}catch(e){}
+  if(window.__p2recover)try{window.__p2recover(msg)}catch(e){}};
+ addEventListener('error',e=>note(e.message||e));
+ addEventListener('unhandledrejection',e=>note((e.reason&&e.reason.message)||e.reason||'promise'))})();
 {
 // ===== helpers =====
 const $=id=>document.getElementById(id);
@@ -603,6 +616,7 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
+ try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
  try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
 let loaded=null;try{loaded=readJSON(localStorage.getItem('parkle2'),'main')}catch(e){}
 // the Android app keeps a second copy of the save and hands over older copies; take whatever went furthest
@@ -618,6 +632,27 @@ save.v=Math.max(save.v||0,SAVE_V);
 // told apart from an explicit opt-in. Reset to OFF once (symSeq marker);
 // Settings > Color symbols turns them back on and that choice then persists.
 if(!(+save.symSeq>=1)){save.sym=false;save.symSeq=1}
+// Recovery telemetry (aggregate counts on this device only, no personal data).
+// Fields only added; mergeSave keeps the larger count from either copy.
+function recInit(){save.rec=save.rec&&typeof save.rec==='object'&&!Array.isArray(save.rec)?save.rec:{};
+ for(const k of['crashes','staleReloads','recoveries','stuck','bootFails','saveRecovered'])save.rec[k]=Math.max(0,+save.rec[k]||0);
+ return save.rec}
+recInit();
+// A readable-but-damaged save (NaN coins, level 0, wrong types) must never
+// wedge the game: clamp the load-bearing fields, keep everything else as-is.
+(function sanitizeSave(){
+ const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
+ save.max=int(save.max,1,100000,1);save.level=int(save.level,1,100000,save.max);
+ save.coins=int(save.coins,0,1e9,0);
+ if(!save.ch||typeof save.ch!=='object'||Array.isArray(save.ch))save.ch={};
+ for(const k in save.ch)save.ch[k]=int(save.ch[k],0,9999,0);
+ if(save.won&&typeof save.won!=='object')save.won=null;
+ if(save.own&&typeof save.own!=='object')save.own=null;
+ if(save.eq&&typeof save.eq!=='object')save.eq=null;
+})();
+// Main copy unreadable but a spare/native/import copy loaded: progress was
+// recovered. Flag it so the game can say so and re-persist the good copy.
+try{if(loaded&&(window.__p2saveBad||[]).includes('main')){window.__p2recovered=1;save.rec.saveRecovered++}}catch(e){}
 save.ch=save.ch||{};save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
 // District Route + Forgiving Momentum (fields only added). Old Road Trip stops
 // migrate into momentum count and are marked paid, so no reward is paid twice
@@ -3447,7 +3482,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f4358d</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build fd973b</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -3661,14 +3696,113 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
   L_.innerHTML='';rows.forEach((r,i)=>{const row=document.createElement('div');row.className='bdrow'+(r.id===me?' me':'');const a=document.createElement('b');a.textContent=i<3?['🥇','🥈','🥉'][i]:(i+1)+'.';const n=document.createElement('span');n.textContent=r.name+(r.id===me?' (you)':'');const l=document.createElement('em');l.textContent='Level '+r.level;row.append(a,n,l);L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
-// updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='f4358d';let newBuild=null,updAskedFor=null;
-function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
- fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD){newBuild=j.build;if(state==='play')setTimeout(askUpdate,800)}}).catch(()=>{})}
-function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
- modal(`<h2>Update ready</h2><p>A new version of Parkle 2 is out. Your progress is saved.</p><div class="btns"><button class="big" data-a="upnow">Update now</button><button class="lnk" data-a="uplater">Later</button></div>`,
-  a=>{if(a==='upnow'){persist();try{location.replace(location.pathname+'?v='+newBuild)}catch(e){}return}closeModal();state='play'})}
-let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?60*1000:3000)}updTick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+// ===== recovery first: stale version, crash, stuck =====
+// Players on an older build, or whose game crashed or wedged, get restarted
+// into the newest build with progress intact. Progress is persisted before
+// every restart, restarts are loop-guarded, and offline play is never
+// interrupted: a restart only happens when a newer build is proven to exist
+// or the game itself is broken.
+const BUILD='fd973b';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const P2_HOME='https://jt-coder321.github.io/parkle-2/';
+function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
+function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
+function setRestartGuard(g){try{sessionStorage.setItem('parkle2.restartTry',JSON.stringify(g))}catch(e){}}
+// pure decision, unit-tested: reload only when a different build is proven
+// online and this session has not already tried that exact build recently
+function staleDecision(build,latest,guard,now,online){
+ if(!online||!latest||latest===build)return'none';
+ if(guard&&guard.build===latest&&now-guard.at<10*60*1000)return'blocked';
+ return'reload'}
+function clearStaleCache(){const jobs=[];
+ try{if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))))}catch(e){}
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))))}catch(e){}
+ return Promise.all(jobs).catch(()=>{})}
+function hardRestart(reason,target){
+ try{persist()}catch(e){}
+ const g=restartGuard(),now=Date.now();
+ const n=g&&now-g.at<10*60*1000?(g.n||0)+1:1;
+ setRestartGuard({build:target||BUILD,at:now,n});
+ recBump(reason==='stale'?'staleReloads':'recoveries');
+ const go=()=>{try{
+   if(location.protocol==='https:')location.replace(location.pathname+'?v='+(target||BUILD)+'-'+now);
+   else location.replace(P2_HOME+'?v='+(target||BUILD)+'-'+now);
+  }catch(e){try{location.reload()}catch(e2){}}};
+ // a wedged cache/service worker is the usual reason an old build sticks
+ clearStaleCache().then(go);setTimeout(go,1200)}
+function recoverOverlay(title,body,actions){
+ if(recoverShown)return;recoverShown=true;
+ const wasPlay=state==='play';if(wasPlay)state='paused';
+ try{persist()}catch(e){}
+ const btns=actions.map((a,i)=>`<button class="big${i?' plain':''}" data-a="rc${i}">${a[0]}</button>`).join('');
+ modal(`<h2>${title}</h2><p>${body}</p><div class="btns">${btns}</div>`,
+  a=>{recoverShown=false;const i=+String(a).slice(2);closeModal();
+   if(actions[i]&&actions[i][1])actions[i][1]();
+   else if(wasPlay&&state==='paused')state='play'})}
+function checkUpdate(){
+ if(window.claude||typeof location==='undefined'||typeof fetch!=='function')return;
+ if(!['https:','http:','file:'].includes(location.protocol))return;
+ if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
+ const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
+ fetch(url,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||!j.build)return;
+  const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
+  if(d==='none')return;
+  newBuild=j.build;
+  if(d==='blocked'){
+   if(blockedShownFor===j.build)return;blockedShownFor=j.build;
+   // already restarted once and still on the old build: do not loop.
+   // Offer a manual cache-clearing restart, or keep playing this build.
+   recoverOverlay('Update is stuck','A newer Parkle 2 is out, but this copy is still loading the old one. Your progress is saved either way.',
+    [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',null]]);
+   return}
+  if(updForcedFor===newBuild)return;updForcedFor=newBuild;
+  // older version proven: restart into the new build before play continues
+  recoverOverlay('Updating Parkle 2','You are on an older version. Restarting into the newest one now — your progress, coins and items are saved.',
+   [['Restart now',()=>hardRestart('stale',newBuild)]]);
+  setTimeout(()=>{if(updForcedFor===newBuild)hardRestart('stale',newBuild)},3000);
+ }).catch(()=>{})} // fetch failed (offline/server): keep playing, no restart
+function askUpdate(){checkUpdate()}
+let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?60*1000:1500)}updTick();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+// crash during play: first crash offers a restart, a repeat crash on the same
+// level/build restarts automatically once (loop-guarded), then manual only
+window.__p2recover=function(){
+ recBump('crashes');
+ const c=window.__p2crash,g=restartGuard(),now=Date.now();
+ const tried=g&&now-g.at<10*60*1000?(g.n||0):0;
+ if(c&&c.n>=2&&tried<1){toast('Parkle hit a snag twice — restarting with your progress saved',2200);
+  setTimeout(()=>hardRestart('crash'),600);return}
+ recoverOverlay('Parkle hit a snag','Something crashed, but your progress is saved. Restarting usually fixes it.',
+  [['Restart game',()=>hardRestart('crash')],['Keep playing',null]])};
+// last open never finished loading on this same build: offer cache-clear restart
+(function bootCheck(){
+ const prev=window.__p2prevBoot;
+ if(window.__p2recovered){try{persist()}catch(e){}
+  setTimeout(()=>toast('Progress recovered from your backup copy — nothing was lost',3200),1200)}
+ if(!prev||prev.ok||prev.build!==BUILD)return;
+ recBump('bootFails');
+ setTimeout(()=>recoverOverlay('Parkle didn\'t finish loading','Last time Parkle stopped while loading. Your progress is saved. Clearing the stale copy and restarting usually fixes it.',
+  [['Clear cache and restart',()=>hardRestart('boot')],['Continue anyway',null]]),800);
+})();
+// stuck watchdog: frozen frame loop or an invalid board state while playing
+let stuckShownFor=0;
+setInterval(()=>{
+ try{
+  if(document.hidden||state!=='play'||recoverShown)return;
+  const now=performance.now(),frameAt=window.__p2frame||0;
+  const invalid=!lv||!Array.isArray(buses)||!Array.isArray(slots)||slots.length<2||
+   buses.some(b=>b&&(b.x!==undefined&&!isFinite(b.x)||b.y!==undefined&&!isFinite(b.y)));
+  const frozen=frameAt>0&&now-frameAt>6000;
+  if(!invalid&&!frozen)return;
+  if(stuckShownFor===(lv?lv.n:-1))return;stuckShownFor=lv?lv.n:-1;
+  recBump('stuck');
+  const n=lv?lv.n:(save.level||1);
+  recoverOverlay('This level looks stuck','The board stopped responding, but your progress is saved. Restart the level fresh, or head home.',
+   [['Restart level',()=>{state='play';startLevel(n)}],
+    ['Restart game',()=>hardRestart('stuck')],
+    ['Go home',()=>{state='title';$('title').hidden=false}]]);
+ }catch(e){}
+},2000);
 function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='play')return;namePrompted=true;state='paused';
  modal(`<h2>Join the leaderboard</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();state='play'})}
@@ -3680,6 +3814,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.9.2',date:'Dec 19',category:'fix',title:'Stuck or out of date? Parkle restarts itself',body:['If you open an older version, Parkle now restarts into the newest one automatically — progress, coins and items are saved first','If the game crashes or a level wedges, a recovery screen restarts you safely instead of leaving a frozen page','If your main save copy is ever damaged, Parkle restores your backup copy and tells you','Offline play is never interrupted: restarts only happen when a newer version is really there']},
  {version:'3.9.1',date:'Dec 19',category:'fix',title:'Color symbols off by default',body:['Color symbols are now off by default, including for existing players','Want a shape on every rider and vehicle? Turn them on in Settings > Color symbols','Your choice sticks from now on']},
  {version:'3.9',date:'Dec 19',category:'riders',title:'Character Requests',body:['From level 41, a named regular waits at each district bus stop: Ana at the market, Theo at the signals, Maya at the ferry, Bram at the terminus','Each request spans two levels: board riders for them, then send a vehicle their way','Requests start at your current levels, never expire, and never block progress','Miss a part? Finish it on a replay or your next level, no rush and no guilt','Complete a request for a sticker for your route page, plus coins and a booster']},
  {version:'3.8',date:'Dec 19',category:'challenges',title:'Relief and Mastery',body:['After 2 tough attempts on a level, free relief appears: an extra bay for this attempt, a solver-proven safe hint, or a Scenic version with +1 bay','Relief is always your choice, never costs coins, and Scenic or relief clears keep full progress, route and Momentum credit','From level 41, every level shows a par tap target and your personal best','Clear at or under par without boosters or a relief bay to earn a mastery star; collect 5 in a set for a claim-once reward','Replay anytime to improve your best or earn a missed star']},
@@ -4257,13 +4392,14 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false;
-function frame(now){requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
+function frame(now){window.__p2frame=now;requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
  const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();pregenTick(state==='trans'?2:4);if(state==='won'&&!preGen)prepNextBg()}
 addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
+try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,staleDecision,hardRestart,recoverOverlay,checkUpdate,get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
