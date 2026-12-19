@@ -156,11 +156,11 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
 const BUILD='@BUILDCODE@';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
- fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
+ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD){newBuild=j.build;if(state==='play')setTimeout(askUpdate,800)}}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
  modal(`<h2>Update ready</h2><p>A new version of Parkle 2 is out. Your progress is saved.</p><div class="btns"><button class="big" data-a="upnow">Update now</button><button class="lnk" data-a="uplater">Later</button></div>`,
-  a=>{if(a==='upnow'){persist();try{location.reload()}catch(e){}return}closeModal();state='play'})}
-let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?4*60*1000:8000)}updTick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+  a=>{if(a==='upnow'){persist();try{location.replace(location.pathname+'?v='+newBuild)}catch(e){}return}closeModal();state='play'})}
+let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?60*1000:3000)}updTick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='play')return;namePrompted=true;state='paused';
  modal(`<h2>Join the leaderboard</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();state='play'})}
