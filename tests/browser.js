@@ -584,6 +584,83 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertNoHorizontalOverflow(page, 'mastery route');
     await screenshot(page, 'mastery-route');
 
+    // Character Requests: route bus-stop card, home progress, part wins.
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.max = 45; G.save.level = 45;
+      G.save.req = {parts: {41: 1, 42: 1, 43: 1}, done: {41: 1}, seen: {41: 1, 43: 1},
+        cur: {start: 43, part: 2}, seq: 9};
+      G.routeMenu();
+    });
+    await assertVisible(page, '.reqcard h3', 'character request route card');
+    const reqRouteText = await page.locator('.reqcard').innerText();
+    ok(reqRouteText.includes('Ana') && reqRouteText.includes('Request 1/2') &&
+       reqRouteText.includes('Part 2 on Level 44') && reqRouteText.includes('Stickers 1') &&
+       reqRouteText.includes('never expires'),
+      `route bus stop shows character, progress, exact level, stickers (${reqRouteText.replace(/\n/g, ' | ')})`);
+    ok(await page.evaluate(() => !!document.querySelector('.reqcard .charavatar') &&
+      !!document.querySelector('.reqcard .sticker')),
+      'route request card has vector avatar and sticker shelf');
+    await assertNoHorizontalOverflow(page, 'character request route');
+    await screenshot(page, 'request-route');
+
+    await page.evaluate(() => {
+      document.getElementById('modal').hidden = true;
+      document.getElementById('title').hidden = false;
+      window.__p2.updateHomeProgress();
+    });
+    await assertVisible(page, '#btnRoute', 'home route card with request');
+    const homeReqText = await page.locator('#btnRoute').innerText();
+    ok(homeReqText.includes('Ana 1/2'),
+      `home card shows request progress (${homeReqText.replace(/\n/g, ' | ')})`);
+    await assertNoHorizontalOverflow(page, 'character request home');
+    await screenshot(page, 'request-home');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      document.getElementById('title').hidden = true;
+      G.save.max = 41; G.save.level = 41;
+      G.save.req = {parts: {}, done: {}, seen: {}, cur: null, seq: 0};
+      G.startLevel(41);
+      window.__runFrames(30, 16.666);
+    });
+    await page.waitForFunction(() => window.__p2.lv.n === 41 &&
+      document.getElementById('req').textContent.includes('Ana 0/2'), null, {polling: 100});
+    const reqHud = await page.locator('#req').innerText();
+    ok(reqHud.includes('riders by send'),
+      `request HUD names the part task (${reqHud})`);
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.reqRun.boarded = G.reqRun.task.target;
+      G.objRun.scattered = 3; G.objRun.scatteredAt = 3;
+      G.mastRun.taps = G.mastRun.par;
+      G.win();
+    });
+    await assertVisible(page, '.reqwin.done', 'request part 1 win card');
+    const partWinText = await page.locator('.reqwin').innerText();
+    ok(partWinText.includes('Request 1/2 done') && partWinText.includes('Level 42'),
+      `part 1 win sheet previews part 2 level (${partWinText.replace(/\n/g, ' | ')})`);
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'request win Next button');
+    await assertNoHorizontalOverflow(page, 'character request part win');
+    await screenshot(page, 'request-win');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.startLevel(42);
+      G.reqRun.firstSend = 1;
+      G.win();
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('.reqwin')?.innerText.includes('sticker'), null, {polling: 100});
+    const completeText = await page.locator('.reqwin').innerText();
+    ok(completeText.includes("Ana's request complete") &&
+       completeText.includes('Market Stall sticker') &&
+       completeText.includes('waits at Level 43'),
+      `completion win sheet shows sticker and next request (${completeText.replace(/\n/g, ' | ')})`);
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'request complete Next button');
+    await assertNoHorizontalOverflow(page, 'character request complete');
+    await screenshot(page, 'request-complete');
+
     ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
     ok(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
     ok(unexpectedExternal.length === 0,
