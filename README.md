@@ -52,12 +52,18 @@ The game is written in parts under `src/`. Run `python3 build.py` to put them to
 
 ## Tests
 
-From `tests/`, run `npm install`, then:
+Install pinned test dependencies once with `npm ci --prefix tests`, then use the same
+entrypoint locally and in CI:
 
-- `node run3.js`: a bot plays levels (set `LV=1,4,9` for chosen levels)
-- `A=1 B=120 node solve.js`: checks each level can be won with no boosters
-- `node shop.js`: coin shop checks
-- `node shot.js W H LEVEL MODE`: draws a screenshot
+- `node tests/run.js --quick`: build drift, save compatibility/fuzz, analytics, shop,
+  backup, leaderboard, settings, victory, level snapshots, and sampled levels.
+- `node tests/run.js --browser`: phone-viewport smoke and visual regression. First run
+  also needs `cd tests && npx playwright install --only-shell chromium`.
+- `node tests/run.js --full`: quick suites plus all 1,000 levels.
+- `node tests/run.js --list`: enforced suites and manual/ad hoc scripts not run by CI.
+
+See `tests/README.md` for CI tiers and snapshot updates. Before every push, the save
+suites must pass; never change the save key or remove/rename save fields.
 
 ## Notes
 

@@ -1,5 +1,21 @@
 {
   "dependencies": {
-    "@napi-rs/canvas": "^1.2.1"
+    "@napi-rs/canvas": "1.2.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/fredoka": "5.3.1",
+    "@fontsource-variable/nunito": "5.3.1",
+    "playwright": "1.66.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "parkle-2-tests",
+  "private": true,
+  "scripts": {
+    "test": "node run.js --quick",
+    "test:browser": "node run.js --browser",
+    "test:full": "node run.js --full",
+    "test:list": "node run.js --list"
   }
 }

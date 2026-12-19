@@ -1,0 +1,390 @@
+'use strict';
+// Phone-viewport browser smoke + visual regression.
+// External services are stubbed/blocked, Math.random is seeded, and requestAnimationFrame
+// is stepped manually so canvas screenshots are deterministic enough for CI.
+// Google Fonts is replaced with pinned Fontsource Fredoka/Nunito files (the same families
+// production loads) so text layout/rasterization does not depend on OS fallback fonts,
+// which differed between local machines and GitHub's Ubuntu runners.
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const {chromium} = require('playwright');
+const {createCanvas, loadImage} = require('@napi-rs/canvas');
+
+const root = path.resolve(__dirname, '..');
+const artifactDir = process.env.BROWSER_ARTIFACTS || path.join(__dirname, 'artifacts');
+const baselineDir = path.join(__dirname, 'visual-baselines');
+const updateVisual = process.argv.includes('--update-visual') || process.env.UPDATE_VISUAL === '1';
+const VIEWPORT = {width: 390, height: 844};
+const BASELINE_SIZE = {width: 195, height: 422};
+const MAX_MEAN_DIFF = 6;
+const MAX_CHANGED_PCT = 5;
+
+function fontFaceCss() {
+  const face = (family, pkg, file, weights) => {
+    const data = fs.readFileSync(require.resolve(`${pkg}/files/${file}`)).toString('base64');
+    return `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${data}) ` +
+      `format('woff2-variations');font-weight:${weights};font-display:swap}`;
+  };
+  return [
+    face('Fredoka', '@fontsource-variable/fredoka', 'fredoka-latin-wght-normal.woff2', '300 700'),
+    face('Nunito', '@fontsource-variable/nunito', 'nunito-latin-wght-normal.woff2', '200 1000'),
+  ].join('\n');
+}
+const FONT_CSS = fontFaceCss();
+
+let fail = 0;
+function ok(cond, msg) {
+  console.log((cond ? 'ok   ' : 'FAIL ') + msg);
+  if (!cond) fail++;
+}
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg);
+}
+
+function latestNotesVersion() {
+  const mech = fs.readFileSync(path.join(root, 'src', 'p_mech.js'), 'utf8');
+  const m = mech.match(/const NOTES=\[\s*\{version:'([^']+)'/);
+  return m ? m[1] : '0';
+}
+
+function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function saveFixture() {
+  const won = {};
+  for (let i = 1; i < 29; i++) won[i] = 1;
+  return {
+    v: 1, level: 29, max: 29, coins: 1500, won,
+    sound: false, music: false, vib: false, fx: false, wx: false, g3: false,
+    ch: {lift: 5, spot: 5, sort: 4, mix: 4},
+    own: {style: ['classic'], hat: ['none'], theme: ['meadow']},
+    eq: {style: 'classic', hat: 'none', theme: 'meadow'},
+    seenVer: latestNotesVersion(), lbName: 'Jonathan',
+    lbSent: {l: 28, n: 'Jonathan', sb: 1},
+    deal: {day: dayKey(), t: 'pack', k: 'lift', sold: 1},
+    sup: Date.now(), spin: dayKey(), trip: 2,
+    ana: {lv: {}}, anaQ: [],
+  };
+}
+
+function startServer() {
+  const files = {
+    '/': ['index.html', 'text/html; charset=utf-8'],
+    '/index.html': ['index.html', 'text/html; charset=utf-8'],
+    '/version.json': ['version.json', 'application/json'],
+    '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
+    '/icon-192.png': ['icon-192.png', 'image/png'],
+    '/icon-512.png': ['icon-512.png', 'image/png'],
+    '/sw.js': ['sw.js', 'text/javascript'],
+    '/favicon.ico': ['icon-192.png', 'image/png'],
+  };
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const entry = files[url.pathname];
+    if (!entry) { res.writeHead(404); res.end('not found'); return; }
+    res.writeHead(200, {'content-type': entry[1], 'cache-control': 'no-store'});
+    fs.createReadStream(path.join(root, entry[0])).pipe(res);
+  });
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+async function downscale(buffer) {
+  const img = await loadImage(buffer);
+  const canvas = createCanvas(BASELINE_SIZE.width, BASELINE_SIZE.height);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, BASELINE_SIZE.width, BASELINE_SIZE.height);
+  return canvas;
+}
+
+async function compareVisual(name, png) {
+  fs.mkdirSync(artifactDir, {recursive: true});
+  fs.writeFileSync(path.join(artifactDir, `${name}.png`), png);
+  const canvas = await downscale(png);
+  const baselinePath = path.join(baselineDir, `${name}.jpg.b64`);
+  if (updateVisual) {
+    fs.mkdirSync(baselineDir, {recursive: true});
+    const jpeg = canvas.toBuffer('image/jpeg', 72);
+    const wrapped = jpeg.toString('base64').replace(/.{1,76}/g, '$&\n');
+    fs.writeFileSync(baselinePath, wrapped);
+    console.log(`ok   visual ${name} baseline updated (${jpeg.length} bytes)`);
+    return;
+  }
+  if (!fs.existsSync(baselinePath)) {
+    ok(false, `visual ${name} baseline missing; run node tests/browser.js --update-visual`);
+    return;
+  }
+  const baselineJpeg = Buffer.from(fs.readFileSync(baselinePath, 'utf8').replace(/\s/g, ''), 'base64');
+  const baselineCanvas = await downscale(baselineJpeg);
+  // Put the current screenshot through the same lossy step as the baseline so JPEG
+  // artifacts do not dominate the diff.
+  const normalizedCanvas = await downscale(canvas.toBuffer('image/jpeg', 72));
+  const a = normalizedCanvas.getContext('2d').getImageData(0, 0, BASELINE_SIZE.width, BASELINE_SIZE.height).data;
+  const b = baselineCanvas.getContext('2d').getImageData(0, 0, BASELINE_SIZE.width, BASELINE_SIZE.height).data;
+  let total = 0, changed = 0;
+  const pixels = BASELINE_SIZE.width * BASELINE_SIZE.height;
+  for (let i = 0; i < a.length; i += 4) {
+    const dr = Math.abs(a[i] - b[i]), dg = Math.abs(a[i + 1] - b[i + 1]), db = Math.abs(a[i + 2] - b[i + 2]);
+    total += dr + dg + db;
+    if (Math.max(dr, dg, db) > 32) changed++;
+  }
+  const mean = total / (pixels * 3);
+  const changedPct = changed / pixels * 100;
+  const metrics = {name, meanDiff: +mean.toFixed(3), changedPct: +changedPct.toFixed(3),
+    maxMeanDiff: MAX_MEAN_DIFF, maxChangedPct: MAX_CHANGED_PCT};
+  fs.appendFileSync(path.join(artifactDir, 'visual-metrics.jsonl'), JSON.stringify(metrics) + '\n');
+  ok(mean <= MAX_MEAN_DIFF && changedPct <= MAX_CHANGED_PCT,
+    `visual ${name} mean diff ${mean.toFixed(2)}, changed ${changedPct.toFixed(2)}%`);
+}
+
+async function screenshot(page, name) {
+  await page.evaluate(() => {
+    const v = document.getElementById('titleLoop');
+    if (v && !document.getElementById('title').hidden) {
+      v.pause();
+      try { v.currentTime = 0; } catch (_) {}
+    }
+  });
+  const png = await page.screenshot({animations: 'disabled', caret: 'hide'});
+  await compareVisual(name, png);
+}
+
+async function assertNoHorizontalOverflow(page, label) {
+  const sizes = await page.evaluate(() => ({
+    inner: window.innerWidth,
+    doc: document.documentElement.scrollWidth,
+    body: document.body ? document.body.scrollWidth : 0,
+  }));
+  ok(Math.max(sizes.doc, sizes.body) <= sizes.inner + 1,
+    `${label} has no horizontal overflow (${JSON.stringify(sizes)})`);
+}
+
+async function assertVisible(page, selector, label) {
+  const loc = page.locator(selector).first();
+  await loc.waitFor({state: 'visible', timeout: 10000});
+  const box = await loc.boundingBox();
+  ok(!!box && box.width > 0 && box.height > 0 &&
+     box.x >= -1 && box.y >= -1 &&
+     box.x + box.width <= VIEWPORT.width + 1 && box.y + box.height <= VIEWPORT.height + 1,
+    `${label} visible inside phone viewport`);
+  return loc;
+}
+
+async function runFrames(page, frames, stepMs = 16.666) {
+  await page.evaluate(([n, step]) => window.__runFrames(n, step), [frames, stepMs]);
+}
+
+(async () => {
+  fs.mkdirSync(artifactDir, {recursive: true});
+  fs.rmSync(path.join(artifactDir, 'visual-metrics.jsonl'), {force: true});
+  const server = await startServer();
+  const port = server.address().port;
+  const browser = await chromium.launch();
+  const pageErrors = [];
+  const consoleErrors = [];
+  const unexpectedExternal = [];
+  try {
+    const context = await browser.newContext({
+      viewport: VIEWPORT,
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      locale: 'en-US',
+      timezoneId: 'America/Los_Angeles',
+    });
+    const page = await context.newPage();
+    page.on('pageerror', err => pageErrors.push(String(err && err.stack || err)));
+    page.on('console', msg => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.hostname === '127.0.0.1') return route.continue();
+      if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+        return route.fulfill({status: 200, contentType: 'text/css', body: FONT_CSS});
+      }
+      if (url.hostname.endsWith('.supabase.co')) {
+        if (url.pathname.includes('/auth/v1/signup')) {
+          return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({
+            access_token: 'test-token', refresh_token: 'test-refresh', expires_in: 3600,
+            user: {id: 'test-user'},
+          })});
+        }
+        if (url.pathname.includes('/rest/v1/parkle2_leaders')) {
+          if (route.request().method() === 'POST') {
+            return route.fulfill({status: 201, contentType: 'application/json', body: '[]'});
+          }
+          const select = url.searchParams.get('select') || '';
+          const rows = select === 'level'
+            ? [{level: 28}]
+            : [
+                {id: 'test-user', name: 'Jonathan', level: 28, updated_at: '2026-12-18T00:00:00Z'},
+                {id: 'glolunasky', name: 'Glolunasky', level: 21, updated_at: '2026-12-18T00:00:00Z'},
+                {id: 'claudetest', name: 'ClaudeTest', level: 17, updated_at: '2026-12-18T00:00:00Z'},
+              ];
+          return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(rows)});
+        }
+        if (url.pathname.includes('/rest/v1/parkle2_analytics')) {
+          return route.fulfill({status: route.request().method() === 'POST' ? 201 : 200,
+            contentType: 'application/json', body: '[]'});
+        }
+      }
+      unexpectedExternal.push(route.request().url());
+      return route.abort();
+    });
+
+    await page.addInitScript(save => {
+      localStorage.setItem('parkle2', JSON.stringify(save));
+      sessionStorage.setItem('parkle2.lastWin', JSON.stringify({d: 0, p: 0}));
+      let seed = 987654321;
+      Math.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+      let queue = [], frameTime = 0, perf = 0;
+      window.requestAnimationFrame = cb => { queue.push(cb); return queue.length; };
+      window.cancelAnimationFrame = () => {};
+      Object.defineProperty(window.performance, 'now', {value: () => ++perf, configurable: true});
+      window.__runFrames = (frames, stepMs = 16.666) => {
+        for (let i = 0; i < frames; i++) {
+          frameTime += stepMs;
+          const callbacks = queue;
+          queue = [];
+          for (const cb of callbacks) cb(frameTime);
+        }
+      };
+    }, saveFixture());
+
+    await page.goto(`http://127.0.0.1:${port}/`, {waitUntil: 'domcontentloaded', timeout: 30000});
+    await page.waitForFunction(() => window.__p2 && document.getElementById('btnPlay'), null, {polling: 100});
+    const fontsLoaded = await page.evaluate(async () => {
+      await Promise.all([
+        document.fonts.load('600 20px Fredoka'),
+        document.fonts.load('800 16px Nunito'),
+      ]);
+      await document.fonts.ready;
+      return document.fonts.check('600 20px Fredoka') && document.fonts.check('800 16px Nunito');
+    });
+    ok(fontsLoaded, 'pinned Fredoka/Nunito test fonts loaded (no OS fallback text)');
+    await page.addStyleTag({content: '*{animation:none!important;transition:none!important;caret-color:transparent!important}'});
+    await page.evaluate(async () => {
+      const v = document.getElementById('titleLoop');
+      if (v) {
+        v.pause();
+        if (v.readyState < 2) await new Promise(resolve => {
+          v.addEventListener('loadeddata', resolve, {once: true});
+          setTimeout(resolve, 3000);
+        });
+        try { v.currentTime = 0; } catch (_) {}
+        v.pause();
+      }
+    });
+    await runFrames(page, 3);
+    ok((await page.locator('#btnPlay').innerText()).includes('Play level 29'), 'home shows seeded Play level 29');
+    await assertVisible(page, '#btnPlay', 'Play button');
+    await assertNoHorizontalOverflow(page, 'home');
+    await screenshot(page, 'home');
+
+    await page.locator('#btnShop2').click();
+    await assertVisible(page, '#mcard h2', 'Shop heading');
+    ok((await page.locator('#mcard').innerText()).includes("Today's deal"), 'shop shows offers');
+    await assertNoHorizontalOverflow(page, 'shop');
+    await screenshot(page, 'shop');
+    await page.locator('#mcard button[data-a="close"]').first().click();
+    await assertVisible(page, '#btnPlay', 'home after shop back');
+
+    await page.locator('#btnSet2').click();
+    await assertVisible(page, '#mcard h2', 'Settings heading');
+    ok((await page.locator('#mcard').innerText()).includes('Back up progress'), 'settings shows backup row');
+    await assertNoHorizontalOverflow(page, 'settings');
+    await screenshot(page, 'settings');
+    await page.locator('#mcard button[data-a="sdone"]').click();
+    await assertVisible(page, '#btnPlay', 'home after settings back');
+
+    await page.locator('#btnLead').click();
+    await page.waitForFunction(() => document.getElementById('ldList') &&
+      document.getElementById('ldList').textContent.includes('Glolunasky'), null, {polling: 100});
+    ok((await page.locator('#ldList').innerText()).includes('Jonathan (you)'),
+      'leaderboard renders stubbed rows and current player');
+    await assertNoHorizontalOverflow(page, 'leaderboard');
+    await screenshot(page, 'leaderboard');
+    await page.locator('#mcard button[data-a="ldback"]').click();
+    await assertVisible(page, '#btnPlay', 'home after leaderboard back');
+
+    await page.locator('#btnNew').click();
+    await assertVisible(page, '#mcard h2', "What's new heading");
+    ok((await page.locator('#mcard').innerText()).includes('NEW'), "What's new shows latest badge");
+    await assertNoHorizontalOverflow(page, "What's new");
+    await page.locator('#mcard button[data-a="nback"]').last().click();
+    await assertVisible(page, '#btnPlay', "home after What's new back");
+
+    await page.locator('#btnPlay').click();
+    await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
+    await runFrames(page, 30);
+    ok(await page.evaluate(() => window.__p2.crowd > 0 && window.__p2.buses.length > 0),
+      'gameplay starts level 29 with crowd and vehicles');
+    await assertVisible(page, '#btnPause', 'pause button');
+    await assertNoHorizontalOverflow(page, 'gameplay');
+    await screenshot(page, 'gameplay');
+
+    await page.locator('#btnPause').click();
+    await assertVisible(page, '#mcard button[data-a="restart"]', 'restart button');
+    await page.locator('#mcard button[data-a="restart"]').click();
+    await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
+    await runFrames(page, 10);
+    ok(true, 'restart returns to level 29 play state');
+
+    const victory = await page.evaluate(() => {
+      const G = window.__p2;
+      G.startLevel(1);
+      window.__runFrames(6, 16.666);
+      let guard = 0;
+      while (G.state === 'play' && guard++ < 900) {
+        const cnt = {};
+        for (const q of G.ring) if (q) cnt[q.c] = (cnt[q.c] || 0) + 1;
+        const need = {};
+        for (const b of G.buses) {
+          if (b.st === 'park' || b.st === 'drive') need[b.color] = (need[b.color] || 0) + b.cap - b.res;
+        }
+        const free = G.buses.filter(b => G.canTap(b))
+          .map(b => [b, (cnt[b.color] || 0) - (need[b.color] || 0) - b.cap])
+          .sort((a, b) => b[1] - a[1]);
+        const moving = G.buses.some(b => b.st === 'drive');
+        if (free.length && !moving && G.freeSlot() >= 0 &&
+            (free[0][1] > -8 || G.slots.filter(s => s.bus >= 0).length < 2)) {
+          G.busTap(free[0][0].id);
+        }
+        window.__runFrames(5, 50);
+      }
+      return {state: G.state, crowd: G.crowd, guard,
+        gone: G.buses.filter(b => b.st === 'gone').length, buses: G.buses.length};
+    });
+    ok(victory.state === 'won', `bot wins level 1 in browser (${JSON.stringify(victory)})`);
+    await assertVisible(page, '.winwrap', 'victory artwork');
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'victory Next button');
+    await assertNoHorizontalOverflow(page, 'victory');
+    await screenshot(page, 'victory');
+
+    await page.locator('.winwrap button[data-a="next"]').click();
+    await runFrames(page, 180);
+    await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 2, null, {polling: 100});
+    ok(true, 'victory Next transitions to level 2');
+
+    ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
+    ok(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
+    ok(unexpectedExternal.length === 0,
+      `no unexpected external requests${unexpectedExternal.length ? ': ' + unexpectedExternal.join(' | ') : ''}`);
+  } catch (err) {
+    fail++;
+    console.error('FAIL browser smoke:', err && err.stack || err);
+    try {
+      const pages = browser.contexts().flatMap(c => c.pages());
+      if (pages[0]) await pages[0].screenshot({path: path.join(artifactDir, 'failure.png')});
+    } catch (_) {}
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+  console.log(fail ? `${fail} failed` : 'browser smoke/visual all passed');
+  process.exit(fail ? 1 : 0);
+})();
