@@ -10,8 +10,8 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
 const mech = read('p_mech.js'), game2 = read('p_game2.js'), shop = read('p_shop.js'),
   head = read('p_head.html'), sound = read('p_sound.js');
 
-ok(/const NOTES=\[\s*\{version:'3\.9\.7'/.test(mech) && /Quiet updates, simple wins/.test(mech),
-  "What's New v3.9.7 latest, v3.9.5 silent entry retained");
+ok(/const NOTES=\[\s*\{version:'3\.9\.8'/.test(mech) && /Quiet updates, simple wins/.test(mech),
+  "What's New v3.9.8 latest, v3.9.5 silent entry retained");
 ok(!/maybeShowNews/.test(mech + game2 + shop), 'no maybeShowNews auto-open function remains');
 ok(!/setTimeout\([^)]*whatsNew/.test(mech + game2 + shop),
   'no timer auto-opens What\'s new');
