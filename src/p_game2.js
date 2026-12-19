@@ -52,7 +52,7 @@ function leaveLot(b){if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1)
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
  for(const br of bars)if(!br.open&&dep>=br.n){br.open=true;br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});sfx('lift');
   const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'})}
- for(const o of buses)if(o!==b&&o.st==='lot'&&o.turn)flip(o);
+ // turning vehicles no longer flip round each time something else leaves (it looked like spinning in circles); tapping one that is blocked still turns it round
  checkPart();
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
  refreshLot()}

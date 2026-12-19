@@ -421,7 +421,7 @@ function startLevel(n,opt){
  if(n===5)tip('New: hidden vehicles. A ? vehicle shows its color once its road is clear.',3800);
  if(n===6&&F_.gar)tip('New: garages. When the front vehicle leaves, the next one rolls out. The number shows how many are left inside.',4400);
  if(n===BOOST[1].lv)tip('New booster: Spot opens an extra parking spot.',3200);
- if(n===8)tip('New: turning vehicles. Each time another vehicle leaves, they flip to face the other way. Tap one to flip it yourself.',4400);
+ if(n===8)tip('New: turning vehicles. If one is blocked, tap it to turn it round, then tap again to drive the other way.',4400);
  if(n===BOOST[2].lv)tip('New booster: Sort brings riders for your parked vehicles to the front.',3600);
  if(n===9&&bars.length)tip('New: barriers. The number counts how many vehicles must leave before the bar lifts.',4200);
  if(n===11&&F_.belt)tip('New: the conveyor belt. Its cars ride past the lot. Tap one when the lane straight above it is clear.',4400);

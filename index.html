@@ -993,7 +993,7 @@ function startLevel(n,opt){
  if(n===5)tip('New: hidden vehicles. A ? vehicle shows its color once its road is clear.',3800);
  if(n===6&&F_.gar)tip('New: garages. When the front vehicle leaves, the next one rolls out. The number shows how many are left inside.',4400);
  if(n===BOOST[1].lv)tip('New booster: Spot opens an extra parking spot.',3200);
- if(n===8)tip('New: turning vehicles. Each time another vehicle leaves, they flip to face the other way. Tap one to flip it yourself.',4400);
+ if(n===8)tip('New: turning vehicles. If one is blocked, tap it to turn it round, then tap again to drive the other way.',4400);
  if(n===BOOST[2].lv)tip('New booster: Sort brings riders for your parked vehicles to the front.',3600);
  if(n===9&&bars.length)tip('New: barriers. The number counts how many vehicles must leave before the bar lifts.',4200);
  if(n===11&&F_.belt)tip('New: the conveyor belt. Its cars ride past the lot. Tap one when the lane straight above it is clear.',4400);
@@ -1160,7 +1160,7 @@ function leaveLot(b){if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1)
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
  for(const br of bars)if(!br.open&&dep>=br.n){br.open=true;br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});sfx('lift');
   const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'})}
- for(const o of buses)if(o!==b&&o.st==='lot'&&o.turn)flip(o);
+ // turning vehicles no longer flip round each time something else leaves (it looked like spinning in circles); tapping one that is blocked still turns it round
  checkPart();
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
  refreshLot()}
@@ -1667,7 +1667,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
- {v:'1.8',d:'Dec 18',items:['Scrambled boards: vehicles parked at every angle, in a new shape each level','Your progress is kept safe through every update','Back up progress and Restore from a code, in Settings','Smooth switch to the next level: it is built ahead of time','Vehicles stay one size, in the lot and when parked']},
+ {v:'1.8',d:'Dec 18',items:['Scrambled boards: vehicles parked at every angle, in a new shape each level','Your progress is kept safe through every update','Back up progress and Restore from a code, in Settings','Smooth switch to the next level: it is built ahead of time','Vehicles stay one size, in the lot and when parked','Turning vehicles only turn round when you tap them','Belt cars stay inside the belt and its tunnels']},
  {v:'1.7',d:'Dec 18',items:['Level list shows beaten, up next and locked levels','The crowd fills the loop faster, still walking','Vehicles drive like real cars: smooth curves, no sharp turns, and they line up with the bay as they pull in','Fixed a rare stuck state when a tour group was bigger than any seats left','Simpler top bar: one menu button','Chunkier toy vehicles','Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
  {v:'1.6',d:'Dec 18',items:['Settings screen: sound, vibration, 3D, effects and your name','New booster artwork, in the shop and in play','Cleaner shop that scrolls smoothly','Prices rebalanced']},
  {v:'1.5',d:'Dec 18',items:['New 3D look with real light and shadows','Vehicles bounce as riders board','Riders hop aboard','Speed trails when vehicles zoom off','A shake when the spots fill up','Flat look in Pause, for older phones']},
@@ -1957,7 +1957,8 @@ function drawSplit(){if(!lv.split||partOpen)return;const y=L.gy+lv.split*L.u;ctx
 function drawBelt(){if(!belt||L.beltTop<0)return;const u=L.u,x0=L.gx,x1=L.gx+lv.cols*u,y0=L.gy+L.beltTop*u,bh=5.2*u,off=((belt.t*belt.spd*u)%(u*2));
  ctx.fillStyle='rgba(20,24,40,.22)';rr(x0-4,y0+3,x1-x0+8,bh,8);ctx.fill();ctx.fillStyle='#3b4157';rr(x0-4,y0,x1-x0+8,bh,8);ctx.fill();
  ctx.save();rr(x0,y0+3,x1-x0,bh-6,5);ctx.clip();ctx.fillStyle='#4a5170';ctx.fillRect(x0,y0,x1-x0,bh);ctx.fillStyle='rgba(255,255,255,.08)';for(let x=x0-u*2+off;x<x1;x+=u*2)ctx.fillRect(x,y0,u*.9,bh);
- for(const b of buses){if(b.st!=='belt')continue;const[cx,cy]=busCenter(b);let ox_=0,oy_=0;if(b.bump){const t=b.bump.t;oy_=-Math.sin(Math.min(1,t)*Math.PI)*b.bump.dist}const[bl,bw]=boardSize(b);drawVehicle(b,cx+ox_,cy-2+oy_,dirAng(0),bl,bw,{arrow:1,glow:pick})}ctx.restore();
+ for(const b of buses){if(b.st!=='belt')continue;const[cx,cy]=busCenter(b);if(cx<x0+2||cx>x1-2)continue; // inside a tunnel: hidden (the 3D view can't be clipped like the flat one)
+  let ox_=0,oy_=0;if(b.bump){const t=b.bump.t;oy_=-Math.sin(Math.min(1,t)*Math.PI)*b.bump.dist}const[bl,bw]=boardSize(b);drawVehicle(b,cx+ox_,cy-2+oy_,dirAng(0),bl,bw,{arrow:1,glow:pick})}ctx.restore();
  for(const[tx,sgn]of[[x0,-1],[x1,1]]){const tw=u*2.2,ty=y0-u*.5,th=bh+u;ctx.fillStyle='rgba(20,24,40,.22)';rr(tx-tw/2+1,ty+4,tw,th,7);ctx.fill();ctx.fillStyle='#5aa9d6';rr(tx-tw/2,ty+3,tw,th,7);ctx.fill();ctx.fillStyle='#8fd0f2';rr(tx-tw/2,ty,tw,th,7);ctx.fill();
   ctx.fillStyle='#24304d';rr(tx-sgn*tw*.05-tw*.2+(sgn>0?-tw*.18:tw*.08),ty+u*.6,tw*.3,th-u*1.2,5);ctx.fill()}}
 // second gate: a sandy footpath across the park from the top of the loop to the bottom gate
