@@ -723,7 +723,7 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
 let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,nextBg=null,bg=null;
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
-function startLevel(n,opt){
+function startLevel(n,opt){try{resetHold()}catch(e){}
  save.level=n;anaStart(n);lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
