@@ -35,7 +35,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .coin{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe48a,#f5b82e 60%,#d18e0a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
 #bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:12px;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
-.bst{pointer-events:auto;position:relative;flex:1;max-width:112px;height:72px;border:2.5px solid #fff;border-radius:20px;background:linear-gradient(#63a6ff,var(--blue) 60%,#2f6fd8);box-shadow:0 6px 0 var(--blued),0 10px 14px rgba(80,55,25,.28),inset 0 2px 0 rgba(255,255,255,.45);color:#fff;font:700 14px/1.1 var(--display);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;text-shadow:0 1.5px 0 rgba(20,40,100,.5)}
+.bst{pointer-events:auto;position:relative;flex:1;max-width:112px;height:72px;border:2.5px solid var(--district,#fff);border-radius:20px;background:linear-gradient(#63a6ff,var(--blue) 60%,#2f6fd8);box-shadow:0 6px 0 var(--blued),0 10px 14px rgba(80,55,25,.28),inset 0 2px 0 rgba(255,255,255,.45);color:#fff;font:700 14px/1.1 var(--display);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;text-shadow:0 1.5px 0 rgba(20,40,100,.5)}
 .bst:active{transform:translateY(3px);box-shadow:0 2px 0 var(--blued)}
 .bst svg{width:26px;height:26px;filter:drop-shadow(0 1.5px 0 rgba(20,40,100,.45))}
 .bst .tg{position:absolute;top:-10px;right:-6px;min-width:26px;height:24px;padding:0 6px;border-radius:12px;background:#e8392e;color:#fff;border:2px solid #fff;text-shadow:none;font:700 12px/22px var(--display);box-shadow:0 2px 0 #b98410;display:flex;align-items:center;gap:3px}
@@ -89,6 +89,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .arcdotsw i.done{background:#3fc94b}.arcdotsw i.next{background:#ffd25a;box-shadow:0 0 0 2px #f5b82e}
 #arc{display:inline-block;margin-top:2px;padding:1px 9px;border-radius:999px;background:rgba(255,248,234,.94);color:#39415f;font:700 12px/18px var(--display);box-shadow:0 2px 0 rgba(20,24,40,.25);white-space:nowrap}
 #arc[hidden]{display:none}
+#arc{border:2px solid var(--role,transparent)}
+.rolechip{display:inline-block;padding:0 8px;border-radius:999px;color:#fff;background:#5a6b8c;font-size:14px;line-height:1.35;vertical-align:1px}
+.rolechip[data-role=discover]{background:#0e7c7b}.rolechip[data-role=play]{background:#1673b8}
+.rolechip[data-role=twist]{background:#7a3b8f}.rolechip[data-role=buildup]{background:#b26a00}
+.rolechip[data-role=relief]{background:#1d7a3a}.rolechip[data-role=finale]{background:#c22e2e}
+.rolechip[data-role=gate]{background:#8a5a00}
 .winwrap .btns{width:min(260px,100%)}.winwrap .big.orange{width:100%;min-height:56px;font-size:23px}
 .win-trophy{background-color:#20294d}.win-bus{background-color:#20294d}
 .win-star{background-color:#20294d}.win-party{background-color:#20294d}
@@ -375,6 +381,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .routecard{position:relative;z-index:1;width:100%;margin:0 0 10px;padding:11px 14px;border:3px solid rgba(255,255,255,.95);border-radius:21px;background:linear-gradient(#fffdf4,#fff0c9);box-shadow:0 5px 0 rgba(23,54,93,.25),0 10px 18px rgba(20,30,60,.22);color:#21365d;text-align:left;cursor:pointer;touch-action:manipulation}
 .routecard b{display:flex;align-items:center;gap:7px;font:800 18px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .routecard span{display:block;margin-top:2px;font:700 13.5px/1.25 var(--display);color:#68708c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#routeHomeArt{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:84px;pointer-events:none}
+#routeHomeArt .landmarksvg{width:84px;height:auto;display:block}
+.routecard b,.routecard #routeHomeSub{max-width:calc(100% - 92px)}
+.routecard #routeHomeSub{white-space:normal}
 .routecard .claimdot{position:absolute;top:-8px;right:10px;background:#ff3b4f;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 8px;font:800 11px var(--display)}
 @media(max-height:680px){.routecard{padding:8px 12px;margin-bottom:8px}.routecard b{font-size:16px}.routecard span{font-size:12.5px}}
 #modal.page .card.routec{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%);position:relative;overflow:hidden}
@@ -386,10 +396,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .routescroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 2px 16px;scrollbar-width:none}.routescroll::-webkit-scrollbar{display:none}
 .routescene{background:linear-gradient(#fffdf4,#fff6df);border:2px solid rgba(255,255,255,.95);border-radius:24px;box-shadow:0 5px 0 rgba(23,54,93,.13),0 10px 20px rgba(23,54,93,.1);padding:13px 14px;text-align:center}
 .routescene h3{margin:0 0 4px;font:800 21px/1.15 var(--display);color:#21365d}.routescene p{margin:0;color:#68708c;font:700 14px/1.3 var(--display)}
-.landmark{display:flex;justify-content:center;align-items:flex-end;gap:7px;min-height:62px;margin:8px 0 2px}
-.landmark i{display:grid;place-items:center;width:52px;height:52px;border-radius:17px;background:#e8ebf3;border:2px dashed #b9c0d4;font-size:27px;font-style:normal;opacity:.55;filter:grayscale(1)}
-.landmark i.on{background:linear-gradient(#fff3c4,#ffd25a);border:2px solid #fff;box-shadow:0 4px 0 rgba(23,54,93,.16);opacity:1;filter:none}
-.landmark i:nth-child(3){width:62px;height:62px;font-size:34px}
+ .landmark{margin:6px 0 2px}
+.landmarksvg{width:min(320px,100%);height:auto;display:block;margin:0 auto}
+.lmchips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
+.lmchip{padding:2px 9px;border-radius:999px;background:#e8ebf3;color:#68708c;font:800 12px/1.5 var(--display);border:2px dashed #b9c0d4}
+.lmchip.on{background:linear-gradient(#fff3c4,#ffd25a);color:#6b4a00;border:2px solid #fff;box-shadow:0 3px 0 rgba(23,54,93,.16)}
+.lmchip.next{border:2px solid var(--district,#e8572a);color:#39415f;background:#fff}
 .momcard{margin-top:12px;background:linear-gradient(#fffdf4,#fff6df);border:2px solid rgba(255,255,255,.95);border-radius:24px;box-shadow:0 5px 0 rgba(23,54,93,.13);padding:13px 14px;text-align:left}
 .momcard h3{margin:0;font:800 20px/1.15 var(--display);color:#21365d}.momcard p{margin:4px 0 0;color:#68708c;font:700 14px/1.35 var(--display)}
 .momladder{display:flex;gap:5px;margin-top:10px}.momladder i{flex:1;min-width:0;padding:6px 2px;border-radius:11px;background:#e8ebf3;color:#68708c;font:800 12px/1.15 var(--display);font-style:normal;text-align:center}.momladder i.on{background:#3fc94b;color:#fff}.momladder i.next{background:#ffd25a;color:#5b3a19;box-shadow:inset 0 0 0 2px #fff}
@@ -438,7 +450,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    <li><i>3</i><span>Full vehicles drive away. Board every rider before the spots run out.</span></li>
   </ul>
   <div class="tspacer"></div>
-  <button class="routecard" id="btnRoute" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span></button>
+  <button class="routecard" id="btnRoute" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span><span id="routeHomeArt" aria-hidden="true"></span></button>
   <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
  </div>
 </div>
