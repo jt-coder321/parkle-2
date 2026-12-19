@@ -269,7 +269,7 @@ function objectiveHudText(obj){
 function objectiveChipText(){ // icon + numbers only during play; full text in pause/win
  if(!objRun||!objRun.obj)return'';
  const set=objectiveSetState(objRun.obj.level),stamped=!!objInit().stamps[objRun.obj.level];
- return objRun.obj.icon+' '+(stamped?'⭐':set.stamps+'/5');
+ return 'Goal '+objRun.obj.icon+' '+(stamped?'⭐':set.stamps+'/5');
 }
 function updateObjectiveHud(){
  try{const el=$('obj');if(!el)return;
@@ -424,7 +424,7 @@ function objectiveWinHtml(award){
   :award.complete?(award.newly?'Stamp earned for Level '+o.level:'Stamp already earned')
   :award.near?'Near miss · replay anytime for the stamp':'Missed this time · replay anytime for the stamp';
  const detail=award.headline+' '+o.icon+' '+o.name+' · '+o.text+' · '+award.progress+' · '+status+' · Set '+set.start+'-'+set.end+': '+set.stamps+'/5'+(award.setText?' · '+award.setText:'');
- const label=o.icon+' '+(award.complete?'⭐':award.near?'🌟':'☆')+' '+set.stamps+'/5'+(award.setText?' 🎁':'');
+ const label='Goal '+o.icon+' '+(award.complete?'⭐':award.near?'🌟':'☆')+' '+set.stamps+'/5'+(award.setText?' 🎁':'');
  return winChip('objwin '+(award.complete?'done':award.near?'near':'miss'),label,detail);
 }
 
@@ -519,8 +519,8 @@ function reqHudText(){
 function reqChipText(){ // icon + numbers only during play; full text in pause/win
  if(!reqRun)return'';
  const st=reqRun.state,task=reqRun.task;
- if(!reqRun.eligible)return st.char.icon+' Lv'+st.nextLevel;
- return st.char.icon+' '+st.progress+'/2';
+ if(!reqRun.eligible)return 'Task Lv'+st.nextLevel;
+ return 'Task '+st.char.icon+' '+st.progress+'/2';
 }
 function updateReqHud(){
  try{const el=$('req');if(!el)return;
@@ -580,11 +580,11 @@ function awardRequest(n){
 function reqWinHtml(award){
  if(!award)return'';
  const st=award.state,char=st.char;
- if(!award.complete)return winChip('reqwin miss',char.icon+' '+st.progress+'/2',
+ if(!award.complete)return winChip('reqwin miss','Task '+char.icon+' '+st.progress+'/2',
   char.icon+' '+char.name+' · Request '+st.progress+'/2 still open · '+award.progress+' · No rush: replay Level '+st.nextLevel+' or finish it on your next level. It never expires.');
- if(st.part===1)return winChip('reqwin done',char.icon+' 1/2 ✓',
+ if(st.part===1)return winChip('reqwin done','Task '+char.icon+' 1/2 ✓',
   char.icon+' '+char.name+' · Request 1/2 done! '+char.lines[1].replace('{task}','the next part')+' Part 2 waits on Level '+(st.start+1)+'.');
- return winChip('reqwin done',st.stickerIcon+' ✓',
+ return winChip('reqwin done','Task '+st.stickerIcon+' ✓',
   '🎉 '+char.name+'\'s request complete! '+st.stickerIcon+' '+st.stickerName+' sticker · '+char.lines[2]+' Reward: '+award.rewardText+' · '+award.next.char.icon+' '+award.next.char.name+' waits at Level '+award.next.nextLevel+' · Stickers '+award.next.stickers);
 }
 function charAvatarSvg(char){
@@ -663,7 +663,7 @@ function masteryChipText(){ // icon + numbers only during play; full text in pau
  if(!mastRun)return'';
  const star=mastInit().star[mastRun.level]?'⭐':'☆';
  const mode=reliefRun.mode==='scenic'?' 🌅':reliefRun.mode==='bay'?' 🛟':'';
- return '⛳'+mastRun.par+' '+star+mode;
+ return 'Par '+mastRun.par+' '+star+mode;
 }
 function updateMasteryHud(){
  try{const el=$('mast');if(!el)return;
@@ -676,7 +676,7 @@ function updateReliefBtn(){
  try{const el=$('reliefBtn');if(!el)return;
   const show=!!lv&&state==='play'&&reliefEligible(lv.n);
   el.hidden=!show;
-  if(show){el.textContent='🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
+  if(show){el.textContent='Help 🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
  }catch(e){}
 }
 function reliefStart(board,opt){
@@ -755,7 +755,7 @@ function awardMastery(n){
 function masteryWinHtml(award){
  if(!award)return'';
  const scenic=typeof reliefRun!=='undefined'&&reliefRun.mode!=='normal';
- const label=(scenic?'🌅':award.star?'⭐':'⛳')+' '+award.taps+'/'+award.par+(award.setText?' 🎁':'');
+ const label='Par '+(scenic?'🌅':award.star?'⭐':'⛳')+' '+award.taps+'/'+award.par+(award.setText?' 🎁':'');
  return winChip('mastwin'+(scenic?' scenic':''),label,award.headline+' · '+award.detail+(award.setText?' · '+award.setText:''));
 }
 
@@ -1281,15 +1281,15 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
- const momChip=winChip('momwin','🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 '+mom.text);
- const routeChip=winChip('routewin','🗺️ '+(beat?beat.stop+'/10 🏗️ '+beat.pieces+'/5':'41'),'🗺️ '+routeLine);
+ const momChip=winChip('momwin','Streak 🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Streak · '+mom.text);
+ const routeChip=winChip('routewin','Route 🗺️ '+(beat?beat.stop+'/10 🏗️ '+beat.pieces+'/5':'41'),'🗺️ Route · '+routeLine);
  const progressHtml='<div class="winchips">'+reqWinHtml(reqAward)+objectiveWinHtml(objAward)+masteryWinHtml(mastAward)+momChip+routeChip+'</div><div class="windetail" id="windetail" hidden></div>';
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins" aria-label="Choose 60 coins">+60 🪙</button><button data-a="choice:${mom.choiceAt}:lift" aria-label="Choose Lift booster">Lift</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
  let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
  const nextBest=nextMast?masteryBest(n+1):null;
  const nextDetail=`Next · Level ${next.n} · ${next.roleLabel} · ${next.focus} · ${next.district} · ${next.beat}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}`;
- const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n} · ${next.roleLabel}</b>${nextObj?`<span>${nextObj.icon}</span>`:''}${nextMast?`<span>⛳${nextMast.par}</span>`:''}</button>`;
+ const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n} · ${next.roleLabel}</b>${nextObj?`<span>Goal ${nextObj.icon}</span>`:''}${nextMast?`<span>Par ${nextMast.par}</span>`:''}</button>`;
  setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
   (a,btn)=>{if(a==='windetail'){const d=document.getElementById('windetail');if(d){const show=d.hidden||d.textContent!==btn.dataset.detail;d.textContent=btn.dataset.detail;d.hidden=!show}return}
    if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
@@ -1354,7 +1354,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;sa
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
 function closeModal(){$('modal').classList.remove('page');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]');
  if(!b){const row=e.target.closest&&e.target.closest('.setr');if(row)b=row.querySelector('button.sw[data-a]')} // a settings row toggles, not just its switch
@@ -1365,22 +1365,178 @@ $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]')
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 $('reliefBtn').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');reliefMenu()};
 for(const id of['arc','obj','req','mast']){const el=$(id);if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
+
+// First-time chip splash: one short card the first time each 41+ system
+// appears, so Goal/Name/Par/Route/Momentum chips are never a mystery.
+// Dismissible, never repeats, detail stays in pause/win chip taps.
+function maybeSysSplash(n){
+ if(n<41||state!=='play')return false;
+ save.seenSys=save.seenSys&&typeof save.seenSys==='object'?save.seenSys:{};
+ const rows=[];
+ if(!save.seenSys.goal)rows.push(['goal','🚩 Goal','Optional. Tap chip.']);
+ if(!save.seenSys.req)rows.push(['req','🧑 Task 0/2','Help them. Tap chip.']);
+ if(!save.seenSys.par)rows.push(['par','⛳ Par','Few taps. Star.']);
+ if(!save.seenSys.route)rows.push(['route','🗺️ Route','Landmark every 2.']);
+ if(!save.seenSys.mom)rows.push(['mom','🚌 Streak','Wins climb. Never resets.']);
+ if(!rows.length)return false;
+ for(const[k]of rows)save.seenSys[k]=1;persist();
+ state='paused';
+ modal('<h2>New chips</h2><div class="huddetail">'+rows.map(r=>'<div><b>'+r[1]+'</b> · '+r[2]+'</div>').join('')+'</div><div class="mbtns"><button class="big wide" data-a="ok">Got it</button></div>',
+  ()=>{closeModal();state='play'});
+ return true}
+
+function goHome(){persist();closeModal();started=false;state='title';
+ $('title').hidden=false;$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';
+ updateHomeProgress()}
+function howToMenu(back){
+ modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
+  +'<div class="huddetail">'
+  +'<div><b>🚩 Goal 0/5</b> · Optional stamp. Tap chip.</div>'
+  +'<div><b>🧑 Task 0/2</b> · Help a regular. Never expires.</div>'
+  +'<div><b>⛳ Par 18 ☆</b> · Few taps earns a star.</div>'
+  +'<div><b>🗺️ Route 0/10</b> · Landmark every 2 wins.</div>'
+  +'<div><b>🚌 Streak</b> · Wins climb. Never resets.</div></div>'
+  +'<div class="mbtns"><button class="big wide" data-a="hback">Back</button>'
+  +'<button class="big plain wide" data-a="hhome">🏠 Home</button></div>',
+  a=>{if(a==='hhome'){goHome();return}
+   if(back==='pause')pauseMenu();
+   else if(back==='settings')settingsMenu();
+   else goHome()})}
 function pauseMenu(){const lv_=[],top=Math.max(save.max||1,lv.n),beat=Object.keys(save.won||{}).length;for(let i=1;i<=Math.min(1000,Math.max(top+15,30));i++){const W_=save.won||{},done=!!W_[i],open=i===1||done||!!W_[i-1]||i===lv.n,cls=[i===lv.n?'cur':'',done?'done':open?'next':'lock'].join(' ');
   lv_.push(open?`<button data-a="lv${i}" class="${cls}" aria-label="Level ${i}${done?', beaten':', not beaten yet'}${objInit().stamps[i]?', objective stamp earned':''}${mastInit().star[i]?', mastery star earned':''}${relInit().scenic[i]?', scenic clear':''}">${i}${done?'<i>'+(mastInit().star[i]?'⭐':relInit().scenic[i]?'🌅':'✓')+'</i>':''}</button>`:`<button class="${cls}" disabled aria-label="Level ${i}, locked"><span class="lk">🔒</span>${i}</button>`)}
  const arcL=arcLabelFor(lv.n),detail=[arcL?'🗺️ '+arcL.focus+' · Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
- modal(`<h2>Menu</h2>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new${newsBadgeHtml()}</button></div><div class="lvhead"><b>Levels</b><small>${beat} beaten</small></div><div class="lvlegend"><span><i class="sw done"></i>Beaten</span><span><i class="sw next"></i>Up next</span><span><i class="sw lock"></i>Locked</span></div><div class="lvwrap"><div class="lvgrid" id="lvgrid">${lv_.join('')}</div><div class="lvfade" id="lvfade">Scroll for more ▾</div></div>`,
- a=>{if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){const n=+a.slice(2),W_=save.won||{};if(n>1&&!W_[n]&&!W_[n-1]){toast('Beat Lv '+(n-1)+' first');pauseMenu();return}breakTrip();startLevel(n)}});
+ modal(`<h2>Menu</h2>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button><button class="big blue" data-a="levels">🚌 All Levels</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new${newsBadgeHtml()}</button><button class="big plain" data-a="how">❓ How to Play</button><button class="big plain" data-a="home">🏠 Home</button></div><div class="lvhead"><b>Levels</b><small>${beat} beaten</small></div><div class="lvlegend"><span><i class="sw done"></i>Beaten</span><span><i class="sw next"></i>Up next</span><span><i class="sw lock"></i>Locked</span></div><div class="lvwrap"><div class="lvgrid" id="lvgrid">${lv_.join('')}</div><div class="lvfade" id="lvfade">Scroll for more ▾</div></div>`,
+ a=>{if(a==='levels'){levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('pause',lv.n);return}if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}if(a==='how'){howToMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){const n=+a.slice(2),W_=save.won||{};if(n>1&&!W_[n]&&!W_[n-1]){toast('Beat Lv '+(n-1)+' first');pauseMenu();return}breakTrip();startLevel(n)}});
  const g_=$('lvgrid'),f_=$('lvfade');if(g_&&g_.querySelector){const c=g_.querySelector('.cur')||g_.querySelector('.next');if(c&&c.offsetTop!==undefined)g_.scrollTop=Math.max(0,c.offsetTop-g_.offsetTop-60);const upd=()=>{if(f_)f_.hidden=g_.scrollTop+g_.clientHeight>=g_.scrollHeight-4};upd();g_.addEventListener('scroll',upd)}}
+// ===== Level Browser: every level from home, grouped by district =====
+// Menu detail only; gameplay HUD stays compact icons/numbers. Groups render
+// as 100 collapsed district cards and only the open group renders its 10
+// level rows, so browsing all 1,000 levels stays light on a phone.
+const LEVEL_MAX=1000;
+function levelCurrent(){return clamp(Math.floor((lv&&lv.n)||save.level||save.max||1),1,LEVEL_MAX)}
+function levelStateFor(n){
+ n=clamp(Math.floor(+n||1),1,LEVEL_MAX);
+ const won=save.won||{},done=!!won[n],current=n===levelCurrent();
+ const open=n===1||done||!!won[n-1]||n<=(save.max||1)||current;
+ const p=previewFor(n);
+ const obj=n>=41?OBJ_FAMILIES[objectiveChoiceFor(n)]:null;
+ return{n,done,current,open,locked:!open,role:p.role,roleLabel:p.roleLabel,
+  focus:p.focus,district:p.district,gate:!!p.gate,
+  objective:obj?{name:obj.name,icon:obj.icon}:null,
+  stamp:!!objInit().stamps[n],mastery:!!mastInit().star[n],
+  best:masteryBest(n),scenic:!!relInit().scenic[n],relief:!!relInit().bay[n]};
+}
+function levelGroupFor(n){const start=1+Math.floor((clamp(n,1,LEVEL_MAX)-1)/10)*10;return{start,end:start+9}}
+function levelGroupInfo(start){
+ const a=previewFor(start),b=previewFor(start+5);
+ const districts=[...new Set([a.district,b.district])];
+ let done=0;for(let n=start;n<=start+9;n++)if((save.won||{})[n])done++;
+ return{start,end:start+9,district:districts.join(' · '),done,
+  current:levelCurrent()>=start&&levelCurrent()<=start+9};
+}
+function levelSearch(q){
+ q=String(q||'').trim().toLowerCase();if(!q)return[];
+ const exact=/^\d+$/.test(q)?clamp(+q,1,LEVEL_MAX):0,out=[];
+ for(let n=1;n<=LEVEL_MAX&&out.length<30;n++){
+  if(exact){if(n===exact)out.push(levelStateFor(n));continue}
+  const p=previewFor(n),hay=(n+' '+p.district+' '+p.roleLabel+' '+p.focus).toLowerCase();
+  if(hay.includes(q))out.push(levelStateFor(n));
+ }
+ return out;
+}
+let levelBack='title',levelOpenStart=null,levelFocus=null,levelQuery='',levelPreview=null;
+function levelRowHtml(s){
+ const marks=[s.done?'✓':'',s.stamp?'🎯':'',s.mastery?'⭐':'',s.scenic?'🌅':s.relief?'🛟':''].filter(Boolean).join(' ');
+ const detail=[s.focus,s.district,s.objective?s.objective.icon+' '+s.objective.name:'',
+  s.best?'Best '+s.best.taps:''].filter(Boolean).join(' · ');
+ const status=s.current?'Current':s.done?'Beaten':s.open?'Up next':'Locked';
+ return `<button type="button" class="levelrow ${s.done?'done':''} ${s.current?'cur':''} ${s.locked?'lock':''} ${levelFocus===s.n?'focus':''}" data-a="lvpick:${s.n}" data-level="${s.n}" aria-label="Level ${s.n}, ${status}, ${s.roleLabel}, ${detail}${s.stamp?', objective stamp earned':''}${s.mastery?', mastery star earned':''}${s.scenic?', scenic clear':''}">
+  <span class="num">${s.done?'✓':s.n}</span>
+  <span class="ltext"><b>Level ${s.n} · ${s.roleLabel}</b><small>${detail}</small></span>
+  ${marks?`<span class="marks" aria-hidden="true">${marks}</span>`:''}
+  <span class="go">${s.locked?'🔒':s.done?'Replay':'Play'}</span></button>`;
+}
+function levelBrowserMenu(back,focus){
+ if(back)levelBack=back;
+ const cur=levelCurrent();
+ if(focus)levelFocus=clamp(Math.floor(focus),1,LEVEL_MAX);
+ if(!levelOpenStart)levelOpenStart=levelGroupFor(levelFocus||cur).start;
+ const beat=Object.keys(save.won||{}).length;
+ const results=levelQuery?levelSearch(levelQuery):null;
+ const preview=levelPreview?levelStateFor(levelPreview):null;
+ const previewHtml=preview?`<div class="levelpreview" role="status"><b>🔒 Level ${preview.n} · ${preview.roleLabel}</b><span>${preview.focus} · ${preview.district}${preview.objective?' · '+preview.objective.icon+' '+preview.objective.name:''} · Beat Level ${preview.n-1} first</span></div>`:'';
+ let body='';
+ if(results){
+  body=results.length?`<div class="levellist" style="padding:0">${results.map(levelRowHtml).join('')}</div>`
+   :'<div class="levelempty">No levels found</div>';
+ }else{
+  const groups=[];
+  for(let start=1;start<=LEVEL_MAX;start+=10){
+   const g=levelGroupInfo(start),open=start===levelOpenStart;
+   groups.push(`<section class="levelgroup ${open?'open':''}">
+    <button type="button" data-a="lvgroup:${start}" aria-expanded="${open}">
+     <span class="gnum">${g.start}-${g.end}</span>
+     <span class="gtext"><b>${g.district}</b><small>${g.done}/10 beaten${g.current?' · Current district':''}</small></span>
+     <span class="chev" aria-hidden="true">${open?'▾':'›'}</span></button>
+    ${open?`<div class="levellist">${Array.from({length:10},(_,i)=>levelRowHtml(levelStateFor(start+i))).join('')}</div>`:''}
+   </section>`);
+  }
+  body=groups.join('');
+ }
+ const jumps=[['Current',cur],['1',1],['41',41],['101',101],['501',501],['1000',1000]]
+  .map(([label,n])=>`<button type="button" data-a="lvjump:${n}" class="${levelFocus===n?'on':''}">${label}</button>`).join('');
+ modal(`<div class="levelhead"><button class="x back" data-a="lvback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="levelsub"><h2>Levels</h2><p>${beat} beaten · Current Level ${cur}</p></div></div>
+  <div class="leveltools">
+   <form class="levelsearch" id="levelSearchForm">
+    <input id="levelSearch" type="search" inputmode="search" autocomplete="off" placeholder="Level, district or focus" value="${levelQuery.replace(/"/g,'&quot;')}" aria-label="Search levels">
+    <button type="submit">Go</button>
+   </form>
+   <div class="leveljumps">${jumps}${levelQuery?'<button type="button" data-a="lvclear">Clear</button>':''}</div>
+  </div>
+  ${previewHtml}
+  <div class="levelscroll" id="levelScroll">${body}</div>`,
+ a=>{
+  if(a.startsWith('lvgroup:')){const start=+a.slice(8);
+   levelOpenStart=levelOpenStart===start?0:start;levelPreview=null;levelBrowserMenu(levelBack);return}
+  if(a.startsWith('lvjump:')){const n=+a.slice(7);levelQuery='';levelPreview=null;
+   levelOpenStart=levelGroupFor(n).start;levelBrowserMenu(levelBack,n);return}
+  if(a==='lvclear'){levelQuery='';levelPreview=null;levelBrowserMenu(levelBack,cur);return}
+  if(a.startsWith('lvpick:')){
+   const n=+a.slice(7),s=levelStateFor(n);
+   if(s.locked){levelPreview=n;levelFocus=n;levelBrowserMenu(levelBack,n);return}
+   levelPreview=null;closeModal();$('title').hidden=true;started=true;
+   breakTrip();startLevel(n);try{ensureAudio();sfx('ui')}catch(e){}return}
+  closeModal();
+  if(levelBack==='pause')pauseMenu();
+  else{$('title').hidden=false;updateHomeProgress()}
+ },'levelsc');
+ const form=$('levelSearchForm'),input=$('levelSearch');
+ if(form&&form.addEventListener)form.addEventListener('submit',e=>{
+  e.preventDefault();const q=input?input.value.trim():'';
+  if(/^\d+$/.test(q)){const n=clamp(+q,1,LEVEL_MAX);levelQuery='';
+   levelOpenStart=levelGroupFor(n).start;levelPreview=levelStateFor(n).locked?n:null;
+   levelBrowserMenu(levelBack,n);return}
+  levelQuery=q;levelPreview=null;levelBrowserMenu(levelBack);
+ });
+ const scroll=$('levelScroll');
+ if(scroll&&scroll.querySelector){
+  const target=scroll.querySelector('.levelrow.focus')||scroll.querySelector('.levelrow.cur');
+  if(target&&target.offsetTop!==undefined)
+   scroll.scrollTop=Math.max(0,target.offsetTop-scroll.offsetTop-70);
+ }
+}
 let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute'))return;begin()});
+$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnHow'))return;begin()});
+$('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('title',levelCurrent())});
+$('btnHow').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;howToMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;routeMenu('title')});
 $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
-$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';updateHomeProgress();
+$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';updateHomeProgress();bootSet(82,'Loading town…');
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 function setMood(){let m;const f=freeCount();
