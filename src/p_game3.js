@@ -45,7 +45,7 @@ function drawBg(c){ // static scenery, cached
  g.fillStyle='#f3e3c4';g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
  g.fillStyle='#69b84f';g.fillRect(xl,L.boardTop-8,14,LH-L.boardTop+8);g.fillRect(xr-14,L.boardTop-8,14,LH-L.boardTop+8);
  g.fillStyle='#57a843';for(let y=L.boardTop;y<LH;y+=13){g.beginPath();g.arc(xl+7,y,7,0,7);g.arc(xr-7,y+6,7,0,7);g.fill()}
- g.strokeStyle='rgba(190,160,110,.28)';g.lineWidth=2;g.setLineDash([12,12]);for(let x=54;x<400;x+=58){g.beginPath();g.moveTo(x,L.boardTop+18);g.lineTo(x,LH-14);g.stroke()}for(let y=L.boardTop+54;y<LH-20;y+=72){g.beginPath();g.moveTo(28,y);g.lineTo(372,y);g.stroke()}g.setLineDash([]);
+ g.fillStyle='rgba(190,160,110,.16)';for(let x=44;x<390;x+=46)for(let y=L.boardTop+34;y<LH-16;y+=52){g.beginPath();g.arc(x+((x*y)%17),y,2.2,0,7);g.fill()}
  g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.beginPath();g.moveTo(18,L.boardTop+8);g.lineTo(18,LH-10);g.moveTo(382,L.boardTop+8);g.lineTo(382,LH-10);g.stroke();
  g.fillStyle='#fff8ea';g.fillRect(xl,L.boardTop-8,xr-xl,3);g.fillStyle='rgba(120,90,50,.12)';g.fillRect(xl,L.boardTop-5,xr-xl,2);
 }
@@ -163,8 +163,8 @@ function render(){
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
-  if(b.jit===undefined)b.jit=b.tilt?0:((hashStr(lv.n+':j:'+b.id)%1000)/1000-.5)*.12; // a slight random skew so tidy grid boards don't look machine-made
-  drawVehicle(b,cx,cy-2,hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
+  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*.34;b.jx=b.tilt?0:(h2-.5)*7;b.jy=b.tilt?0:(h3-.5)*7} // scattered parking: every grid vehicle sits at its own angle and offset
+  drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}
