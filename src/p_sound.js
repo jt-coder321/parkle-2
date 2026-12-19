@@ -88,6 +88,16 @@ function loopInit(){
  L.roles=L.roles&&typeof L.roles==='object'?L.roles:{};
  for(const r of LOOP_ROLES){L.roles[r]=L.roles[r]&&typeof L.roles[r]==='object'?L.roles[r]:{};
   for(const k of['starts','wins','fails','restarts'])L.roles[r][k]=Math.max(0,+L.roles[r][k]||0)}
+ // Named Objectives aggregate only: family/role starts, wins, completions,
+ // near misses and set rewards. Local device only; Supabase schema unchanged.
+ L.objectives=L.objectives&&typeof L.objectives==='object'&&!Array.isArray(L.objectives)?L.objectives:{};
+ const O=L.objectives;
+ O.families=O.families&&typeof O.families==='object'?O.families:{};
+ O.roles=O.roles&&typeof O.roles==='object'?O.roles:{};
+ for(const bucket of[O.families,O.roles])for(const k in bucket){
+  bucket[k]=bucket[k]&&typeof bucket[k]==='object'?bucket[k]:{};
+  for(const f of['starts','wins','complete','near'])bucket[k][f]=Math.max(0,+bucket[k][f]||0)}
+ O.setRewards=Math.max(0,+O.setRewards||0);
  return L;
 }
 function loopBoot(){const L=loopInit(),unresolved=L.winSeq-L.nextSeq-L.quitSeq;
@@ -102,13 +112,23 @@ function loopNext(ms){try{const L=loopInit();if(L.winSeq<=L.nextSeq+L.quitSeq)re
  const sec=Math.max(0,(+ms||0)/1000),k=sec<2?'lt2':sec<5?'2to5':sec<15?'5to15':sec<60?'15to60':'gt60';
  L.buckets[k]++;L.pendingLevel=0;L.pendingAt=0;L.pendingRole=''}catch(e){}}
 function loopEvent(k,amt){try{const L=loopInit();if(k in L)L[k]+=amt||1}catch(e){}}
+function loopObjective(obj,kind){try{if(!obj)return;const O=loopInit().objectives;
+ const fam=O.families[obj.family]=O.families[obj.family]||{starts:0,wins:0,complete:0,near:0};
+ const role=O.roles[obj.role]=O.roles[obj.role]||{starts:0,wins:0,complete:0,near:0};
+ if(kind==='start'){fam.starts++;role.starts++}
+ else if(kind==='win'){fam.wins++;role.wins++}
+ else if(kind==='complete'){fam.complete++;role.complete++}
+ else if(kind==='near'){fam.near++;role.near++}
+ else if(kind==='set')O.setRewards++;
+ }catch(e){}}
 function loopExport(){const L=loopInit(),roles={};
  for(const r of LOOP_ROLES){const x=L.roles[r];roles[r]={...x,winRate:x.starts?+(x.wins/x.starts).toFixed(3):0}}
  return{wins:L.wins,next:L.next,winToNext:L.wins?+(L.next/L.wins).toFixed(3):0,quitAfterWin:L.quit,
   pending:L.winSeq>L.nextSeq+L.quitSeq?{level:L.pendingLevel,role:L.pendingRole}:null,
   nextTapBuckets:{...L.buckets},roles,
   route:{opens:L.routeOpens,landmarkWins:L.landmarkWins,checkpointClaims:L.checkpointClaims,gateClaims:L.gateClaims},
-  momentum:{wins:L.momentumWins,pauses:L.momentumPauses,choiceClaims:L.choiceClaims,count:momInit().count,paused:!!momInit().paused}};
+  momentum:{wins:L.momentumWins,pauses:L.momentumPauses,choiceClaims:L.choiceClaims,count:momInit().count,paused:!!momInit().paused},
+  objectives:JSON.parse(JSON.stringify(L.objectives))};
 }
 
 let anaRun=null;
