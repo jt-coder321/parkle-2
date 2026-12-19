@@ -23,9 +23,26 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 save.v=Math.max(save.v||0,SAVE_V);
 save.ch=save.ch||{};save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
-function persist(){save.updatedAt=Date.now();writeSave();try{cloudPush()}catch(e){}}
-// write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage
-function writeSave(){const j=JSON.stringify(save);try{const cur=localStorage.getItem('parkle2');if(cur&&cur!==j)localStorage.setItem('parkle2.prev',cur);localStorage.setItem('parkle2',j)}catch(e){}try{if(NATIVE&&NATIVE.putSave)NATIVE.putSave(j)}catch(e){}}
+function persist(){save.updatedAt=Date.now();const r=writeSave();try{cloudPush()}catch(e){}return r}
+// write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage.
+// Each copy is attempted on its own: a spare-copy or app-storage failure must never skip the main
+// progress save. Returns per-copy status (true written, false failed, null not attempted).
+function writeSave(){let j;try{j=JSON.stringify(save)}catch(e){return{main:false,prev:null,native:null,recovered:false}}
+ const r={main:false,prev:null,native:null,recovered:false};let cur=null,curOk=false;
+ try{cur=localStorage.getItem('parkle2')}catch(e){}
+ try{const o=cur&&JSON.parse(cur);curOk=!!(o&&typeof o==='object')}catch(e){}
+ // rotate only a readable main into the spare slot: an unreadable main must never
+ // clobber the spare, which may be the only good copy left
+ if(curOk&&cur!==j){try{localStorage.setItem('parkle2.prev',cur);r.prev=true}catch(e){r.prev=false}}
+ try{localStorage.setItem('parkle2',j);r.main=true}catch(e){}
+ try{if(NATIVE&&NATIVE.putSave){NATIVE.putSave(j);r.native=true}}catch(e){r.native=false}
+ if(!r.main){
+  // Progress first: if the main write ran out of room, free the spare copy and retry once.
+  // Only when the current main value is a readable save, so the spare is truly redundant;
+  // if main is unreadable the spare may be the only good copy and is never deleted.
+  if(curOk){try{localStorage.removeItem('parkle2.prev')}catch(e){}
+   try{localStorage.setItem('parkle2',j);r.main=true;r.recovered=true}catch(e){}}}
+ return r}
 
 // ===== difficulty analytics (local only, aggregate counts, no personal data) =====
 // save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
