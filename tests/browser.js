@@ -2,6 +2,9 @@
 // Phone-viewport browser smoke + visual regression.
 // External services are stubbed/blocked, Math.random is seeded, and requestAnimationFrame
 // is stepped manually so canvas screenshots are deterministic enough for CI.
+// Google Fonts is replaced with pinned Fontsource Fredoka/Nunito files (the same families
+// production loads) so text layout/rasterization does not depend on OS fallback fonts,
+// which differed between local machines and GitHub's Ubuntu runners.
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -16,6 +19,19 @@ const VIEWPORT = {width: 390, height: 844};
 const BASELINE_SIZE = {width: 195, height: 422};
 const MAX_MEAN_DIFF = 6;
 const MAX_CHANGED_PCT = 5;
+
+function fontFaceCss() {
+  const face = (family, pkg, file, weights) => {
+    const data = fs.readFileSync(require.resolve(`${pkg}/files/${file}`)).toString('base64');
+    return `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${data}) ` +
+      `format('woff2-variations');font-weight:${weights};font-display:swap}`;
+  };
+  return [
+    face('Fredoka', '@fontsource-variable/fredoka', 'fredoka-latin-wght-normal.woff2', '300 700'),
+    face('Nunito', '@fontsource-variable/nunito', 'nunito-latin-wght-normal.woff2', '200 1000'),
+  ].join('\n');
+}
+const FONT_CSS = fontFaceCss();
 
 let fail = 0;
 function ok(cond, msg) {
@@ -188,7 +204,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
       const url = new URL(route.request().url());
       if (url.hostname === '127.0.0.1') return route.continue();
       if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-        return route.fulfill({status: 200, contentType: 'text/css', body: ''});
+        return route.fulfill({status: 200, contentType: 'text/css', body: FONT_CSS});
       }
       if (url.hostname.endsWith('.supabase.co')) {
         if (url.pathname.includes('/auth/v1/signup')) {
@@ -241,6 +257,15 @@ async function runFrames(page, frames, stepMs = 16.666) {
 
     await page.goto(`http://127.0.0.1:${port}/`, {waitUntil: 'domcontentloaded', timeout: 30000});
     await page.waitForFunction(() => window.__p2 && document.getElementById('btnPlay'), null, {polling: 100});
+    const fontsLoaded = await page.evaluate(async () => {
+      await Promise.all([
+        document.fonts.load('600 20px Fredoka'),
+        document.fonts.load('800 16px Nunito'),
+      ]);
+      await document.fonts.ready;
+      return document.fonts.check('600 20px Fredoka') && document.fonts.check('800 16px Nunito');
+    });
+    ok(fontsLoaded, 'pinned Fredoka/Nunito test fonts loaded (no OS fallback text)');
     await page.addStyleTag({content: '*{animation:none!important;transition:none!important;caret-color:transparent!important}'});
     await page.evaluate(async () => {
       const v = document.getElementById('titleLoop');

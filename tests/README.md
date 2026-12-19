@@ -39,7 +39,10 @@ check with all 1,000 levels.
 ## Browser and visual checks
 
 The browser suite uses a 390x844 phone viewport, a seeded save, seeded randomness,
-manual animation-frame stepping, reduced motion, and stubbed Supabase/font requests.
+manual animation-frame stepping, reduced motion, stubbed Supabase requests, and pinned
+Fontsource Fredoka/Nunito files served in place of Google Fonts. Pinning the production
+font families keeps text layout identical across local machines and CI runners; without
+it, OS fallback fonts caused double-digit visual diffs on GitHub's Ubuntu image.
 It opens Shop, Settings, Leaderboard, and What's New, plays and restarts level 29,
 wins level 1 with the bot, checks victory Next, page/console errors, unexpected
 external requests, and horizontal overflow.
