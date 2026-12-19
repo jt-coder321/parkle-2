@@ -433,10 +433,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
     // Named Objectives: HUD, complete/near-miss win sheets, route set progress.
     await page.evaluate(() => { window.__p2.startLevel(43); window.__runFrames(30, 16.666); });
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
-      document.getElementById('obj').textContent.includes('Mystery Reveal'), null, {polling: 100});
+      document.getElementById('obj').textContent.length > 0, null, {polling: 100});
     const hudText = await page.locator('#obj').innerText();
-    ok(hudText.includes('Reveal every ? vehicle') && hudText.includes('Set 0/5'),
-      `objective HUD names the goal and set progress (${hudText})`);
+    ok(hudText.length <= 8 && !/[A-Za-z]{3,}/.test(hudText),
+      `objective HUD is an icon/number chip, no words (${hudText})`);
     await assertNoHorizontalOverflow(page, 'objective HUD');
     await screenshot(page, 'objective-hud');
 
@@ -501,10 +501,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
       window.__runFrames(30, 16.666);
     });
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
-      document.getElementById('mast').textContent.includes('Par'), null, {polling: 100});
+      document.getElementById('mast').textContent.includes('14'), null, {polling: 100});
     const mastHud = await page.locator('#mast').innerText();
-    ok(mastHud.includes('Par 14') && mastHud.includes('Best 13') && mastHud.includes('earned'),
-      `mastery HUD shows par, personal best and star (${mastHud})`);
+    ok(mastHud.length <= 10 && !/[A-Za-z]{3,}/.test(mastHud),
+      `mastery HUD is an icon/number chip, no words (${mastHud})`);
     await assertVisible(page, '#reliefBtn', 'relief button after two fails');
     await assertNoHorizontalOverflow(page, 'mastery HUD');
     await screenshot(page, 'mastery-hud');
@@ -625,10 +625,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
       window.__runFrames(30, 16.666);
     });
     await page.waitForFunction(() => window.__p2.lv.n === 41 &&
-      document.getElementById('req').textContent.includes('Ana 0/2'), null, {polling: 100});
+      document.getElementById('req').textContent.includes('0/2'), null, {polling: 100});
     const reqHud = await page.locator('#req').innerText();
-    ok(reqHud.includes('riders by send'),
-      `request HUD names the part task (${reqHud})`);
+    ok(reqHud.length <= 12 && !/[A-Za-z]{3,}/.test(reqHud),
+      `request HUD is an icon/number chip, no words (${reqHud})`);
     await page.evaluate(() => {
       const G = window.__p2;
       G.reqRun.boarded = G.reqRun.task.target;
@@ -660,6 +660,44 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '.winwrap button[data-a="next"]', 'request complete Next button');
     await assertNoHorizontalOverflow(page, 'character request complete');
     await screenshot(page, 'request-complete');
+
+    // HUD words budget (emergency hotfix): Level 56 stacked pills regression.
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.max = 56; G.save.level = 56;
+      G.save.req = {parts: {}, done: {}, seen: {}, cur: null, seq: 0};
+      document.getElementById('modal').hidden = true;
+      G.startLevel(56);
+      window.__runFrames(30, 16.666);
+    });
+    await page.waitForFunction(() => window.__p2.lv.n === 56 &&
+      document.getElementById('obj').textContent.length > 0, null, {polling: 100});
+    const hudBudget = await page.evaluate(() => {
+      const hud = document.getElementById('hud').getBoundingClientRect();
+      const chips = ['arc', 'obj', 'req', 'mast'].map(id => {
+        const el = document.getElementById(id), r = el.getBoundingClientRect();
+        return {id, text: el.textContent, hidden: el.hidden, h: r.height, top: r.top, bottom: r.bottom};
+      });
+      return {hudH: hud.height, lvl: document.getElementById('lvl').textContent,
+        lvlH: document.getElementById('lvl').getBoundingClientRect().height, chips,
+        vh: innerHeight};
+    });
+    ok(hudBudget.hudH <= 112, `Level 56 HUD height within budget (${JSON.stringify(hudBudget)})`);
+    ok(hudBudget.lvlH <= 28 && hudBudget.lvl.length <= 16,
+      `level/role is one short line (${hudBudget.lvl})`);
+    ok(hudBudget.chips.every(c => c.hidden || (c.h <= 34 && c.text.length <= 12 &&
+      !/[A-Za-z]{3,}/.test(c.text))),
+      `all gameplay chips icon/number only (${JSON.stringify(hudBudget.chips)})`);
+    const chipTops = hudBudget.chips.filter(c => !c.hidden).map(c => Math.round(c.top));
+    ok(new Set(chipTops).size <= 1, `chips share one row, never stacked (${chipTops})`);
+    await assertNoHorizontalOverflow(page, 'Level 56 compact HUD');
+    await screenshot(page, 'hud-56');
+    await page.locator('#obj').click();
+    await assertVisible(page, '.huddetail', 'pause shows full objective/request/mastery detail');
+    const detailText = await page.locator('.huddetail').innerText();
+    ok(detailText.length > 40, `full detail moved to pause (${detailText.replace(/\n/g, ' | ')})`);
+    await page.locator('#mcard button[data-a="resume"]').click();
+    await page.waitForFunction(() => window.__p2.state === 'play', null, {polling: 100});
 
     ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
     ok(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
