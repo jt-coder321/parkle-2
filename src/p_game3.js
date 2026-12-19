@@ -20,10 +20,10 @@ function drawBg(c){ // static scenery, cached
  g.lineJoin=g.lineCap='round';
  const road=()=>{loopPath(g,rx,ry);for(const pa of FP.filter((p,i)=>!lv||lv.nf===2||i===1)){g.moveTo(pa.pts[0][0],pa.pts[0][1]);for(const p of pa.pts)g.lineTo(p[0],p[1])}};
  g.strokeStyle='rgba(20,40,20,.16)';g.lineWidth=RW+12;g.save();g.translate(0,5);road();g.stroke();g.restore();
- g.strokeStyle='#fbf8ef';g.lineWidth=RW+10;road();g.stroke();g.strokeStyle='#8d99b8';g.lineWidth=RW;road();g.stroke();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.setLineDash([8,10]);road();g.stroke();g.setLineDash([]);
+ g.strokeStyle='#fbf8ef';g.lineWidth=RW+12;road();g.stroke();g.strokeStyle='#66779c';g.lineWidth=RW;road();g.stroke();g.strokeStyle='rgba(255,255,255,.20)';g.lineWidth=Math.max(2,RW*.55);road();g.stroke();g.strokeStyle='#7c8cae';g.lineWidth=Math.max(2,RW*.82);road();g.stroke();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.setLineDash([8,10]);road();g.stroke();g.setLineDash([]);
  // island in the middle of the loop
  const ix=Math.max(10,rx-RW/2-5),iy=Math.max(6,ry-RW/2-5);
- g.fillStyle='#fbf8ef';loopPath(g,ix+3,iy+3);g.fill();g.fillStyle=B?'#f6e3b2':TH.isl;loopPath(g,ix,iy);g.fill();
+ g.fillStyle='rgba(20,40,20,.18)';g.save();g.translate(0,4);loopPath(g,ix+3,iy+3);g.fill();g.restore();g.fillStyle='#fbf8ef';loopPath(g,ix+3,iy+3);g.fill();g.fillStyle=B?'#f6e3b2':TH.isl;if(g.createLinearGradient){const ig=g.createLinearGradient(0,cy-iy,0,cy+iy);if(ig)ig.addColorStop(0,B?'#fbecc4':TH.isl);ig&&ig.addColorStop(1,B?'#eed49c':TH.base);if(ig)g.fillStyle=ig}loopPath(g,ix,iy);g.fill();
  if(B){g.fillStyle='rgba(205,170,100,.35)';for(let i=0;i<14;i++){g.beginPath();g.arc(cx+(r()-.5)*ix*1.4,cy+(r()-.5)*iy*1.2,1.2,0,7);g.fill()}}
  else if(iy>16){flowers(cx-ix*.55,cy+2);flowers(cx+ix*.55,cy-1)}
  // trees, shrubs and flowers on the grass
@@ -37,16 +37,20 @@ function drawBg(c){ // static scenery, cached
  const lot=(e)=>{const t=L.stripTop-e,sh=46;g.beginPath();g.moveTo(xl,L.stripBot+e);g.lineTo(xl,t+sh);g.lineTo(Math.min(-2,xl+2),t+sh);g.quadraticCurveTo(20,t+sh,28,t+sh*.45);g.quadraticCurveTo(36,t,62,t);
   g.lineTo(338,t);g.quadraticCurveTo(364,t,372,t+sh*.45);g.quadraticCurveTo(380,t+sh,Math.max(402,xr-2),t+sh);g.lineTo(xr,t+sh);g.lineTo(xr,L.stripBot+e);g.closePath()};
  g.fillStyle='rgba(20,40,20,.14)';g.save();g.translate(0,-3);lot(7);g.fill();g.restore();
- g.fillStyle='#fbf8ef';lot(5);g.fill();g.fillStyle='#4f5568';lot(0);g.fill();
+ g.fillStyle='#fbf8ef';lot(5);g.fill();g.fillStyle='#343b4f';if(g.createLinearGradient){const ag=g.createLinearGradient(0,L.stripTop,0,L.stripBot);if(ag)ag.addColorStop(0,'#454d63');ag&&ag.addColorStop(.5,'#343b4f');ag&&ag.addColorStop(1,'#2b3145');if(ag)g.fillStyle=ag}lot(0);g.fill();g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<70;i++){g.beginPath();g.arc(lerp(xl,xr,r()),lerp(L.stripTop+6,L.stripBot-6,r()),1.1,0,7);g.fill()}
  g.fillStyle='#4f5568';g.fillRect(gx0,L.stripTop-6,gx1-gx0,8);
  g.fillStyle='#fbf8ef';for(const x of[gx0-2.5,gx1+2.5]){g.beginPath();g.arc(x,L.stripTop-1,3.2,0,7);g.fill()}
  g.strokeStyle='rgba(255,255,255,.18)';g.setLineDash([10,10]);g.lineWidth=2;g.beginPath();g.moveTo(xl,L.laneY+8);g.lineTo(xr,L.laneY+8);g.stroke();g.setLineDash([]);
  // Clean Toy Premium yard: warm cream lot, grass edges, painted parking lines
- g.fillStyle='#f3e3c4';g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
- g.fillStyle='#69b84f';g.fillRect(xl,L.boardTop-8,14,LH-L.boardTop+8);g.fillRect(xr-14,L.boardTop-8,14,LH-L.boardTop+8);
- g.fillStyle='#57a843';for(let y=L.boardTop;y<LH;y+=13){g.beginPath();g.arc(xl+7,y,7,0,7);g.arc(xr-7,y+6,7,0,7);g.fill()}
- g.fillStyle='rgba(190,160,110,.16)';for(let x=44;x<390;x+=46)for(let y=L.boardTop+34;y<LH-16;y+=52){g.beginPath();g.arc(x+((x*y)%17),y,2.2,0,7);g.fill()}
- g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.beginPath();g.moveTo(18,L.boardTop+8);g.lineTo(18,LH-10);g.moveTo(382,L.boardTop+8);g.lineTo(382,LH-10);g.stroke();
+ g.fillStyle='#f3e2c0';if(g.createLinearGradient){const yg=g.createLinearGradient(0,L.boardTop,0,LH);if(yg)yg.addColorStop(0,'#f8ecd2');yg&&yg.addColorStop(.55,'#f3e2c0');yg&&yg.addColorStop(1,'#ecd7ae');if(yg)g.fillStyle=yg}g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
+ g.fillStyle='rgba(190,160,110,.14)';for(let i=0;i<130;i++){g.beginPath();g.ellipse(lerp(20,380,r()),lerp(L.boardTop+10,LH-8,r()),4+r()*8,2+r()*3,0,0,7);g.fill()}
+ g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2.5;g.setLineDash([16,14]);for(const x of[52,348]){g.beginPath();g.moveTo(x,L.boardTop+18);g.lineTo(x,LH-24);g.stroke()}for(let y=L.boardTop+64;y<LH-30;y+=76){g.beginPath();g.moveTo(28,y);g.lineTo(86,y);g.moveTo(314,y);g.lineTo(372,y);g.stroke()}g.setLineDash([]);
+ g.fillStyle='#69b84f';if(g.createLinearGradient){const gg=g.createLinearGradient(xl,0,xl+18,0);if(gg)gg.addColorStop(0,'#4da33d');gg&&gg.addColorStop(1,'#7cc75e');if(gg)g.fillStyle=gg}g.fillRect(xl,L.boardTop-8,18,LH-L.boardTop+8);g.fillRect(xr-18,L.boardTop-8,18,LH-L.boardTop+8);
+ g.strokeStyle='#3f8f35';g.lineWidth=1.6;g.lineCap='round';for(let y=L.boardTop+4;y<LH;y+=7){for(const bx of[xl+5,xl+12,xr-12,xr-5]){g.beginPath();g.moveTo(bx,y);g.lineTo(bx-2,y-5);g.moveTo(bx+2,y);g.lineTo(bx+4,y-4);g.stroke()}}
+ g.fillStyle='#57a843';for(let y=L.boardTop;y<LH;y+=17){g.beginPath();g.arc(xl+9,y,8,0,7);g.arc(xr-9,y+8,8,0,7);g.fill()}
+ g.fillStyle='rgba(255,255,255,.9)';for(let y=L.boardTop+22;y<LH;y+=58){g.beginPath();g.arc(xl+8,y,2,0,7);g.arc(xr-8,y+29,2,0,7);g.fill()}
+ g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.moveTo(21,L.boardTop+8);g.lineTo(21,LH-10);g.moveTo(379,L.boardTop+8);g.lineTo(379,LH-10);g.stroke();
+ g.fillStyle='rgba(120,90,50,.10)';g.fillRect(21,L.boardTop-8,5,LH-L.boardTop+8);g.fillRect(374,L.boardTop-8,5,LH-L.boardTop+8);
  g.fillStyle='#fff8ea';g.fillRect(xl,L.boardTop-8,xr-xl,3);g.fillStyle='rgba(120,90,50,.12)';g.fillRect(xl,L.boardTop-5,xr-xl,2);
 }
 // beach scenery: palms, striped umbrellas, towels, deck chairs and a lifebuoy around the track
@@ -75,12 +79,12 @@ function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
  ctx.save();ctx.translate(x,y);ctx.rotate(TILT);const sw=SLOT_W,sh=SLOT_H;
  const inc=sl.bus>=0&&buses[sl.bus]&&buses[sl.bus].st==='drive'?buses[sl.bus]:null; // a vehicle on its way: its bay lights up in its color
  if(inc){ctx.globalAlpha=.42+.14*Math.sin(time*9);ctx.fillStyle=COL[inc.color].c;rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.globalAlpha=1}
- if(sl.k==='vip'){const on=lv.n>=BOOST[0].lv;ctx.globalAlpha=on?1:.45;ctx.fillStyle='rgba(245,184,46,.35)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='#f5b82e';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
+ if(sl.k==='vip'){const on=lv.n>=BOOST[0].lv;ctx.globalAlpha=on?1:.45;ctx.shadowColor='rgba(245,184,46,.75)';ctx.shadowBlur=10;ctx.fillStyle=sl.bus<0?'#f5b82e':'rgba(245,184,46,.35)';if(sl.bus<0&&ctx.createLinearGradient){const vg=ctx.createLinearGradient(0,-sh/2,0,sh/2);if(vg)vg.addColorStop(0,'#ffd95e');vg&&vg.addColorStop(1,'#f0a81c');if(vg)ctx.fillStyle=vg}rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffe08a';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
   if(pick){ctx.fillStyle=`rgba(245,184,46,${.25+.2*Math.sin(time*8)})`;rr(-sw/2,-sh/2,sw,sh,7);ctx.fill()}
-  if(sl.bus<0){ctx.fillStyle='#f5b82e';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.save();ctx.rotate(-Math.PI/2);ctx.fillText('VIP',0,0);ctx.restore()}ctx.globalAlpha=1}
- else if(sl.k==='lock'){ctx.strokeStyle='rgba(120,220,140,.85)';ctx.lineWidth=2;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
-  ctx.rotate(-TILT);ctx.strokeStyle='#5fd47a';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.moveTo(0,-6);ctx.lineTo(0,6);ctx.stroke()}
- else{ctx.fillStyle='rgba(255,255,255,.06)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
+  if(sl.bus<0){ctx.fillStyle='#8a5a00';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.save();ctx.rotate(-Math.PI/2);ctx.fillText('VIP',0,0);ctx.restore()}ctx.globalAlpha=1}
+ else if(sl.k==='lock'){ctx.shadowColor='rgba(63,217,107,.8)';ctx.shadowBlur=9;ctx.fillStyle='rgba(63,217,107,.10)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='#3fd96b';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
+  ctx.shadowBlur=0;ctx.rotate(-TILT);ctx.strokeStyle='#3fd96b';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.moveTo(0,-6);ctx.lineTo(0,6);ctx.stroke()}
+ else{ctx.fillStyle='rgba(255,255,255,.08)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=3;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
  ctx.restore();
 }
 // garages: a light blue tunnel box with a dark mouth facing the way its vehicles roll out, and an orange count of who is still inside
