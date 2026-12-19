@@ -31,7 +31,7 @@ function writeSave(){const j=JSON.stringify(save);try{const cur=localStorage.get
 // save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
 // Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
-function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if(typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
 function anaStart(n){try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}

@@ -27,4 +27,7 @@ ok(m.max===99&&m.ana.lv[5].starts===2&&m.ana.lv[5].wins===2,'mergeSave keeps pro
 // settings page wired
 const shop=fs.readFileSync('src/p_shop.js','utf8');
 ok(!shop.includes('data-a="sana"')&&shop.includes('data-a="sver"')&&shop.includes('anaTaps>=7')&&shop.includes('Copy analytics JSON')&&shop.includes('All players (anonymous)'),'hidden: tap version 7 times, no visible Settings row');
+const mech=fs.readFileSync('src/p_mech.js','utf8');
+ok(mech.includes('anaAggregateQueue')&&mech.includes('5*60*1000')&&mech.includes('slice(0,50)')&&mech.includes('anaBackoff'),'batched aggregate flush: 5m floor, 50-row cap, backoff');
+ok(!fs.readFileSync('src/p_sound.js','utf8').includes("event==='booster')&&typeof anaFlush"),'no per-booster network call');
 console.log(fail?fail+' failed':'analytics all passed');process.exitCode=fail?1:0;
