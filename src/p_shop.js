@@ -63,7 +63,7 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
  if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d),showStar=!save.starter&&save.max>=BOOST[0].lv;
   body+='<div class="blist">';
   for(const b of BOOST){const sb=SHOP_BOOST[b.k],have=save.ch[b.k]||0,open=save.max>=b.lv;
-   body+=`<div class="brow${open?'':' off'}"><span class="btw">${open?tile(b.k):`<span class="bt k-lock">${ICON.lock}</span>`}${open&&have?`<i class="ct">${have}</i>`:''}</span><span class="bx"><b>${b.name}</b><small>${open?sb.d:'Unlocks at level '+b.lv}</small></span>`+
+   body+=`<div class="brow${open?'':' off'}" data-k="${b.k}"><span class="btw">${open?tile(b.k):`<span class="bt k-lock">${ICON.lock}</span>`}${open&&have?`<i class="ct">${have}</i>`:''}</span><span class="bx"><b>${b.name}</b><small>${open?sb.d:'Unlocks at level '+b.lv}</small></span>`+
     (open?`<span class="buy2">${priceBtn('one:'+b.k,sb.one,'×1')}${priceBtn('pack:'+b.k,sb.pack,'×3','pk')}</span>`:'')+`</div>`}
   body+='</div><h3>Offers</h3>';
   body+=`<div class="feat${showStar?'':' one'}"><div class="fcard deal"><span class="rib">${Math.round(DEAL_OFF*100)}% off</span><div class="fi">${di.icon}</div><span class="ft"><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> · ${d.sold?'sold out':fmtLeft(msToMidnight())+' left'}</small></span>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
@@ -105,14 +105,16 @@ $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state
 
 // ===== settings: sound, vibration, 3D, effects, your name, and links =====
 let setFrom='hud';
-function swRow(a,icon,name,sub,on){return `<div class="setr"><span class="si">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
+// Sunny Cards settings: future toggles/links are one row here or in settingsMenu; pass a color and it styles itself.
+const SET_CATS={music:'#ff8ac2',sound:'#7bd0ff',vib:'#ffb24a',g3:'#9fd8ff',fx:'#ffd25a',wx:'#8be3c7',name:'#ffc94d',backup:'#c39bff',lead:'#ffd25a',news:'#ff9f43',how:'#ff7b7b'};
+function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false)}${swRow('t:sound','🔊','Sound effects','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false)}</div>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false,'wx')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build @BUILDCODE@</p></div>`,setAct,'shopc setc');
+  <p class="fine">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}

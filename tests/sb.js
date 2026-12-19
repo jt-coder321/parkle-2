@@ -1,12 +1,12 @@
 const {createCanvas}=require('@napi-rs/canvas');const fs=require('fs');
 const [,,W_,H_,LV,MODE]=process.argv;
 const noop=()=>{};const handlers={},els={};
-function el(id){const o={id,style:{},setAttribute:noop,offsetWidth:1,classList:{add:noop,remove:noop,toggle:noop},addEventListener:(t,f)=>{handlers[id+':'+t]=f},querySelector:()=>({focus:noop}),hidden:true,textContent:'',innerHTML:'',dataset:{}};
+function el(id){const o={id,style:{},setAttribute:noop,offsetWidth:1,classList:{add:noop,remove:noop,toggle:noop},addEventListener:(t,f)=>{handlers[id+':'+t]=f},querySelector:()=>({focus:noop,appendChild:noop}),appendChild:noop,hidden:true,textContent:'',innerHTML:'',dataset:{}};
  Object.defineProperty(o,'onclick',{set(f){handlers[id+':click']=f}});return o}
 let cvs=createCanvas(10,10);const cvEl=el('cv');
 Object.defineProperty(cvEl,'width',{get:()=>cvs.width,set:v=>{cvs.width=v}});Object.defineProperty(cvEl,'height',{get:()=>cvs.height,set:v=>{cvs.height=v}});
 cvEl.getContext=()=>cvs.getContext('2d');els.cv=cvEl;
-global.document={body:{appendChild:(d)=>console.log('ERRBAR',d.textContent)},getElementById:id=>els[id]||(els[id]=el(id)),createElement:()=>createCanvas(10,10),addEventListener:noop,hidden:false};
+global.document={body:{appendChild:(d)=>console.log('ERRBAR',d.textContent)},getElementById:id=>els[id]||(els[id]=el(id)),createElement:t=>{if(t==='canvas'){const c=createCanvas(10,10);c.appendChild=()=>{};return c}return el('c')},addEventListener:noop,hidden:false};
 global.window=global;global.matchMedia=()=>({matches:false});global.localStorage={getItem:()=>null,setItem:noop};
 global.innerWidth=+W_;global.innerHeight=+H_;global.devicePixelRatio=2;global.addEventListener=(t,f)=>{};
 let raf=null,T=0;global.requestAnimationFrame=f=>{raf=f};global.performance={now:()=>T};

@@ -115,9 +115,9 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
 function leaderMenu(back){clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
- modal(`<h2>Leaderboard</h2><p class="ldme"></p><div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="ldsave">Save name</button></div><div class="ldlist" id="ldList"><div class="bdrow muted">Loading players…</div></div><div class="btns"><button class="big" data-a="ldback">Back</button></div>`,
+ modal(`<div class="leadhead"><h2>🏆 Leaderboard</h2><p class="ldme"></p><div class="leadcone" aria-hidden="true">🚧</div></div><div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="ldsave">Save name</button></div><div class="ldlist" id="ldList"><div class="bdrow muted">Loading players…</div></div><div class="btns"><button class="big" data-a="ldback">Back</button></div>`,
   a=>{if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
-   clearInterval(ldRefresh);ldRefresh=0;closeModal();if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
+   clearInterval(ldRefresh);ldRefresh=0;closeModal();if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'leadc');
  $('ldName').value=save.lbName||'';$('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
 async function loadLeaders(){const list=$('ldList');if(!list)return;
@@ -149,6 +149,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'2.5',date:'Dec 18',category:'shop',title:'Sunny Cards everywhere',body:['Shop, Leaderboard and Settings now match Sunny Toy Town, with a card for everything']},
  {version:'2.4',date:'Dec 18',category:'news',title:'Sunny Cards update page',body:["What's new now matches Sunny Toy Town, with a card for every update"]},
  {version:'2.3',date:'Dec 18',category:'layout',title:'Cars scattered again',body:['Cars are scattered at angles again, no more perfect lines']},
  {version:'2.2',date:'Dec 18',category:'victory',title:'Victory page rotation',body:['Victory page now rotates 10 designs and 10 cheers, never the same one twice in a row']},

@@ -39,10 +39,12 @@ Every update must keep every player's progress, in the browser and in the app. T
 Claude or Muse: add one entry at the top of `NOTES` in `src/p_mech.js`. No HTML or CSS needed; Sunny Cards styles it automatically and the top entry gets the NEW badge.
 
 ```js
-{version:'2.5',date:'Dec 19',category:'layout',title:'Short title',body:['One change','Another change']},
+{version:'2.6',date:'Dec 19',category:'layout',title:'Short title',body:['One change','Another change']},
 ```
 
 Categories: `layout`, `victory`, `home`, `levels`, `fix`, `leaderboard`, `polish`, `music`, `settings`, `look`, `riders`, `challenges`, `shop`, `news`. Each category supplies its icon and color. An unknown category falls back to sparkles on orange, and an optional `icon:'🚀'` overrides the category icon. Long titles and body text wrap; the page scrolls vertically only.
+
+Shop, Leaderboard and Settings use the same Sunny Cards system. New shop items come from the data in `src/p_shop.js` (`SHOP_BOOST`, `LOOKS`) and style themselves; new settings toggles are one `swRow(...)` call with a `SET_CATS` color; leaderboard rows are generated. No new CSS needed for a new item, toggle or player.
 
 ## Build
 
