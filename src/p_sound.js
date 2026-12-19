@@ -1,13 +1,31 @@
 // ===== save =====
 let save={level:1,max:1,coins:80,sound:true};
-try{const s=JSON.parse(localStorage.getItem('parkle2')||'null');if(s)save=Object.assign(save,s)}catch(e){}
-// the Android app hands over the save from its built-in copy once: keep the further progress, the most coins, every level beaten and every item owned
-try{const im=localStorage.getItem('parkle2.import');if(im){localStorage.removeItem('parkle2.import');const o=JSON.parse(im);if(o&&typeof o==='object'){
- const mg=(a,b)=>{const r=Object.assign({},a);for(const k in b){const x=a[k],y=b[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
- const cur=save,base=(o.max||1)>(cur.max||1)?o:cur,other=base===o?cur:o;save=mg(base,other);localStorage.setItem('parkle2',JSON.stringify(save))}}}catch(e){}
+// ---- keeping progress safe ----
+// Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
+// or removed), and saves from different places are merged, never replaced: the further level, the most coins,
+// every level beaten and every item owned all survive. tests/savecompat.js checks this.
+const SAVE_V=1,NATIVE=(()=>{try{return window.ParkleNative||null}catch(e){return null}})();
+function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
+ const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
+ const base=(b.max||1)>(a.max||1)?b:a;return mg(base,base===b?a:b)}
+function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
+ // a save that can't be read is set aside, never written over
+ try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
+let loaded=null;try{loaded=readJSON(localStorage.getItem('parkle2'),'main')}catch(e){}
+// the Android app keeps a second copy of the save and hands over older copies; take whatever went furthest
+try{const im=localStorage.getItem('parkle2.import');if(im){loaded=mergeSave(loaded,readJSON(im,'import'));localStorage.removeItem('parkle2.import')}}catch(e){}
+try{if(NATIVE&&NATIVE.getSave)loaded=mergeSave(loaded,readJSON(NATIVE.getSave(),'app'))}catch(e){}
+try{if(!loaded)loaded=readJSON(localStorage.getItem('parkle2.prev'),'prev')}catch(e){}
+if(loaded)save=Object.assign(save,loaded);
+try{if(NATIVE&&NATIVE.getSb&&!localStorage.getItem('parkle2.sb')){const sb=NATIVE.getSb();if(sb)localStorage.setItem('parkle2.sb',sb)}}catch(e){}
+// ask the browser not to clear this site's storage when space runs low
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+save.v=Math.max(save.v||0,SAVE_V);
 save.ch=save.ch||{};save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
-function persist(){save.updatedAt=Date.now();try{localStorage.setItem('parkle2',JSON.stringify(save))}catch(e){}try{cloudPush()}catch(e){}}
+function persist(){save.updatedAt=Date.now();writeSave();try{cloudPush()}catch(e){}}
+// write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage
+function writeSave(){const j=JSON.stringify(save);try{const cur=localStorage.getItem('parkle2');if(cur&&cur!==j)localStorage.setItem('parkle2.prev',cur);localStorage.setItem('parkle2',j)}catch(e){}try{if(NATIVE&&NATIVE.putSave)NATIVE.putSave(j)}catch(e){}}
 
 // ===== sound (Parkle's synth voices) =====
 let AC=null,sfxG=null;

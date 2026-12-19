@@ -18,6 +18,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Check that old saves still load and merge (no player loses progress)
+        run: node tests/savecompat.js
       - name: Put a copy of the game inside the app for offline play
         run: mkdir -p android/app/src/main/assets/game && cp index.html android/app/src/main/assets/game/index.html
       - name: Build APK

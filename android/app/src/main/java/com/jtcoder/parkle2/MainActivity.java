@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -41,6 +42,14 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         prefs = getSharedPreferences("parkle2", MODE_PRIVATE);
+        // a second copy of the save kept by the app itself, shared by the web copy and the built-in copy,
+        // so switching between them, or a browser-data clear, never loses progress (the game merges, never replaces)
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public String getSave() { return prefs.getString("save", ""); }
+            @JavascriptInterface public void putSave(String s) { if (s != null && s.length() < 500000 && s.startsWith("{")) prefs.edit().putString("save", s).apply(); }
+            @JavascriptInterface public String getSb() { return prefs.getString("sb", ""); }
+            @JavascriptInterface public void putSb(String s) { if (s != null && s.length() < 20000) prefs.edit().putString("sb", s).apply(); }
+        }, "ParkleNative");
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) {
                 if (exporting && url.startsWith(BUILT_IN)) {

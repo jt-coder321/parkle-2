@@ -16,6 +16,18 @@ The whole game is in `index.html`, with no downloads and no server.
 - GitHub Pages serves `index.html` from the `main` branch, so every push updates the web link.
 - `.github/workflows/android.yml` builds a new APK on every push that changes the game or the app, and attaches it to a new release.
 
+## Keeping players' progress safe
+
+Every update must keep every player's progress, in the browser and in the app. The rules:
+
+- Never change the web address (`https://jt-coder321.github.io/parkle-2/`). Each address keeps its own save, so a new address starts players from level 1.
+- The save always lives under the `parkle2` key. Fields are only ever added, never renamed or removed. Bump `SAVE_V` in `src/p_sound.js` and add a step there if a field's meaning has to change.
+- Saves from different places (the app's own copy, the spare copy, a backup code, the claude.ai save) are merged with `mergeSave`, never written over: the further level, the most coins, every level beaten and every item owned all survive.
+- A save that can't be read is set aside under `parkle2.unreadable.*`, never overwritten.
+- In the app, the game also writes the save to the app's own storage (`ParkleNative`), shared by the web copy and the built-in copy.
+- Players can copy a backup code from Settings and restore it anywhere.
+- Run `node tests/savecompat.js` before every push. It must say "all passed".
+
 ## Build
 
 The game is written in parts under `src/`. Run `python3 build.py` to put them together into `index.html` (and `tests/game.js` for the tests).
