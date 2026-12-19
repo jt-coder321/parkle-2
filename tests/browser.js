@@ -444,6 +444,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
       const G = window.__p2;
       G.startLevel(41);
       G.objRun.scattered = 3; G.objRun.scatteredAt = 3;
+      G.mastRun.taps = G.mastRun.par;
       G.win(41);
     });
     await assertVisible(page, '.objwin.done', 'objective complete win card');
@@ -461,6 +462,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
       const G = window.__p2;
       G.startLevel(42);
       G.objRun.unlockAt = G.objRun.obj.deadline + 1;
+      G.mastRun.taps = G.mastRun.par + 1;
       G.win(42);
     });
     await assertVisible(page, '.objwin.near', 'objective near-miss win card');
@@ -485,6 +487,102 @@ async function runFrames(page, frames, stepMs = 16.666) {
       'route page shows objective set progress');
     await assertNoHorizontalOverflow(page, 'objective route');
     await screenshot(page, 'objective-route');
+
+
+    // Relief + Mastery: HUD par/best, offer/dismiss, hint, scenic/mastery wins.
+    await page.locator('.routec button[data-a="rback"]').click();
+    await assertVisible(page, '#mcard button[data-a="resume"]', 'pause after objective route');
+    await page.locator('#mcard button[data-a="resume"]').click();
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.mast = {best: {43: {taps: 13, blocked: 0}}, star: {43: 1}, sets: {}};
+      G.save.rel = {lv: {43: {f: 2, seq: 2, dseq: 0, oseq: 0}}, scenic: {}, bay: {}};
+      G.startLevel(43);
+      window.__runFrames(30, 16.666);
+    });
+    await page.waitForFunction(() => window.__p2.lv.n === 43 &&
+      document.getElementById('mast').textContent.includes('Par'), null, {polling: 100});
+    const mastHud = await page.locator('#mast').innerText();
+    ok(mastHud.includes('Par 14') && mastHud.includes('Best 13') && mastHud.includes('earned'),
+      `mastery HUD shows par, personal best and star (${mastHud})`);
+    await assertVisible(page, '#reliefBtn', 'relief button after two fails');
+    await assertNoHorizontalOverflow(page, 'mastery HUD');
+    await screenshot(page, 'mastery-hud');
+
+    await page.evaluate(() => { window.__p2.losePanel(); });
+    await assertVisible(page, '.reliefcard h2', 'relief offer heading');
+    const offerText = await page.locator('.reliefcard').innerText();
+    ok(offerText.includes('Free extra bay') && offerText.includes('Free solver hint') &&
+       offerText.includes('Scenic version') && offerText.includes('full progress'),
+      'relief offer names bay, hint, scenic and full credit');
+    await assertNoHorizontalOverflow(page, 'relief offer');
+    await screenshot(page, 'relief-offer');
+    await page.locator('.reliefcard button[data-a="relief-dismiss"]').click();
+    await assertVisible(page, '.card.oos h2', 'dismiss returns to normal lose panel');
+    ok(await page.evaluate(() => window.__p2.save.rel.lv[43].dseq === 2),
+      'dismiss is recorded for this fail, no nag loop');
+
+    await page.locator('.card.oos button[data-a="restart"]').click();
+    await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 43,
+      null, {polling: 100});
+    await runFrames(page, 30);
+    await assertVisible(page, '#reliefBtn', 'relief stays reachable after dismiss');
+    await page.locator('#reliefBtn').click();
+    await assertVisible(page, '.reliefcard button[data-a="relief-hint"]', 'relief menu hint choice');
+    await page.locator('.reliefcard button[data-a="relief-hint"]').click();
+    await page.waitForFunction(() => window.__p2.reliefRun.hintUsed &&
+      window.__p2.reliefRun.hintId >= 0, null, {polling: 100});
+    ok(true, 'solver hint highlights a safe vehicle in browser');
+    await runFrames(page, 10);
+    await assertNoHorizontalOverflow(page, 'relief hint');
+    await screenshot(page, 'relief-hint');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.startLevel(45, {relief: 'scenic'});
+      G.mastRun.taps = G.mastRun.par;
+      G.win();
+    });
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'scenic win Next button');
+    const scenicText = await page.locator('.progressw').innerText();
+    ok(scenicText.includes('Scenic clear') && scenicText.includes('full progress credit'),
+      `scenic win is marked honestly with full credit (${scenicText.replace(/\n/g, ' | ')})`);
+    ok(await page.evaluate(() => window.__p2.save.rel.scenic[45] === 1 &&
+      window.__p2.save.rel.lv[45].f === 0),
+      'scenic win records mark and resets fails');
+    await assertNoHorizontalOverflow(page, 'scenic win');
+    await screenshot(page, 'scenic-win');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.mast = {best: {}, star: {}, sets: {}};
+      G.startLevel(41);
+      G.objRun.scattered = 3; G.objRun.scatteredAt = 3;
+      G.mastRun.taps = G.mastRun.par; G.mastRun.blocked = 0; G.mastRun.boosters = 0;
+      G.win();
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('.progressw')?.innerText.includes('Mastery star earned'),
+      null, {polling: 100});
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'mastery win Next button');
+    const masteryText = await page.locator('.progressw').innerText();
+    ok(masteryText.includes('Mastery star earned') && masteryText.includes('personal best'),
+      `mastery win shows star, taps vs par and best (${masteryText.replace(/\n/g, ' | ')})`);
+    await assertNoHorizontalOverflow(page, 'mastery win');
+    await screenshot(page, 'mastery-win');
+
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.max = 45; G.save.level = 45;
+      G.routeMenu();
+    });
+    await assertVisible(page, '.routec h2', 'District Route mastery progress');
+    const routeMastText = await page.locator('.routec').innerText();
+    ok(routeMastText.includes('Personal Mastery') && routeMastText.includes('mastery stars') &&
+       routeMastText.includes('Best '),
+      'route page shows mastery set and personal best');
+    await assertNoHorizontalOverflow(page, 'mastery route');
+    await screenshot(page, 'mastery-route');
 
     ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ': ' + pageErrors.join(' | ') : ''}`);
     ok(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);

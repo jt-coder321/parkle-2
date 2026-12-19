@@ -433,6 +433,37 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .momcard.objcard p b{color:#21365d}
 @media(max-width:380px){#obj{font-size:11.5px;padding:3px 8px}.objwin{padding:7px 10px}}
 @media(prefers-reduced-motion:reduce){.card.routec{animation:none}}
+
+/* Transparent Relief + Personal Mastery */
+#mast{display:block;width:fit-content;max-width:min(92vw,360px);margin:3px auto 0;padding:3px 10px;border-radius:999px;background:rgba(255,248,234,.94);color:#39415f;border:2px solid #f5b82e;box-shadow:0 2px 0 rgba(20,24,40,.25);font:800 12px/1.25 var(--display);text-align:center;white-space:normal;overflow-wrap:anywhere}
+#mast[hidden],#reliefBtn[hidden]{display:none}
+#reliefBtn{pointer-events:auto;display:block;margin:4px auto 0;min-height:36px;padding:5px 14px;border:2px solid #fff;border-radius:999px;background:linear-gradient(#5ade82,#1d9a46);color:#fff;box-shadow:0 3px 0 #11702f,0 5px 10px rgba(20,30,60,.25);font:800 13px/1.2 var(--display);cursor:pointer;touch-action:manipulation}
+#reliefBtn:active{transform:translateY(2px)}
+.reliefcard{border:5px solid #3fc94b;background:linear-gradient(#fffdf4,#eaffef)}
+.reliefcard h2{color:#176b2d}
+.reliefwhy{font:700 14px/1.35 var(--display);color:#39415f;margin:0 0 10px}
+.reliefchoices{display:flex;flex-direction:column;gap:9px;margin:0 0 10px}
+.reliefchoice{min-height:58px;border:0;border-radius:17px;padding:9px 13px;background:#fff;color:#21365d;box-shadow:0 4px 0 rgba(23,54,93,.16);font:800 16px/1.2 var(--display);text-align:left;cursor:pointer;touch-action:manipulation}
+.reliefchoice small{display:block;margin-top:2px;font:700 12.5px/1.3 var(--display);color:#68708c}
+.reliefchoice[disabled]{opacity:.55;cursor:default}
+.reliefchoice:active{transform:translateY(2px)}
+.mastwin{color:#7a5200}
+.winpanel{gap:0;padding:10px 14px 12px}
+.winpanel .gj{font-size:clamp(28px,8vw,38px)}
+.winpanel .pile{margin:0 0 4px;font-size:23px}
+.winpanel .objwin{padding:6px 10px;margin-bottom:6px}
+.winpanel .objwin b{font-size:14px}
+.winpanel .objwin span{font-size:12px}
+.winpanel .objwin .objdots{font-size:14px;line-height:1.1}
+.winpanel .progressw{padding:6px 10px;margin-bottom:6px}
+.winpanel .progressw b{font-size:14px}
+.winpanel .progressw span{font-size:12px}
+.winpanel .nextprev{padding:6px 10px;margin-bottom:7px}
+.winpanel .nextprev b{font-size:15px}
+.winpanel .nextprev>span{font-size:12px}
+.progressw .mastline{color:#7a5200;font-weight:800}
+.progressw .scenicline{color:#176b2d;font-weight:800}
+@media(max-width:380px){#mast{font-size:11.5px;padding:3px 8px}.reliefchoice{font-size:15px}}
 </style>
 </head>
 <body>
@@ -441,7 +472,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
  <div id="hud">
   <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="obj" hidden></div></div>
+  <div class="mid"><div id="hard" hidden>HARD</div><div id="lvl">Level 1</div><div id="arc" hidden></div><div id="obj" hidden></div><div id="mast" hidden></div><button id="reliefBtn" hidden>🛟 Relief options</button></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>

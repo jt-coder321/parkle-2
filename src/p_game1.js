@@ -430,13 +430,13 @@ function canGo(b,occ,cols,rows){if(b.belt)return beltCol(occ,cols,rows)>=0?0:-1;
 function beltCol(occ,cols,rows,x0){const ok=x=>{if(x<0||x>cols-VW)return false;for(let y=0;y<rows;y++)for(let j=0;j<VW;j++)if(occ[y*cols+x+j]>=0)return false;return true};
  if(x0!==undefined)return ok(x0)?x0:-1;for(let x=0;x<=cols-VW;x++)if(ok(x))return x;return-1}
 // play the lot out greedily under the strictest reading (garage lanes stay closed until the garage is empty): what can leave, in what order
-function drain(P,bs,gars,bars,split,strict){
+function drain(P,bs,gars,bars,split,strict,opt){
  const{cols,rows}=P,o=new Array(cols*rows).fill(-1),at=(x,y)=>y*cols+x;
  gars.forEach(g=>{g.box.forEach(([x,y])=>o[at(x,y)]=10000+g.id);if(strict)g.lane.forEach(([x,y])=>o[at(x,y)]=30000+g.id)});
  const bo=bars.map(b=>({...b,open:false}));bo.forEach(b=>b.cells.forEach(([x,y])=>o[at(x,y)]=20000+b.id));
  const on=new Set(),gq=gars.map(g=>g.q.slice(1));
  bs.forEach(b=>{if(b.belt){on.add(b.id);return}if(b.gar===undefined||gars[b.gar].q[0]===b.id){on.add(b.id);cellsOf(b).forEach(([x,y])=>o[at(x,y)]=b.id)}});
- let dep=0,lf=0;const gone=[];
+ let dep=opt&&+opt.dep||0,lf=opt&&+opt.lf||0;const gone=[];
  // traffic lights: their vehicles turn round every 3 departures, or at once when nothing else can move
  const eff=b=>b.lt&&lf%2?{...b,dir:(b.dir+2)%4}:b;
  const locked=b=>(split&&b.part===2&&[...on].some(i=>bs[i].part===1))||(b.lock>0&&dep<b.lock);
@@ -725,6 +725,9 @@ function startLevel(n,opt){
  buses.forEach(b=>{if(b.st==='lot')cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)});
  const openN=openSpots(lv);slots=[{k:'vip',open:true,bus:-1}];for(let i=0;i<openN;i++)slots.push({k:'open',open:true,bus:-1});for(let i=0;i<7-openN;i++)slots.push({k:'lock',open:false,bus:-1});
  ferry=lv.feats.ferry?{t:0,dock:true}:null;if(ferry)slots[7]={k:'ferry',open:true,bus:-1,dx:0};
+ // Scenic relief is the same generated level with exactly one locked bay
+ // opened free. Layout, queue, mechanics and paid-unlock pricing are unchanged.
+ if(opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
  ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;pourDone=false;lvT=0;seqMin=0;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
  lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f];F.q.push({c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0})});
@@ -733,7 +736,7 @@ function startLevel(n,opt){
  jumpers=[];fx=[];free={lift:1,spot:1,sort:1,mix:1};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent='Level '+n+(arcL?' · '+arcL.roleLabel:'');const arcEl=$('arc');if(arcEl){arcEl.hidden=!arcL;arcEl.textContent=arcL?arcL.focus+' · Arc '+arcL.pos+'/5':'';if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
- resetChain();objStart(lv);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ resetChain();objStart(lv);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
@@ -783,7 +786,7 @@ const BIMG={};if(typeof Image!=='undefined')for(const k in ART){const im=new Ima
 function boostFx(k){if(!lv)return;fx.push({k:'bst',b:k,x:200,y:L.boardTop+(L.boardBot-L.boardTop)*.42,t:0,life:1.05})}
 let barKey='';
 function updateBar(){const cs=coinShow??save.coins;$('coins').textContent=cs;$('ovCoinsN').textContent=cs;
- const n=lv?lv.n:1,key=[n,save.coins,JSON.stringify(free),JSON.stringify(save.ch),pick,slots[0]?.bus,state,slots.filter(x=>!x.open).length].join();if(key===barKey)return;barKey=key;
+ const n=lv?lv.n:1,key=[n,save.coins,JSON.stringify(free),JSON.stringify(save.ch),pick,slots[0]?.bus,state,slots.filter(x=>!x.open).length,typeof reliefFails==='function'?reliefFails(n):0,typeof reliefRun!=='undefined'?reliefRun.mode+reliefRun.hintUsed:''].join();if(key===barKey)return;barKey=key;
  BOOST.forEach((bo,i)=>{const el=$('b'+i);el.className='bst';el.disabled=false;
   if(n<bo.lv){el.classList.add('lock');el.innerHTML=`<span class="lki">${ICON.lock}</span><span class="ga">${ART[bo.k]}</span><span>${bo.name}</span><small class="lk">Lv ${bo.lv} · ${bo.short}</small>`;el.setAttribute('aria-label',bo.name+' booster, '+bo.why+', unlocks at level '+bo.lv);return}
   const ch=save.ch[bo.k]||0,c=costOf(bo);
@@ -792,7 +795,7 @@ function updateBar(){const cs=coinShow??save.coins;$('coins').textContent=cs;$('
   el.disabled=state!=='play'||(bo.k==='lift'&&slots[0].bus>=0)||(bo.k==='spot'&&!slots.some(x=>!x.open));
 
   el.className='bst k-'+bo.k+(bo.k==='lift'&&pick?' on':'');el.innerHTML=`<span class="ga">${ART[bo.k]}</span><span>${bo.name}</span>`+price+tag;el.setAttribute('aria-label',bo.name+(free[bo.k]?', free':ch?', '+ch+' saved':' for '+c+' coins'))});
- updateGift()}
+ updateGift();if(typeof updateReliefBtn==='function')updateReliefBtn()}
 let tipGen=0;function tip(msg,ms){tips.push([msg,ms]);if(tips.length===1)nextTip(tipGen)}
 function nextTip(g){if(g!==tipGen||!tips.length)return;const[m,ms]=tips[0];toast(m,ms);setTimeout(()=>{if(g!==tipGen)return;tips.shift();nextTip(g)},(ms||1600)+300)}
 let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||1600)}
