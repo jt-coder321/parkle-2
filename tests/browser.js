@@ -286,6 +286,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await screenshot(page, 'home');
     ok((await page.locator('#btnRoute').innerText()).includes('District Route opens at Level 41'),
       'home route card shows district and momentum');
+    ok(await page.evaluate(() => !!document.querySelector('#routeHomeArt .landmarksvg')),
+      'home route card shows mini landmark scene');
     await page.locator('#btnRoute').click();
     await assertVisible(page, '.routec h2', 'District Route heading');
     const routeText = await page.locator('.routec').innerText();
@@ -293,6 +295,13 @@ async function runFrames(page, frames, stepMs = 16.666) {
       'route page shows district stops and forgiving momentum');
     ok(await page.evaluate(() => document.getElementById('modal').classList.contains('page')),
       'route is a full page');
+    ok(await page.evaluate(() => !!document.querySelector('.landmarksvg') &&
+      document.querySelectorAll('.lmchip').length === 5),
+      'route landmark is a layered scene with piece chips');
+    ok(await page.evaluate(() => window.__p2.districtStyleFor(43).k === 'market' &&
+      window.__p2.districtStyleFor(53).k === 'ferry' &&
+      window.__p2.chainNext(1, 10, 12) === 2 && window.__p2.chainNext(2, 10, 13) === 1),
+      'district mapping and chain window live in browser');
     await assertNoHorizontalOverflow(page, 'route');
     await screenshot(page, 'route');
     await page.locator('.routec button[data-a="rback"]').click();
