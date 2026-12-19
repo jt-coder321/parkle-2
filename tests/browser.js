@@ -296,6 +296,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.locator('#btnSet2').click();
     await assertVisible(page, '#mcard h2', 'Settings heading');
     ok((await page.locator('#mcard').innerText()).includes('Back up progress'), 'settings shows backup row');
+    ok((await page.locator('#mcard').innerText()).includes('Color symbols'), 'settings shows Color symbols toggle');
+    const swBox = await page.locator('#mcard button.sw').first().boundingBox();
+    ok(swBox && swBox.height >= 44 && swBox.width >= 44,
+      `settings switch hit area >= 44px (${swBox && Math.round(swBox.width)}x${swBox && Math.round(swBox.height)})`);
     await assertNoHorizontalOverflow(page, 'settings');
     await screenshot(page, 'settings');
     await page.locator('#mcard button[data-a="sdone"]').click();
@@ -306,6 +310,15 @@ async function runFrames(page, frames, stepMs = 16.666) {
       document.getElementById('ldList').textContent.includes('Glolunasky'), null, {polling: 100});
     ok((await page.locator('#ldList').innerText()).includes('Jonathan (you)'),
       'leaderboard renders stubbed rows and current player');
+    ok(await page.evaluate(() => document.getElementById('modal').classList.contains('page')),
+      'leaderboard is a full page (no gameplay bleed)');
+    const leadBoxes = await page.evaluate(() => {
+      const h = document.querySelector('.leadhead h2').getBoundingClientRect();
+      const c = document.querySelector('.leadcone').getBoundingClientRect();
+      return {hRight: h.right, coneLeft: c.left, coneVisible: c.width > 0};
+    });
+    ok(!leadBoxes.coneVisible || leadBoxes.hRight <= leadBoxes.coneLeft + 1,
+      `leaderboard cone clear of title (title ends ${Math.round(leadBoxes.hRight)}, cone at ${Math.round(leadBoxes.coneLeft)})`);
     await assertNoHorizontalOverflow(page, 'leaderboard');
     await screenshot(page, 'leaderboard');
     await page.locator('#mcard button[data-a="ldback"]').click();
