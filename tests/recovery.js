@@ -1,0 +1,75 @@
+// Recovery PR: default-on audit evidence, stale-version forced restart with
+// loop guard/offline safety, crash/boot markers, corrupt-save recovery,
+// stuck watchdog, recovery telemetry.
+const fs = require('fs');
+const read = f => fs.readFileSync(f, 'utf8');
+const g1 = read('src/p_game1.js'), g3 = read('src/p_game3.js'), mech = read('src/p_mech.js'),
+  shop = read('src/p_shop.js'), sound = read('src/p_sound.js'), head = read('src/p_head.html');
+let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fail++; };
+
+// --- Part A: default-on audit evidence (defaults are what the audit reports) ---
+ok(/save\.sym===true/.test(shop), 'audit: color symbols OFF by default (opt-in)');
+ok(/save\.music!==false/.test(shop) && /!!save\.sound/.test(shop), 'audit: music + sound effects ON by default, Settings toggles');
+ok(/save\.vib!==false/.test(shop), 'audit: vibration ON by default, Settings toggle');
+ok(/save\.fx!==false/.test(shop) && /prefers-reduced-motion/.test(head), 'audit: motion effects ON by default, reduced-motion respected');
+ok(/save\.wx!==false/.test(shop), 'audit: weather overlay ON by default, Settings toggle');
+ok(/want3d\(\)\{return save\.g3!==false\}/.test(read('src/p_3d.js')), 'audit: 3D look ON by default, Settings/Pause toggle + slow auto-off');
+ok(!/Notification|requestPermission/.test(g1 + g3 + mech + shop), 'audit: no notifications, no permission prompts');
+ok(/anaQueue/.test(sound) && /anaFlush/.test(mech), 'audit: anonymous analytics submission ON by default (flagged for J, unchanged)');
+ok(/if\(!save\.lbName\)return/.test(mech), 'audit: leaderboard submission only after player sets a name');
+ok(/titleLoop/.test(head) && /reduced/.test(g1), 'audit: home loop video autoplays muted, hidden for reduced-motion');
+
+// --- Part B: stale decision pure logic ---
+const fnStart = mech.indexOf('function staleDecision');
+const fnText = mech.slice(fnStart, mech.indexOf('\nfunction clearStaleCache', fnStart));
+const staleDecision = eval('(' + fnText + ')');
+const now = 1000000000;
+ok(staleDecision('aaa', 'bbb', null, now, true) === 'reload', 'stale: older build + newer proven = forced reload');
+ok(staleDecision('aaa', 'aaa', null, now, true) === 'none', 'stale: same build = no reload');
+ok(staleDecision('aaa', 'bbb', null, now, false) === 'none', 'stale: offline = never force restart');
+ok(staleDecision('aaa', null, null, now, true) === 'none', 'stale: no proven newer build = no reload');
+ok(staleDecision('aaa', 'bbb', {build: 'bbb', at: now - 1000}, now, true) === 'blocked', 'stale: loop guard blocks repeat reload for same build');
+ok(staleDecision('aaa', 'ccc', {build: 'bbb', at: now - 1000}, now, true) === 'reload', 'stale: even newer build still reloads');
+ok(staleDecision('aaa', 'bbb', {build: 'bbb', at: now - 11 * 60 * 1000}, now, true) === 'reload', 'stale: guard expires after 10 minutes');
+ok(/navigator\.onLine===false/.test(mech) && /cache:'no-store'/.test(mech), 'stale check: online-only, uncached version fetch');
+ok(!/uplater|Later<\/button>/.test(mech.split('maybeAskName')[0].split('recovery first')[1] || ''), 'stale: no Later option on forced update');
+ok(/clearStaleCache/.test(mech) && /serviceWorker/.test(mech), 'stale: restart clears caches + service worker');
+ok(/file:/.test(mech) && /jt-coder321\.github\.io/.test(mech), 'stale: Android built-in (file) copy checks web version too');
+
+// --- crash / boot markers ---
+ok(/parkle2\.boot/.test(g1) && /__p2prevBoot/.test(g1), 'boot marker written before game code, previous boot read');
+ok(/ok:1/.test(g3), 'boot marked ok after init');
+ok(/parkle2\.crash/.test(g1) && /unhandledrejection/.test(g1), 'crash marker counts errors + promise rejections');
+ok(/__p2recover/.test(mech) && /c\.n>=2/.test(mech), 'repeat crash auto-restarts once, first crash offers restart');
+ok(/bootFails/.test(mech) && /prev\.build!==BUILD/.test(mech), 'boot failure on same build routes to recovery, new build proceeds');
+
+// --- corrupt / damaged save ---
+function boot(store, native) {
+  const ls = {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; }};
+  const code = read('src/p_sound.js');
+  const a = code.indexOf('let save='), b = code.indexOf('save.ch=save.ch||{};');
+  const win = {ParkleNative: native};
+  const fn = new Function('localStorage', 'window', 'navigator', code.slice(a, b) + '\nreturn {save,win:window}');
+  return fn(ls, win, {});
+}
+let r = boot({parkle2: '{broken', 'parkle2.prev': JSON.stringify({max: 42, level: 42, coins: 900, own: {hat: ['none', 'cap']}})});
+ok(r.save.max === 42 && r.save.coins === 900 && r.win.__p2recovered === 1 && r.save.rec.saveRecovered === 1,
+  'corrupt main: spare copy restores progress, recovery flagged + counted');
+r = boot({parkle2: '{broken'}, {getSave: () => JSON.stringify({max: 17, level: 17, coins: 5}), putSave: () => {}});
+ok(r.save.max === 17 && r.win.__p2recovered === 1, 'corrupt main: native app copy restores progress');
+r = boot({parkle2: JSON.stringify({max: 'x', level: 0, coins: NaN, ch: {lift: 'y', spot: 3}, won: 'no'})});
+ok(r.save.max === 1 && r.save.level >= 1 && r.save.coins === 0 && r.save.ch.lift === 0 && r.save.ch.spot === 3,
+  'damaged fields sanitized, good fields kept');
+r = boot({parkle2: JSON.stringify({max: 30, level: 30, coins: 777, rec: {crashes: 4}})});
+ok(r.save.max === 30 && r.save.coins === 777 && r.save.rec.crashes === 4 && r.save.rec.staleReloads === 0,
+  'recovery telemetry init preserves counts + progress');
+ok(/unreadable\.'\+tag/.test(sound), 'unreadable save still set aside, never overwritten');
+
+// --- stuck watchdog ---
+ok(/__p2frame/.test(g3) && /now-frameAt>6000/.test(mech), 'frozen frame loop detected while playing');
+ok(/invalid=!lv/.test(mech) && /Restart level/.test(mech) && /Go home/.test(mech), 'invalid board state offers restart level / home');
+ok(/document\.hidden/.test(mech.split('stuck watchdog')[1] || ''), 'watchdog ignores hidden tab');
+ok(/version:'3\.9\.2'/.test(mech), "What's New v3.9.2 entry present");
+
+process.exitCode = fail ? 1 : 0;
+console.log(fail ? fail + ' failed' : 'all passed');

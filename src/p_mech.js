@@ -153,14 +153,113 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
   L_.innerHTML='';rows.forEach((r,i)=>{const row=document.createElement('div');row.className='bdrow'+(r.id===me?' me':'');const a=document.createElement('b');a.textContent=i<3?['🥇','🥈','🥉'][i]:(i+1)+'.';const n=document.createElement('span');n.textContent=r.name+(r.id===me?' (you)':'');const l=document.createElement('em');l.textContent='Level '+r.level;row.append(a,n,l);L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
-// updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='@BUILDCODE@';let newBuild=null,updAskedFor=null;
-function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
- fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD){newBuild=j.build;if(state==='play')setTimeout(askUpdate,800)}}).catch(()=>{})}
-function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
- modal(`<h2>Update ready</h2><p>A new version of Parkle 2 is out. Your progress is saved.</p><div class="btns"><button class="big" data-a="upnow">Update now</button><button class="lnk" data-a="uplater">Later</button></div>`,
-  a=>{if(a==='upnow'){persist();try{location.replace(location.pathname+'?v='+newBuild)}catch(e){}return}closeModal();state='play'})}
-let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?60*1000:3000)}updTick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+// ===== recovery first: stale version, crash, stuck =====
+// Players on an older build, or whose game crashed or wedged, get restarted
+// into the newest build with progress intact. Progress is persisted before
+// every restart, restarts are loop-guarded, and offline play is never
+// interrupted: a restart only happens when a newer build is proven to exist
+// or the game itself is broken.
+const BUILD='@BUILDCODE@';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const P2_HOME='https://jt-coder321.github.io/parkle-2/';
+function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
+function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
+function setRestartGuard(g){try{sessionStorage.setItem('parkle2.restartTry',JSON.stringify(g))}catch(e){}}
+// pure decision, unit-tested: reload only when a different build is proven
+// online and this session has not already tried that exact build recently
+function staleDecision(build,latest,guard,now,online){
+ if(!online||!latest||latest===build)return'none';
+ if(guard&&guard.build===latest&&now-guard.at<10*60*1000)return'blocked';
+ return'reload'}
+function clearStaleCache(){const jobs=[];
+ try{if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))))}catch(e){}
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))))}catch(e){}
+ return Promise.all(jobs).catch(()=>{})}
+function hardRestart(reason,target){
+ try{persist()}catch(e){}
+ const g=restartGuard(),now=Date.now();
+ const n=g&&now-g.at<10*60*1000?(g.n||0)+1:1;
+ setRestartGuard({build:target||BUILD,at:now,n});
+ recBump(reason==='stale'?'staleReloads':'recoveries');
+ const go=()=>{try{
+   if(location.protocol==='https:')location.replace(location.pathname+'?v='+(target||BUILD)+'-'+now);
+   else location.replace(P2_HOME+'?v='+(target||BUILD)+'-'+now);
+  }catch(e){try{location.reload()}catch(e2){}}};
+ // a wedged cache/service worker is the usual reason an old build sticks
+ clearStaleCache().then(go);setTimeout(go,1200)}
+function recoverOverlay(title,body,actions){
+ if(recoverShown)return;recoverShown=true;
+ const wasPlay=state==='play';if(wasPlay)state='paused';
+ try{persist()}catch(e){}
+ const btns=actions.map((a,i)=>`<button class="big${i?' plain':''}" data-a="rc${i}">${a[0]}</button>`).join('');
+ modal(`<h2>${title}</h2><p>${body}</p><div class="btns">${btns}</div>`,
+  a=>{recoverShown=false;const i=+String(a).slice(2);closeModal();
+   if(actions[i]&&actions[i][1])actions[i][1]();
+   else if(wasPlay&&state==='paused')state='play'})}
+function checkUpdate(){
+ if(window.claude||typeof location==='undefined'||typeof fetch!=='function')return;
+ if(!['https:','http:','file:'].includes(location.protocol))return;
+ if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
+ const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
+ fetch(url,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||!j.build)return;
+  const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
+  if(d==='none')return;
+  newBuild=j.build;
+  if(d==='blocked'){
+   if(blockedShownFor===j.build)return;blockedShownFor=j.build;
+   // already restarted once and still on the old build: do not loop.
+   // Offer a manual cache-clearing restart, or keep playing this build.
+   recoverOverlay('Update is stuck','A newer Parkle 2 is out, but this copy is still loading the old one. Your progress is saved either way.',
+    [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',null]]);
+   return}
+  if(updForcedFor===newBuild)return;updForcedFor=newBuild;
+  // older version proven: restart into the new build before play continues
+  recoverOverlay('Updating Parkle 2','You are on an older version. Restarting into the newest one now — your progress, coins and items are saved.',
+   [['Restart now',()=>hardRestart('stale',newBuild)]]);
+  setTimeout(()=>{if(updForcedFor===newBuild)hardRestart('stale',newBuild)},3000);
+ }).catch(()=>{})} // fetch failed (offline/server): keep playing, no restart
+function askUpdate(){checkUpdate()}
+let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?60*1000:1500)}updTick();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+// crash during play: first crash offers a restart, a repeat crash on the same
+// level/build restarts automatically once (loop-guarded), then manual only
+window.__p2recover=function(){
+ recBump('crashes');
+ const c=window.__p2crash,g=restartGuard(),now=Date.now();
+ const tried=g&&now-g.at<10*60*1000?(g.n||0):0;
+ if(c&&c.n>=2&&tried<1){toast('Parkle hit a snag twice — restarting with your progress saved',2200);
+  setTimeout(()=>hardRestart('crash'),600);return}
+ recoverOverlay('Parkle hit a snag','Something crashed, but your progress is saved. Restarting usually fixes it.',
+  [['Restart game',()=>hardRestart('crash')],['Keep playing',null]])};
+// last open never finished loading on this same build: offer cache-clear restart
+(function bootCheck(){
+ const prev=window.__p2prevBoot;
+ if(window.__p2recovered){try{persist()}catch(e){}
+  setTimeout(()=>toast('Progress recovered from your backup copy — nothing was lost',3200),1200)}
+ if(!prev||prev.ok||prev.build!==BUILD)return;
+ recBump('bootFails');
+ setTimeout(()=>recoverOverlay('Parkle didn\'t finish loading','Last time Parkle stopped while loading. Your progress is saved. Clearing the stale copy and restarting usually fixes it.',
+  [['Clear cache and restart',()=>hardRestart('boot')],['Continue anyway',null]]),800);
+})();
+// stuck watchdog: frozen frame loop or an invalid board state while playing
+let stuckShownFor=0;
+setInterval(()=>{
+ try{
+  if(document.hidden||state!=='play'||recoverShown)return;
+  const now=performance.now(),frameAt=window.__p2frame||0;
+  const invalid=!lv||!Array.isArray(buses)||!Array.isArray(slots)||slots.length<2||
+   buses.some(b=>b&&(b.x!==undefined&&!isFinite(b.x)||b.y!==undefined&&!isFinite(b.y)));
+  const frozen=frameAt>0&&now-frameAt>6000;
+  if(!invalid&&!frozen)return;
+  if(stuckShownFor===(lv?lv.n:-1))return;stuckShownFor=lv?lv.n:-1;
+  recBump('stuck');
+  const n=lv?lv.n:(save.level||1);
+  recoverOverlay('This level looks stuck','The board stopped responding, but your progress is saved. Restart the level fresh, or head home.',
+   [['Restart level',()=>{state='play';startLevel(n)}],
+    ['Restart game',()=>hardRestart('stuck')],
+    ['Go home',()=>{state='title';$('title').hidden=false}]]);
+ }catch(e){}
+},2000);
 function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='play')return;namePrompted=true;state='paused';
  modal(`<h2>Join the leaderboard</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();state='play'})}
@@ -172,6 +271,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.9.2',date:'Dec 19',category:'fix',title:'Stuck or out of date? Parkle restarts itself',body:['If you open an older version, Parkle now restarts into the newest one automatically — progress, coins and items are saved first','If the game crashes or a level wedges, a recovery screen restarts you safely instead of leaving a frozen page','If your main save copy is ever damaged, Parkle restores your backup copy and tells you','Offline play is never interrupted: restarts only happen when a newer version is really there']},
  {version:'3.9.1',date:'Dec 19',category:'fix',title:'Color symbols off by default',body:['Color symbols are now off by default, including for existing players','Want a shape on every rider and vehicle? Turn them on in Settings > Color symbols','Your choice sticks from now on']},
  {version:'3.9',date:'Dec 19',category:'riders',title:'Character Requests',body:['From level 41, a named regular waits at each district bus stop: Ana at the market, Theo at the signals, Maya at the ferry, Bram at the terminus','Each request spans two levels: board riders for them, then send a vehicle their way','Requests start at your current levels, never expire, and never block progress','Miss a part? Finish it on a replay or your next level, no rush and no guilt','Complete a request for a sticker for your route page, plus coins and a booster']},
  {version:'3.8',date:'Dec 19',category:'challenges',title:'Relief and Mastery',body:['After 2 tough attempts on a level, free relief appears: an extra bay for this attempt, a solver-proven safe hint, or a Scenic version with +1 bay','Relief is always your choice, never costs coins, and Scenic or relief clears keep full progress, route and Momentum credit','From level 41, every level shows a par tap target and your personal best','Clear at or under par without boosters or a relief bay to earn a mastery star; collect 5 in a set for a claim-once reward','Replay anytime to improve your best or earn a missed star']},

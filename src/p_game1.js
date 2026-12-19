@@ -1,5 +1,18 @@
 <script>
-addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#22283a;color:#fff;font:13px sans-serif;padding:8px;border-radius:8px';d.textContent='Parkle 2 error: '+(e.message||e)+' line '+(e.lineno||'');document.body.appendChild(d)});
+// Crash/boot markers run before anything else, so a build that dies while loading
+// is noticed on the next open and routed to recovery instead of a frozen page.
+const __P2_BUILD='@BUILDCODE@';window.__p2build=__P2_BUILD;
+(function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
+ window.__p2prevBoot=prev;
+ try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
+ const note=msg=>{try{let c=null;try{c=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
+  const lv=(window.__p2&&window.__p2.lv)?window.__p2.lv.n:0;
+  if(!c||c.build!==__P2_BUILD||Date.now()-c.at>864e5)c={build:__P2_BUILD,at:Date.now(),n:0,lv:0};
+  c.n++;c.at=Date.now();c.lv=lv;c.msg=String(msg||'').slice(0,120);
+  localStorage.setItem('parkle2.crash',JSON.stringify(c));window.__p2crash=c}catch(e){}
+  if(window.__p2recover)try{window.__p2recover(msg)}catch(e){}};
+ addEventListener('error',e=>note(e.message||e));
+ addEventListener('unhandledrejection',e=>note((e.reason&&e.reason.message)||e.reason||'promise'))})();
 {
 // ===== helpers =====
 const $=id=>document.getElementById(id);
