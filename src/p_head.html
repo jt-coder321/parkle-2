@@ -4,6 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Parkle 2</title>
+<style id="bootCss">
+/* Critical first paint: Sunny Toy Town loading screen before any game art,
+   canvas, HUD or title markup can flash. Kept tiny and asset-free. */
+html,body{margin:0;height:100%;background:#8fd07a}
+#bootLoad{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;box-sizing:border-box;
+ background:radial-gradient(ellipse 220px 70px at 12% 10%,rgba(255,255,255,.95),transparent 70%),
+ radial-gradient(ellipse 260px 80px at 88% 7%,rgba(255,255,255,.9),transparent 70%),
+ linear-gradient(#55bfff 0,#aee6ff 38%,#dff6ff 68%,#b9ec9d 88%,#79c95f 100%);
+ color:#17365d;font-family:Fredoka,Nunito,system-ui,sans-serif;text-align:center;transition:opacity .18s ease}
+#bootLoad.done{opacity:0;pointer-events:none}
+#bootLoad .bootCard{width:min(340px,100%);padding:28px 24px 24px;border-radius:30px;box-sizing:border-box;
+ background:linear-gradient(#fffdf4,#fff0c9);border:3px solid rgba(255,255,255,.95);
+ box-shadow:0 7px 0 rgba(23,54,93,.22),0 18px 36px rgba(23,54,93,.18)}
+#bootLoad .bootLogo{font-size:56px;line-height:.95;font-weight:700;color:#fff;
+ text-shadow:0 4px 0 #c24a31,0 7px 14px rgba(20,40,80,.3)}
+#bootLoad .bootLogo b{display:inline-grid;place-items:center;width:56px;height:56px;margin-left:7px;border-radius:17px;
+ background:linear-gradient(#ffd25a,#f5b82e);color:#4a3200;text-shadow:none;box-shadow:0 4px 0 #b98410;vertical-align:middle;font-size:42px}
+#bootLoad .bootBus{font-size:54px;line-height:1.15;margin:12px 0 4px}
+#bootLoad .bootTrack{height:18px;margin:16px 0 9px;border-radius:999px;background:#e4e7f0;overflow:hidden;
+ box-shadow:inset 0 2px 4px rgba(23,54,93,.18);border:2px solid #fff}
+#bootLoad .bootFill{height:100%;width:8%;border-radius:999px;background:repeating-linear-gradient(135deg,#3fc94b 0 14px,#2f9e44 14px 28px);
+ transition:width .25s ease}
+#bootLoad .bootLabel{font-size:16px;font-weight:700;color:#33507e;min-height:22px}
+#bootLoad .bootRestart{margin-top:14px;min-height:48px;padding:0 18px;border:0;border-radius:15px;
+ background:linear-gradient(#e05236,#c93a24);color:#fff;box-shadow:0 4px 0 #9c2a16;
+ font:700 17px Fredoka,Nunito,system-ui,sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#bootLoad,#bootLoad .bootFill{transition:none}}
+</style>
+<script>
+/* Boot progress from real stages: parse, title DOM, game code, save/menus,
+   first frame. Recovery can dismiss this instantly; a watchdog offers a
+   restart instead of leaving a frozen loading screen. */
+(function(){var pct=8,label='Loading town…',done=false,held=/[?&]bootHold=1(?:&|$)/.test(location.search),started=Date.now();
+ function paint(){var el=document.getElementById('bootLoad');if(!el)return;
+  var fill=document.getElementById('bootFill'),lab=document.getElementById('bootLabel'),bar=document.getElementById('bootBar');
+  if(fill)fill.style.width=pct+'%';if(lab)lab.textContent=label;
+  if(bar){bar.setAttribute('aria-valuenow',String(pct));bar.setAttribute('aria-valuetext',label)}}
+ function set(p,l){if(done)return;pct=Math.max(pct,Math.min(100,p));if(l)label=l;paint()}
+ function finish(force){if(done||(held&&!force))return;done=true;pct=100;label='Ready';paint();
+  var el=document.getElementById('bootLoad');if(!el)return;
+  var wait=force?0:Math.max(0,450-(Date.now()-started));
+  setTimeout(function(){el.classList.add('done');el.setAttribute('aria-hidden','true');
+   setTimeout(function(){el.hidden=true},220)},wait)}
+ window.__p2boot={set:set,finish:finish,show:function(p,l){done=false;held=true;var el=document.getElementById('bootLoad');
+   if(el){el.hidden=false;el.classList.remove('done');el.removeAttribute('aria-hidden')}pct=p||62;label=l||'Loading town…';paint()},
+  get pct(){return pct},get done(){return done}};
+ window.__p2bootDone=function(){finish(true)};
+ document.addEventListener('DOMContentLoaded',function(){set(25,'Loading town…');paint()});
+ setTimeout(function(){if(done)return;var el=document.getElementById('bootLoad');if(!el||el.hidden)return;
+  label='Still loading…';paint();
+  if(!document.getElementById('bootRestart')){var b=document.createElement('button');b.id='bootRestart';
+   b.className='bootRestart';b.type='button';b.textContent='Restart';
+   b.onclick=function(){location.reload()};el.querySelector('.bootCard').appendChild(b)}},12000);
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#2f6fd8"><meta name="mobile-web-app-capable" content="yes">
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}));</script>
 <script>window.PARKLE2_SB={url:"https://gnlpbhihamjplrsmkrdt.supabase.co",key:"sb_publishable_RsVoUybBpfesMkmHQckhag_xaEkC5e9"};</script>
@@ -22,7 +77,7 @@ html,body{height:100%;margin:0}
 body{background:var(--grass);color:var(--ink);font:16px/1.4 var(--body);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #col{position:fixed;top:0;bottom:0;pointer-events:none}
-#hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 6px}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 6px}
 #hud .mid{flex:1;text-align:center}
 #lvl{font:700 21px/1.1 var(--display);white-space:nowrap;letter-spacing:.5px;color:#fff;text-shadow:2px 0 0 #2a3150,-2px 0 0 #2a3150,0 2px 0 #2a3150,0 -2px 0 #2a3150,1.5px 1.5px 0 #2a3150,-1.5px 1.5px 0 #2a3150,1.5px -1.5px 0 #2a3150,-1.5px -1.5px 0 #2a3150,0 4px 0 #2a3150}
 .rb{pointer-events:auto;width:46px;height:46px;border-radius:15px;border:2px solid #fff;background:linear-gradient(#5fa1ff,var(--blue) 55%,#2f6fd8);color:#fff;display:grid;place-items:center;box-shadow:0 4px 0 var(--blued),0 6px 8px rgba(20,30,60,.25);cursor:pointer;padding:0}
@@ -241,6 +296,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #modal.page .card.shopc>*,#modal.page .card.newsc>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
 #modal.page .shead h2{font-size:26px}.shead .x.back{display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(34,40,58,.12)}
 @keyframes slidein{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
+#btnPause{width:auto;min-width:60px;padding:3px 9px}#btnPause svg{width:20px;height:14px}.menulab{font:800 11px/1 var(--display)}
 .rb{position:relative}.rb .dot{position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#ff3b4f;border:2px solid #fff}.rb .dot[hidden]{display:none}
 .mbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mbtns .big{width:100%;min-height:50px;font-size:17px;position:relative}.mbtns .big.wide{grid-column:1/-1}
 .mbtns .big .rdy{position:absolute;top:-7px;right:-4px;background:#ff3b4f;color:#fff;font:700 11px var(--display);padding:2px 7px;border-radius:999px;border:2px solid #fff}
@@ -422,8 +478,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* Named Objectives: compact HUD pill + win-sheet stamp card */
 /* HUD words budget: one compact icon/number chip row during play. Full
    objective/request/mastery text lives in pause/win, never stacked pills. */
-.chiprow{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:3px;max-height:34px;overflow:hidden}
-.hchip{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:30px;padding:0 8px;border-radius:999px;font:800 12px/1 var(--display);white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.chiprow{flex:1 1 100%;order:4;display:flex;justify-content:center;align-items:center;gap:4px;margin-top:0;max-height:34px;overflow:hidden}
+.hchip{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:30px;padding:0 7px;border-radius:999px;font:800 12px/1 var(--display);white-space:nowrap;cursor:pointer;touch-action:manipulation}
 #obj{background:rgba(34,40,58,.82);color:#fff;border:2px solid var(--role,#ffd25a);box-shadow:0 2px 0 rgba(20,24,40,.3)}
 #obj[hidden]{display:none}
 .objwin{width:min(330px,100%);margin:0 auto 8px;padding:8px 12px;border-radius:16px;background:#fff7d6;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);text-align:center;border:2px solid #f5b82e}
@@ -485,6 +541,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .progressw .mastline{color:#7a5200;font-weight:800}
 .progressw .scenicline{color:#176b2d;font-weight:800}
 .winchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(330px,100%);margin:0 auto 7px}
+.hchip:after,.winchip:after{content:'›';opacity:.55;font-weight:800}
 .winchip{min-height:36px;border:2px solid rgba(20,24,40,.14);border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);padding:5px 12px;font:800 15px var(--display);cursor:pointer}
 .winchip.done{background:linear-gradient(#fff3c4,#ffe58a);border-color:#f5b82e}
 .winchip.near{background:linear-gradient(#e9f6ff,#d4ecff);border-color:#7cc0ff}
@@ -493,15 +550,67 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 @media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:19px}.reliefchoice{font-size:15px}}
 .huddetail{margin:0 0 10px;padding:9px 12px;border-radius:16px;background:#fff;text-align:left;box-shadow:0 2px 0 rgba(20,24,40,.12)}
 .huddetail div{font:700 13px/1.35 var(--display);color:#39415f;margin:2px 0}
+
+/* Level Browser: Sunny Cards page, grouped districts, no sideways scroll */
+.tbtns .big.wide{grid-column:1/-1}
+#modal.page .card.levelsc{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%);position:relative;overflow:hidden;text-align:left}
+#modal.page .card.levelsc:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 54px at 8% 6%,rgba(255,255,255,.95),transparent 70%),radial-gradient(ellipse 220px 64px at 92% 4%,rgba(255,255,255,.9),transparent 70%),linear-gradient(transparent 90%,rgba(63,180,74,.5) 90%)}
+.card.levelsc>*{position:relative;z-index:1;width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+.levelhead{display:flex;align-items:flex-start;gap:12px;flex:none}
+.levelhead h2{margin:0;font-size:clamp(32px,9vw,42px);line-height:1;color:#17365d;text-shadow:0 2px 0 rgba(255,255,255,.75)}
+.levelhead .x.back{flex:none;width:54px;height:54px;border:0;border-radius:17px;background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(23,54,93,.18);display:grid;place-items:center;cursor:pointer}
+.levelsub{flex:1;min-width:0}.levelsub p{margin:5px 0 0;color:#33507e;font:800 15px/1.25 var(--display)}
+.leveltools{flex:none;margin-top:12px;padding:11px;border-radius:22px;background:linear-gradient(#fffdf4,#fff6df);border:2px solid rgba(255,255,255,.95);box-shadow:0 5px 0 rgba(23,54,93,.13)}
+.levelsearch{display:flex;gap:8px}.levelsearch input{flex:1;min-width:0;min-height:50px;padding:10px 13px;border:2px solid #f0dfbd;border-radius:15px;background:#fff;color:var(--ink);font:700 17px var(--display)}
+.levelsearch button{flex:none;min-height:50px;padding:0 16px;border:0;border-radius:15px;background:linear-gradient(#e05236,#c93a24);color:#fff;box-shadow:0 4px 0 #9c2a16;font:800 16px var(--display);cursor:pointer}
+.leveljumps{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.leveljumps button{min-height:38px;padding:0 11px;border:0;border-radius:999px;background:#fff;color:#33507e;box-shadow:0 3px 0 rgba(23,54,93,.14);font:800 13.5px var(--display);cursor:pointer}
+.leveljumps button.on{background:#ffd25a;color:#5b3a19}
+.levelpreview{flex:none;margin-top:10px;padding:11px 13px;border-radius:20px;background:linear-gradient(#fff3c4,#ffe58a);border:2px solid #fff;box-shadow:0 4px 0 rgba(23,54,93,.14);color:#21365d}
+.levelpreview b{display:block;font:800 17px/1.2 var(--display)}
+.levelpreview span{display:block;margin-top:2px;color:#68708c;font:700 13.5px/1.3 var(--display)}
+.levelscroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 2px 16px;scrollbar-width:none}
+.levelscroll::-webkit-scrollbar{display:none}
+.levelgroup{margin:0 0 10px;border-radius:22px;background:rgba(255,248,234,.72);box-shadow:0 4px 0 rgba(23,54,93,.1);overflow:hidden}
+.levelgroup>button{width:100%;min-height:58px;display:flex;align-items:center;gap:10px;padding:10px 13px;border:0;background:transparent;color:#21365d;text-align:left;cursor:pointer;touch-action:manipulation}
+.levelgroup>button .gnum{flex:none;min-width:62px;padding:6px 8px;border-radius:999px;background:#fff;color:#33507e;text-align:center;font:800 14px var(--display);box-shadow:0 2px 0 rgba(23,54,93,.12)}
+.levelgroup>button .gtext{flex:1;min-width:0}
+.levelgroup>button b{display:block;font:800 16.5px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.levelgroup>button small{display:block;margin-top:1px;color:#68708c;font:700 12.5px/1.25 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.levelgroup>button .chev{flex:none;font:800 22px var(--display);color:#8aa0c2}
+.levelgroup.open{background:rgba(255,248,234,.94)}
+.levellist{display:flex;flex-direction:column;gap:8px;padding:0 10px 11px}
+.levelrow{width:100%;display:flex;align-items:center;gap:10px;padding:10px 11px;border:2px solid rgba(255,255,255,.95);border-radius:19px;background:linear-gradient(#fffdf4,#fff6df);box-shadow:0 4px 0 rgba(23,54,93,.13);color:#21365d;text-align:left;cursor:pointer;touch-action:manipulation}
+.levelrow .num{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#d9dbe6;color:#68708c;font:800 16px var(--display);border:3px solid #fff}
+.levelrow.done .num{background:#2f9e44;color:#fff}
+.levelrow.cur{outline:3px solid #ffd25a}.levelrow.cur .num{background:#ff8a1f;color:#fff}
+.levelrow.lock{opacity:.78}.levelrow.focus{outline:3px solid var(--blue)}
+.levelrow .ltext{flex:1;min-width:0}
+.levelrow b{display:block;font:800 16px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.levelrow small{display:block;margin-top:1px;color:#68708c;font:700 12.5px/1.3 var(--display)}
+.levelrow .marks{flex:none;font-size:16px;letter-spacing:1px;white-space:nowrap}
+.levelrow .go{flex:none;min-width:52px;padding:7px 9px;border-radius:12px;background:linear-gradient(#ffd25a,var(--gold));color:#4a3200;box-shadow:0 3px 0 #b98410;text-align:center;font:800 13.5px var(--display)}
+.levelrow.lock .go{background:#e4e7f0;color:#68708c;box-shadow:0 3px 0 #a9adbd}
+.levelempty{padding:18px;border-radius:22px;background:linear-gradient(#fffdf4,#fff6df);color:#68708c;text-align:center;font:800 16px var(--display)}
+@media(max-width:380px){.levelrow .marks{display:none}.levelgroup>button .gnum{min-width:54px}.levelsearch button{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){.card.levelsc{animation:none}}
 </style>
 </head>
 <body>
+<div id="bootLoad" role="status" aria-label="Parkle 2 loading">
+ <div class="bootCard">
+  <div class="bootLogo">Parkle<b>2</b></div>
+  <div class="bootBus" aria-hidden="true">🚌</div>
+  <div class="bootTrack" id="bootBar" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8" aria-valuetext="Loading town…"><div class="bootFill" id="bootFill"></div></div>
+  <div class="bootLabel" id="bootLabel">Loading town…</div>
+ </div>
+</div>
 <canvas id="cv"></canvas>
 <div id="col">
  <div id="hud">
-  <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
+  <button class="rb" id="btnPause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="lvl">Level 1</div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>🛟</button></div></div>
+  <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>
@@ -527,7 +636,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
   </ul>
   <div class="tspacer"></div>
   <button class="routecard" id="btnRoute" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span><span id="routeHomeArt" aria-hidden="true"></span></button>
-  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
+  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big blue" id="btnLevels">🚌 Levels</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnHow">❓ How to Play</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
  </div>
 </div>
 <div class="ov" id="modal" hidden>
