@@ -171,26 +171,116 @@ for (const raw of ['null', '42', '"hello"', 'true']) {
   ok(!threw, 'unreadable set-aside quota failure does not crash boot');
 }
 {
-  const store = {parkle2: JSON.stringify(valid({max: 4, level: 4}))};
+  const store = {parkle2: JSON.stringify(valid({max: 4, level: 4})),
+    'parkle2.prev': JSON.stringify(valid({max: 3, level: 3}))};
   let nativePut = null;
   const ctx = boot(store, {putSave: v => { nativePut = v; }},
     {failSet: k => k === 'parkle2.prev'});
   ctx.save.max = 30; ctx.save.level = 30;
-  let threw = false;
-  try { ctx.writeSave(); } catch (_) { threw = true; }
-  ok(!threw && nativePut && JSON.parse(nativePut).max === 30,
-    'prev-copy quota failure does not crash and native copy is written');
-  // Known limitation, intentionally not asserted as desired: writeSave uses one try block for
-  // prev+main, so a prev quota failure can skip the main localStorage write. Native still saves.
+  let threw = false, r = null;
+  try { r = ctx.writeSave(); } catch (_) { threw = true; }
+  ok(!threw && JSON.parse(store.parkle2).max === 30,
+    'prev-copy quota failure never skips the main progress save');
+  ok(r && r.main === true && r.prev === false && r.native === true &&
+     nativePut && JSON.parse(nativePut).max === 30 &&
+     JSON.parse(store['parkle2.prev']).max === 3,
+    'prev failure is isolated: status reported, native written, old spare untouched');
 }
 {
   const store = {parkle2: JSON.stringify(valid({max: 4, level: 4}))};
   const ctx = boot(store, {putSave: () => { throw new Error('native down'); }});
   ctx.save.max = 31; ctx.save.level = 31;
-  let threw = false;
-  try { ctx.writeSave(); } catch (_) { threw = true; }
-  ok(!threw && JSON.parse(store.parkle2).max === 31,
+  let threw = false, r = null;
+  try { r = ctx.writeSave(); } catch (_) { threw = true; }
+  ok(!threw && JSON.parse(store.parkle2).max === 31 && r.main === true && r.native === false,
     'native write failure does not block local main save');
+}
+// Main-write quota failure: progress-first recovery frees the redundant spare and retries once.
+{
+  const store = {parkle2: JSON.stringify(valid({max: 4, level: 4})),
+    'parkle2.prev': JSON.stringify(valid({max: 3, level: 3}))};
+  let mainAttempts = 0, nativePut = null;
+  const ctx = boot(store, {putSave: v => { nativePut = v; }},
+    {failSet: k => k === 'parkle2' && ++mainAttempts === 1});
+  ctx.save.max = 32; ctx.save.level = 32;
+  const r = ctx.writeSave();
+  ok(r.main === true && r.recovered === true && JSON.parse(store.parkle2).max === 32 &&
+     !('parkle2.prev' in store) && nativePut && JSON.parse(nativePut).max === 32,
+    'main quota failure recovers by freeing redundant spare, newest progress in main + native');
+}
+{
+  // Recovery still retries when removing the spare itself throws (transient failure).
+  const store = {parkle2: JSON.stringify(valid({max: 4, level: 4})),
+    'parkle2.prev': JSON.stringify(valid({max: 3, level: 3}))};
+  let mainAttempts = 0;
+  const ctx = boot(store, null,
+    {failSet: k => k === 'parkle2' && ++mainAttempts === 1,
+     failRemove: () => true});
+  ctx.save.max = 33; ctx.save.level = 33;
+  const r = ctx.writeSave();
+  ok(r.main === true && r.recovered === true && JSON.parse(store.parkle2).max === 33,
+    'spare-remove failure does not block the main retry');
+}
+{
+  // Main always fails: old main stays intact, native still gets the newest save, no crash.
+  const store = {parkle2: JSON.stringify(valid({max: 4, level: 4})),
+    'parkle2.prev': JSON.stringify(valid({max: 3, level: 3}))};
+  let nativePut = null;
+  const ctx = boot(store, {putSave: v => { nativePut = v; }},
+    {failSet: k => k === 'parkle2'});
+  ctx.save.max = 34; ctx.save.level = 34;
+  let threw = false, r = null;
+  try { r = ctx.writeSave(); } catch (_) { threw = true; }
+  ok(!threw && r.main === false && r.native === true &&
+     JSON.parse(store.parkle2).max === 4 && JSON.parse(nativePut).max === 34,
+    'persistent main failure keeps old main intact and native holds newest progress');
+}
+{
+  // Main unreadable + main write fails: the spare is the only good copy and must survive.
+  const store = {parkle2: '{broken',
+    'parkle2.prev': JSON.stringify(valid({max: 9, level: 9, coins: 50}))};
+  const ctx = boot(store, null, {failSet: k => k === 'parkle2'});
+  ok(ctx.save.max === 9, 'unreadable main recovers from spare before write test');
+  ctx.save.max = 35; ctx.save.level = 35;
+  const r = ctx.writeSave();
+  ok(r.main === false && JSON.parse(store['parkle2.prev']).max === 9,
+    'recovery never deletes the spare when main is unreadable');
+}
+{
+  // Unreadable set-aside quota failure: boot recovers from spare and the next write lands.
+  const store = {parkle2: '{broken',
+    'parkle2.prev': JSON.stringify(valid({max: 9, level: 9, coins: 50}))};
+  const ctx = boot(store, null, {failSet: k => k.startsWith('parkle2.unreadable.')});
+  ctx.save.max = 36; ctx.save.level = 36;
+  const r = ctx.writeSave();
+  ok(r.main === true && JSON.parse(store.parkle2).max === 36 &&
+     JSON.parse(store['parkle2.prev']).max === 9,
+    'set-aside failure does not block recovery write; spare preserved');
+}
+{
+  // getItem failure during write: spare is skipped, main and native still attempted.
+  const store = {parkle2: JSON.stringify(valid({max: 4, level: 4}))};
+  let failGets = false, nativePut = null;
+  const ctx = boot(store, {putSave: v => { nativePut = v; }},
+    {failGet: () => failGets});
+  failGets = true;
+  ctx.save.max = 37; ctx.save.level = 37;
+  const r = ctx.writeSave();
+  ok(r.main === true && r.prev === null && r.native === true &&
+     JSON.parse(store.parkle2).max === 37 && JSON.parse(nativePut).max === 37,
+    'getItem failure skips only the spare copy');
+}
+{
+  // Serialization failure: nothing is written anywhere, no crash, status says so.
+  const store = {parkle2: JSON.stringify(valid({max: 4, level: 4}))};
+  let nativeCalls = 0;
+  const ctx = boot(store, {putSave: () => { nativeCalls++; }});
+  ctx.save.max = 38; ctx.save.self = ctx.save;
+  let threw = false, r = null;
+  try { r = ctx.writeSave(); } catch (_) { threw = true; }
+  ok(!threw && r.main === false && r.prev === null && r.native === null &&
+     nativeCalls === 0 && JSON.parse(store.parkle2).max === 4,
+    'serialization failure writes nothing and does not crash');
 }
 
 console.log(fail ? `${fail} failed` : 'save fuzz all passed');
