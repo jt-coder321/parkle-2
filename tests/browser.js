@@ -801,6 +801,24 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok(await page.evaluate(() => window.__p2.maybeSysSplash(56) === false),
       'chip splash never repeats');
 
+    // New-mechanic splash: once before its first level, dismissible, no repeat.
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.max = 19; G.save.seenMech = {};
+      G.startLevel(19);
+      window.__runFrames(10, 16.666);
+    });
+    await assertVisible(page, '#mcard button[data-a="ok"]', 'new-mechanic splash');
+    const mechText = await page.locator('#mcard').innerText();
+    ok(mechText.includes('New!') && mechText.includes('Tour group') &&
+       mechText.includes('Boards together'),
+      `mechanic splash icon + one line (${mechText.replace(/\n/g, ' | ')})`);
+    await screenshot(page, 'mech-splash');
+    await page.locator('#mcard button[data-a="ok"]').click();
+    await page.waitForFunction(() => window.__p2.state === 'play', null, {polling: 100});
+    ok(await page.evaluate(() => window.__p2.maybeMechSplash(19) === false),
+      'mechanic splash never repeats');
+
 
     // Loading screen: Sunny first paint with progress bar, no design flash.
     await page.evaluate(() => window.__p2boot.show(62, 'Loading town…'));
