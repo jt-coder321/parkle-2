@@ -19,7 +19,7 @@ for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;con
  if(id>=0)busTap(buses[id]);else if(pick){pick=false;updateBar()}
 });
 function slotTap(i){const sl=slots[i];
- if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('VIP opens Lv '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast('Lift · '+BOOST[0].cost+' coins');return}pick=!pick;sfx('ui');if(pick)toast('Tap vehicle → VIP',1800);updateBar();return}
+ if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('VIP opens Lv '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast('Lift · '+BOOST[0].cost+' coins');return}pick=!pick;sfx('ui');if(pick)toast('→ VIP',1400);updateBar();return}
  if(sl.k==='lock'&&!sl.open){if(lv.n>=BOOST[1].lv&&(free.spot||(save.ch.spot||0)>0)){pay('spot',0);openSpot(i)}else unlockAsk(i)}}
 function unlockCost(){return 20+unlockCount*10}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
@@ -74,7 +74,7 @@ function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<b
  if(bo.k==='lift'){slotTap(0);return}
  const c=costOf(bo);if(!canPay(bo.k,c)){toast(bo.name+' · '+c+' coins');return}
  if(bo.k==='spot'){const li=slots.findIndex(x=>!x.open);if(li<0){toast('All spots open');return}pay('spot',c);openSpot(li);updateBar();return}
- if(bo.k==='sort'){const need=needColors();if(!need.size){toast('Park first, then Sort');return}
+ if(bo.k==='sort'){const need=needColors();if(!need.size){toast('Park first');return}
   pay('sort',c);sortRing(need);sfx('coin');updateBar();return}
  if(bo.k==='mix'){if(!mixLot()){toast('Nothing to mix');return}pay('mix',c);sfx('lift');toast('🎨 Mixed!');updateBar()}}
 // Mix: shuffle colors among lot and garage vehicles with the same seat count, so every rider still has a ride
@@ -235,7 +235,7 @@ function checkEnd(dt){
  if(freeSlot()>=0||(ferry&&!ferry.dock)){stuckT=0;return}
  if(anyBoardable()){stuckT=0;return}
  const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR){stuckT=0;return}
- if(slots[0].bus<0&&lv.n>=BOOST[0].lv&&buses.some(b=>b.st==='lot'||b.st==='belt')&&canPay('lift',BOOST[0].cost)){if(warnT<0){warnT=lvT;toast('Full · Lift can save you',2000)}if(lvT-warnT<5)return}
+ if(slots[0].bus<0&&lv.n>=BOOST[0].lv&&buses.some(b=>b.st==='lot'||b.st==='belt')&&canPay('lift',BOOST[0].cost)){if(warnT<0){warnT=lvT;toast('Full!',1600)}if(lvT-warnT<5)return}
  stuckT+=dt;if(stuckT>1)lose();
 }
 
@@ -1039,7 +1039,7 @@ function startHintRetry(){
  const n=lv.n;
  coinShow=null;breakTrip();startLevel(n);
  const result=requestReliefHint();
- if(result.status!=='safe')toast(result.reason,2600);
+ if(result.status!=='safe')toast(result.status==='dead'?'Dead end':result.status==='busy'?'Wait…':'No hint',1800);
  return result;
 }
 function reliefMenu(){
@@ -1069,7 +1069,7 @@ function reliefMenuAction(a){
  if(a==='relief-hint'){
   const result=requestReliefHint();
   closeModal();state='play';
-  if(result.status!=='safe')toast(result.reason,2600);
+  if(result.status!=='safe')toast(result.status==='dead'?'Dead end':result.status==='busy'?'Wait…':'No hint',1800);
   return;
  }
  closeModal();
@@ -1305,7 +1305,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
  if(t<.75)camY=LH*ease(t/.75);
  else if(t<1.65){camY=LH;if(!tr.swapped&&t>1){tr.swapped=true;startLevel(tr.n,{trans:1})}}
  else{const k=Math.min(1,(t-1.65)/1.1);camY=LH*(1-(1-Math.pow(1-k,3)));
-  if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift')}
+  if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift');if(typeof started!=='undefined'&&started)try{maybeMechSplash(tr.n)||maybeSysSplash(tr.n)}catch(e){}}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
 function lose(){resetHold();anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
@@ -1359,6 +1359,58 @@ $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');stat
 $('reliefBtn').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');reliefMenu()};
 for(const id of['arc','obj','req','mast']){const el=$(id);if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
 
+
+// ===== Instructions rethink (v3.9.8) =====
+// Mechanics are self-explanatory: no teaching during gameplay. A new
+// mechanic gets ONE small dismissible splash before its first level
+// (icon + one short line), then never again. Detail stays tap-only in
+// How to Play / pause. Existing players past an intro level are marked
+// seen silently, so nobody gets splash spam on update.
+const MECH_INTRO=[
+ {k:'lift',lv:4,icon:'⬆️',name:'Lift',line:'Any vehicle → VIP.'},
+ {k:'bay',lv:4,icon:'➕',name:'Extra spot',line:'Tap + to open.'},
+ {k:'hid',lv:5,icon:'❓',name:'Mystery',line:'Color hidden. Reveals later.'},
+ {k:'gar',lv:6,icon:'🏠',name:'Garage',line:'Next rolls out.'},
+ {k:'spot',lv:6,icon:'🅿️',name:'Spot',line:'+1 bay.'},
+ {k:'turn',lv:8,icon:'↩️',name:'Turning',line:'Tap blocked to flip.'},
+ {k:'sort',lv:8,icon:'🧑',name:'Sort',line:'Riders first.'},
+ {k:'bar',lv:9,icon:'🚧',name:'Barriers',line:'Lift later.'},
+ {k:'belt',lv:11,icon:'🎞️',name:'Belt',line:'Tap when clear.'},
+ {k:'limo',lv:12,icon:'🎩',name:'Limo',line:'VIP riders.'},
+ {k:'mix',lv:13,icon:'🎨',name:'Mix',line:'Shuffle colors.'},
+ {k:'split',lv:14,icon:'🧱',name:'Split lot',line:'Clear front first.'},
+ {k:'tilt',lv:16,icon:'🌀',name:'Scattered',line:'Same rules.'},
+ {k:'lock',lv:17,icon:'🔒',name:'Locked van',line:'Opens at 0.'},
+ {k:'grp',lv:19,icon:'🚩',name:'Tour group',line:'Boards together.'},
+ {k:'lug',lv:22,icon:'🧳',name:'Lost luggage',line:'? riders reveal later.'},
+ {k:'paint',lv:26,icon:'🌈',name:'Paint arch',line:'Repaints vehicle.'},
+ {k:'tan',lv:28,icon:'⛓️',name:'Tandem pair',line:'Needs 2 spots.'},
+ {k:'lt',lv:31,icon:'🚦',name:'Traffic light',line:'Turns every 3.'},
+ {k:'heavy',lv:33,icon:'🚌',name:'Heavy bus',line:'Needs 2 spots.'},
+ {k:'ferry',lv:37,icon:'⛴️',name:'Ferry',line:'Boards when docked.'},
+ {k:'gates',lv:39,icon:'🚪',name:'Second gate',line:'Cross to board.'}];
+function mechSeenInit(){
+ save.seenMech=save.seenMech&&typeof save.seenMech==='object'&&!Array.isArray(save.seenMech)?save.seenMech:{};
+ if(save.seenLock)save.seenMech.lock=1; // legacy marker
+ // Existing players: anything introduced before their furthest level is
+ // already known. Mark seen silently, no splash spam after updating.
+ const max=save.max||1;
+ for(const m of MECH_INTRO)if(m.lv<max)save.seenMech[m.k]=1;
+ return save.seenMech}
+function mechIntroFor(n){
+ const seen=mechSeenInit();
+ return MECH_INTRO.filter(m=>m.lv===n&&!seen[m.k])}
+function maybeMechSplash(n){
+ if(state!=='play'||!lv||lv.n!==n)return false;
+ const rows=mechIntroFor(n);
+ if(!rows.length)return false;
+ for(const m of rows)save.seenMech[m.k]=1;
+ persist();
+ state='paused';
+ modal('<h2>New!</h2><div class="huddetail">'+rows.map(m=>'<div><b>'+m.icon+' '+m.name+'</b> · '+m.line+'</div>').join('')+'</div><div class="mbtns"><button class="big wide" data-a="ok">Got it</button></div>',
+  ()=>{closeModal();state='play'});
+ return true}
+
 // First-time chip splash: one short card the first time each 41+ system
 // appears, so Goal/Name/Par/Route/Momentum chips are never a mystery.
 // Dismissible, never repeats, detail stays in pause/win chip taps.
@@ -1389,6 +1441,7 @@ function howToMenu(back){
   +'<div><b>⛳ Par 18 ☆</b> · Few taps earns a star.</div>'
   +'<div><b>🗺️ Route 0/10</b> · Landmark every 2 wins.</div>'
   +'<div><b>🚌 Streak</b> · Wins climb. Never resets.</div></div>'
+  +'<div class="huddetail mechlist">'+MECH_INTRO.map(m=>'<div><b>'+m.icon+' '+m.name+'</b> · '+m.line+'</div>').join('')+'</div>'
   +'<div class="mbtns"><button class="big wide" data-a="hback">Back</button>'
   +'<button class="big plain wide" data-a="hhome">🏠 Home</button></div>',
   a=>{if(a==='hhome'){goHome();return}
