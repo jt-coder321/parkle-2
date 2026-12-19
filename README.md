@@ -103,6 +103,7 @@ create table public.parkle2_analytics (
   count int not null default 1 check (count between 1 and 10000)
 );
 alter table public.parkle2_analytics enable row level security;
+grant insert, select on public.parkle2_analytics to anon, authenticated;
 create policy "anyone can add anonymous analytics" on public.parkle2_analytics
   for insert to anon, authenticated with check (true);
 create policy "anyone can read anonymous analytics" on public.parkle2_analytics
