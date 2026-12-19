@@ -1,10 +1,13 @@
 // ===== input =====
-// tap and hold anywhere on the board: the crowd walks and boards faster while you hold
-let hold3=false,holdTm=0;const HOLD_K=2.6,PPL_K=1.2,CAR_K=1.25;let rush=false; // rush: every vehicle is parked, so nobody waits for the loop: riders run straight to their cars
- // PPL_K: riders walk and board 20% quicker; CAR_K: vehicles drive 25% quicker
-
-cv.addEventListener('pointerdown',()=>{clearTimeout(holdTm);holdTm=setTimeout(()=>{if(state==='play'){hold3=true;sfx('ui')}},260)});
-for(const ev of['pointerup','pointercancel','pointerleave'])cv.addEventListener(ev,()=>{clearTimeout(holdTm);hold3=false});
+// tap and hold anywhere on the board: fast-forward ramps 2x -> 4x the longer
+// you hold; release (or win/fail/level change) returns to normal instantly.
+let hold3=false,holdTm=0,holdStart=0;const PPL_K=1.2,CAR_K=1.25;let rush=false;
+function holdSpeedFor(ms,reducedMotion){if(!(ms>=0))return 1;const cap=reducedMotion?2:4;return Math.min(cap,2+2*Math.min(1,ms/1600))}
+function holdSpeed(){return hold3&&state==='play'?holdSpeedFor(Date.now()-holdStart,typeof reduced!=='undefined'&&reduced):1}
+function resetHold(){clearTimeout(holdTm);hold3=false;holdStart=0}
+cv.addEventListener('pointerdown',()=>{clearTimeout(holdTm);holdTm=setTimeout(()=>{if(state==='play'){hold3=true;holdStart=Date.now();sfx('ui')}},260)});
+for(const ev of['pointerup','pointercancel','pointerleave'])cv.addEventListener(ev,resetHold);
+if(typeof window!=='undefined'){window.addEventListener('pointerup',resetHold);window.addEventListener('pointercancel',resetHold);window.addEventListener('blur',resetHold)}
 cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  const x=(e.clientX-ox)/s,y=e.clientY/s;
  if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36){slotTap(i);return}}}
@@ -157,7 +160,6 @@ const motionStill=()=>reduced||save.fx===false;
 function departureJuice(b,sx,sy){
  chainN=chainNext(chainN,chainLast,time);chainLast=time;objFullDeparture(b);
  const still=motionStill(),dst=lv?districtStyleFor(lv.n):null;
- fx.push({k:'bayring',x:sx,y:sy+4,t:0,life:still?.9:.55,c:dst?dst.accent:'#ffb24a',still});
  if(chainN>=2){
   fx.push({k:'chain',n:chainN,x:sx,y:sy-52,t:0,life:1.15,still,c:dst?dst.accent:'#e8572a'});
   if(!still){
@@ -176,10 +178,11 @@ function departureJuice(b,sx,sy){
   marks.forEach((e,i)=>fx.push({k:'emo',m:e,x:L.ocx+(i-(marks.length-1)/2)*34,y:L.ocy-L.ory-6,t:-i*.07,life:1.3,still}));
  }
 }
-function update(dt){time+=dt;
- if(state==='play')lvT+=dt;
+function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
+function updateStep(dt,realDt){time+=dt;
+ if(state==='play')lvT+=realDt; // level clock stays real-time: fast-forward never inflates analytics
  rush=state==='play'&&buses.some(b=>b.st==='park')&&!buses.some(b=>b.st==='lot'||b.st==='belt'||b.st==='gar'||b.st==='drive'||b.st==='back');
- const pk=(hold3&&state==='play'?HOLD_K:1)*PPL_K;updateCrowd(dt*pk);if(state==='play'){checkPart();ferryTick(dt);lightsSettle();lugReveal()}if(state==='play'||state==='lost')beltPos(dt);
+ const pk=holdSpeed()*PPL_K;updateCrowd(dt*pk);if(state==='play'){checkPart();ferryTick(dt);lightsSettle();lugReveal()}if(state==='play'||state==='lost')beltPos(dt);
  // garages: the next vehicle rolls out once the one in front has gone
  for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
   if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot()}else g.cool=.2}
@@ -189,7 +192,7 @@ function update(dt){time+=dt;
   if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
-  if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K; // vehicles run a little quicker than real time, along exactly the same curves
+  if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); // vehicles run a little quicker than real time, along exactly the same curves
    // driving feels like a real car: it brakes and eases into its spot, and a full vehicle backs out slowly,
    // turning toward the exit, stops for a moment, then pulls away along the lane
    const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?540:rev?130:b.st==='back'?300:480;
@@ -412,17 +415,17 @@ function awardObjective(n){
  return{...result,already,newly,set:objectiveSetState(n),setGrant,setReward,
   setText:setGrant?'🎁 Objective set complete · '+rewardText(setReward,setGrant):''};
 }
+function winChip(cls,label,detail){const esc=t=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+ return '<button type="button" class="winchip '+cls+'" data-a="windetail" aria-label="'+esc(detail)+'" data-detail="'+esc(detail)+'">'+label+'</button>'}
 function objectiveWinHtml(award){
  if(!award)return'';
  const o=award.obj,set=award.set;
- const dots=set.levels.map(level=>'<i class="'+(objInit().stamps[level]?'on':'')+'" aria-hidden="true">'+(objInit().stamps[level]?'⭐':'☆')+'</i>').join('');
  const status=award.reliefPaused?'Relief clear · No Boosters stamp paused · replay normally for the stamp'
   :award.complete?(award.newly?'Stamp earned for Level '+o.level:'Stamp already earned')
   :award.near?'Near miss · replay anytime for the stamp':'Missed this time · replay anytime for the stamp';
- return '<div class="objwin '+(award.complete?'done':award.near?'near':'miss')+'"><b>'+award.headline+' '+o.icon+' '+o.name+'</b>'+
-  '<span>'+o.text+' · '+award.progress+' · '+status+' · Set '+set.start+'-'+set.end+': '+set.stamps+'/5 '+
-  '<span class="objdots" aria-label="Objective set '+set.stamps+' of 5 stamps">'+dots+'</span></span>'+
-  (award.setText?'<span class="objsetreward">'+award.setText+'</span>':'')+'</div>';
+ const detail=award.headline+' '+o.icon+' '+o.name+' · '+o.text+' · '+award.progress+' · '+status+' · Set '+set.start+'-'+set.end+': '+set.stamps+'/5'+(award.setText?' · '+award.setText:'');
+ const label=o.icon+' '+(award.complete?'⭐':award.near?'🌟':'☆')+' '+set.stamps+'/5'+(award.setText?' 🎁':'');
+ return winChip('objwin '+(award.complete?'done':award.near?'near':'miss'),label,detail);
 }
 
 
@@ -577,13 +580,12 @@ function awardRequest(n){
 function reqWinHtml(award){
  if(!award)return'';
  const st=award.state,char=st.char;
- if(!award.complete)return '<div class="reqwin miss"><b>'+char.icon+' '+char.name+' · Request '+st.progress+'/2 still open</b>'+
-  '<span>'+award.progress+' · No rush: replay Level '+st.nextLevel+' or finish it on your next level. It never expires.</span></div>';
- if(st.part===1)return '<div class="reqwin done"><b>'+char.icon+' '+char.name+' · Request 1/2 done!</b>'+
-  '<span>'+char.lines[1].replace('{task}','the next part')+' Part 2 waits on Level '+(st.start+1)+'.</span></div>';
- return '<div class="reqwin done"><b>🎉 '+char.name+'\'s request complete! '+st.stickerIcon+' '+st.stickerName+' sticker</b>'+
-  '<span>'+char.lines[2]+' Reward: '+award.rewardText+' · '+award.next.char.icon+' '+award.next.char.name+
-  ' waits at Level '+award.next.nextLevel+' · Stickers '+award.next.stickers+'</span></div>';
+ if(!award.complete)return winChip('reqwin miss',char.icon+' '+st.progress+'/2',
+  char.icon+' '+char.name+' · Request '+st.progress+'/2 still open · '+award.progress+' · No rush: replay Level '+st.nextLevel+' or finish it on your next level. It never expires.');
+ if(st.part===1)return winChip('reqwin done',char.icon+' 1/2 ✓',
+  char.icon+' '+char.name+' · Request 1/2 done! '+char.lines[1].replace('{task}','the next part')+' Part 2 waits on Level '+(st.start+1)+'.');
+ return winChip('reqwin done',st.stickerIcon+' ✓',
+  '🎉 '+char.name+'\'s request complete! '+st.stickerIcon+' '+st.stickerName+' sticker · '+char.lines[2]+' Reward: '+award.rewardText+' · '+award.next.char.icon+' '+award.next.char.name+' waits at Level '+award.next.nextLevel+' · Stickers '+award.next.stickers);
 }
 function charAvatarSvg(char){
  const hat=char===REQ_CHARS.market
@@ -752,8 +754,9 @@ function awardMastery(n){
 }
 function masteryWinHtml(award){
  if(!award)return'';
- return '<span class="mastline">'+award.headline+' · '+award.detail+'</span>'+
-  (award.setText?'<span class="scenicline">'+award.setText+'</span>':'');
+ const scenic=typeof reliefRun!=='undefined'&&reliefRun.mode!=='normal';
+ const label=(scenic?'🌅':award.star?'⭐':'⛳')+' '+award.taps+'/'+award.par+(award.setText?' 🎁':'');
+ return winChip('mastwin'+(scenic?' scenic':''),label,award.headline+' · '+award.detail+(award.setText?' · '+award.setText:''));
 }
 
 // --- solver-valid hint from the current reachable state ---
@@ -1244,7 +1247,7 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
   else if(routeBack==='title'){$('title').hidden=false;updateHomeProgress()}
   else if(lv)state='play'},'routec')}
 const WIN_BG='/*@WINBG@*/';
-const WIN_PHRASES=['Victory!','You did it!','You passed!','Nailed it!','All aboard!','Smooth parking!','Champion!','Woohoo!','Perfect route!','Level cleared!'];
+const WIN_PHRASES=['Victory!','Nailed it!','All aboard!','Champion!','Woohoo!','Perfect!','Cleared!','Superb!','Bravo!','Great job!']; // victory words rule: 1-2 words tops
 const WIN_DESIGNS=[
  {k:'cone',hero:null,scene:'🎆 ✨ 🎇',label:'Parky fireworks'},
  {k:'trophy',hero:'🏆',scene:'✨ 🏅 ✨',label:'Gold trophy'},
@@ -1264,7 +1267,7 @@ function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);i
  return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
 let winShownAt=0;
 function arcDots(cur,next){if(!next||!next.pos)return'';let h='<span class="arcdotsw" aria-label="Arc stop '+next.pos+' of 5">';for(let i=1;i<=5;i++)h+='<i class="'+(i<next.pos?'done':i===next.pos?'next':'')+'"></i>';return h+'</span>'}
-function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin(n);
+function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin(n);
  const frontier=!((save.won||{})[n]||n<(save.max||1));
  const base=lv.super?60:lv.hard?40:20;save.coins+=base;
  const mom=awardMomentum(frontier);
@@ -1278,15 +1281,19 @@ function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin
  rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
- const progressHtml=reqWinHtml(reqAward)+objectiveWinHtml(objAward)+`<div class="progressw">${masteryWinHtml(mastAward)}<span><b>🚌 ${mom.text}</b> · 🗺️ ${routeLine}</span></div>`;
- const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins">+60 coins</button><button data-a="choice:${mom.choiceAt}:lift">Lift booster</button></div>`:'';
+ const momChip=winChip('momwin','🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 '+mom.text);
+ const routeChip=winChip('routewin','🗺️ '+(beat?beat.stop+'/10 🏗️ '+beat.pieces+'/5':'41'),'🗺️ '+routeLine);
+ const progressHtml='<div class="winchips">'+reqWinHtml(reqAward)+objectiveWinHtml(objAward)+masteryWinHtml(mastAward)+momChip+routeChip+'</div><div class="windetail" id="windetail" hidden></div>';
+ const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins" aria-label="Choose 60 coins">+60 🪙</button><button data-a="choice:${mom.choiceAt}:lift" aria-label="Choose Lift booster">Lift</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
  let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
  const nextBest=nextMast?masteryBest(n+1):null;
- const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}</span></div>`;
+ const nextDetail=`Next · Level ${next.n} · ${next.roleLabel} · ${next.focus} · ${next.district} · ${next.beat}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}`;
+ const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n} · ${next.roleLabel}</b>${nextObj?`<span>${nextObj.icon}</span>`:''}${nextMast?`<span>⛳${nextMast.par}</span>`:''}</button>`;
  setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
-  (a,btn)=>{if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
-    if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 coins ✓':'Lift added ✓';coinShow=null;updateBar()}return}
+  (a,btn)=>{if(a==='windetail'){const d=document.getElementById('windetail');if(d){const show=d.hidden||d.textContent!==btn.dataset.detail;d.textContent=btn.dataset.detail;d.hidden=!show}return}
+   if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
+    if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 ✓':'Lift ✓';coinShow=null;updateBar()}return}
    if(a!=='next'||btn.disabled)return;btn.disabled=true;loopNext(Date.now()-(winShownAt||Date.now()));persist();collect(()=>{closeModal();transition(n+1)})},'win')},800)}
 // coins fly from the pile to the counter, which counts up as they land
 function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=from.getBoundingClientRect();tr=to.getBoundingClientRect()}catch(e){}
@@ -1308,7 +1315,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift')}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
+function lose(){resetHold();anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
