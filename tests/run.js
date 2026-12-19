@@ -31,6 +31,7 @@ const SUITES = [
   {id: 'settings-scroll', name: 'Settings scroll', cmd: [node, ['tests/settings-scroll.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory', name: 'Victory rotation/art', cmd: [node, ['tests/victory.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'recovery', name: 'Recovery (stale/crash/stuck/defaults audit)', cmd: [node, ['tests/recovery.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'hud-budget', name: 'HUD words budget (compact chips)', cmd: [node, ['tests/hud-budget.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'readability', name: 'Readability (symbols/contrast/locks)', cmd: [node, ['tests/readability.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'level-snapshots', name: 'Level snapshots', cmd: [node, ['tests/level-snapshots.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all'], snapshot: 'level'},
   {id: 'levels-quick', name: 'Levels 1-60 + every 10th', cmd: [node, ['tests/checkall.js']], cwd: root, env: {QUICK: '1'}, timeout: 900000, tiers: ['quick']},
