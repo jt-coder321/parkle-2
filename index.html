@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Parkle 2</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#2f6fd8"><meta name="mobile-web-app-capable" content="yes">
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}));</script>
 <script>window.PARKLE2_SB={url:"https://gnlpbhihamjplrsmkrdt.supabase.co",key:"sb_publishable_RsVoUybBpfesMkmHQckhag_xaEkC5e9"};</script>
 <script>(function(){"use strict";
 /**
@@ -1776,7 +1776,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 9505e5</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 04d1a7</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1989,13 +1989,13 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='9505e5';let newBuild=null,updAskedFor=null;
+const BUILD='04d1a7';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
- fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD)newBuild=j.build}).catch(()=>{})}
+ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD){newBuild=j.build;if(state==='play')setTimeout(askUpdate,800)}}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
  modal(`<h2>Update ready</h2><p>A new version of Parkle 2 is out. Your progress is saved.</p><div class="btns"><button class="big" data-a="upnow">Update now</button><button class="lnk" data-a="uplater">Later</button></div>`,
-  a=>{if(a==='upnow'){persist();try{location.reload()}catch(e){}return}closeModal();state='play'})}
-let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?4*60*1000:8000)}updTick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+  a=>{if(a==='upnow'){persist();try{location.replace(location.pathname+'?v='+newBuild)}catch(e){}return}closeModal();state='play'})}
+let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?60*1000:3000)}updTick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='play')return;namePrompted=true;state='paused';
  modal(`<h2>Join the leaderboard</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();state='play'})}
