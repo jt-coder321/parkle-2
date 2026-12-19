@@ -14,7 +14,14 @@ const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a
  candy:{base:'#f5b9d3',speck:'#eda5c6',isl:'#ffd6ea',tuft:'#de8ab3',sh:['#c76aa8','#e38ac4','#f4b0da'],tr:['#9b5fd0','#b985e8','#d7b2f7']},
  snow:{base:'#e9f0f8',speck:'#dbe5f1',isl:'#ffffff',tuft:'#c3d2e4',sh:['#4f8a7a','#6aa596','#dfeef0'],tr:['#2f6f5e','#4a8a76','#f4fbff']}};
 const CONFIRM_AT=150,DEAL_OFF=.25;
-const theme=()=>THEMES[save.eq.theme]||THEMES.meadow;
+// weather and scenery: a new mix every level (lawn + weather), unless the player turns it off and keeps one lawn
+const SCENES=[{l:'meadow',w:'sun'},{l:'meadow',w:'rain'},{l:'meadow',w:'petals'},{l:'autumn',w:'leaves'},{l:'autumn',w:'rain'},{l:'snow',w:'snow'},{l:'candy',w:'petals'},{l:'candy',w:'sun'}];
+const LAWN_WX={meadow:'sun',autumn:'leaves',candy:'petals',snow:'snow'};
+let scene=SCENES[0],nextScene=null;
+function rollScene(prev){if(save.wx===false){const l=save.eq.theme||'meadow';return{l,w:LAWN_WX[l]||'sun'}}
+ const pool=SCENES.filter(c=>!prev||c.l!==prev.l||c.w!==prev.w);return pool[Math.floor(Math.random()*pool.length)]}
+function pickScene(){scene=nextScene&&save.wx!==false?nextScene:rollScene(scene);nextScene=rollScene(scene);nextBg=null}
+const theme=()=>THEMES[scene.l]||THEMES.meadow;
 const owns=(cat,k)=>save.own[cat].includes(k);
 const lookOf=(cat,k)=>LOOKS[cat].items.find(i=>i.k===k);
 // rider hats, drawn on each rider sprite in a fixed color so the rider's own color stays easy to read
@@ -92,7 +99,7 @@ function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} 
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu()}
-function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme')bg=null}
+function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme'){save.wx=false;scene=rollScene(null);nextBg=null;bg=null;wxInit()}}
 function openShop(from,tab){shopFrom=from||'hud';shopMenu(tab||shopTab)}
 $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')};
 
@@ -101,7 +108,7 @@ let setFrom='hud';
 function swRow(a,icon,name,sub,on){return `<div class="setr"><span class="si">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false)}${swRow('t:sound','🔊','Sound effects','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}</div>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false)}${swRow('t:sound','🔊','Sound effects','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false)}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
@@ -120,6 +127,7 @@ function setAct(a){
  if(a==='t:vib'){save.vib=save.vib===false;persist();if(save.vib!==false)buzz(30);settingsMenu();return}
  if(a==='t:g3'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');settingsMenu();return}
  if(a==='t:fx'){save.fx=save.fx===false;persist();settingsMenu();return}
+ if(a==='t:wx'){save.wx=save.wx===false;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}

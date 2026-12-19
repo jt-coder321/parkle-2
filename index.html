@@ -959,7 +959,7 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
   return{c,w,h,ax,ay}})}
 
 // ===== game state =====
-let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,bg=null;
+let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,nextBg=null,bg=null;
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){
@@ -971,6 +971,7 @@ function startLevel(n,opt){
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
  if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else fitLot();
+ {const pre=nextBg;pickScene();if(L.beach)scene={l:scene.l,w:'sun'};if(bg&&bg.key!==bgKey())bg=pre&&pre.key===bgKey()?pre:null;wxInit()}
  occ=new Array(lv.cols*lv.rows).fill(-1);
  gars.forEach(g=>g.box.forEach(([x,y])=>occ[y*lv.cols+x]=10000+g.id));bars.forEach(b=>b.cells.forEach(([x,y])=>occ[y*lv.cols+x]=20000+b.id));
  buses.forEach(b=>{if(b.st==='lot')cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)});
@@ -1125,7 +1126,7 @@ cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36){slotTap(i);return}}}
  const gx=Math.floor((x-L.gx)/L.u),gy=Math.floor((y-L.gy)/L.u);
  let id=(gx>=0&&gy>=0&&gx<lv.cols&&gy<lv.rows)?occ[gy*lv.cols+gx]:-1;
- if(id>=0&&buses[id].st!=='lot')id=-1;
+ if(id>=0&&!(buses[id]&&buses[id].st==='lot'))id=-1; // a garage or barrier cell holds 10000+ or 20000+, not a vehicle
  if(id<0){let bd=Math.max(L.cs*.45,16); // vehicles are small now, so a near miss still counts
 for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=boardSize(b);const A=hAng(b),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx,dy=y-cy,lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<bd){bd=d;id=b.id}}}
  if(id>=0)busTap(buses[id]);else if(pick){pick=false;updateBar()}
@@ -1268,7 +1269,7 @@ function update(dt){time+=dt;
   if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot()}else g.cool=.2}
  for(const br of bars)if(br.open&&br.ot<1)br.ot=Math.min(1,br.ot+dt/.45);
  for(const b of buses){
-  if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];o.shake=.25}}
+  if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
   if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
@@ -1443,7 +1444,14 @@ const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a
  candy:{base:'#f5b9d3',speck:'#eda5c6',isl:'#ffd6ea',tuft:'#de8ab3',sh:['#c76aa8','#e38ac4','#f4b0da'],tr:['#9b5fd0','#b985e8','#d7b2f7']},
  snow:{base:'#e9f0f8',speck:'#dbe5f1',isl:'#ffffff',tuft:'#c3d2e4',sh:['#4f8a7a','#6aa596','#dfeef0'],tr:['#2f6f5e','#4a8a76','#f4fbff']}};
 const CONFIRM_AT=150,DEAL_OFF=.25;
-const theme=()=>THEMES[save.eq.theme]||THEMES.meadow;
+// weather and scenery: a new mix every level (lawn + weather), unless the player turns it off and keeps one lawn
+const SCENES=[{l:'meadow',w:'sun'},{l:'meadow',w:'rain'},{l:'meadow',w:'petals'},{l:'autumn',w:'leaves'},{l:'autumn',w:'rain'},{l:'snow',w:'snow'},{l:'candy',w:'petals'},{l:'candy',w:'sun'}];
+const LAWN_WX={meadow:'sun',autumn:'leaves',candy:'petals',snow:'snow'};
+let scene=SCENES[0],nextScene=null;
+function rollScene(prev){if(save.wx===false){const l=save.eq.theme||'meadow';return{l,w:LAWN_WX[l]||'sun'}}
+ const pool=SCENES.filter(c=>!prev||c.l!==prev.l||c.w!==prev.w);return pool[Math.floor(Math.random()*pool.length)]}
+function pickScene(){scene=nextScene&&save.wx!==false?nextScene:rollScene(scene);nextScene=rollScene(scene);nextBg=null}
+const theme=()=>THEMES[scene.l]||THEMES.meadow;
 const owns=(cat,k)=>save.own[cat].includes(k);
 const lookOf=(cat,k)=>LOOKS[cat].items.find(i=>i.k===k);
 // rider hats, drawn on each rider sprite in a fixed color so the rider's own color stays easy to read
@@ -1521,7 +1529,7 @@ function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} 
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu()}
-function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme')bg=null}
+function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme'){save.wx=false;scene=rollScene(null);nextBg=null;bg=null;wxInit()}}
 function openShop(from,tab){shopFrom=from||'hud';shopMenu(tab||shopTab)}
 $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')};
 
@@ -1530,11 +1538,11 @@ let setFrom='hud';
 function swRow(a,icon,name,sub,on){return `<div class="setr"><span class="si">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false)}${swRow('t:sound','🔊','Sound effects','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}</div>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false)}${swRow('t:sound','🔊','Sound effects','',!!save.sound)}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false)}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on)):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false)}${swRow('t:wx','🌦️','Weather','A new sky and lawn every level',save.wx!==false)}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 9b26a5</p></div>`,setAct,'shopc setc');
+  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 52ff55</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1549,6 +1557,7 @@ function setAct(a){
  if(a==='t:vib'){save.vib=save.vib===false;persist();if(save.vib!==false)buzz(30);settingsMenu();return}
  if(a==='t:g3'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');settingsMenu();return}
  if(a==='t:fx'){save.fx=save.fx===false;persist();settingsMenu();return}
+ if(a==='t:wx'){save.wx=save.wx===false;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
@@ -1676,6 +1685,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
+ {v:'1.9',d:'Dec 18',items:['Weather and scenery change every level: sun, rain, snow, falling leaves or petals (Settings > Weather to keep one look)','Your name now shows on the leaderboard','Cars no longer spin in circles on the way to a spot','Fixed an error when tapping a barrier or garage']},
  {v:'1.8',d:'Dec 18',items:['Scrambled boards: vehicles parked at every angle, in a new shape each level','Your progress is kept safe through every update','Back up progress and Restore from a code, in Settings','Smooth switch to the next level: it is built ahead of time','Vehicles stay one size, in the lot and when parked','Turning vehicles only turn round when you tap them','Belt cars stay inside the belt and its tunnels']},
  {v:'1.7',d:'Dec 18',items:['Level list shows beaten, up next and locked levels','The crowd fills the loop faster, still walking','Vehicles drive like real cars: smooth curves, no sharp turns, and they line up with the bay as they pull in','Fixed a rare stuck state when a tour group was bigger than any seats left','Simpler top bar: one menu button','Chunkier toy vehicles','Tap and hold anywhere to make the crowd move faster','All 64 songs from Parkle 1: pop, calm and lo-fi','A new random song every level, with no repeats until all have played','Music switch in Settings']},
  {v:'1.6',d:'Dec 18',items:['Settings screen: sound, vibration, 3D, effects and your name','New booster artwork, in the shop and in play','Cleaner shop that scrolls smoothly','Prices rebalanced']},
@@ -1999,7 +2009,7 @@ function render(){
  if(g3){G3.vq.length=0;G3.rq.length=0;G3.rec=true;const o_=G3.ovx;o_.setTransform(1,0,0,1,0,0);o_.clearRect(0,0,G3.ov.width,G3.ov.height)}
  ctx.setTransform(1,0,0,1,0,0);
  if(!lv){ctx.fillStyle='#9fd38a';ctx.fillRect(0,0,cv.width,cv.height);return}
- if(!bg){bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;drawBg(bg)}
+ if(!bg){bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;drawBg(bg);bg.key=bgKey()}
  const cy_=camY*s*dpr;
  if(camY>0)drawSky(cy_);
  ctx.drawImage(bg,dpr*shx,cy_);if(shx){ctx.drawImage(bg,dpr*shx+(shx>0?-cv.width:cv.width),cy_)}
@@ -2055,6 +2065,7 @@ function render(){
   else if(f.k==='emo'){const t=f.t/f.life,sc=t<.12?t/.12*1.2:t<.22?1.2-(t-.12)*2:1,al=t>.75?(1-t)/.25:1;ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-t*10);ctx.scale(sc,sc);
    ctx.fillStyle='#fff';ctx.strokeStyle='rgba(34,40,58,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,15,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(8,10);ctx.lineTo(16,17);ctx.lineTo(12,6);ctx.fill();
    ctx.font='20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.m,0,1.5);ctx.restore()}}
+ drawWeather();
  const nsp=(state==='play'||state==='lost')&&freeSlot()<0&&buses.some(b=>b.st==='lot'||b.st==='belt');if(nsp&&!nsWas&&state==='play')shk=Math.max(shk,.3);nsWas=nsp;
  if(nsp)pill('No spots available',200,L.boardTop+16,'rgba(34,40,58,.86)','#fff',14);
  if(hold3&&state==='play')pill('⏩ Fast',200,L.boardTop+(nsp?42:16),'rgba(255,205,60,.95)','#4a3200',14);
@@ -2083,13 +2094,32 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();pregenTick(state==='trans'?2:4);requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();pregenTick(state==='trans'?2:4);if(state==='won'&&!preGen)prepNextBg();requestAnimationFrame(frame)}
 addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},genSteps,ringRoute,dubinsAll,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML}};
+// ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
+let WX=[];
+function bgKey(){return (L.beach?'beach':scene.l)+'|'+L.nf+'|'+L.arch+'|'+cv.width+'x'+cv.height}
+function wxInit(){WX=[];const w=scene.w,n=w==='rain'?90:w==='snow'?90:w==='leaves'?26:w==='petals'?30:0;
+ for(let i=0;i<n;i++)WX.push({x:Math.random(),y:Math.random(),z:.6+Math.random()*.7,p:Math.random()*7,r:Math.random()*7,c:i%4})}
+// the next level's scenery is painted ahead of time while the win screen is up, so the switch never waits on it
+function prepNextBg(){if(nextBg||!nextScene||!lv||!bg||save.wx===false)return;const s0=scene;scene=nextScene;try{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;drawBg(c);c.key=bgKey();nextBg=c}finally{scene=s0}}
+function drawWeather(){const w=scene.w;if(!lv||w==='none')return;const xl=-ox/s,xr=400+ox/s,Wd=xr-xl,still=reduced||save.fx===false;
+ if(w==='sun'){const p=.85+.15*Math.sin(time*.7),gr=ctx.createRadialGradient(xr-30,10,0,xr-30,10,260);if(!gr)return;gr.addColorStop(0,`rgba(255,244,190,${.38*p})`);gr.addColorStop(1,'rgba(255,244,190,0)');ctx.fillStyle=gr;ctx.fillRect(xl,0,Wd,LH*.6);return}
+ if(w==='rain'){ctx.fillStyle='rgba(40,60,100,.13)';ctx.fillRect(xl,0,Wd,LH)}
+ if(still||!WX.length)return;
+ if(w==='rain'){ctx.strokeStyle='rgba(95,125,175,.55)';ctx.lineWidth=1.6;ctx.lineCap='round';ctx.beginPath();
+  for(const d of WX){const v=520*d.z,y=((d.y*LH+time*v)%(LH+40))-20,x=xl+((d.x*Wd+y*.22)%Wd),ln=18*d.z;ctx.moveTo(x,y);ctx.lineTo(x-ln*.22,y-ln)}ctx.stroke();return}
+ if(w==='snow'){ctx.fillStyle='rgba(255,255,255,.95)';ctx.strokeStyle='rgba(110,140,185,.5)';ctx.lineWidth=.9;ctx.beginPath();
+  for(const d of WX){const y=((d.y*LH+time*26*d.z)%(LH+20))-10,x=xl+((d.x*Wd+Math.sin(time*.8+d.p)*12)%Wd+Wd)%Wd,r=1+2.4*d.z;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,7)}ctx.fill();ctx.stroke();return}
+ const cols=w==='leaves'?['#d9622b','#e8932f','#c8442a','#f0b44a']:['#ff9cc6','#ffc2de','#fff0f6','#f58ab8'],sz=w==='leaves'?1:.75;
+ for(const d of WX){const y=((d.y*LH+time*34*d.z)%(LH+30))-15,x=xl+((d.x*Wd+Math.sin(time*1.2+d.p)*26)%Wd+Wd)%Wd;ctx.save();ctx.translate(x,y);ctx.rotate(d.r+time*(1.4+d.z));ctx.scale(1,.55+.45*Math.sin(time*2.3+d.p));
+  ctx.fillStyle=cols[d.c];ctx.beginPath();ctx.ellipse(0,0,4.6*sz*d.z+1.5,2.4*sz*d.z+.8,0,0,7);ctx.fill();ctx.restore()}}
 }
 </script>
 </body>
 </html>
+
