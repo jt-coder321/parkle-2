@@ -475,7 +475,8 @@ let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.class
 // geometry
 // belt cars ride left to right between two tunnels and loop round inside them
 function beltPos(dt){if(!belt)return;belt.t+=dt;for(const b of buses)if(b.st==='belt'){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
-const beltVis=b=>b.x>-.6&&b.x<lv.cols-VW+.6;
+// a belt car is shown (and can be tapped) only while its whole body is out of both tunnels: the 3D view can't hide what is inside a tunnel
+const beltVis=b=>{const bw=boardSize(b)[1],cx=L.gx+(b.x+VW/2)*L.u,t=L.u*1.1;return cx-bw/2>=L.gx+t-1&&cx+bw/2<=L.gx+lv.cols*L.u-t+1};
 function busCenter(b){if(b.tilt)return[L.gx+b.cx*L.u,L.gy+b.cy*L.u];const u=L.u,[w,h]=dims(b);return[L.gx+(b.x+w/2)*u,L.gy+(b.y+h/2)*u]}
 const dirAng=d=>[-Math.PI/2,0,Math.PI/2,Math.PI][d],hAng=b=>b.tilt?b.ang:dirAng(b.dir);
 // a vehicle looks the same size in the lot as in its parking bay, so nothing grows or shrinks on the way
