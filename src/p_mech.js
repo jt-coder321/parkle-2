@@ -136,6 +136,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
+ {v:'1.11',d:'Dec 18',items:["What's new opens on one tap and fills the whole screen"]},
  {v:'1.10',d:'Dec 18',items:['Leaderboard now updates seconds after you win, and refreshes while it is open','Your board level can never go down']},
  {v:'1.9',d:'Dec 18',items:['Tips are shorter and sit at the top, out of the way','Riders and vehicles move a little faster','Once every vehicle is parked, riders run straight to them instead of going round the loop','Weather and scenery change every level: sun, rain, snow, falling leaves or petals (Settings > Weather to keep one look)','Your name now shows on the leaderboard','Cars no longer spin in circles on the way to a spot','Fixed an error when tapping a barrier or garage','Fixed a crash in the 3D look on levels with mystery riders']},
  {v:'1.8',d:'Dec 18',items:['Scrambled boards: vehicles parked at every angle, in a new shape each level','Your progress is kept safe through every update','Back up progress and Restore from a code, in Settings','Smooth switch to the next level: it is built ahead of time','Vehicles stay one size, in the lot and when parked','Turning vehicles only turn round when you tap them','Belt cars stay inside the belt and its tunnels']},
@@ -147,8 +148,8 @@ const NOTES=[
  {v:'1.2',d:'Dec 18',items:['Coin shop with boosters, colors and hats','Daily deal']},
 ];
 function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].v;persist();
- modal(`<h2>What's new</h2><div class="newsl"></div><div class="btns"><button class="big" data-a="nback">Got it</button></div>`,
-  ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
+ modal(`<div class="newshead"><button class="newsx" data-a="nback" aria-label="Back">‹</button><h2>What's new</h2></div><div class="newsl"></div><div class="btns"><button class="big" data-a="nback">Got it</button></div>`,
+  ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'newsc');
  const box=$('mcard').querySelector('.newsl');NOTES.slice(0,3).forEach((n,i)=>{const h=document.createElement('div');h.className='newsh';h.textContent=(i?'':'New · ')+n.d+' · v'+n.v;box.appendChild(h);const ul=document.createElement('ul');for(const t of n.items){const li=document.createElement('li');li.textContent=t;ul.appendChild(li)}box.appendChild(ul)})}
 // show the note once to players who played before this update; new players just start
 function maybeShowNews(){if(save.seenVer===NOTES[0].v)return;if((save.max||1)<=1){save.seenVer=NOTES[0].v;persist();return}if(state==='title'){$('title').hidden=true;whatsNew('title')}}

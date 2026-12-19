@@ -96,7 +96,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .fw i:nth-child(4){--c:#8be36a;right:6%;top:40%;animation-delay:.7s}.fw i:nth-child(5){--c:#ffffff;left:36%;top:-6%;animation-delay:1.05s}.fw i:nth-child(6){--c:#ff9a3a;right:30%;top:62%;animation-delay:1.35s}
 @keyframes fw{0%{opacity:1;transform:scale(.15)}70%{opacity:.9}100%{opacity:0;transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.fw,.parky .arm{animation:none}.fw i{display:none}}
-.big{min-height:52px;border:0;border-radius:16px;font:700 20px var(--display);color:#fff;background:var(--accent);box-shadow:0 5px 0 #c24a31;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.big{touch-action:manipulation;min-height:52px;border:0;border-radius:16px;font:700 20px var(--display);color:#fff;background:var(--accent);box-shadow:0 5px 0 #c24a31;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .big.gold{background:linear-gradient(#ffd25a,var(--gold));color:#4a3200;box-shadow:0 5px 0 #b98410}
 .big.blue{background:var(--blue);box-shadow:0 5px 0 var(--blued)}
 .big.plain{background:var(--chip);color:var(--ink);box-shadow:0 4px 0 rgba(34,40,58,.18)}
@@ -200,8 +200,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .brow .buy2 .coin{width:13px;height:13px}.brow .buy2 i{font-style:normal;opacity:.75;font-size:11.5px}
 .card.shopc{max-height:calc(100dvh - 24px)}.card.shopc .shead{margin-bottom:8px}.card.shopc .tabs{margin-bottom:8px}.card.shopc .tabs button{min-height:34px}
 #modal.page{padding:0;background:#f6f7fb;place-items:stretch}
-#modal.page .card.shopc{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;box-shadow:none;background:#f6f7fb;animation:slidein .22s ease-out;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
-#modal.page .card.shopc>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+#modal.page .card.shopc,#modal.page .card.newsc{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;box-shadow:none;background:#f6f7fb;animation:slidein .22s ease-out;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#modal.page .card.shopc>*,#modal.page .card.newsc>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
 #modal.page .shead h2{font-size:26px}.shead .x.back{display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(34,40,58,.12)}
 @keyframes slidein{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
 .rb{position:relative}.rb .dot{position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#ff3b4f;border:2px solid #fff}.rb .dot[hidden]{display:none}
@@ -244,6 +244,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tsw b{position:absolute;width:14px;height:14px;border-radius:50%;left:6px;top:6px}.tsw b+b{left:auto;right:6px;top:28px}
 .have4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.have4>span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:14px;background:var(--chip)}.have4 b{font:700 18px var(--display);color:var(--ink)}.have4 small{color:var(--muted);font-size:12px}
 .card .fine{font-size:12px;margin:8px 0 10px}
+.card.newsc{display:flex;flex-direction:column;text-align:left;overflow:hidden}
+.card.newsc .newshead{display:flex;align-items:center;gap:10px;flex:none}
+.card.newsc .newshead h2{margin:0}
+.newsx{flex:none;width:46px;height:46px;border:0;border-radius:14px;background:#fff;color:var(--ink);font:700 30px/1 var(--display);box-shadow:0 2px 0 rgba(34,40,58,.12);cursor:pointer;touch-action:manipulation}
+.card.newsc .newsl{flex:1;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;margin:10px 0}
+.card.newsc .btns{flex:none}
+.card.newsc .newsl li{overflow-wrap:break-word}
 </style>
 </head>
 <body>
@@ -1374,7 +1381,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;sa
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/shopc/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
 function closeModal(){$('modal').classList.remove('page');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;sfx('ui');const cb=mcb;cb&&cb(b.dataset.a,b)});
 {const pk=$('peek'),on=e=>{e.preventDefault&&e.preventDefault();$('modal').classList.add('peek')},off=()=>$('modal').classList.remove('peek');
@@ -1388,10 +1395,10 @@ function pauseMenu(){const lv_=[],top=Math.max(save.max||1,lv.n),beat=Object.key
  const g_=$('lvgrid'),f_=$('lvfade');if(g_&&g_.querySelector){const c=g_.querySelector('.cur')||g_.querySelector('.next');if(c&&c.offsetTop!==undefined)g_.scrollTop=Math.max(0,c.offsetTop-g_.offsetTop-60);const upd=()=>{if(f_)f_.hidden=g_.scrollTop+g_.clientHeight>=g_.scrollHeight-4};upd();g_.addEventListener('scroll',upd)}}
 let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
 $('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2'))return;begin()});
-$('btnShop2').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
-$('btnSet2').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
-$('btnNew').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
-$('btnLead').addEventListener('pointerup',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
+$('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
+$('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
+$('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
+$('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 $('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
@@ -1545,7 +1552,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 394431</p></div>`,setAct,'shopc setc');
+  <p class="fine">Parkle 2 · version ${NOTES[0].v} · build 5723b4</p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1705,6 +1712,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 
 // ===== what's new: a short note after each update, and a button to read it again =====
 const NOTES=[
+ {v:'1.11',d:'Dec 18',items:["What's new opens on one tap and fills the whole screen"]},
  {v:'1.10',d:'Dec 18',items:['Leaderboard now updates seconds after you win, and refreshes while it is open','Your board level can never go down']},
  {v:'1.9',d:'Dec 18',items:['Tips are shorter and sit at the top, out of the way','Riders and vehicles move a little faster','Once every vehicle is parked, riders run straight to them instead of going round the loop','Weather and scenery change every level: sun, rain, snow, falling leaves or petals (Settings > Weather to keep one look)','Your name now shows on the leaderboard','Cars no longer spin in circles on the way to a spot','Fixed an error when tapping a barrier or garage','Fixed a crash in the 3D look on levels with mystery riders']},
  {v:'1.8',d:'Dec 18',items:['Scrambled boards: vehicles parked at every angle, in a new shape each level','Your progress is kept safe through every update','Back up progress and Restore from a code, in Settings','Smooth switch to the next level: it is built ahead of time','Vehicles stay one size, in the lot and when parked','Turning vehicles only turn round when you tap them','Belt cars stay inside the belt and its tunnels']},
@@ -1716,8 +1724,8 @@ const NOTES=[
  {v:'1.2',d:'Dec 18',items:['Coin shop with boosters, colors and hats','Daily deal']},
 ];
 function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].v;persist();
- modal(`<h2>What's new</h2><div class="newsl"></div><div class="btns"><button class="big" data-a="nback">Got it</button></div>`,
-  ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'});
+ modal(`<div class="newshead"><button class="newsx" data-a="nback" aria-label="Back">‹</button><h2>What's new</h2></div><div class="newsl"></div><div class="btns"><button class="big" data-a="nback">Got it</button></div>`,
+  ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'newsc');
  const box=$('mcard').querySelector('.newsl');NOTES.slice(0,3).forEach((n,i)=>{const h=document.createElement('div');h.className='newsh';h.textContent=(i?'':'New · ')+n.d+' · v'+n.v;box.appendChild(h);const ul=document.createElement('ul');for(const t of n.items){const li=document.createElement('li');li.textContent=t;ul.appendChild(li)}box.appendChild(ul)})}
 // show the note once to players who played before this update; new players just start
 function maybeShowNews(){if(save.seenVer===NOTES[0].v)return;if((save.max||1)<=1){save.seenVer=NOTES[0].v;persist();return}if(state==='title'){$('title').hidden=true;whatsNew('title')}}
