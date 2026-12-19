@@ -32,9 +32,45 @@ function writeSave(){const j=JSON.stringify(save);try{const cur=localStorage.get
 // Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
 function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+
+// ===== local “one more level” telemetry (aggregate only; not sent to Supabase) =====
+// Sequence counts merge by max, so an old copy cannot resurrect a pending win after Next
+// was tapped or double-count a quit-after-win on a later boot.
+const LOOP_ROLES=['discover','play','twist','buildup','relief','finale','gate','other'];
+function loopRole(n){if(n<41)return'other';if(n%10===0)return'gate';if(n<=60)return['discover','play','twist','buildup','finale'][(n-41)%5];return['discover','play','twist','relief','finale'][(n-61)%5]}
+function loopInit(){
+ save.loop=save.loop&&typeof save.loop==='object'&&!Array.isArray(save.loop)?save.loop:{};
+ const L=save.loop;
+ for(const k of['wins','next','quit','winSeq','nextSeq','quitSeq','pendingLevel','pendingAt'])L[k]=Math.max(0,+L[k]||0);
+ L.pendingRole=typeof L.pendingRole==='string'?L.pendingRole:'';
+ L.buckets=L.buckets&&typeof L.buckets==='object'?L.buckets:{};
+ for(const k of['lt2','2to5','5to15','15to60','gt60'])L.buckets[k]=Math.max(0,+L.buckets[k]||0);
+ L.roles=L.roles&&typeof L.roles==='object'?L.roles:{};
+ for(const r of LOOP_ROLES){L.roles[r]=L.roles[r]&&typeof L.roles[r]==='object'?L.roles[r]:{};
+  for(const k of['starts','wins','fails','restarts'])L.roles[r][k]=Math.max(0,+L.roles[r][k]||0)}
+ return L;
+}
+function loopBoot(){const L=loopInit(),unresolved=L.winSeq-L.nextSeq-L.quitSeq;
+ if(unresolved>0){L.quit+=unresolved;L.quitSeq+=unresolved;L.pendingLevel=0;L.pendingAt=0;L.pendingRole=''}return L}
+loopBoot();
+function loopStart(n){try{loopInit().roles[loopRole(n)].starts++}catch(e){}}
+function loopRestart(n){try{loopInit().roles[loopRole(n)].restarts++}catch(e){}}
+function loopEnd(n,kind){try{const r=loopInit().roles[loopRole(n)];if(kind==='win')r.wins++;else r.fails++}catch(e){}}
+function loopWin(n){try{const L=loopInit();L.wins++;L.winSeq++;L.pendingLevel=n;L.pendingAt=Date.now();L.pendingRole=loopRole(n)}catch(e){}}
+function loopNext(ms){try{const L=loopInit();if(L.winSeq<=L.nextSeq+L.quitSeq)return;
+ L.next++;L.nextSeq=L.winSeq-L.quitSeq;
+ const sec=Math.max(0,(+ms||0)/1000),k=sec<2?'lt2':sec<5?'2to5':sec<15?'5to15':sec<60?'15to60':'gt60';
+ L.buckets[k]++;L.pendingLevel=0;L.pendingAt=0;L.pendingRole=''}catch(e){}}
+function loopExport(){const L=loopInit(),roles={};
+ for(const r of LOOP_ROLES){const x=L.roles[r];roles[r]={...x,winRate:x.starts?+(x.wins/x.starts).toFixed(3):0}}
+ return{wins:L.wins,next:L.next,winToNext:L.wins?+(L.next/L.wins).toFixed(3):0,quitAfterWin:L.quit,
+  pending:L.winSeq>L.nextSeq+L.quitSeq?{level:L.pendingLevel,role:L.pendingRole}:null,
+  nextTapBuckets:{...L.buckets},roles};
+}
+
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
-function anaStart(n){try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
+function anaStart(n){try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
 function anaMove(){try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
 function anaBoost(k){try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0);persist()}}catch(e){}}
 function anaRescue(){try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;persist()}}catch(e){}}
@@ -43,12 +79,12 @@ function anaEnd(kind,sec){try{if(!anaRun||anaRun.done)return;const L=anaL(anaRun
  if(kind==='win'){L.wins++;L.winSec+=s;L.winMoves+=anaRun.moves;const used=Object.keys(anaRun.boost).filter(k=>anaRun.boost[k]>0);
   if(used.length){L.winBoost++;for(const k of used)L.boostWin[k]=(L.boostWin[k]||0)+1}else L.winClean++}
  else{L.fails++;L.dead++}
- anaQueue(anaRun.n,kind==='win'?'win':'dead_end',Object.keys(anaRun.boost).join('+')||null,anaRun.moves,s);anaRun.done=true;persist()}catch(e){}}
+ loopEnd(anaRun.n,kind);anaQueue(anaRun.n,kind==='win'?'win':'dead_end',Object.keys(anaRun.boost).join('+')||null,anaRun.moves,s);anaRun.done=true;persist()}catch(e){}}
 function anaExport(){const lv={};for(const n of Object.keys(save.ana.lv).sort((a,b)=>a-b)){const L=anaL(n);
  lv[n]={starts:L.starts,wins:L.wins,winRate:L.starts?+(L.wins/L.starts).toFixed(3):0,fails:L.fails,deadEnds:L.dead,restarts:L.restarts,rescues:L.rescues,unlocks:L.unlocks,
  avgSecPerStart:L.starts?+(L.sec/L.starts).toFixed(1):0,avgSecPerWin:L.wins?+(L.winSec/L.wins).toFixed(1):0,avgMovesPerWin:L.wins?+(L.winMoves/L.wins).toFixed(1):0,
  winsNoBooster:L.winClean,winsAfterBooster:L.winBoost,boostersUsed:L.boost,winsAfterBoosterByType:L.boostWin}}
- return{game:'Parkle 2',kind:'difficulty-analytics',version:1,levels:lv}}
+ return{game:'Parkle 2',kind:'difficulty-analytics',version:1,levels:lv,loop:loopExport()}}
 // ===== sound (Parkle's synth voices) =====
 let AC=null,sfxG=null;
 function ensureAudio(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();sfxG=AC.createGain();sfxG.gain.value=.55;sfxG.connect(AC.destination)}catch(e){AC=null}if(AC)MUSIC.init()}
