@@ -20,7 +20,7 @@ function drawBg(c){ // static scenery, cached
  g.lineJoin=g.lineCap='round';
  const road=()=>{loopPath(g,rx,ry);for(const pa of FP.filter((p,i)=>!lv||lv.nf===2||i===1)){g.moveTo(pa.pts[0][0],pa.pts[0][1]);for(const p of pa.pts)g.lineTo(p[0],p[1])}};
  g.strokeStyle='rgba(20,40,20,.16)';g.lineWidth=RW+12;g.save();g.translate(0,5);road();g.stroke();g.restore();
- g.strokeStyle='#fbf8ef';g.lineWidth=RW+10;road();g.stroke();g.strokeStyle='#c9cdda';g.lineWidth=RW;road();g.stroke();
+ g.strokeStyle='#fbf8ef';g.lineWidth=RW+10;road();g.stroke();g.strokeStyle='#8d99b8';g.lineWidth=RW;road();g.stroke();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.setLineDash([8,10]);road();g.stroke();g.setLineDash([]);
  // island in the middle of the loop
  const ix=Math.max(10,rx-RW/2-5),iy=Math.max(6,ry-RW/2-5);
  g.fillStyle='#fbf8ef';loopPath(g,ix+3,iy+3);g.fill();g.fillStyle=B?'#f6e3b2':TH.isl;loopPath(g,ix,iy);g.fill();
@@ -32,7 +32,7 @@ function drawBg(c){ // static scenery, cached
  if(!B&&xl<-30)for(let i=0;i<6;i++){tree(lerp(xl+20,-26,r()),lerp(70,T-20,r()),.9);tree(lerp(426,xr-20,r()),lerp(70,T-20,r()),.9)}
  // the gate: the loop's road runs straight down into the lot through a curbed opening
  const gx0=L.ocx-40,gx1=L.ocx+40,gy0=cy+ry-4;
- g.fillStyle='#fbf8ef';g.fillRect(gx0-5,gy0,gx1-gx0+10,T-gy0+2);g.fillStyle='#c9cdda';g.fillRect(gx0,gy0,gx1-gx0,T-gy0+2);
+ g.fillStyle='#fbf8ef';g.fillRect(gx0-5,gy0,gx1-gx0+10,T-gy0+2);g.fillStyle='#8d99b8';g.fillRect(gx0,gy0,gx1-gx0,T-gy0+2);
  // parking lot: dark asphalt, flat in the middle with rounded shoulders that drop to the screen edges
  const lot=(e)=>{const t=L.stripTop-e,sh=46;g.beginPath();g.moveTo(xl,L.stripBot+e);g.lineTo(xl,t+sh);g.lineTo(Math.min(-2,xl+2),t+sh);g.quadraticCurveTo(20,t+sh,28,t+sh*.45);g.quadraticCurveTo(36,t,62,t);
   g.lineTo(338,t);g.quadraticCurveTo(364,t,372,t+sh*.45);g.quadraticCurveTo(380,t+sh,Math.max(402,xr-2),t+sh);g.lineTo(xr,t+sh);g.lineTo(xr,L.stripBot+e);g.closePath()};
@@ -41,10 +41,13 @@ function drawBg(c){ // static scenery, cached
  g.fillStyle='#4f5568';g.fillRect(gx0,L.stripTop-6,gx1-gx0,8);
  g.fillStyle='#fbf8ef';for(const x of[gx0-2.5,gx1+2.5]){g.beginPath();g.arc(x,L.stripTop-1,3.2,0,7);g.fill()}
  g.strokeStyle='rgba(255,255,255,.18)';g.setLineDash([10,10]);g.lineWidth=2;g.beginPath();g.moveTo(xl,L.laneY+8);g.lineTo(xr,L.laneY+8);g.stroke();g.setLineDash([]);
- // the yard: a full-width pale panel with a light edge line
- g.fillStyle='#e4e4f0';g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
- g.fillStyle='#f7f7fd';g.fillRect(xl,L.boardTop-8,xr-xl,3);g.fillStyle='rgba(60,64,100,.08)';g.fillRect(xl,L.boardTop-5,xr-xl,2);
- g.fillStyle='rgba(60,64,100,.06)';for(let x=xl+14;x<xr;x+=56){g.beginPath();g.roundRect(x,L.boardTop+4,3,12,1.5);g.fill()}
+ // Clean Toy Premium yard: warm cream lot, grass edges, painted parking lines
+ g.fillStyle='#f3e3c4';g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
+ g.fillStyle='#69b84f';g.fillRect(xl,L.boardTop-8,14,LH-L.boardTop+8);g.fillRect(xr-14,L.boardTop-8,14,LH-L.boardTop+8);
+ g.fillStyle='#57a843';for(let y=L.boardTop;y<LH;y+=13){g.beginPath();g.arc(xl+7,y,7,0,7);g.arc(xr-7,y+6,7,0,7);g.fill()}
+ g.strokeStyle='rgba(190,160,110,.28)';g.lineWidth=2;g.setLineDash([12,12]);for(let x=54;x<400;x+=58){g.beginPath();g.moveTo(x,L.boardTop+18);g.lineTo(x,LH-14);g.stroke()}for(let y=L.boardTop+54;y<LH-20;y+=72){g.beginPath();g.moveTo(28,y);g.lineTo(372,y);g.stroke()}g.setLineDash([]);
+ g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.beginPath();g.moveTo(18,L.boardTop+8);g.lineTo(18,LH-10);g.moveTo(382,L.boardTop+8);g.lineTo(382,LH-10);g.stroke();
+ g.fillStyle='#fff8ea';g.fillRect(xl,L.boardTop-8,xr-xl,3);g.fillStyle='rgba(120,90,50,.12)';g.fillRect(xl,L.boardTop-5,xr-xl,2);
 }
 // beach scenery: palms, striped umbrellas, towels, deck chairs and a lifebuoy around the track
 function beachDeco(g,r,xl,xr,cx,cy,rx,ry,RW){
@@ -72,12 +75,12 @@ function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
  ctx.save();ctx.translate(x,y);ctx.rotate(TILT);const sw=SLOT_W,sh=SLOT_H;
  const inc=sl.bus>=0&&buses[sl.bus]&&buses[sl.bus].st==='drive'?buses[sl.bus]:null; // a vehicle on its way: its bay lights up in its color
  if(inc){ctx.globalAlpha=.42+.14*Math.sin(time*9);ctx.fillStyle=COL[inc.color].c;rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.globalAlpha=1}
- if(sl.k==='vip'){const on=lv.n>=BOOST[0].lv;ctx.globalAlpha=on?1:.45;ctx.fillStyle='rgba(245,184,46,.12)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='#f5b82e';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
+ if(sl.k==='vip'){const on=lv.n>=BOOST[0].lv;ctx.globalAlpha=on?1:.45;ctx.fillStyle='rgba(245,184,46,.35)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='#f5b82e';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
   if(pick){ctx.fillStyle=`rgba(245,184,46,${.25+.2*Math.sin(time*8)})`;rr(-sw/2,-sh/2,sw,sh,7);ctx.fill()}
   if(sl.bus<0){ctx.fillStyle='#f5b82e';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.save();ctx.rotate(-Math.PI/2);ctx.fillText('VIP',0,0);ctx.restore()}ctx.globalAlpha=1}
  else if(sl.k==='lock'){ctx.strokeStyle='rgba(120,220,140,.85)';ctx.lineWidth=2;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
   ctx.rotate(-TILT);ctx.strokeStyle='#5fd47a';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.moveTo(0,-6);ctx.lineTo(0,6);ctx.stroke()}
- else{ctx.fillStyle='rgba(255,255,255,.06)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.62)';ctx.lineWidth=2;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
+ else{ctx.fillStyle='rgba(255,255,255,.06)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
  ctx.restore();
 }
 // garages: a light blue tunnel box with a dark mouth facing the way its vehicles roll out, and an orange count of who is still inside
