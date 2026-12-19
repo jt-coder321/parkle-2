@@ -31,7 +31,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #col{position:fixed;top:0;bottom:0;pointer-events:none}
 #hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 6px}
 #hud .mid{flex:1;text-align:center}
-#lvl{font:700 25px/1.1 var(--display);color:#fff;text-shadow:2px 0 0 #2a3150,-2px 0 0 #2a3150,0 2px 0 #2a3150,0 -2px 0 #2a3150,1.5px 1.5px 0 #2a3150,-1.5px 1.5px 0 #2a3150,1.5px -1.5px 0 #2a3150,-1.5px -1.5px 0 #2a3150,0 4px 0 #2a3150}
+#lvl{font:700 28px/1.1 var(--display);letter-spacing:.5px;color:#fff;text-shadow:2px 0 0 #2a3150,-2px 0 0 #2a3150,0 2px 0 #2a3150,0 -2px 0 #2a3150,1.5px 1.5px 0 #2a3150,-1.5px 1.5px 0 #2a3150,1.5px -1.5px 0 #2a3150,-1.5px -1.5px 0 #2a3150,0 4px 0 #2a3150}
 .rb{pointer-events:auto;width:46px;height:46px;border-radius:15px;border:2px solid #fff;background:linear-gradient(#5fa1ff,var(--blue) 55%,#2f6fd8);color:#fff;display:grid;place-items:center;box-shadow:0 4px 0 var(--blued),0 6px 8px rgba(20,30,60,.25);cursor:pointer;padding:0}
 .rb:active{transform:translateY(3px);box-shadow:0 1px 0 var(--blued)}
 .rb svg{width:24px;height:24px;filter:drop-shadow(0 1.5px 0 rgba(20,40,100,.45))}
@@ -42,10 +42,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .coin{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe48a,#f5b82e 60%,#d18e0a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
 #bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:12px;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
-.bst{pointer-events:auto;position:relative;flex:1;max-width:112px;height:66px;border:2.5px solid #fff;border-radius:20px;background:linear-gradient(#63a6ff,var(--blue) 60%,#2f6fd8);box-shadow:0 6px 0 var(--blued),0 10px 14px rgba(80,55,25,.28),inset 0 2px 0 rgba(255,255,255,.45);color:#fff;font:700 14px/1.1 var(--display);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;text-shadow:0 1.5px 0 rgba(20,40,100,.5)}
+.bst{pointer-events:auto;position:relative;flex:1;max-width:112px;height:72px;border:2.5px solid #fff;border-radius:20px;background:linear-gradient(#63a6ff,var(--blue) 60%,#2f6fd8);box-shadow:0 6px 0 var(--blued),0 10px 14px rgba(80,55,25,.28),inset 0 2px 0 rgba(255,255,255,.45);color:#fff;font:700 14px/1.1 var(--display);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;text-shadow:0 1.5px 0 rgba(20,40,100,.5)}
 .bst:active{transform:translateY(3px);box-shadow:0 2px 0 var(--blued)}
 .bst svg{width:26px;height:26px;filter:drop-shadow(0 1.5px 0 rgba(20,40,100,.45))}
-.bst .tg{position:absolute;top:-9px;right:-6px;min-width:24px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#4a3200;text-shadow:none;font:700 12px/22px var(--display);box-shadow:0 2px 0 #b98410;display:flex;align-items:center;gap:3px}
+.bst .tg{position:absolute;top:-10px;right:-6px;min-width:26px;height:24px;padding:0 6px;border-radius:12px;background:#e8392e;color:#fff;border:2px solid #fff;text-shadow:none;font:700 12px/22px var(--display);box-shadow:0 2px 0 #b98410;display:flex;align-items:center;gap:3px}
 .bst .tg .coin{width:13px;height:13px}
 .bst.lock{background:linear-gradient(#7fb4ff,#4b8ef0 60%,#3d79d6);cursor:default}
 .bst.lock svg{position:absolute;top:-17px;left:50%;transform:translateX(-50%);width:34px;height:34px;filter:drop-shadow(0 2px 0 rgba(120,80,0,.45))}
@@ -1776,7 +1776,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 04d1a7</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 637607</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -1989,7 +1989,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML='<div class="bdrow muted">Couldn’t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // updates: the web version checks now and then whether a newer build is out; if so, the next level asks to reload
-const BUILD='04d1a7';let newBuild=null,updAskedFor=null;
+const BUILD='637607';let newBuild=null,updAskedFor=null;
 function checkUpdate(){if(window.claude||typeof location==='undefined'||location.protocol!=='https:'||typeof fetch!=='function')return;
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.build&&j.build!==BUILD){newBuild=j.build;if(state==='play')setTimeout(askUpdate,800)}}).catch(()=>{})}
 function askUpdate(){if(!newBuild||updAskedFor===newBuild)return;if(state!=='play'){setTimeout(askUpdate,1500);return}updAskedFor=newBuild;state='paused';persist();
@@ -2007,6 +2007,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.1',date:'Dec 18',category:'look',title:'Clean Toy Premium, amped',body:['Gameplay now matches the Clean Toy Premium mockup: richer cream lot with painted markings, textured grass edges, glowing bays and a solid gold VIP spot','Glossier vehicles with bigger arrows, chunkier booster buttons and a bigger level title']},
  {version:'3.0',date:'Dec 18',category:'victory',title:'Victory art, amped up',body:['All 10 victory screens now have rich high-fidelity artwork: Parky fireworks, trophy, party bus, star night, balloons, podium, rocket, royal crown, beach and rainbow']},
  {version:'2.9',date:'Dec 18',category:'home',title:'Living home screen',body:['Sunny Toy Town is alive: buses loop the town road while riders dance on the sidewalks']},
  {version:'2.8',date:'Dec 18',category:'fix',title:'Settings scrolls again',body:['Settings scrolls all the way down to Leaderboard, What\'s new, How to play and the version line']},
@@ -2071,10 +2072,10 @@ function drawBg(c){ // static scenery, cached
  g.lineJoin=g.lineCap='round';
  const road=()=>{loopPath(g,rx,ry);for(const pa of FP.filter((p,i)=>!lv||lv.nf===2||i===1)){g.moveTo(pa.pts[0][0],pa.pts[0][1]);for(const p of pa.pts)g.lineTo(p[0],p[1])}};
  g.strokeStyle='rgba(20,40,20,.16)';g.lineWidth=RW+12;g.save();g.translate(0,5);road();g.stroke();g.restore();
- g.strokeStyle='#fbf8ef';g.lineWidth=RW+10;road();g.stroke();g.strokeStyle='#8d99b8';g.lineWidth=RW;road();g.stroke();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.setLineDash([8,10]);road();g.stroke();g.setLineDash([]);
+ g.strokeStyle='#fbf8ef';g.lineWidth=RW+12;road();g.stroke();g.strokeStyle='#66779c';g.lineWidth=RW;road();g.stroke();g.strokeStyle='rgba(255,255,255,.20)';g.lineWidth=Math.max(2,RW*.55);road();g.stroke();g.strokeStyle='#7c8cae';g.lineWidth=Math.max(2,RW*.82);road();g.stroke();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.setLineDash([8,10]);road();g.stroke();g.setLineDash([]);
  // island in the middle of the loop
  const ix=Math.max(10,rx-RW/2-5),iy=Math.max(6,ry-RW/2-5);
- g.fillStyle='#fbf8ef';loopPath(g,ix+3,iy+3);g.fill();g.fillStyle=B?'#f6e3b2':TH.isl;loopPath(g,ix,iy);g.fill();
+ g.fillStyle='rgba(20,40,20,.18)';g.save();g.translate(0,4);loopPath(g,ix+3,iy+3);g.fill();g.restore();g.fillStyle='#fbf8ef';loopPath(g,ix+3,iy+3);g.fill();g.fillStyle=B?'#f6e3b2':TH.isl;if(g.createLinearGradient){const ig=g.createLinearGradient(0,cy-iy,0,cy+iy);if(ig)ig.addColorStop(0,B?'#fbecc4':TH.isl);ig&&ig.addColorStop(1,B?'#eed49c':TH.base);if(ig)g.fillStyle=ig}loopPath(g,ix,iy);g.fill();
  if(B){g.fillStyle='rgba(205,170,100,.35)';for(let i=0;i<14;i++){g.beginPath();g.arc(cx+(r()-.5)*ix*1.4,cy+(r()-.5)*iy*1.2,1.2,0,7);g.fill()}}
  else if(iy>16){flowers(cx-ix*.55,cy+2);flowers(cx+ix*.55,cy-1)}
  // trees, shrubs and flowers on the grass
@@ -2088,16 +2089,20 @@ function drawBg(c){ // static scenery, cached
  const lot=(e)=>{const t=L.stripTop-e,sh=46;g.beginPath();g.moveTo(xl,L.stripBot+e);g.lineTo(xl,t+sh);g.lineTo(Math.min(-2,xl+2),t+sh);g.quadraticCurveTo(20,t+sh,28,t+sh*.45);g.quadraticCurveTo(36,t,62,t);
   g.lineTo(338,t);g.quadraticCurveTo(364,t,372,t+sh*.45);g.quadraticCurveTo(380,t+sh,Math.max(402,xr-2),t+sh);g.lineTo(xr,t+sh);g.lineTo(xr,L.stripBot+e);g.closePath()};
  g.fillStyle='rgba(20,40,20,.14)';g.save();g.translate(0,-3);lot(7);g.fill();g.restore();
- g.fillStyle='#fbf8ef';lot(5);g.fill();g.fillStyle='#4f5568';lot(0);g.fill();
+ g.fillStyle='#fbf8ef';lot(5);g.fill();g.fillStyle='#343b4f';if(g.createLinearGradient){const ag=g.createLinearGradient(0,L.stripTop,0,L.stripBot);if(ag)ag.addColorStop(0,'#454d63');ag&&ag.addColorStop(.5,'#343b4f');ag&&ag.addColorStop(1,'#2b3145');if(ag)g.fillStyle=ag}lot(0);g.fill();g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<70;i++){g.beginPath();g.arc(lerp(xl,xr,r()),lerp(L.stripTop+6,L.stripBot-6,r()),1.1,0,7);g.fill()}
  g.fillStyle='#4f5568';g.fillRect(gx0,L.stripTop-6,gx1-gx0,8);
  g.fillStyle='#fbf8ef';for(const x of[gx0-2.5,gx1+2.5]){g.beginPath();g.arc(x,L.stripTop-1,3.2,0,7);g.fill()}
  g.strokeStyle='rgba(255,255,255,.18)';g.setLineDash([10,10]);g.lineWidth=2;g.beginPath();g.moveTo(xl,L.laneY+8);g.lineTo(xr,L.laneY+8);g.stroke();g.setLineDash([]);
  // Clean Toy Premium yard: warm cream lot, grass edges, painted parking lines
- g.fillStyle='#f3e3c4';g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
- g.fillStyle='#69b84f';g.fillRect(xl,L.boardTop-8,14,LH-L.boardTop+8);g.fillRect(xr-14,L.boardTop-8,14,LH-L.boardTop+8);
- g.fillStyle='#57a843';for(let y=L.boardTop;y<LH;y+=13){g.beginPath();g.arc(xl+7,y,7,0,7);g.arc(xr-7,y+6,7,0,7);g.fill()}
- g.fillStyle='rgba(190,160,110,.16)';for(let x=44;x<390;x+=46)for(let y=L.boardTop+34;y<LH-16;y+=52){g.beginPath();g.arc(x+((x*y)%17),y,2.2,0,7);g.fill()}
- g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;g.beginPath();g.moveTo(18,L.boardTop+8);g.lineTo(18,LH-10);g.moveTo(382,L.boardTop+8);g.lineTo(382,LH-10);g.stroke();
+ g.fillStyle='#f3e2c0';if(g.createLinearGradient){const yg=g.createLinearGradient(0,L.boardTop,0,LH);if(yg)yg.addColorStop(0,'#f8ecd2');yg&&yg.addColorStop(.55,'#f3e2c0');yg&&yg.addColorStop(1,'#ecd7ae');if(yg)g.fillStyle=yg}g.fillRect(xl,L.boardTop-8,xr-xl,LH-L.boardTop+8);
+ g.fillStyle='rgba(190,160,110,.14)';for(let i=0;i<130;i++){g.beginPath();g.ellipse(lerp(20,380,r()),lerp(L.boardTop+10,LH-8,r()),4+r()*8,2+r()*3,0,0,7);g.fill()}
+ g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2.5;g.setLineDash([16,14]);for(const x of[52,348]){g.beginPath();g.moveTo(x,L.boardTop+18);g.lineTo(x,LH-24);g.stroke()}for(let y=L.boardTop+64;y<LH-30;y+=76){g.beginPath();g.moveTo(28,y);g.lineTo(86,y);g.moveTo(314,y);g.lineTo(372,y);g.stroke()}g.setLineDash([]);
+ g.fillStyle='#69b84f';if(g.createLinearGradient){const gg=g.createLinearGradient(xl,0,xl+18,0);if(gg)gg.addColorStop(0,'#4da33d');gg&&gg.addColorStop(1,'#7cc75e');if(gg)g.fillStyle=gg}g.fillRect(xl,L.boardTop-8,18,LH-L.boardTop+8);g.fillRect(xr-18,L.boardTop-8,18,LH-L.boardTop+8);
+ g.strokeStyle='#3f8f35';g.lineWidth=1.6;g.lineCap='round';for(let y=L.boardTop+4;y<LH;y+=7){for(const bx of[xl+5,xl+12,xr-12,xr-5]){g.beginPath();g.moveTo(bx,y);g.lineTo(bx-2,y-5);g.moveTo(bx+2,y);g.lineTo(bx+4,y-4);g.stroke()}}
+ g.fillStyle='#57a843';for(let y=L.boardTop;y<LH;y+=17){g.beginPath();g.arc(xl+9,y,8,0,7);g.arc(xr-9,y+8,8,0,7);g.fill()}
+ g.fillStyle='rgba(255,255,255,.9)';for(let y=L.boardTop+22;y<LH;y+=58){g.beginPath();g.arc(xl+8,y,2,0,7);g.arc(xr-8,y+29,2,0,7);g.fill()}
+ g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();g.moveTo(21,L.boardTop+8);g.lineTo(21,LH-10);g.moveTo(379,L.boardTop+8);g.lineTo(379,LH-10);g.stroke();
+ g.fillStyle='rgba(120,90,50,.10)';g.fillRect(21,L.boardTop-8,5,LH-L.boardTop+8);g.fillRect(374,L.boardTop-8,5,LH-L.boardTop+8);
  g.fillStyle='#fff8ea';g.fillRect(xl,L.boardTop-8,xr-xl,3);g.fillStyle='rgba(120,90,50,.12)';g.fillRect(xl,L.boardTop-5,xr-xl,2);
 }
 // beach scenery: palms, striped umbrellas, towels, deck chairs and a lifebuoy around the track
@@ -2126,14 +2131,14 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  let sc=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)sc*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);if(b.squ)sc*=1+.05*b.squ;ctx.scale(sc,sc);
  const body=(dy,fill)=>{ctx.save();ctx.translate(0,dy);ctx.rotate(a);ctx.fillStyle=fill;rr(-L2,-W2,len,wid,r);ctx.fill();ctx.restore()};
  if(o.deco){ctx.rotate(a)}else{
- body(hg+5+(o.lift||0)*10,'rgba(80,55,25,.30)');
+ body(hg+6+(o.lift||0)*10,'rgba(80,55,25,.38)');
  body(hg,'#2a2f45');const bz=isBus(b)&&!hid&&!lk;for(let k2=hg-1;k2>0;k2-=1.2)body(k2,bz&&k2>hg*.28&&k2<hg*.72?'#26304f':d);
  // wheels poking out under the side that faces the viewer
  ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill()}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
- ctx.fillStyle='rgba(255,255,255,.38)';rr(-L2+2,-W2+1.5,len-4,wid*.34,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';rr(-L2+4,-W2+2.5,len*.42,3,1.5);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.42)';rr(-L2+2,-W2+1.5,len-4,wid*.36,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.65)';rr(-L2+4,-W2+2.5,len*.45,3.2,1.6);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.18)';ctx.lineWidth=1.2;rr(-L2+.6,-W2+.6,len-1.2,wid-1.2,r);ctx.stroke();
  const glass='#2b3556';
  if(isBus(b)){ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();if(!hid&&!lk){const hs=Math.min(wid*.5,10);ctx.fillStyle='rgba(255,255,255,.45)';rr(-L2+6,-hs/2,hs,hs,2.5);ctx.fill()}ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-17,wid-8,4);ctx.fill();
   ctx.fillStyle='rgba(43,53,86,.35)';for(let i=0;i<4;i++){rr(-L2+8+i*(len-24)/4,-W2+5.5,(len-24)/4-3,wid-11,2);ctx.fill()}
@@ -2147,7 +2152,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(lk){ctx.rotate(-a);const R=Math.min(wid*.44,9.5);ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R+1.6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R-1.8,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(R*1.25)}px Fredoka,Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(b.lock-dep),0,1);ctx.rotate(a)}
  if(o.turn&&!hid&&!lk){const rx_=-L2+Math.min(9,len*.2),rr_=Math.min(4.6,wid*.2);ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(rx_,0,rr_,.4,5.4);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(rx_+rr_*Math.cos(5.4)+2.4,rx_*0+rr_*Math.sin(5.4));ctx.lineTo(rx_+rr_*Math.cos(5.4)-1.6,rr_*Math.sin(5.4)-2.2);ctx.lineTo(rx_+rr_*Math.cos(5.4)-.4,rr_*Math.sin(5.4)+2.6);ctx.fill()}
- if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.34,wid*.66);ctx.lineCap=ctx.lineJoin='round';
+ if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.40,wid*.78);ctx.lineCap=ctx.lineJoin='round';
   for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.42,1.4],['#fff',s_*.34,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-s_*.8,dy);ctx.lineTo(s_*.7,dy);ctx.moveTo(s_*.2,-s_*.5+dy);ctx.lineTo(s_*.75,dy);ctx.lineTo(s_*.2,s_*.5+dy);ctx.stroke()}}
  if(o.seats){const n=b.cap,per=n/2,x0=-L2+(isBus(b)?8:11),x1=L2-(isBus(b)?11:16),sp=(x1-x0)/(per-1||1),rad=Math.min(2.4,sp*.42);
   for(let i=0;i<n;i++){const row=i%2,ci=Math.floor(i/2),px=x1-ci*sp,py=row?W2-6:-W2+6,full=i<b.load;
@@ -2295,12 +2300,12 @@ function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
  ctx.save();ctx.translate(x,y);ctx.rotate(TILT);const sw=SLOT_W,sh=SLOT_H;
  const inc=sl.bus>=0&&buses[sl.bus]&&buses[sl.bus].st==='drive'?buses[sl.bus]:null; // a vehicle on its way: its bay lights up in its color
  if(inc){ctx.globalAlpha=.42+.14*Math.sin(time*9);ctx.fillStyle=COL[inc.color].c;rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.globalAlpha=1}
- if(sl.k==='vip'){const on=lv.n>=BOOST[0].lv;ctx.globalAlpha=on?1:.45;ctx.fillStyle='rgba(245,184,46,.35)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='#f5b82e';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
+ if(sl.k==='vip'){const on=lv.n>=BOOST[0].lv;ctx.globalAlpha=on?1:.45;ctx.shadowColor='rgba(245,184,46,.75)';ctx.shadowBlur=10;ctx.fillStyle=sl.bus<0?'#f5b82e':'rgba(245,184,46,.35)';if(sl.bus<0&&ctx.createLinearGradient){const vg=ctx.createLinearGradient(0,-sh/2,0,sh/2);if(vg)vg.addColorStop(0,'#ffd95e');vg&&vg.addColorStop(1,'#f0a81c');if(vg)ctx.fillStyle=vg}rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffe08a';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
   if(pick){ctx.fillStyle=`rgba(245,184,46,${.25+.2*Math.sin(time*8)})`;rr(-sw/2,-sh/2,sw,sh,7);ctx.fill()}
-  if(sl.bus<0){ctx.fillStyle='#f5b82e';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.save();ctx.rotate(-Math.PI/2);ctx.fillText('VIP',0,0);ctx.restore()}ctx.globalAlpha=1}
- else if(sl.k==='lock'){ctx.strokeStyle='rgba(120,220,140,.85)';ctx.lineWidth=2;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
-  ctx.rotate(-TILT);ctx.strokeStyle='#5fd47a';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.moveTo(0,-6);ctx.lineTo(0,6);ctx.stroke()}
- else{ctx.fillStyle='rgba(255,255,255,.06)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
+  if(sl.bus<0){ctx.fillStyle='#8a5a00';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.save();ctx.rotate(-Math.PI/2);ctx.fillText('VIP',0,0);ctx.restore()}ctx.globalAlpha=1}
+ else if(sl.k==='lock'){ctx.shadowColor='rgba(63,217,107,.8)';ctx.shadowBlur=9;ctx.fillStyle='rgba(63,217,107,.10)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='#3fd96b';ctx.lineWidth=2.6;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke();
+  ctx.shadowBlur=0;ctx.rotate(-TILT);ctx.strokeStyle='#3fd96b';ctx.lineWidth=3.4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.moveTo(0,-6);ctx.lineTo(0,6);ctx.stroke()}
+ else{ctx.fillStyle='rgba(255,255,255,.08)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=3;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
  ctx.restore();
 }
 // garages: a light blue tunnel box with a dark mouth facing the way its vehicles roll out, and an orange count of who is still inside
