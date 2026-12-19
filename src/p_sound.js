@@ -54,6 +54,7 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
+ try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
  try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
 let loaded=null;try{loaded=readJSON(localStorage.getItem('parkle2'),'main')}catch(e){}
 // the Android app keeps a second copy of the save and hands over older copies; take whatever went furthest
@@ -69,6 +70,27 @@ save.v=Math.max(save.v||0,SAVE_V);
 // told apart from an explicit opt-in. Reset to OFF once (symSeq marker);
 // Settings > Color symbols turns them back on and that choice then persists.
 if(!(+save.symSeq>=1)){save.sym=false;save.symSeq=1}
+// Recovery telemetry (aggregate counts on this device only, no personal data).
+// Fields only added; mergeSave keeps the larger count from either copy.
+function recInit(){save.rec=save.rec&&typeof save.rec==='object'&&!Array.isArray(save.rec)?save.rec:{};
+ for(const k of['crashes','staleReloads','recoveries','stuck','bootFails','saveRecovered'])save.rec[k]=Math.max(0,+save.rec[k]||0);
+ return save.rec}
+recInit();
+// A readable-but-damaged save (NaN coins, level 0, wrong types) must never
+// wedge the game: clamp the load-bearing fields, keep everything else as-is.
+(function sanitizeSave(){
+ const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
+ save.max=int(save.max,1,100000,1);save.level=int(save.level,1,100000,save.max);
+ save.coins=int(save.coins,0,1e9,0);
+ if(!save.ch||typeof save.ch!=='object'||Array.isArray(save.ch))save.ch={};
+ for(const k in save.ch)save.ch[k]=int(save.ch[k],0,9999,0);
+ if(save.won&&typeof save.won!=='object')save.won=null;
+ if(save.own&&typeof save.own!=='object')save.own=null;
+ if(save.eq&&typeof save.eq!=='object')save.eq=null;
+})();
+// Main copy unreadable but a spare/native/import copy loaded: progress was
+// recovered. Flag it so the game can say so and re-persist the good copy.
+try{if(loaded&&(window.__p2saveBad||[]).includes('main')){window.__p2recovered=1;save.rec.saveRecovered++}}catch(e){}
 save.ch=save.ch||{};save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
 // District Route + Forgiving Momentum (fields only added). Old Road Trip stops
 // migrate into momentum count and are marked paid, so no reward is paid twice
