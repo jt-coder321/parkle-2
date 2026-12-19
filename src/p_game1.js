@@ -756,26 +756,12 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
- tips=[];tipGen++;const F_=lv.feats;
- if(lv.hard&&!lv.super)tip('🔥 ×2 coins',1800);
- if(n===BOOST[0].lv)tip('Lift → VIP',2400);
- if(n===4)tip('Tap + to open',2000);
- if(n===5)tip('? = hidden color',2200);
- if(n===6&&F_.gar)tip('Garage rolls out next',2200);
- if(n===BOOST[1].lv)tip('Spot = +1 bay',2000);
- if(n===8)tip('Tap blocked ↩ to flip',2200);
- if(n===BOOST[2].lv)tip('Sort = riders first',2000);
- if(n===9&&bars.length)tip('Barriers lift later',2000);
- if(n===11&&F_.belt)tip('Belt: tap when clear ↑',2200);
- if(n===12&&buses.some(b=>b.color===LIMO))tip('Limo = 🎩 riders',2000);
- if(n===BOOST[3].lv)tip('Mix = shuffle colors',2000);
- if(lv.feats.lock&&!save.seenLock&&buses.some(b=>b.lock)){save.seenLock=1;persist();tip('🔒 opens at 0',2000)}
+ tips=[];tipGen++;
  setTimeout(maybeAskName,1800);if(newBuild)setTimeout(askUpdate,1200);
- if(n===14&&lv.split)tip('Clear front → back opens',2200);
- if(lv.super)tip('🚪 Gate · ×3 coins',1800);
- const NEWT={grp:'🚩 Groups board together',lug:'🧳 ? riders reveal later',paint:'🎨 Arch repaints',tan:'⛓️ Pair needs 2 spots',lt:'🚦 Turns every 3',heavy:'🚌 Heavy needs 2 spots',ferry:'⛴️ Boards when docked',gates:'🚪 Cross to board'};
- for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],2400);
- if(state==='play'&&typeof started!=='undefined'&&started)try{maybeSysSplash(n)}catch(e){}
+ // Instructions rule: no teaching during gameplay. New mechanics get one
+ // small dismissible splash before play (maybeMechSplash); detail is tap-only
+ // in How to Play / pause. Splash waits for the level transition to finish.
+ if(state==='play'&&typeof started!=='undefined'&&started)try{maybeMechSplash(n)||maybeSysSplash(n)}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
 function goFx(){const a=lv?arcLabelFor(lv.n):null;
@@ -813,8 +799,7 @@ function updateBar(){const cs=coinShow??save.coins;$('coins').textContent=cs;$('
 
   el.className='bst k-'+bo.k+(bo.k==='lift'&&pick?' on':'');el.innerHTML=`<span class="ga">${ART[bo.k]}</span><span>${bo.name}</span>`+price+tag;el.setAttribute('aria-label',bo.name+(free[bo.k]?', free':ch?', '+ch+' saved':' for '+c+' coins'))});
  updateGift();if(typeof updateReliefBtn==='function')updateReliefBtn()}
-let tipGen=0;function tip(msg,ms){tips.push([msg,ms]);if(tips.length===1)nextTip(tipGen)}
-function nextTip(g){if(g!==tipGen||!tips.length)return;const[m,ms]=tips[0];toast(m,ms);setTimeout(()=>{if(g!==tipGen)return;tips.shift();nextTip(g)},(ms||1600)+300)}
+let tipGen=0; // in-game teaching tips removed (v3.9.8): splash before, detail tap-only
 let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.setAttribute('aria-label',msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),Math.min(ms||1600,2600))} // HUD words budget: brief cues only during play
 
 // geometry
