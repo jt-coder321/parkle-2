@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE); // always fetch the newest game when online; offline play comes from the site's own offline copy or the built-in one
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         prefs = getSharedPreferences("parkle2", MODE_PRIVATE);
