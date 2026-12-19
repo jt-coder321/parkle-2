@@ -4,6 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Parkle 2</title>
+<style id="bootCss">
+/* Critical first paint: Sunny Toy Town loading screen before any game art,
+   canvas, HUD or title markup can flash. Kept tiny and asset-free. */
+html,body{margin:0;height:100%;background:#8fd07a}
+#bootLoad{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;box-sizing:border-box;
+ background:radial-gradient(ellipse 220px 70px at 12% 10%,rgba(255,255,255,.95),transparent 70%),
+ radial-gradient(ellipse 260px 80px at 88% 7%,rgba(255,255,255,.9),transparent 70%),
+ linear-gradient(#55bfff 0,#aee6ff 38%,#dff6ff 68%,#b9ec9d 88%,#79c95f 100%);
+ color:#17365d;font-family:Fredoka,Nunito,system-ui,sans-serif;text-align:center;transition:opacity .18s ease}
+#bootLoad.done{opacity:0;pointer-events:none}
+#bootLoad .bootCard{width:min(340px,100%);padding:28px 24px 24px;border-radius:30px;box-sizing:border-box;
+ background:linear-gradient(#fffdf4,#fff0c9);border:3px solid rgba(255,255,255,.95);
+ box-shadow:0 7px 0 rgba(23,54,93,.22),0 18px 36px rgba(23,54,93,.18)}
+#bootLoad .bootLogo{font-size:56px;line-height:.95;font-weight:700;color:#fff;
+ text-shadow:0 4px 0 #c24a31,0 7px 14px rgba(20,40,80,.3)}
+#bootLoad .bootLogo b{display:inline-grid;place-items:center;width:56px;height:56px;margin-left:7px;border-radius:17px;
+ background:linear-gradient(#ffd25a,#f5b82e);color:#4a3200;text-shadow:none;box-shadow:0 4px 0 #b98410;vertical-align:middle;font-size:42px}
+#bootLoad .bootBus{font-size:54px;line-height:1.15;margin:12px 0 4px}
+#bootLoad .bootTrack{height:18px;margin:16px 0 9px;border-radius:999px;background:#e4e7f0;overflow:hidden;
+ box-shadow:inset 0 2px 4px rgba(23,54,93,.18);border:2px solid #fff}
+#bootLoad .bootFill{height:100%;width:8%;border-radius:999px;background:repeating-linear-gradient(135deg,#3fc94b 0 14px,#2f9e44 14px 28px);
+ transition:width .25s ease}
+#bootLoad .bootLabel{font-size:16px;font-weight:700;color:#33507e;min-height:22px}
+#bootLoad .bootRestart{margin-top:14px;min-height:48px;padding:0 18px;border:0;border-radius:15px;
+ background:linear-gradient(#e05236,#c93a24);color:#fff;box-shadow:0 4px 0 #9c2a16;
+ font:700 17px Fredoka,Nunito,system-ui,sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#bootLoad,#bootLoad .bootFill{transition:none}}
+</style>
+<script>
+/* Boot progress from real stages: parse, title DOM, game code, save/menus,
+   first frame. Recovery can dismiss this instantly; a watchdog offers a
+   restart instead of leaving a frozen loading screen. */
+(function(){var pct=8,label='Loading town…',done=false,held=/[?&]bootHold=1(?:&|$)/.test(location.search),started=Date.now();
+ function paint(){var el=document.getElementById('bootLoad');if(!el)return;
+  var fill=document.getElementById('bootFill'),lab=document.getElementById('bootLabel'),bar=document.getElementById('bootBar');
+  if(fill)fill.style.width=pct+'%';if(lab)lab.textContent=label;
+  if(bar){bar.setAttribute('aria-valuenow',String(pct));bar.setAttribute('aria-valuetext',label)}}
+ function set(p,l){if(done)return;pct=Math.max(pct,Math.min(100,p));if(l)label=l;paint()}
+ function finish(force){if(done||(held&&!force))return;done=true;pct=100;label='Ready';paint();
+  var el=document.getElementById('bootLoad');if(!el)return;
+  var wait=force?0:Math.max(0,450-(Date.now()-started));
+  setTimeout(function(){el.classList.add('done');el.setAttribute('aria-hidden','true');
+   setTimeout(function(){el.hidden=true},220)},wait)}
+ window.__p2boot={set:set,finish:finish,show:function(p,l){done=false;held=true;var el=document.getElementById('bootLoad');
+   if(el){el.hidden=false;el.classList.remove('done');el.removeAttribute('aria-hidden')}pct=p||62;label=l||'Loading town…';paint()},
+  get pct(){return pct},get done(){return done}};
+ window.__p2bootDone=function(){finish(true)};
+ document.addEventListener('DOMContentLoaded',function(){set(25,'Loading town…');paint()});
+ setTimeout(function(){if(done)return;var el=document.getElementById('bootLoad');if(!el||el.hidden)return;
+  label='Still loading…';paint();
+  if(!document.getElementById('bootRestart')){var b=document.createElement('button');b.id='bootRestart';
+   b.className='bootRestart';b.type='button';b.textContent='Restart';
+   b.onclick=function(){location.reload()};el.querySelector('.bootCard').appendChild(b)}},12000);
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#2f6fd8"><meta name="mobile-web-app-capable" content="yes">
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}));</script>
 <script>window.PARKLE2_SB={url:"https://gnlpbhihamjplrsmkrdt.supabase.co",key:"sb_publishable_RsVoUybBpfesMkmHQckhag_xaEkC5e9"};</script>
@@ -29,7 +84,7 @@ html,body{height:100%;margin:0}
 body{background:var(--grass);color:var(--ink);font:16px/1.4 var(--body);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #col{position:fixed;top:0;bottom:0;pointer-events:none}
-#hud{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 6px}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 6px}
 #hud .mid{flex:1;text-align:center}
 #lvl{font:700 21px/1.1 var(--display);white-space:nowrap;letter-spacing:.5px;color:#fff;text-shadow:2px 0 0 #2a3150,-2px 0 0 #2a3150,0 2px 0 #2a3150,0 -2px 0 #2a3150,1.5px 1.5px 0 #2a3150,-1.5px 1.5px 0 #2a3150,1.5px -1.5px 0 #2a3150,-1.5px -1.5px 0 #2a3150,0 4px 0 #2a3150}
 .rb{pointer-events:auto;width:46px;height:46px;border-radius:15px;border:2px solid #fff;background:linear-gradient(#5fa1ff,var(--blue) 55%,#2f6fd8);color:#fff;display:grid;place-items:center;box-shadow:0 4px 0 var(--blued),0 6px 8px rgba(20,30,60,.25);cursor:pointer;padding:0}
@@ -248,6 +303,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #modal.page .card.shopc>*,#modal.page .card.newsc>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
 #modal.page .shead h2{font-size:26px}.shead .x.back{display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(34,40,58,.12)}
 @keyframes slidein{from{transform:translateX(30%);opacity:0}to{transform:none;opacity:1}}
+#btnPause{width:auto;min-width:60px;padding:3px 9px}#btnPause svg{width:20px;height:14px}.menulab{font:800 11px/1 var(--display)}
 .rb{position:relative}.rb .dot{position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#ff3b4f;border:2px solid #fff}.rb .dot[hidden]{display:none}
 .mbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mbtns .big{width:100%;min-height:50px;font-size:17px;position:relative}.mbtns .big.wide{grid-column:1/-1}
 .mbtns .big .rdy{position:absolute;top:-7px;right:-4px;background:#ff3b4f;color:#fff;font:700 11px var(--display);padding:2px 7px;border-radius:999px;border:2px solid #fff}
@@ -429,8 +485,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* Named Objectives: compact HUD pill + win-sheet stamp card */
 /* HUD words budget: one compact icon/number chip row during play. Full
    objective/request/mastery text lives in pause/win, never stacked pills. */
-.chiprow{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:3px;max-height:34px;overflow:hidden}
-.hchip{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:30px;padding:0 8px;border-radius:999px;font:800 12px/1 var(--display);white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.chiprow{flex:1 1 100%;order:4;display:flex;justify-content:center;align-items:center;gap:4px;margin-top:0;max-height:34px;overflow:hidden}
+.hchip{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:30px;padding:0 7px;border-radius:999px;font:800 12px/1 var(--display);white-space:nowrap;cursor:pointer;touch-action:manipulation}
 #obj{background:rgba(34,40,58,.82);color:#fff;border:2px solid var(--role,#ffd25a);box-shadow:0 2px 0 rgba(20,24,40,.3)}
 #obj[hidden]{display:none}
 .objwin{width:min(330px,100%);margin:0 auto 8px;padding:8px 12px;border-radius:16px;background:#fff7d6;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);text-align:center;border:2px solid #f5b82e}
@@ -492,6 +548,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .progressw .mastline{color:#7a5200;font-weight:800}
 .progressw .scenicline{color:#176b2d;font-weight:800}
 .winchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(330px,100%);margin:0 auto 7px}
+.hchip:after,.winchip:after{content:'›';opacity:.55;font-weight:800}
 .winchip{min-height:36px;border:2px solid rgba(20,24,40,.14);border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);padding:5px 12px;font:800 15px var(--display);cursor:pointer}
 .winchip.done{background:linear-gradient(#fff3c4,#ffe58a);border-color:#f5b82e}
 .winchip.near{background:linear-gradient(#e9f6ff,#d4ecff);border-color:#7cc0ff}
@@ -500,15 +557,67 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 @media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:19px}.reliefchoice{font-size:15px}}
 .huddetail{margin:0 0 10px;padding:9px 12px;border-radius:16px;background:#fff;text-align:left;box-shadow:0 2px 0 rgba(20,24,40,.12)}
 .huddetail div{font:700 13px/1.35 var(--display);color:#39415f;margin:2px 0}
+
+/* Level Browser: Sunny Cards page, grouped districts, no sideways scroll */
+.tbtns .big.wide{grid-column:1/-1}
+#modal.page .card.levelsc{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%);position:relative;overflow:hidden;text-align:left}
+#modal.page .card.levelsc:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 54px at 8% 6%,rgba(255,255,255,.95),transparent 70%),radial-gradient(ellipse 220px 64px at 92% 4%,rgba(255,255,255,.9),transparent 70%),linear-gradient(transparent 90%,rgba(63,180,74,.5) 90%)}
+.card.levelsc>*{position:relative;z-index:1;width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+.levelhead{display:flex;align-items:flex-start;gap:12px;flex:none}
+.levelhead h2{margin:0;font-size:clamp(32px,9vw,42px);line-height:1;color:#17365d;text-shadow:0 2px 0 rgba(255,255,255,.75)}
+.levelhead .x.back{flex:none;width:54px;height:54px;border:0;border-radius:17px;background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(23,54,93,.18);display:grid;place-items:center;cursor:pointer}
+.levelsub{flex:1;min-width:0}.levelsub p{margin:5px 0 0;color:#33507e;font:800 15px/1.25 var(--display)}
+.leveltools{flex:none;margin-top:12px;padding:11px;border-radius:22px;background:linear-gradient(#fffdf4,#fff6df);border:2px solid rgba(255,255,255,.95);box-shadow:0 5px 0 rgba(23,54,93,.13)}
+.levelsearch{display:flex;gap:8px}.levelsearch input{flex:1;min-width:0;min-height:50px;padding:10px 13px;border:2px solid #f0dfbd;border-radius:15px;background:#fff;color:var(--ink);font:700 17px var(--display)}
+.levelsearch button{flex:none;min-height:50px;padding:0 16px;border:0;border-radius:15px;background:linear-gradient(#e05236,#c93a24);color:#fff;box-shadow:0 4px 0 #9c2a16;font:800 16px var(--display);cursor:pointer}
+.leveljumps{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.leveljumps button{min-height:38px;padding:0 11px;border:0;border-radius:999px;background:#fff;color:#33507e;box-shadow:0 3px 0 rgba(23,54,93,.14);font:800 13.5px var(--display);cursor:pointer}
+.leveljumps button.on{background:#ffd25a;color:#5b3a19}
+.levelpreview{flex:none;margin-top:10px;padding:11px 13px;border-radius:20px;background:linear-gradient(#fff3c4,#ffe58a);border:2px solid #fff;box-shadow:0 4px 0 rgba(23,54,93,.14);color:#21365d}
+.levelpreview b{display:block;font:800 17px/1.2 var(--display)}
+.levelpreview span{display:block;margin-top:2px;color:#68708c;font:700 13.5px/1.3 var(--display)}
+.levelscroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 2px 16px;scrollbar-width:none}
+.levelscroll::-webkit-scrollbar{display:none}
+.levelgroup{margin:0 0 10px;border-radius:22px;background:rgba(255,248,234,.72);box-shadow:0 4px 0 rgba(23,54,93,.1);overflow:hidden}
+.levelgroup>button{width:100%;min-height:58px;display:flex;align-items:center;gap:10px;padding:10px 13px;border:0;background:transparent;color:#21365d;text-align:left;cursor:pointer;touch-action:manipulation}
+.levelgroup>button .gnum{flex:none;min-width:62px;padding:6px 8px;border-radius:999px;background:#fff;color:#33507e;text-align:center;font:800 14px var(--display);box-shadow:0 2px 0 rgba(23,54,93,.12)}
+.levelgroup>button .gtext{flex:1;min-width:0}
+.levelgroup>button b{display:block;font:800 16.5px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.levelgroup>button small{display:block;margin-top:1px;color:#68708c;font:700 12.5px/1.25 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.levelgroup>button .chev{flex:none;font:800 22px var(--display);color:#8aa0c2}
+.levelgroup.open{background:rgba(255,248,234,.94)}
+.levellist{display:flex;flex-direction:column;gap:8px;padding:0 10px 11px}
+.levelrow{width:100%;display:flex;align-items:center;gap:10px;padding:10px 11px;border:2px solid rgba(255,255,255,.95);border-radius:19px;background:linear-gradient(#fffdf4,#fff6df);box-shadow:0 4px 0 rgba(23,54,93,.13);color:#21365d;text-align:left;cursor:pointer;touch-action:manipulation}
+.levelrow .num{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#d9dbe6;color:#68708c;font:800 16px var(--display);border:3px solid #fff}
+.levelrow.done .num{background:#2f9e44;color:#fff}
+.levelrow.cur{outline:3px solid #ffd25a}.levelrow.cur .num{background:#ff8a1f;color:#fff}
+.levelrow.lock{opacity:.78}.levelrow.focus{outline:3px solid var(--blue)}
+.levelrow .ltext{flex:1;min-width:0}
+.levelrow b{display:block;font:800 16px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.levelrow small{display:block;margin-top:1px;color:#68708c;font:700 12.5px/1.3 var(--display)}
+.levelrow .marks{flex:none;font-size:16px;letter-spacing:1px;white-space:nowrap}
+.levelrow .go{flex:none;min-width:52px;padding:7px 9px;border-radius:12px;background:linear-gradient(#ffd25a,var(--gold));color:#4a3200;box-shadow:0 3px 0 #b98410;text-align:center;font:800 13.5px var(--display)}
+.levelrow.lock .go{background:#e4e7f0;color:#68708c;box-shadow:0 3px 0 #a9adbd}
+.levelempty{padding:18px;border-radius:22px;background:linear-gradient(#fffdf4,#fff6df);color:#68708c;text-align:center;font:800 16px var(--display)}
+@media(max-width:380px){.levelrow .marks{display:none}.levelgroup>button .gnum{min-width:54px}.levelsearch button{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){.card.levelsc{animation:none}}
 </style>
 </head>
 <body>
+<div id="bootLoad" role="status" aria-label="Parkle 2 loading">
+ <div class="bootCard">
+  <div class="bootLogo">Parkle<b>2</b></div>
+  <div class="bootBus" aria-hidden="true">🚌</div>
+  <div class="bootTrack" id="bootBar" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8" aria-valuetext="Loading town…"><div class="bootFill" id="bootFill"></div></div>
+  <div class="bootLabel" id="bootLabel">Loading town…</div>
+ </div>
+</div>
 <canvas id="cv"></canvas>
 <div id="col">
  <div id="hud">
-  <button class="rb" id="btnPause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
+  <button class="rb" id="btnPause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="lvl">Level 1</div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>🛟</button></div></div>
+  <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>
@@ -534,7 +643,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
   </ul>
   <div class="tspacer"></div>
   <button class="routecard" id="btnRoute" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span><span id="routeHomeArt" aria-hidden="true"></span></button>
-  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
+  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big blue" id="btnLevels">🚌 Levels</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnHow">❓ How to Play</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
  </div>
 </div>
 <div class="ov" id="modal" hidden>
@@ -545,7 +654,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='9cf6c1';window.__p2build=__P2_BUILD;
+const __P2_BUILD='7351bf';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -568,6 +677,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bootSet=(p,l)=>{try{if(window.__p2boot)window.__p2boot.set(p,l)}catch(e){}};
+bootSet(42,'Loading town…');
 
 // Parkle palette (rider colors) carried over from the original game
 const COL=[{c:'#ff3b4f',d:'#c21d33'},{c:'#2aa6ff',d:'#1468c2'},{c:'#ffd21f',d:'#c99400'},{c:'#3fd94b',d:'#1f962c'},{c:'#9d52ff',d:'#6524c4'},{c:'#ff8a1d',d:'#c45800'},{c:'#ff47b6',d:'#b81c7c'},{c:'#16bfae',d:'#0b8578'},{c:'#a8693a',d:'#6f4220'},{c:'#3346c9',d:'#1f2b85'},{c:'#2c2c38',d:'#121218'}];
@@ -649,6 +760,7 @@ try{const im=localStorage.getItem('parkle2.import');if(im){loaded=mergeSave(load
 try{if(NATIVE&&NATIVE.getSave)loaded=mergeSave(loaded,readJSON(NATIVE.getSave(),'app'))}catch(e){}
 try{if(!loaded)loaded=readJSON(localStorage.getItem('parkle2.prev'),'prev')}catch(e){}
 if(loaded)save=Object.assign(save,loaded);
+try{if(typeof bootSet==='function')bootSet(58,'Loading progress…')}catch(e){}
 try{if(NATIVE&&NATIVE.getSb&&!localStorage.getItem('parkle2.sb')){const sb=NATIVE.getSb();if(sb)localStorage.setItem('parkle2.sb',sb)}}catch(e){}
 // ask the browser not to clear this site's storage when space runs low
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
@@ -1877,6 +1989,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(lv.super)tip('🚪 Gate · ×3 coins',1800);
  const NEWT={grp:'🚩 Groups board together',lug:'🧳 ? riders reveal later',paint:'🎨 Arch repaints',tan:'⛓️ Pair needs 2 spots',lt:'🚦 Turns every 3',heavy:'🚌 Heavy needs 2 spots',ferry:'⛴️ Boards when docked',gates:'🚪 Cross to board'};
  for(const k in INTRO)if(INTRO[k]===n&&NEWT[k])tip(NEWT[k],2400);
+ if(state==='play'&&typeof started!=='undefined'&&started)try{maybeSysSplash(n)}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
 function goFx(){const a=lv?arcLabelFor(lv.n):null;
@@ -2270,7 +2383,7 @@ function objectiveHudText(obj){
 function objectiveChipText(){ // icon + numbers only during play; full text in pause/win
  if(!objRun||!objRun.obj)return'';
  const set=objectiveSetState(objRun.obj.level),stamped=!!objInit().stamps[objRun.obj.level];
- return objRun.obj.icon+' '+(stamped?'⭐':set.stamps+'/5');
+ return 'Goal '+objRun.obj.icon+' '+(stamped?'⭐':set.stamps+'/5');
 }
 function updateObjectiveHud(){
  try{const el=$('obj');if(!el)return;
@@ -2425,7 +2538,7 @@ function objectiveWinHtml(award){
   :award.complete?(award.newly?'Stamp earned for Level '+o.level:'Stamp already earned')
   :award.near?'Near miss · replay anytime for the stamp':'Missed this time · replay anytime for the stamp';
  const detail=award.headline+' '+o.icon+' '+o.name+' · '+o.text+' · '+award.progress+' · '+status+' · Set '+set.start+'-'+set.end+': '+set.stamps+'/5'+(award.setText?' · '+award.setText:'');
- const label=o.icon+' '+(award.complete?'⭐':award.near?'🌟':'☆')+' '+set.stamps+'/5'+(award.setText?' 🎁':'');
+ const label='Goal '+o.icon+' '+(award.complete?'⭐':award.near?'🌟':'☆')+' '+set.stamps+'/5'+(award.setText?' 🎁':'');
  return winChip('objwin '+(award.complete?'done':award.near?'near':'miss'),label,detail);
 }
 
@@ -2520,8 +2633,8 @@ function reqHudText(){
 function reqChipText(){ // icon + numbers only during play; full text in pause/win
  if(!reqRun)return'';
  const st=reqRun.state,task=reqRun.task;
- if(!reqRun.eligible)return st.char.icon+' Lv'+st.nextLevel;
- return st.char.icon+' '+st.progress+'/2';
+ if(!reqRun.eligible)return 'Task Lv'+st.nextLevel;
+ return 'Task '+st.char.icon+' '+st.progress+'/2';
 }
 function updateReqHud(){
  try{const el=$('req');if(!el)return;
@@ -2581,11 +2694,11 @@ function awardRequest(n){
 function reqWinHtml(award){
  if(!award)return'';
  const st=award.state,char=st.char;
- if(!award.complete)return winChip('reqwin miss',char.icon+' '+st.progress+'/2',
+ if(!award.complete)return winChip('reqwin miss','Task '+char.icon+' '+st.progress+'/2',
   char.icon+' '+char.name+' · Request '+st.progress+'/2 still open · '+award.progress+' · No rush: replay Level '+st.nextLevel+' or finish it on your next level. It never expires.');
- if(st.part===1)return winChip('reqwin done',char.icon+' 1/2 ✓',
+ if(st.part===1)return winChip('reqwin done','Task '+char.icon+' 1/2 ✓',
   char.icon+' '+char.name+' · Request 1/2 done! '+char.lines[1].replace('{task}','the next part')+' Part 2 waits on Level '+(st.start+1)+'.');
- return winChip('reqwin done',st.stickerIcon+' ✓',
+ return winChip('reqwin done','Task '+st.stickerIcon+' ✓',
   '🎉 '+char.name+'\'s request complete! '+st.stickerIcon+' '+st.stickerName+' sticker · '+char.lines[2]+' Reward: '+award.rewardText+' · '+award.next.char.icon+' '+award.next.char.name+' waits at Level '+award.next.nextLevel+' · Stickers '+award.next.stickers);
 }
 function charAvatarSvg(char){
@@ -2664,7 +2777,7 @@ function masteryChipText(){ // icon + numbers only during play; full text in pau
  if(!mastRun)return'';
  const star=mastInit().star[mastRun.level]?'⭐':'☆';
  const mode=reliefRun.mode==='scenic'?' 🌅':reliefRun.mode==='bay'?' 🛟':'';
- return '⛳'+mastRun.par+' '+star+mode;
+ return 'Par '+mastRun.par+' '+star+mode;
 }
 function updateMasteryHud(){
  try{const el=$('mast');if(!el)return;
@@ -2677,7 +2790,7 @@ function updateReliefBtn(){
  try{const el=$('reliefBtn');if(!el)return;
   const show=!!lv&&state==='play'&&reliefEligible(lv.n);
   el.hidden=!show;
-  if(show){el.textContent='🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
+  if(show){el.textContent='Help 🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
  }catch(e){}
 }
 function reliefStart(board,opt){
@@ -2756,7 +2869,7 @@ function awardMastery(n){
 function masteryWinHtml(award){
  if(!award)return'';
  const scenic=typeof reliefRun!=='undefined'&&reliefRun.mode!=='normal';
- const label=(scenic?'🌅':award.star?'⭐':'⛳')+' '+award.taps+'/'+award.par+(award.setText?' 🎁':'');
+ const label='Par '+(scenic?'🌅':award.star?'⭐':'⛳')+' '+award.taps+'/'+award.par+(award.setText?' 🎁':'');
  return winChip('mastwin'+(scenic?' scenic':''),label,award.headline+' · '+award.detail+(award.setText?' · '+award.setText:''));
 }
 
@@ -3282,15 +3395,15 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
- const momChip=winChip('momwin','🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 '+mom.text);
- const routeChip=winChip('routewin','🗺️ '+(beat?beat.stop+'/10 🏗️ '+beat.pieces+'/5':'41'),'🗺️ '+routeLine);
+ const momChip=winChip('momwin','Streak 🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Streak · '+mom.text);
+ const routeChip=winChip('routewin','Route 🗺️ '+(beat?beat.stop+'/10 🏗️ '+beat.pieces+'/5':'41'),'🗺️ Route · '+routeLine);
  const progressHtml='<div class="winchips">'+reqWinHtml(reqAward)+objectiveWinHtml(objAward)+masteryWinHtml(mastAward)+momChip+routeChip+'</div><div class="windetail" id="windetail" hidden></div>';
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins" aria-label="Choose 60 coins">+60 🪙</button><button data-a="choice:${mom.choiceAt}:lift" aria-label="Choose Lift booster">Lift</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
  let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
  const nextBest=nextMast?masteryBest(n+1):null;
  const nextDetail=`Next · Level ${next.n} · ${next.roleLabel} · ${next.focus} · ${next.district} · ${next.beat}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}`;
- const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n} · ${next.roleLabel}</b>${nextObj?`<span>${nextObj.icon}</span>`:''}${nextMast?`<span>⛳${nextMast.par}</span>`:''}</button>`;
+ const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n} · ${next.roleLabel}</b>${nextObj?`<span>Goal ${nextObj.icon}</span>`:''}${nextMast?`<span>Par ${nextMast.par}</span>`:''}</button>`;
  setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
   (a,btn)=>{if(a==='windetail'){const d=document.getElementById('windetail');if(d){const show=d.hidden||d.textContent!==btn.dataset.detail;d.textContent=btn.dataset.detail;d.hidden=!show}return}
    if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
@@ -3355,7 +3468,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;sa
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
 function closeModal(){$('modal').classList.remove('page');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]');
  if(!b){const row=e.target.closest&&e.target.closest('.setr');if(row)b=row.querySelector('button.sw[data-a]')} // a settings row toggles, not just its switch
@@ -3366,22 +3479,178 @@ $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]')
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 $('reliefBtn').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');reliefMenu()};
 for(const id of['arc','obj','req','mast']){const el=$(id);if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
+
+// First-time chip splash: one short card the first time each 41+ system
+// appears, so Goal/Name/Par/Route/Momentum chips are never a mystery.
+// Dismissible, never repeats, detail stays in pause/win chip taps.
+function maybeSysSplash(n){
+ if(n<41||state!=='play')return false;
+ save.seenSys=save.seenSys&&typeof save.seenSys==='object'?save.seenSys:{};
+ const rows=[];
+ if(!save.seenSys.goal)rows.push(['goal','🚩 Goal','Optional. Tap chip.']);
+ if(!save.seenSys.req)rows.push(['req','🧑 Task 0/2','Help them. Tap chip.']);
+ if(!save.seenSys.par)rows.push(['par','⛳ Par','Few taps. Star.']);
+ if(!save.seenSys.route)rows.push(['route','🗺️ Route','Landmark every 2.']);
+ if(!save.seenSys.mom)rows.push(['mom','🚌 Streak','Wins climb. Never resets.']);
+ if(!rows.length)return false;
+ for(const[k]of rows)save.seenSys[k]=1;persist();
+ state='paused';
+ modal('<h2>New chips</h2><div class="huddetail">'+rows.map(r=>'<div><b>'+r[1]+'</b> · '+r[2]+'</div>').join('')+'</div><div class="mbtns"><button class="big wide" data-a="ok">Got it</button></div>',
+  ()=>{closeModal();state='play'});
+ return true}
+
+function goHome(){persist();closeModal();started=false;state='title';
+ $('title').hidden=false;$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';
+ updateHomeProgress()}
+function howToMenu(back){
+ modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
+  +'<div class="huddetail">'
+  +'<div><b>🚩 Goal 0/5</b> · Optional stamp. Tap chip.</div>'
+  +'<div><b>🧑 Task 0/2</b> · Help a regular. Never expires.</div>'
+  +'<div><b>⛳ Par 18 ☆</b> · Few taps earns a star.</div>'
+  +'<div><b>🗺️ Route 0/10</b> · Landmark every 2 wins.</div>'
+  +'<div><b>🚌 Streak</b> · Wins climb. Never resets.</div></div>'
+  +'<div class="mbtns"><button class="big wide" data-a="hback">Back</button>'
+  +'<button class="big plain wide" data-a="hhome">🏠 Home</button></div>',
+  a=>{if(a==='hhome'){goHome();return}
+   if(back==='pause')pauseMenu();
+   else if(back==='settings')settingsMenu();
+   else goHome()})}
 function pauseMenu(){const lv_=[],top=Math.max(save.max||1,lv.n),beat=Object.keys(save.won||{}).length;for(let i=1;i<=Math.min(1000,Math.max(top+15,30));i++){const W_=save.won||{},done=!!W_[i],open=i===1||done||!!W_[i-1]||i===lv.n,cls=[i===lv.n?'cur':'',done?'done':open?'next':'lock'].join(' ');
   lv_.push(open?`<button data-a="lv${i}" class="${cls}" aria-label="Level ${i}${done?', beaten':', not beaten yet'}${objInit().stamps[i]?', objective stamp earned':''}${mastInit().star[i]?', mastery star earned':''}${relInit().scenic[i]?', scenic clear':''}">${i}${done?'<i>'+(mastInit().star[i]?'⭐':relInit().scenic[i]?'🌅':'✓')+'</i>':''}</button>`:`<button class="${cls}" disabled aria-label="Level ${i}, locked"><span class="lk">🔒</span>${i}</button>`)}
  const arcL=arcLabelFor(lv.n),detail=[arcL?'🗺️ '+arcL.focus+' · Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
- modal(`<h2>Menu</h2>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new${newsBadgeHtml()}</button></div><div class="lvhead"><b>Levels</b><small>${beat} beaten</small></div><div class="lvlegend"><span><i class="sw done"></i>Beaten</span><span><i class="sw next"></i>Up next</span><span><i class="sw lock"></i>Locked</span></div><div class="lvwrap"><div class="lvgrid" id="lvgrid">${lv_.join('')}</div><div class="lvfade" id="lvfade">Scroll for more ▾</div></div>`,
- a=>{if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){const n=+a.slice(2),W_=save.won||{};if(n>1&&!W_[n]&&!W_[n-1]){toast('Beat Lv '+(n-1)+' first');pauseMenu();return}breakTrip();startLevel(n)}});
+ modal(`<h2>Menu</h2>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button><button class="big blue" data-a="levels">🚌 All Levels</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new${newsBadgeHtml()}</button><button class="big plain" data-a="how">❓ How to Play</button><button class="big plain" data-a="home">🏠 Home</button></div><div class="lvhead"><b>Levels</b><small>${beat} beaten</small></div><div class="lvlegend"><span><i class="sw done"></i>Beaten</span><span><i class="sw next"></i>Up next</span><span><i class="sw lock"></i>Locked</span></div><div class="lvwrap"><div class="lvgrid" id="lvgrid">${lv_.join('')}</div><div class="lvfade" id="lvfade">Scroll for more ▾</div></div>`,
+ a=>{if(a==='levels'){levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('pause',lv.n);return}if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}if(a==='how'){howToMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){const n=+a.slice(2),W_=save.won||{};if(n>1&&!W_[n]&&!W_[n-1]){toast('Beat Lv '+(n-1)+' first');pauseMenu();return}breakTrip();startLevel(n)}});
  const g_=$('lvgrid'),f_=$('lvfade');if(g_&&g_.querySelector){const c=g_.querySelector('.cur')||g_.querySelector('.next');if(c&&c.offsetTop!==undefined)g_.scrollTop=Math.max(0,c.offsetTop-g_.offsetTop-60);const upd=()=>{if(f_)f_.hidden=g_.scrollTop+g_.clientHeight>=g_.scrollHeight-4};upd();g_.addEventListener('scroll',upd)}}
+// ===== Level Browser: every level from home, grouped by district =====
+// Menu detail only; gameplay HUD stays compact icons/numbers. Groups render
+// as 100 collapsed district cards and only the open group renders its 10
+// level rows, so browsing all 1,000 levels stays light on a phone.
+const LEVEL_MAX=1000;
+function levelCurrent(){return clamp(Math.floor((lv&&lv.n)||save.level||save.max||1),1,LEVEL_MAX)}
+function levelStateFor(n){
+ n=clamp(Math.floor(+n||1),1,LEVEL_MAX);
+ const won=save.won||{},done=!!won[n],current=n===levelCurrent();
+ const open=n===1||done||!!won[n-1]||n<=(save.max||1)||current;
+ const p=previewFor(n);
+ const obj=n>=41?OBJ_FAMILIES[objectiveChoiceFor(n)]:null;
+ return{n,done,current,open,locked:!open,role:p.role,roleLabel:p.roleLabel,
+  focus:p.focus,district:p.district,gate:!!p.gate,
+  objective:obj?{name:obj.name,icon:obj.icon}:null,
+  stamp:!!objInit().stamps[n],mastery:!!mastInit().star[n],
+  best:masteryBest(n),scenic:!!relInit().scenic[n],relief:!!relInit().bay[n]};
+}
+function levelGroupFor(n){const start=1+Math.floor((clamp(n,1,LEVEL_MAX)-1)/10)*10;return{start,end:start+9}}
+function levelGroupInfo(start){
+ const a=previewFor(start),b=previewFor(start+5);
+ const districts=[...new Set([a.district,b.district])];
+ let done=0;for(let n=start;n<=start+9;n++)if((save.won||{})[n])done++;
+ return{start,end:start+9,district:districts.join(' · '),done,
+  current:levelCurrent()>=start&&levelCurrent()<=start+9};
+}
+function levelSearch(q){
+ q=String(q||'').trim().toLowerCase();if(!q)return[];
+ const exact=/^\d+$/.test(q)?clamp(+q,1,LEVEL_MAX):0,out=[];
+ for(let n=1;n<=LEVEL_MAX&&out.length<30;n++){
+  if(exact){if(n===exact)out.push(levelStateFor(n));continue}
+  const p=previewFor(n),hay=(n+' '+p.district+' '+p.roleLabel+' '+p.focus).toLowerCase();
+  if(hay.includes(q))out.push(levelStateFor(n));
+ }
+ return out;
+}
+let levelBack='title',levelOpenStart=null,levelFocus=null,levelQuery='',levelPreview=null;
+function levelRowHtml(s){
+ const marks=[s.done?'✓':'',s.stamp?'🎯':'',s.mastery?'⭐':'',s.scenic?'🌅':s.relief?'🛟':''].filter(Boolean).join(' ');
+ const detail=[s.focus,s.district,s.objective?s.objective.icon+' '+s.objective.name:'',
+  s.best?'Best '+s.best.taps:''].filter(Boolean).join(' · ');
+ const status=s.current?'Current':s.done?'Beaten':s.open?'Up next':'Locked';
+ return `<button type="button" class="levelrow ${s.done?'done':''} ${s.current?'cur':''} ${s.locked?'lock':''} ${levelFocus===s.n?'focus':''}" data-a="lvpick:${s.n}" data-level="${s.n}" aria-label="Level ${s.n}, ${status}, ${s.roleLabel}, ${detail}${s.stamp?', objective stamp earned':''}${s.mastery?', mastery star earned':''}${s.scenic?', scenic clear':''}">
+  <span class="num">${s.done?'✓':s.n}</span>
+  <span class="ltext"><b>Level ${s.n} · ${s.roleLabel}</b><small>${detail}</small></span>
+  ${marks?`<span class="marks" aria-hidden="true">${marks}</span>`:''}
+  <span class="go">${s.locked?'🔒':s.done?'Replay':'Play'}</span></button>`;
+}
+function levelBrowserMenu(back,focus){
+ if(back)levelBack=back;
+ const cur=levelCurrent();
+ if(focus)levelFocus=clamp(Math.floor(focus),1,LEVEL_MAX);
+ if(!levelOpenStart)levelOpenStart=levelGroupFor(levelFocus||cur).start;
+ const beat=Object.keys(save.won||{}).length;
+ const results=levelQuery?levelSearch(levelQuery):null;
+ const preview=levelPreview?levelStateFor(levelPreview):null;
+ const previewHtml=preview?`<div class="levelpreview" role="status"><b>🔒 Level ${preview.n} · ${preview.roleLabel}</b><span>${preview.focus} · ${preview.district}${preview.objective?' · '+preview.objective.icon+' '+preview.objective.name:''} · Beat Level ${preview.n-1} first</span></div>`:'';
+ let body='';
+ if(results){
+  body=results.length?`<div class="levellist" style="padding:0">${results.map(levelRowHtml).join('')}</div>`
+   :'<div class="levelempty">No levels found</div>';
+ }else{
+  const groups=[];
+  for(let start=1;start<=LEVEL_MAX;start+=10){
+   const g=levelGroupInfo(start),open=start===levelOpenStart;
+   groups.push(`<section class="levelgroup ${open?'open':''}">
+    <button type="button" data-a="lvgroup:${start}" aria-expanded="${open}">
+     <span class="gnum">${g.start}-${g.end}</span>
+     <span class="gtext"><b>${g.district}</b><small>${g.done}/10 beaten${g.current?' · Current district':''}</small></span>
+     <span class="chev" aria-hidden="true">${open?'▾':'›'}</span></button>
+    ${open?`<div class="levellist">${Array.from({length:10},(_,i)=>levelRowHtml(levelStateFor(start+i))).join('')}</div>`:''}
+   </section>`);
+  }
+  body=groups.join('');
+ }
+ const jumps=[['Current',cur],['1',1],['41',41],['101',101],['501',501],['1000',1000]]
+  .map(([label,n])=>`<button type="button" data-a="lvjump:${n}" class="${levelFocus===n?'on':''}">${label}</button>`).join('');
+ modal(`<div class="levelhead"><button class="x back" data-a="lvback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="levelsub"><h2>Levels</h2><p>${beat} beaten · Current Level ${cur}</p></div></div>
+  <div class="leveltools">
+   <form class="levelsearch" id="levelSearchForm">
+    <input id="levelSearch" type="search" inputmode="search" autocomplete="off" placeholder="Level, district or focus" value="${levelQuery.replace(/"/g,'&quot;')}" aria-label="Search levels">
+    <button type="submit">Go</button>
+   </form>
+   <div class="leveljumps">${jumps}${levelQuery?'<button type="button" data-a="lvclear">Clear</button>':''}</div>
+  </div>
+  ${previewHtml}
+  <div class="levelscroll" id="levelScroll">${body}</div>`,
+ a=>{
+  if(a.startsWith('lvgroup:')){const start=+a.slice(8);
+   levelOpenStart=levelOpenStart===start?0:start;levelPreview=null;levelBrowserMenu(levelBack);return}
+  if(a.startsWith('lvjump:')){const n=+a.slice(7);levelQuery='';levelPreview=null;
+   levelOpenStart=levelGroupFor(n).start;levelBrowserMenu(levelBack,n);return}
+  if(a==='lvclear'){levelQuery='';levelPreview=null;levelBrowserMenu(levelBack,cur);return}
+  if(a.startsWith('lvpick:')){
+   const n=+a.slice(7),s=levelStateFor(n);
+   if(s.locked){levelPreview=n;levelFocus=n;levelBrowserMenu(levelBack,n);return}
+   levelPreview=null;closeModal();$('title').hidden=true;started=true;
+   breakTrip();startLevel(n);try{ensureAudio();sfx('ui')}catch(e){}return}
+  closeModal();
+  if(levelBack==='pause')pauseMenu();
+  else{$('title').hidden=false;updateHomeProgress()}
+ },'levelsc');
+ const form=$('levelSearchForm'),input=$('levelSearch');
+ if(form&&form.addEventListener)form.addEventListener('submit',e=>{
+  e.preventDefault();const q=input?input.value.trim():'';
+  if(/^\d+$/.test(q)){const n=clamp(+q,1,LEVEL_MAX);levelQuery='';
+   levelOpenStart=levelGroupFor(n).start;levelPreview=levelStateFor(n).locked?n:null;
+   levelBrowserMenu(levelBack,n);return}
+  levelQuery=q;levelPreview=null;levelBrowserMenu(levelBack);
+ });
+ const scroll=$('levelScroll');
+ if(scroll&&scroll.querySelector){
+  const target=scroll.querySelector('.levelrow.focus')||scroll.querySelector('.levelrow.cur');
+  if(target&&target.offsetTop!==undefined)
+   scroll.scrollTop=Math.max(0,target.offsetTop-scroll.offsetTop-70);
+ }
+}
 let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute'))return;begin()});
+$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnHow'))return;begin()});
+$('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('title',levelCurrent())});
+$('btnHow').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;howToMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;routeMenu('title')});
 $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
-$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';updateHomeProgress();
+$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';updateHomeProgress();bootSet(82,'Loading town…');
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 function setMood(){let m;const f=freeCount();
@@ -3533,12 +3802,12 @@ let setFrom='hud';
 const SET_CATS={music:'#ff8ac2',sound:'#7bd0ff',vib:'#ffb24a',g3:'#9fd8ff',fx:'#ffd25a',wx:'#8be3c7',sym:'#a8e063',name:'#ffc94d',backup:'#c39bff',lead:'#ffd25a',news:'#ff9f43',how:'#ff7b7b'};
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
- modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">
+ modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl"><div class="sgrp links"><button data-a="sback">← Back</button><button data-a="shome">🏠 Home</button></div>
   <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
-  <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 9cf6c1</button></p></div>`,setAct,'shopc setc');
+  <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 7351bf</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -3594,7 +3863,9 @@ function setAct(a){
  if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
  if(a==='sver'){anaTaps=(anaTaps||0)+1;if(anaTaps>=7){anaTaps=0;anaMenu()}else if(anaTaps>=4)toast((7-anaTaps)+' more taps…');return}
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
- if(a==='show'){modal(`<h2>How to play</h2><ul class="how">${$('title').querySelector('.how').innerHTML}</ul><div class="btns"><button class="big" data-a="hback">Got it</button></div>`,()=>settingsMenu());return}
+ if(a==='show'){howToMenu('settings');return}
+ if(a==='shome'){goHome();return}
+ if(a==='sback'){closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play';return}
  closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play'}
 
 // ===== the eight new ideas from the design doc =====
@@ -3758,7 +4029,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='9cf6c1';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='7351bf';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -3786,6 +4057,7 @@ function hardRestart(reason,target){
  // a wedged cache/service worker is the usual reason an old build sticks
  clearStaleCache().then(go);setTimeout(go,1200)}
 function recoverOverlay(title,body,actions){
+ try{if(window.__p2bootDone)window.__p2bootDone()}catch(e){} // recovery always wins over loading
  if(recoverShown)return;recoverShown=true;
  const wasPlay=state==='play';if(wasPlay)state='paused';
  try{persist()}catch(e){}
@@ -3870,6 +4142,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'3.9.6',date:'Dec 19',category:'levels',title:'All levels, one tap away',body:['Tap Levels on the home screen to browse every level, grouped by district','Search by level number, district or focus, or jump straight to your current level','Beaten, current and locked levels are clear, with objective, mastery and scenic marks','Locked levels preview their role and focus, and replaying an open level never costs progress','Opening Parkle now shows a Sunny Toy Town loading screen with a progress bar instead of flashing the old design','Chips now say Goal, Task, Par, Route and Streak, with a short first-time splash','How to Play on the home screen explains every chip in one line each','Menu, Back and Home buttons are clearly labelled everywhere']},
  {version:'3.9.5',date:'Dec 19',category:'fix',title:'Quiet updates, simple wins',body:['What\'s new no longer opens by itself when the game loads or updates','Tap What\'s new on the home screen, in Menu, or in Settings whenever you want to read it','A small NEW badge marks an unread update, and clears once you open it','Victory screens are now icons and numbers only — tap a chip for detail','Hold the board to fast-forward: the longer you hold, the faster, up to 4×']},
  {version:'3.9.4',date:'Dec 19',category:'fix',title:'Clearer gameplay',body:['Words no longer cover the crowd: objective, request and mastery are now tiny icon chips during play','Tap a chip, or open Menu, to read the full detail','Level banners and tips are short and brief, so the board stays in view']},
  {version:'3.9.3',date:'Dec 19',category:'fix',title:'Weather off by default',body:['Weather is now off by default, including for existing players','Want rain, snow, falling leaves or petals over the board? Turn it on in Settings > Weather','Your choice sticks from now on']},
@@ -4450,15 +4723,15 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.fillStyle='#ff6f4f';ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,-13);ctx.lineTo(6,0);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-3,1);ctx.lineTo(-10,11);ctx.lineTo(-5,11);ctx.lineTo(5,1);ctx.closePath();ctx.fill();
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
-let last=performance.now(),nsWas=false;
-function frame(now){window.__p2frame=now;requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
+let last=performance.now(),nsWas=false,bootFramed=false;
+function frame(now){window.__p2frame=now;if(!bootFramed){bootFramed=true;try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
  const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();pregenTick(state==='trans'?2:4);if(state==='won'&&!preGen)prepNextBg()}
 addEventListener('resize',layout);
-layout();init3d();updateBar();pregen(save.level||1);requestAnimationFrame(frame);
+layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestAnimationFrame(frame);
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,staleDecision,hardRestart,recoverOverlay,checkUpdate,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
