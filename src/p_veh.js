@@ -8,14 +8,14 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  let sc=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)sc*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);if(b.squ)sc*=1+.05*b.squ;ctx.scale(sc,sc);
  const body=(dy,fill)=>{ctx.save();ctx.translate(0,dy);ctx.rotate(a);ctx.fillStyle=fill;rr(-L2,-W2,len,wid,r);ctx.fill();ctx.restore()};
  if(o.deco){ctx.rotate(a)}else{
- body(hg+3+(o.lift||0)*10,'rgba(20,24,40,.26)');
+ body(hg+5+(o.lift||0)*10,'rgba(80,55,25,.30)');
  body(hg,'#2a2f45');const bz=isBus(b)&&!hid&&!lk;for(let k2=hg-1;k2>0;k2-=1.2)body(k2,bz&&k2>hg*.28&&k2<hg*.72?'#26304f':d);
  // wheels poking out under the side that faces the viewer
  ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill()}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
- ctx.fillStyle='rgba(255,255,255,.22)';rr(-L2+2,-W2+1.5,len-4,wid*.3,r*.6);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.38)';rr(-L2+2,-W2+1.5,len-4,wid*.34,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';rr(-L2+4,-W2+2.5,len*.42,3,1.5);ctx.fill();
  const glass='#2b3556';
  if(isBus(b)){ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();if(!hid&&!lk){const hs=Math.min(wid*.5,10);ctx.fillStyle='rgba(255,255,255,.45)';rr(-L2+6,-hs/2,hs,hs,2.5);ctx.fill()}ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-17,wid-8,4);ctx.fill();
   ctx.fillStyle='rgba(43,53,86,.35)';for(let i=0;i<4;i++){rr(-L2+8+i*(len-24)/4,-W2+5.5,(len-24)/4-3,wid-11,2);ctx.fill()}
@@ -29,8 +29,8 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(lk){ctx.rotate(-a);const R=Math.min(wid*.44,9.5);ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R+1.6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R-1.8,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(R*1.25)}px Fredoka,Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(b.lock-dep),0,1);ctx.rotate(a)}
  if(o.turn&&!hid&&!lk){const rx_=-L2+Math.min(9,len*.2),rr_=Math.min(4.6,wid*.2);ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(rx_,0,rr_,.4,5.4);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(rx_+rr_*Math.cos(5.4)+2.4,rx_*0+rr_*Math.sin(5.4));ctx.lineTo(rx_+rr_*Math.cos(5.4)-1.6,rr_*Math.sin(5.4)-2.2);ctx.lineTo(rx_+rr_*Math.cos(5.4)-.4,rr_*Math.sin(5.4)+2.6);ctx.fill()}
- if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.3,wid*.58);ctx.lineCap=ctx.lineJoin='round';
-  for(const[col,lw,dy]of[['rgba(20,24,40,.3)',s_*.36,1.2],['#fff',s_*.3,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-s_*.8,dy);ctx.lineTo(s_*.7,dy);ctx.moveTo(s_*.2,-s_*.5+dy);ctx.lineTo(s_*.75,dy);ctx.lineTo(s_*.2,s_*.5+dy);ctx.stroke()}}
+ if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.34,wid*.66);ctx.lineCap=ctx.lineJoin='round';
+  for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.42,1.4],['#fff',s_*.34,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-s_*.8,dy);ctx.lineTo(s_*.7,dy);ctx.moveTo(s_*.2,-s_*.5+dy);ctx.lineTo(s_*.75,dy);ctx.lineTo(s_*.2,s_*.5+dy);ctx.stroke()}}
  if(o.seats){const n=b.cap,per=n/2,x0=-L2+(isBus(b)?8:11),x1=L2-(isBus(b)?11:16),sp=(x1-x0)/(per-1||1),rad=Math.min(2.4,sp*.42);
   for(let i=0;i<n;i++){const row=i%2,ci=Math.floor(i/2),px=x1-ci*sp,py=row?W2-6:-W2+6,full=i<b.load;
    ctx.fillStyle=full?d:'rgba(20,24,40,.16)';ctx.beginPath();ctx.arc(px,py,rad,0,7);ctx.fill();

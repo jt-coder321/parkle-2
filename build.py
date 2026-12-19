@@ -4,7 +4,7 @@ d=os.path.dirname(os.path.abspath(__file__)); S=lambda f:open(os.path.join(d,'sr
 g1=S('p_game1.js').replace('/*@SOUND@*/',S('p_sound.js')+'\n'+S('p_music.js')).replace('/*@ROUTE@*/',S('p_route.js')).replace('/*@RING@*/',S('p_ring.js'))
 g2=S('p_game2.js').replace('/*@SHOP@*/',S('p_shop.js')).replace('/*@MECH@*/',S('p_mech.js'))
 g3=S('p_game3.js').replace('/*@VEH@*/',S('p_veh.js')).replace('/*@3D@*/',S('p_3d.js'))
-head=S('p_head.html').replace('/*@THREE@*/',open(os.path.join(d,'vendor','three.classic.js')).read())  # three.js r169 (MIT), see vendor/THREE-LICENSE
+head=S('p_head.html').replace('/*@TITLEBG@*/',''.join(S('title-bg.b64').split())).replace('/*@THREE@*/',open(os.path.join(d,'vendor','three.classic.js')).read())  # three.js r169 (MIT), see vendor/THREE-LICENSE
 out=head+g1+g2+g3
 import hashlib
 code=hashlib.sha1(out.encode()).hexdigest()[:6];out=out.replace('@BUILDCODE@',code)

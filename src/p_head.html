@@ -31,11 +31,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #face{font-size:27px;line-height:1;width:32px;text-align:center;filter:drop-shadow(0 2px 1px rgba(0,0,0,.2));transition:transform .15s}
 #face.pop{animation:fpop .35s ease-out}
 @keyframes fpop{40%{transform:scale(1.35) rotate(-8deg)}}
-.cchip{pointer-events:auto;display:flex;align-items:center;gap:5px;height:30px;padding:0 10px 0 4px;border-radius:999px;background:rgba(34,40,58,.55);color:#fff;font:700 15px var(--display);border:0}
+.cchip{pointer-events:auto;display:flex;align-items:center;gap:5px;height:34px;box-shadow:0 3px 0 rgba(20,30,60,.35),inset 0 1px 0 rgba(255,255,255,.35);padding:0 10px 0 4px;border-radius:999px;background:rgba(34,40,58,.55);color:#fff;font:700 15px var(--display);border:0}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .coin{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe48a,#f5b82e 60%,#d18e0a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
 #bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:12px;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
-.bst{pointer-events:auto;position:relative;flex:1;max-width:110px;height:62px;border:2px solid #fff;border-radius:18px;background:linear-gradient(#63a6ff,var(--blue) 60%,#2f6fd8);box-shadow:0 5px 0 var(--blued),0 7px 10px rgba(20,30,60,.2);color:#fff;font:700 13px/1.1 var(--display);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;text-shadow:0 1.5px 0 rgba(20,40,100,.5)}
+.bst{pointer-events:auto;position:relative;flex:1;max-width:112px;height:66px;border:2.5px solid #fff;border-radius:20px;background:linear-gradient(#63a6ff,var(--blue) 60%,#2f6fd8);box-shadow:0 6px 0 var(--blued),0 10px 14px rgba(80,55,25,.28),inset 0 2px 0 rgba(255,255,255,.45);color:#fff;font:700 14px/1.1 var(--display);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px;text-shadow:0 1.5px 0 rgba(20,40,100,.5)}
 .bst:active{transform:translateY(3px);box-shadow:0 2px 0 var(--blued)}
 .bst svg{width:26px;height:26px;filter:drop-shadow(0 1.5px 0 rgba(20,40,100,.45))}
 .bst .tg{position:absolute;top:-9px;right:-6px;min-width:24px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#4a3200;text-shadow:none;font:700 12px/22px var(--display);box-shadow:0 2px 0 #b98410;display:flex;align-items:center;gap:3px}
@@ -95,10 +95,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .big.plain{background:var(--chip);color:var(--ink);box-shadow:0 4px 0 rgba(34,40,58,.18)}
 .big:active{transform:translateY(3px)}
 .big[disabled]{opacity:.5}
-#title{background:linear-gradient(#9fd38a 0 55%,#4f5568 55%)}
-.logo{font:700 64px/0.95 var(--display);color:#fff;text-shadow:0 5px 0 #c24a31,0 8px 14px rgba(0,0,0,.25);margin:0}
-.logo b{display:inline-grid;place-items:center;width:64px;height:64px;margin-left:8px;border-radius:18px;background:var(--gold);color:#4a3200;text-shadow:none;box-shadow:0 5px 0 #b98410;vertical-align:middle;font-size:48px}
-.tcard{background:transparent;box-shadow:none}
+#title{padding:0;place-items:stretch;background:#8fd07a url(data:image/webp;base64,/*@TITLEBG@*/) center 36%/cover no-repeat}
+.tcard{width:min(540px,100%);height:100dvh;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;background:transparent;box-shadow:none;border-radius:0;padding:calc(env(safe-area-inset-top,0px) + 20px) 18px calc(env(safe-area-inset-bottom,0px) + 18px);overflow:hidden}
+.logo{font:700 clamp(54px,16vw,76px)/0.95 var(--display);color:#fff;text-shadow:0 5px 0 #c24a31,0 8px 16px rgba(20,40,80,.35);margin:2vh 0 0;white-space:nowrap}
+.logo b{display:inline-grid;place-items:center;width:clamp(56px,16vw,72px);height:clamp(56px,16vw,72px);margin-left:8px;border-radius:20px;background:linear-gradient(#ffd25a,var(--gold));color:#4a3200;text-shadow:none;box-shadow:0 5px 0 #b98410,0 8px 14px rgba(20,40,80,.25);vertical-align:middle;font-size:clamp(42px,12vw,54px)}
+.tagline{align-self:center;margin:12px 0 0;padding:6px 14px;border-radius:999px;background:rgba(255,248,234,.92);box-shadow:0 3px 0 rgba(34,40,58,.18);font:700 clamp(14px,4vw,17px) var(--display);color:var(--ink);white-space:nowrap}
+.tspacer{flex:1;min-height:16vh}
+.tbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tbtns .big{min-height:clamp(58px,8.5vh,68px);padding:0 8px;border-radius:19px;font-size:clamp(17px,5vw,21px);white-space:nowrap}
+.tbtns .big.plain{background:rgba(255,248,234,.97)}
+#btnPlay{grid-column:1/-1;min-height:clamp(72px,11vh,88px);border-radius:23px;background:linear-gradient(#ff8a66,#ff5f43);box-shadow:0 6px 0 #c24a31,0 10px 18px rgba(20,30,60,.28);font-size:clamp(28px,8vw,36px)}
+#btnPlay::before{content:"\25B6";font-size:.72em;margin-right:2px}
+@media (max-height:680px){.logo{font-size:52px;margin-top:0}.logo b{width:54px;height:54px;font-size:40px}.tagline{margin-top:8px}.tspacer{min-height:8vh}#btnPlay{min-height:64px;font-size:27px}.tbtns .big{min-height:52px;font-size:17px}}
+@media (max-height:500px){.tcard{padding-top:10px;padding-bottom:10px}.logo{font-size:42px}.logo b{width:44px;height:44px;font-size:32px;border-radius:14px}.tagline{display:none}.tspacer{min-height:4vh}.tbtns{gap:8px}#btnPlay{min-height:54px;font-size:24px}.tbtns .big{min-height:44px;font-size:16px}}
 .how{list-style:none;padding:0;margin:18px 0 20px;text-align:left;display:grid;gap:8px;background:var(--panel);border-radius:20px;padding:14px 16px;box-shadow:0 5px 0 rgba(34,40,58,.2)}
 .how li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
 .how i{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font:700 14px var(--display);font-style:normal;color:#fff;background:var(--accent)}
@@ -269,12 +278,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div class="ov" id="title">
  <div class="card tcard">
   <h1 class="logo">Parkle<b>2</b></h1>
-  <ul class="how">
+  <p class="tagline">Tap a vehicle. Fill every ride!</p>
+  <ul class="how" hidden aria-hidden="true">
    <li><i>1</i><span>Tap a vehicle. It drives the way its arrow points, if the road is clear.</span></li>
    <li><i>2</i><span>It parks in a free spot. Riders of its color hop off the circling crowd and climb aboard.</span></li>
    <li><i>3</i><span>Full vehicles drive away. Board every rider before the spots run out.</span></li>
   </ul>
-  <div class="btns"><button class="big" id="btnPlay">Play</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
+  <div class="tspacer"></div>
+  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
  </div>
 </div>
 <div class="ov" id="modal" hidden>
