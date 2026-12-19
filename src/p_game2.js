@@ -21,7 +21,7 @@ for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;con
 function slotTap(i){const sl=slots[i];
  if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('VIP opens Lv '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast('Lift · '+BOOST[0].cost+' coins');return}pick=!pick;sfx('ui');if(pick)toast('Tap vehicle → VIP',1800);updateBar();return}
  if(sl.k==='lock'&&!sl.open){if(lv.n>=BOOST[1].lv&&(free.spot||(save.ch.spot||0)>0)){pay('spot',0);openSpot(i)}else unlockAsk(i)}}
-function unlockCost(){return 75+unlockCount*40}
+function unlockCost(){return 20+unlockCount*10}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
  modal(`<h2>Open a spot</h2><p>${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p><div class="btns">${can?`<button class="big gold" data-a="buy"><span class="coin"></span>${c}</button>`:''}<button class="big plain" data-a="close">${can?'Not now':'OK'}</button></div>`,
  a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()})}
@@ -256,10 +256,8 @@ function objectiveSetState(n){
  return{start,end:start+4,levels,stamps,complete:stamps===5,claimed:!!O.sets[start]};
 }
 function objectiveSetReward(start){
- const boosts=['sort','mix','spot','lift'],idx=Math.floor((start-41)/5);
  const gateSet=(start+4)%10===0;
- return{coins:gateSet?75:50,boost:[boosts[idx%boosts.length]],
-  label:'Objective set: +'+(gateSet?75:50)+' coins and '+boostName(boosts[idx%boosts.length])};
+ return{coins:gateSet?15:10,label:'Goal set: +'+(gateSet?15:10)+' coins'};
 }
 function objectiveHudText(obj){
  if(!obj)return'';
@@ -438,7 +436,7 @@ function objectiveWinHtml(award){
 // requests and no backlog. A missed part never expires and never blocks
 // progress: it stays open and can be finished by replaying its level or on
 // any later level (the task re-targets that board's colors). Completion
-// pays a claim-once sticker plus coins/booster; stickers live on the route
+// pays a claim-once sticker plus coins; stickers live on the route
 // page. No expiry, guilt, lives, ads or paid anything.
 const REQ_CHARS={
  market:{name:'Ana',role:'market stall keeper',icon:'🧺',skin:'#f2b183',hair:'#5a3421',hat:'#e8572a',top:'#0e7c7b',
@@ -459,11 +457,11 @@ function requestFor(start){
  start=reqPairStart(start);
  const dst=districtStyleFor(start),family=dst?dst.k:'market',char=REQ_CHARS[family];
  const idx=Math.floor((start-41)/2),slot=((start-41)%10)/2,cycle=Math.floor((start-41)/40);
- const sticker=char.stickers[slot],boosts=['sort','mix','spot','lift'];
+ const sticker=char.stickers[slot];
  return{start,end:start+1,idx,family,char,district:dst?dst.district:'Harbor Market',
   stickerIcon:sticker[0],stickerName:sticker[1]+(cycle?' '+(cycle+1):''),
-  reward:{coins:40+(idx%3)*10,boost:[boosts[idx%4]],
-   label:'+'+(40+(idx%3)*10)+' coins and '+boostName(boosts[idx%4])},
+  reward:{coins:10+(idx%3)*5,
+   label:'+'+(10+(idx%3)*5)+' coins'},
   colorPref:hashStr('req:'+start)%8};
 }
 function reqStateOf(cur){
@@ -647,7 +645,7 @@ function masterySetState(n){
 }
 function masterySetReward(start){
  const gateSet=(start+4)%10===0;
- return{coins:gateSet?100:75,label:'Mastery set: +'+(gateSet?100:75)+' coins'};
+ return{coins:gateSet?25:15,label:'Mastery set: +'+(gateSet?25:15)+' coins'};
 }
 function reliefFails(n){return relRecord(n,false).f}
 function reliefEligible(n){return reliefFails(n)>=2}
@@ -1087,29 +1085,25 @@ function reliefMenuAction(a){
 // cannot farm them. Momentum counts frontier (first-clear) wins only and
 // pauses on fail/restart instead of resetting.
 let rewNow=20;
-const BOOST_VALUE={lift:90,spot:75,sort:45,mix:35},BOOST_CAP=9;
 const MOM_MILESTONES=[
- {at:1,coins:10,label:'+10 coins'},
- {at:2,boost:['sort'],label:'Sort booster'},
- {at:3,boost:['spot'],label:'Spot booster'},
- {at:4,choice:true,label:'choice reward'},
- {at:5,coins:150,boost:['lift','spot','sort','mix'],label:'chest: +150 coins and 1 of each booster'},
- {at:8,coins:75,boost:['sort'],label:'+75 coins and Sort'},
- {at:12,coins:100,boost:['spot','mix'],label:'+100 coins, Spot and Mix'},
- {at:20,coins:200,boost:['lift','spot','sort','mix'],label:'grand chest: +200 coins and 1 of each booster'}];
+ {at:1,coins:5,label:'+5 coins'},
+ {at:2,coins:5,label:'+5 coins'},
+ {at:3,coins:5,label:'+5 coins'},
+ {at:4,coins:10,label:'+10 coins'},
+ {at:5,coins:25,label:'chest: +25 coins'},
+ {at:8,coins:15,label:'+15 coins'},
+ {at:12,coins:20,label:'+20 coins'},
+ {at:20,coins:40,label:'grand chest: +40 coins'}];
 function momNext(count){const c=count===undefined?momInit().count:count;
  const m=MOM_MILESTONES.find(x=>x.at>c);if(m)return m;
  const at=20+Math.ceil((c-19)/10)*10;
- return{at,coins:150,boost:['lift','spot','sort','mix'],label:'chest: +150 coins and 1 of each booster'}}
-function grantBoost(k){save.ch=save.ch||{};if((save.ch[k]||0)>=BOOST_CAP){save.coins+=BOOST_VALUE[k];return{coins:BOOST_VALUE[k],converted:k}}
- save.ch[k]=(save.ch[k]||0)+1;return{boost:k}}
-function grantReward(r){let coins=0;const boosts=[],converted=[];
+ return{at,coins:30,label:'chest: +30 coins'}}
+// Economy rule (v3.9.7): level/system rewards never grant boosters.
+// Existing inventory is untouched; boosters come from the shop only.
+function grantReward(r){let coins=0;
  if(r.coins){save.coins+=r.coins;coins+=r.coins}
- for(const k of r.boost||[]){const g=grantBoost(k);if(g.coins){coins+=g.coins;converted.push(k)}else boosts.push(k)}
- return{coins,boosts,converted}}
+ return{coins,boosts:[],converted:[]}}
 function rewardText(r,g){const parts=[];if(g&&g.coins)parts.push('+'+g.coins+' coins');
- for(const k of(g?g.boosts:r.boost||[]))parts.push(boostName(k)+' booster');
- for(const k of(g?g.converted:[]))parts.push(boostName(k)+' full, converted to coins');
  return parts.join(' · ')||r.label}
 function pauseMomentum(){const M=momInit();if(M.count>0&&!M.paused){M.paused=1;M.pauseSeq++;loopEvent('momentumPauses');persist();toast('⏸ Momentum paused',1600);updateHomeProgress()}return M}
 function breakTrip(){return pauseMomentum()} // old call sites now pause, never reset
@@ -1132,8 +1126,7 @@ function awardMomentum(frontier){
 }
 function claimMomentumChoice(at,kind){const M=momInit();at=+at;
  if(!M.pending[at])return null;delete M.pending[at];
- let grant;if(kind==='coins'){save.coins+=60;grant={coins:60,boosts:[],converted:[]}}
- else grant=grantReward({boost:['lift']});
+ save.coins+=10;const grant={coins:10,boosts:[],converted:[]};
  loopEvent('choiceClaims');persist();updateHomeProgress();return grant}
 function momLadderHtml(){const M=momInit(),next=momNext(M.count);
  return '<div class="momladder" aria-label="Momentum '+M.count+', next milestone '+next.at+'">'+
@@ -1143,8 +1136,8 @@ function routeDistrict(start){const a=previewFor(start),b=previewFor(start+5);
  return{name:a.district===b.district?a.district:a.district+' → '+b.district,first:a.district,second:b.district}}
 function routeDone(level){return !!((save.won||{})[level]||level<(save.max||1))}
 function routeRewardFor(level){if(level<45)return null;
- if(level%10===5)return{kind:'checkpoint',coins:50,boost:['sort'],label:'Checkpoint: +50 coins and Sort'};
- if(level%10===0)return{kind:'gate',coins:100,boost:['spot','mix'],label:'District gate: +100 coins, Spot and Mix'};
+ if(level%10===5)return{kind:'checkpoint',coins:10,label:'Checkpoint: +10 coins'};
+ if(level%10===0)return{kind:'gate',coins:20,label:'District gate: +20 coins'};
  return null}
 function routeState(start){
  start=start||routeStartFor(save.max||1);const district=routeDistrict(start),stops=[];
@@ -1216,7 +1209,7 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
  routeStart=clamp(start||routeStart||cur,41,cur);loopEvent('routeOpens');persist();
  const st=routeState(routeStart),M=momInit(),next=momNext(M.count),pending=Object.keys(M.pending).map(Number);
  const stops=st.stops.map(s=>`<div class="rstop ${s.done?'done':s.current?'cur':'lock'}"><span class="num">${s.done?'✓':s.stop}</span><span><b>Level ${s.level} · ${s.role}</b><small>${s.focus} · ${s.district}${s.landmark?' · Landmark piece':''}${s.checkpoint?' · Checkpoint':''}${s.gate?' · District gate':''}${objInit().stamps[s.level]?' · 🎯 Objective stamp':''}${mastInit().star[s.level]?' · ⭐ Mastery star':''}${masteryBest(s.level)?' · Best '+masteryBest(s.level).taps:''}${relInit().scenic[s.level]?' · 🌅 Scenic clear':relInit().bay[s.level]?' · 🛟 Relief clear':''}</small></span>${s.claimable?`<button data-a="claim:${s.level}">Claim</button>`:`<span class="tag" aria-hidden="true">${s.gate?'🏰':s.checkpoint?'⭐':s.landmark?'🏗️':s.done?'✅':s.current?'🚌':'🔒'}</span>`}</div>`).join('');
- const choice=pending.length?`<div class="momcard"><h3>🎁 Momentum choice ready</h3><p>Pick one reward. It stays here until you claim it.</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="choice:${pending[0]}:coins">+60 coins</button><button data-a="choice:${pending[0]}:lift">Lift booster</button></div></div>`:'';
+ const choice=pending.length?`<div class="momcard"><h3>🎁 Momentum choice ready</h3><p>Pick one reward. It stays here until you claim it.</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="choice:${pending[0]}:coins">+10 coins</button></div></div>`:'';
  const objSets=[objectiveSetState(st.start),objectiveSetState(st.start+5)];
  const objCard='<section class="momcard objcard"><h3>🎯 Named Objectives</h3><p>One optional stamp goal every level from 41. Missing it never blocks progress; replay anytime to earn it.</p>'+
   objSets.map(set=>'<p><b>Levels '+set.start+'-'+set.end+': '+set.stamps+'/5 stamps</b> '+
@@ -1238,7 +1231,7 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
  </div>
  <div class="routenav"><button data-a="rprev" ${routeStart<=41?'disabled':''}>‹ District</button><button data-a="rplay">Play Level ${save.level||save.max||1}</button><button data-a="rnext" ${routeStart>=cur?'disabled':''}>District ›</button></div>`,
  a=>{if(a.startsWith('claim:')){const got=claimRouteReward(+a.slice(6));if(got)toast(got.text,2400);routeMenu(routeBack,routeStart);return}
-  if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);if(got)toast(kind==='coins'?'+60 coins':'Lift booster added',2000);routeMenu(routeBack,routeStart);return}
+  if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);if(got)toast('+10 coins',2000);routeMenu(routeBack,routeStart);return}
   if(a==='rprev'){routeMenu(routeBack,routeStart-10);return}
   if(a==='rnext'){routeMenu(routeBack,routeStart+10);return}
   closeModal();
@@ -1269,7 +1262,7 @@ let winShownAt=0;
 function arcDots(cur,next){if(!next||!next.pos)return'';let h='<span class="arcdotsw" aria-label="Arc stop '+next.pos+' of 5">';for(let i=1;i<=5;i++)h+='<i class="'+(i<next.pos?'done':i===next.pos?'next':'')+'"></i>';return h+'</span>'}
 function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin(n);
  const frontier=!((save.won||{})[n]||n<(save.max||1));
- const base=lv.super?60:lv.hard?40:20;save.coins+=base;
+ const base=frontier?(lv.super?15:lv.hard?10:5):0;save.coins+=base; // replay pays 0: no coin farming
  const mom=awardMomentum(frontier);
  save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
  let routeClaim=null;if(frontier&&n>=41&&(n%10===5||n%10===0))routeClaim=claimRouteReward(n);
@@ -1284,7 +1277,7 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  const momChip=winChip('momwin','Streak 🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Streak · '+mom.text);
  const routeChip=winChip('routewin','Route 🗺️ '+(beat?beat.stop+'/10 🏗️ '+beat.pieces+'/5':'41'),'🗺️ Route · '+routeLine);
  const progressHtml='<div class="winchips">'+reqWinHtml(reqAward)+objectiveWinHtml(objAward)+masteryWinHtml(mastAward)+momChip+routeChip+'</div><div class="windetail" id="windetail" hidden></div>';
- const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins" aria-label="Choose 60 coins">+60 🪙</button><button data-a="choice:${mom.choiceAt}:lift" aria-label="Choose Lift booster">Lift</button></div>`:'';
+ const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins" aria-label="Choose 10 coins">+10 🪙</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
  let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
  const nextBest=nextMast?masteryBest(n+1):null;
@@ -1546,7 +1539,7 @@ function setMood(){let m;const f=freeCount();
   if(state==='play'&&/😟|😰|😮|😴/.test(m)&&FP[1]){const p=pathAt(FP[1],HW+30);fx.push({k:'emo',m,x:p.x-26,y:p.y+6,t:0,life:1.5})}}}
 
 // ===== rewards: free supplies every 12 hours, a daily spin, District Route, and Momentum =====
-const SUP_MS=12*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
+const SUP_MS=24*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
 const giftReady=()=>save.max>=3&&(supReady()||spinReady());
@@ -1554,25 +1547,25 @@ function updateGift(){const d=$('btnPause').querySelector('.dot');if(d)d.hidden=
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
 let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  modal(`<h2>Rewards</h2><div class="rw">
- <div class="row"><span class="ic">🎁</span><span class="tx"><b>Free supplies</b><small>${sr?'25 coins and a booster, ready now':'Ready again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
+ <div class="row"><span class="ic">🎁</span><span class="tx"><b>Free supplies</b><small>${sr?'5 coins, ready now':'Ready again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
  <div class="row"><span class="ic">🎡</span><span class="tx"><b>Daily spin</b><small>${pr?'One free spin a day':'Come back tomorrow for another spin'}</small></span><button data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
  <div class="row"><span class="ic">🚌</span><span class="tx"><b>Momentum ${M.count}${M.paused?' · Paused':''}</b><small>${M.paused?'Momentum paused — win a new level to resume.':'Frontier wins climb the ladder.'} Failing or restarting pauses it; it never resets. Next at ${next.at}: ${next.label}.</small>${momLadderHtml()}</span></div>
  <div class="row"><span class="ic">🗺️</span><span class="tx"><b>District Route</b><small>${rs.title.replace('🗺️ ','')} · ${rs.sub}</small></span><button data-a="route">Open</button></div>
  </div><div class="btns"><button class="big plain" data-a="close">Close</button></div>`,
  a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}if(a==='route'){routeMenu('menu');return}closeModal();if(rwBack==='menu')pauseMenu();else state=lv?'play':state})}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
-function collectSup(){if(!supReady())return;const ks=unlockedBoosts(),k=ks.length?ks[Math.floor(Math.random()*ks.length)]:null;
- save.sup=Date.now();save.coins+=25;if(k)save.ch[k]=(save.ch[k]||0)+1;persist();sfx('coin');barKey='';updateBar();toast(k?`+25 coins and 1 ${boostName(k)} booster`:'+25 coins',2200);rewardsMenu()}
-const PRIZES=[{t:'10',c:10},{t:'Lift',b:'lift'},{t:'20',c:20},{t:'Sort',b:'sort'},{t:'50',c:50},{t:'Mix',b:'mix'},{t:'30',c:30},{t:'100',c:100}];
+function collectSup(){if(!supReady())return;
+ save.sup=Date.now();save.coins+=5;persist();sfx('coin');barKey='';updateBar();toast('+5 coins',2200);rewardsMenu()}
+const PRIZES=[{t:'2',c:2},{t:'5',c:5},{t:'2',c:2},{t:'5',c:5},{t:'10',c:10},{t:'5',c:5},{t:'2',c:2},{t:'15',c:15}];
 const PCOL=['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'];
 function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
  const grad=PRIZES.map((_,i)=>`${PCOL[i]} ${i*seg}deg ${(i+1)*seg}deg`).join(',');
  const labels=PRIZES.map((p,i)=>`<span style="transform:rotate(${i*seg+seg/2}deg) translateY(-78px) rotate(${-(i*seg+seg/2)}deg) translateY(-50%)">${p.b?p.t:'<span class="coin" style="width:14px;height:14px;display:inline-block;vertical-align:-2px"></span> '+p.t}</span>`).join('');
  modal(`<h2>Daily spin</h2><div class="wheel"><div class="ptr"></div><div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}</div><div class="hub"></div></div><div class="btns"><button class="big gold" data-a="go">Spin!</button></div>`,
  (a,btn)=>{if(a!=='go'||btn.disabled||!spinReady())return;btn.disabled=true;const i=Math.floor(Math.random()*n),p=PRIZES[i];
-  save.spin=dayKey();if(p.c)save.coins+=p.c;else save.ch[p.b]=(save.ch[p.b]||0)+1;persist();
+  save.spin=dayKey();save.coins+=p.c;persist();
   const rot=360*5+(360-(i*seg+seg/2))+(Math.random()-.5)*seg*.6,d=$('disc');sfx('lift');
-  const done=()=>{sfx('coin');barKey='';updateBar();toast(p.c?`You won ${p.c} coins!`:`You won a ${boostName(p.b)} booster!`,2200);btn.textContent='Nice!';btn.disabled=false;btn.dataset.a='back'};
+  const done=()=>{sfx('coin');barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);btn.textContent='Nice!';btn.disabled=false;btn.dataset.a='back'};
   if(reduced||!d){done();return}d.style.transform=`rotate(${rot}deg)`;setTimeout(done,3700);
   mcb=(a2)=>{if(a2==='back')rewardsMenu()}})}
 

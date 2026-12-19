@@ -1,5 +1,5 @@
 // ===== save =====
-let save={level:1,max:1,coins:80,sound:true,sym:false,wx:false}; // no symSeq/wxSeq here: absence marks a pre-hotfix save for the migrations below
+let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; // no symSeq/wxSeq here: absence marks a pre-hotfix save for the migrations below
 // ---- keeping progress safe ----
 // Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
 // or removed), and saves from different places are merged, never replaced: the further level, the most coins,
