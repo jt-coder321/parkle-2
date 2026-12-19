@@ -13,6 +13,29 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  if(a.mom&&b.mom&&typeof a.mom==='object'&&typeof b.mom==='object'){
   const newer=(+b.mom.pauseSeq||0)>(+a.mom.pauseSeq||0)?b.mom:a.mom;
   r.mom.paused=newer.paused?1:0;r.mom.pauseSeq=Math.max(+a.mom.pauseSeq||0,+b.mom.pauseSeq||0)}
+ // Relief fail state is a sequence: the record with the later seq wins whole,
+ // so an old copy cannot resurrect fails after a win reset them. Scenic and
+ // relief clear marks still union through the generic merge above.
+ if(a.rel&&b.rel&&a.rel.lv&&b.rel.lv&&typeof a.rel.lv==='object'&&typeof b.rel.lv==='object'){
+  r.rel=r.rel&&typeof r.rel==='object'?r.rel:{};r.rel.lv={};
+  for(const n of new Set([...Object.keys(a.rel.lv),...Object.keys(b.rel.lv)])){
+   const x=a.rel.lv[n],y=b.rel.lv[n];
+   if(!x||typeof x!=='object'){r.rel.lv[n]=y;continue}
+   if(!y||typeof y!=='object'){r.rel.lv[n]=x;continue}
+   const sx=+x.seq||0,sy=+y.seq||0;
+   r.rel.lv[n]=sy>sx||(sy===sx&&(+y.f||0)>(+x.f||0))?{...y}:{...x};
+   r.rel.lv[n].seq=Math.max(sx,sy)}}
+ // Personal best is a minimum, never a max: fewest taps wins, then fewest
+ // blocked taps. Stars and set claims union through the generic merge.
+ if(a.mast&&b.mast&&a.mast.best&&b.mast.best&&typeof a.mast.best==='object'&&typeof b.mast.best==='object'){
+  r.mast=r.mast&&typeof r.mast==='object'?r.mast:{};r.mast.best={};
+  for(const n of new Set([...Object.keys(a.mast.best),...Object.keys(b.mast.best)])){
+   const x=a.mast.best[n],y=b.mast.best[n];
+   const ok=v=>v&&typeof v==='object'&&isFinite(+v.taps)&&+v.taps>0;
+   if(!ok(x)){if(ok(y))r.mast.best[n]={taps:+y.taps,blocked:Math.max(0,+y.blocked||0)};continue}
+   if(!ok(y)){r.mast.best[n]={taps:+x.taps,blocked:Math.max(0,+x.blocked||0)};continue}
+   const pick=(+y.taps<+x.taps||(+y.taps===+x.taps&&(+y.blocked||0)<(+x.blocked||0)))?y:x;
+   r.mast.best[n]={taps:+pick.taps,blocked:Math.max(0,+pick.blocked||0)}}}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -45,6 +68,27 @@ function momInit(){
  return M;
 }
 momInit();
+// Transparent Relief + Personal Mastery (fields only added).
+// save.rel.lv[level] = {f: consecutive fails, seq, dseq: dismissed offer seq,
+// oseq: last offered seq}; save.rel.scenic/bay[level]=1 are honest clear marks.
+// save.mast.best[level]={taps,blocked}; mast.star/sets[level|setStart]=1.
+function relInit(){
+ save.rel=save.rel&&typeof save.rel==='object'&&!Array.isArray(save.rel)?save.rel:{};
+ for(const k of['lv','scenic','bay'])save.rel[k]=save.rel[k]&&typeof save.rel[k]==='object'&&!Array.isArray(save.rel[k])?save.rel[k]:{};
+ return save.rel;
+}
+function relRecord(n,create){
+ const R=relInit();let r=R.lv[n];
+ if(!r||typeof r!=='object'||Array.isArray(r)){if(!create)return{f:0,seq:0,dseq:0,oseq:0};r=R.lv[n]={f:0,seq:0,dseq:0,oseq:0}}
+ for(const k of['f','seq','dseq','oseq'])r[k]=Math.max(0,+r[k]||0);
+ return r;
+}
+function mastInit(){
+ save.mast=save.mast&&typeof save.mast==='object'&&!Array.isArray(save.mast)?save.mast:{};
+ for(const k of['best','star','sets'])save.mast[k]=save.mast[k]&&typeof save.mast[k]==='object'&&!Array.isArray(save.mast[k])?save.mast[k]:{};
+ return save.mast;
+}
+relInit();mastInit();
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
 function persist(){save.updatedAt=Date.now();const r=writeSave();try{cloudPush()}catch(e){}return r}
 // write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage.
@@ -98,10 +142,23 @@ function loopInit(){
   bucket[k]=bucket[k]&&typeof bucket[k]==='object'?bucket[k]:{};
   for(const f of['starts','wins','complete','near'])bucket[k][f]=Math.max(0,+bucket[k][f]||0)}
  O.setRewards=Math.max(0,+O.setRewards||0);
+ // Relief + Mastery aggregate only. reliefPendingSeq is a sequence so an old
+ // copy cannot resurrect an already-answered offer as a quit.
+ L.relief=L.relief&&typeof L.relief==='object'&&!Array.isArray(L.relief)?L.relief:{};
+ for(const k of['offers','dismiss','bay','hint','scenic','restart','retry','quitProxy','hintDead','hintUnknown','winsBay','winsScenic','winsHint','pendingLevel','pendingSeq','answeredSeq'])
+  L.relief[k]=Math.max(0,+L.relief[k]||0);
+ L.mastery=L.mastery&&typeof L.mastery==='object'&&!Array.isArray(L.mastery)?L.mastery:{};
+ L.mastery.roles=L.mastery.roles&&typeof L.mastery.roles==='object'?L.mastery.roles:{};
+ for(const r of LOOP_ROLES){L.mastery.roles[r]=L.mastery.roles[r]&&typeof L.mastery.roles[r]==='object'?L.mastery.roles[r]:{};
+  for(const k of['starts','wins','stars','best'])L.mastery.roles[r][k]=Math.max(0,+L.mastery.roles[r][k]||0)}
+ L.mastery.setRewards=Math.max(0,+L.mastery.setRewards||0);
  return L;
 }
 function loopBoot(){const L=loopInit(),unresolved=L.winSeq-L.nextSeq-L.quitSeq;
- if(unresolved>0){L.quit+=unresolved;L.quitSeq+=unresolved;L.pendingLevel=0;L.pendingAt=0;L.pendingRole=''}return L}
+ if(unresolved>0){L.quit+=unresolved;L.quitSeq+=unresolved;L.pendingLevel=0;L.pendingAt=0;L.pendingRole=''}
+ const R=L.relief;
+ if(R.pendingSeq>R.answeredSeq){R.quitProxy++;R.answeredSeq=R.pendingSeq;R.pendingLevel=0}
+ return L}
 loopBoot();
 function loopStart(n){try{loopInit().roles[loopRole(n)].starts++}catch(e){}}
 function loopRestart(n){try{loopInit().roles[loopRole(n)].restarts++}catch(e){}}
@@ -121,6 +178,16 @@ function loopObjective(obj,kind){try{if(!obj)return;const O=loopInit().objective
  else if(kind==='near'){fam.near++;role.near++}
  else if(kind==='set')O.setRewards++;
  }catch(e){}}
+function loopRelief(kind,level,seq){try{const R=loopInit().relief;
+ if(kind==='offer'){R.offers++;R.pendingLevel=level||0;R.pendingSeq=Math.max(R.pendingSeq,+seq||0)}
+ else if(kind in R){R[kind]++;if(['dismiss','bay','hint','scenic','restart'].includes(kind)){
+   R.answeredSeq=Math.max(R.answeredSeq,R.pendingSeq);R.pendingLevel=0;
+   if(kind!=='dismiss')R.retry++}}
+ }catch(e){}}
+function loopMastery(n,kind){try{const M=loopInit().mastery;
+ if(kind==='set'){M.setRewards++;return}
+ const r=M.roles[loopRole(n)];if(r&&kind in r)r[kind]++;
+ }catch(e){}}
 function loopExport(){const L=loopInit(),roles={};
  for(const r of LOOP_ROLES){const x=L.roles[r];roles[r]={...x,winRate:x.starts?+(x.wins/x.starts).toFixed(3):0}}
  return{wins:L.wins,next:L.next,winToNext:L.wins?+(L.next/L.wins).toFixed(3):0,quitAfterWin:L.quit,
@@ -128,7 +195,9 @@ function loopExport(){const L=loopInit(),roles={};
   nextTapBuckets:{...L.buckets},roles,
   route:{opens:L.routeOpens,landmarkWins:L.landmarkWins,checkpointClaims:L.checkpointClaims,gateClaims:L.gateClaims},
   momentum:{wins:L.momentumWins,pauses:L.momentumPauses,choiceClaims:L.choiceClaims,count:momInit().count,paused:!!momInit().paused},
-  objectives:JSON.parse(JSON.stringify(L.objectives))};
+  objectives:JSON.parse(JSON.stringify(L.objectives)),
+  relief:JSON.parse(JSON.stringify(L.relief)),
+  mastery:JSON.parse(JSON.stringify(L.mastery))};
 }
 
 let anaRun=null;

@@ -30,6 +30,7 @@ function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
  if((b.st!=='lot'&&b.st!=='belt')||b.bump)return;tapped=true;lastAct=lvT;
+ if(reliefRun.hintId>=0&&b.id!==reliefRun.hintId)clearReliefHint();
  if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');toast('Clear the front lot first. Then the back lot opens.');return}
  if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz(18);const k=b.lock-dep;toast(`Locked. Send out ${k} more vehicle${k>1?'s':''} to unlock it.`);return}
  if(b.st==='belt'){const xs=clamp(Math.round(b.x),0,lv.cols-VW);if(!beltVis(b))return;
@@ -48,7 +49,7 @@ function busTap(b){
  objTap();sfx('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
-function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;b.hid=false;b.spin=0;dep++;objSend(b);
+function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;if(reliefRun.hintId===b.id)clearReliefHint();b.hid=false;b.spin=0;dep++;objSend(b);
  if(b.pc!==undefined){b.pc=undefined;b.painted=1}
  lightsOnLeave();
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
@@ -59,7 +60,7 @@ function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y]
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
  refreshLot()}
 function checkPart(){if(lv&&!partOpen&&!buses.some(o=>o.part===1&&(o.st==='lot'||o.st==='gar'))){partOpen=true;objSplitOpen();toast('The back lot is open!',1800);sfx('lift');refreshLot()}}
-function flip(o){o.dir=(o.dir+2)%4;o.spin=1}
+function flip(o){o.dir=(o.dir+2)%4;o.spin=1;if(reliefRun.hintId===o.id)clearReliefHint()}
 function barCenter(br){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);return[gpx((Math.min(...xs)+Math.max(...xs)+1)/2),gpy((Math.min(...ys)+Math.max(...ys)+1)/2)]}
 // hidden vehicles show their color once their road is clear
 function refreshLot(){if(!lv)return;for(const o of buses)if(o.st==='lot'&&o.hid&&!(lv.split&&!partOpen&&o.part===2)&&canGo(o,occ,lv.cols,lv.rows)>=0){objReveal(o);o.hid=false;o.pop=0;const[cx,cy]=busCenter(o);
@@ -285,9 +286,9 @@ function objStart(board){
  updateObjectiveHud();
  return obj;
 }
-function objBlocked(){if(!objRun)return;objRun.blocked++;if(objRun.sends<objRun.obj.target&&objRun.obj.family==='cleanstart')objRun.cleanBlocked++;updateObjectiveHud()}
-function objTap(){if(objRun)objRun.taps++}
-function objBooster(){if(objRun)objRun.boosters++}
+function objBlocked(){mastBlocked();if(!objRun)return;objRun.blocked++;if(objRun.sends<objRun.obj.target&&objRun.obj.family==='cleanstart')objRun.cleanBlocked++;updateObjectiveHud()}
+function objTap(){mastTap();if(objRun)objRun.taps++}
+function objBooster(){mastBooster();if(objRun)objRun.boosters++}
 function objReveal(b){if(objRun&&b&&b.hid)objRun.mystery[b.id]=dep}
 function objSend(b){
  if(!objRun||!b)return;
@@ -384,7 +385,12 @@ function objectiveEvaluate(run){
   detail:complete?o.name+' stamp earned':near?'Near miss · '+progress:'Replay anytime to earn the stamp · '+progress};
 }
 function awardObjective(n){
- const result=objectiveEvaluate();if(!result||result.obj.level!==n)return null;
+ let result=objectiveEvaluate();if(!result||result.obj.level!==n)return null;
+ if(reliefRun.mode!=='normal'&&result.obj.family==='noboost'){
+  result={...result,complete:false,near:false,reliefPaused:true,
+   headline:'🎯 Objective paused by relief',
+   detail:'No Boosters stamp needs a normal clear · replay anytime'};
+ }
  const O=objInit(),already=!!O.stamps[n];
  loopObjective(result.obj,'win');
  if(result.complete)loopObjective(result.obj,'complete');
@@ -403,13 +409,467 @@ function objectiveWinHtml(award){
  if(!award)return'';
  const o=award.obj,set=award.set;
  const dots=set.levels.map(level=>'<i class="'+(objInit().stamps[level]?'on':'')+'" aria-hidden="true">'+(objInit().stamps[level]?'⭐':'☆')+'</i>').join('');
- const status=award.complete?(award.newly?'Stamp earned for Level '+o.level:'Stamp already earned')
+ const status=award.reliefPaused?'Relief clear · No Boosters stamp paused · replay normally for the stamp'
+  :award.complete?(award.newly?'Stamp earned for Level '+o.level:'Stamp already earned')
   :award.near?'Near miss · replay anytime for the stamp':'Missed this time · replay anytime for the stamp';
  return '<div class="objwin '+(award.complete?'done':award.near?'near':'miss')+'"><b>'+award.headline+' '+o.icon+' '+o.name+'</b>'+
-  '<span>'+o.text+' · '+award.progress+'</span>'+
-  '<span>'+status+' · Set '+set.start+'-'+set.end+': '+set.stamps+'/5</span>'+
-  '<span class="objdots" aria-label="Objective set '+set.stamps+' of 5 stamps">'+dots+'</span>'+
+  '<span>'+o.text+' · '+award.progress+' · '+status+' · Set '+set.start+'-'+set.end+': '+set.stamps+'/5 '+
+  '<span class="objdots" aria-label="Objective set '+set.stamps+' of 5 stamps">'+dots+'</span></span>'+
   (award.setText?'<span class="objsetreward">'+award.setText+'</span>':'')+'</div>';
+}
+
+
+// ===== transparent relief + personal mastery =====
+// Relief is offered, never imposed, after 2 consecutive fails on a level.
+// Extra bay continues this attempt with one locked bay opened free; Scenic
+// restarts the same generated level with +1 bay. Both give full progress,
+// route and Momentum credit and are marked honestly. The objective stamp
+// stays eligible except No Boosters, which needs a normal clear. Mastery
+// stars and personal bests need a normal, no-booster clear; one free solver
+// hint per attempt keeps eligibility. No ads, coins, lives or paid relief.
+let reliefRun={mode:'normal',hintUsed:false,hintId:-1,hintAction:'',hintText:''};
+let mastRun=null;
+function masteryFor(n,board){
+ if(n<41)return null;
+ const b=board||genLevel(n),arc=arcLabelFor(n),role=arc?arc.role:'play';
+ const tandemPairs=b.buses.filter(x=>x.tan!==undefined).length/2;
+ const minTaps=Math.max(1,b.buses.length-tandemPairs);
+ const allowance=role==='discover'?4:role==='play'?3:2;
+ return{level:n,role,total:b.buses.length,minTaps,par:minTaps+allowance,
+  setStart:objectiveSetStart(n),setPos:((n-41)%5)+1};
+}
+function masteryBest(n){const b=mastInit().best[n];
+ return b&&isFinite(+b.taps)&&+b.taps>0?{taps:+b.taps,blocked:Math.max(0,+b.blocked||0)}:null}
+function masterySetState(n){
+ const M=mastInit(),start=objectiveSetStart(n),levels=[0,1,2,3,4].map(i=>start+i);
+ const stars=levels.filter(level=>M.star[level]).length;
+ return{start,end:start+4,levels,stars,complete:stars===5,claimed:!!M.sets[start]};
+}
+function masterySetReward(start){
+ const gateSet=(start+4)%10===0;
+ return{coins:gateSet?100:75,label:'Mastery set: +'+(gateSet?100:75)+' coins'};
+}
+function reliefFails(n){return relRecord(n,false).f}
+function reliefEligible(n){return reliefFails(n)>=2}
+function reliefModeLabel(mode){return mode==='scenic'?'🌅 Scenic':mode==='bay'?'🛟 Relief bay':'Normal'}
+function masteryHudText(){
+ if(!mastRun)return'';
+ const best=masteryBest(mastRun.level),set=masterySetState(mastRun.level);
+ const star=mastInit().star[mastRun.level]?'⭐ earned':'☆ at par';
+ const mode=reliefRun.mode==='normal'?'':' · '+reliefModeLabel(reliefRun.mode);
+ return '⛳ Par '+mastRun.par+' · '+(best?'Best '+best.taps:'No best')+' · '+star+' · Set '+set.stars+'/5'+mode;
+}
+function updateMasteryHud(){
+ try{const el=$('mast');if(!el)return;
+  if(!mastRun){el.hidden=true;el.textContent='';return}
+  el.hidden=false;el.textContent=masteryHudText();
+  el.setAttribute('aria-label','Personal mastery. '+masteryHudText()+'. Past clears without tap data show no best until a replay or frontier clear.');
+ }catch(e){}
+}
+function updateReliefBtn(){
+ try{const el=$('reliefBtn');if(!el)return;
+  const show=!!lv&&state==='play'&&reliefEligible(lv.n);
+  el.hidden=!show;
+  if(show)el.textContent=reliefRun.hintUsed?'🛟 Relief options':'🛟 Relief · free hint';
+ }catch(e){}
+}
+function reliefStart(board,opt){
+ const mode=opt&&opt.relief==='scenic'?'scenic':'normal';
+ reliefRun={mode,hintUsed:false,hintId:-1,hintAction:'',hintText:''};
+ mastRun=board&&board.n>=41?{...masteryFor(board.n,board),taps:0,blocked:0,boosters:0}:null;
+ if(mastRun)loopMastery(board.n,'starts');
+ updateMasteryHud();updateReliefBtn();
+ if(mode==='scenic')setTimeout(()=>toast('🌅 Scenic level: same level, +1 free bay, full progress credit',3200),350);
+ return reliefRun;
+}
+function mastTap(){if(mastRun)mastRun.taps=(mastRun.taps||0)+1}
+function mastBlocked(){if(mastRun)mastRun.blocked=(mastRun.blocked||0)+1}
+function mastBooster(){if(mastRun)mastRun.boosters=(mastRun.boosters||0)+1}
+function reliefRecordFail(n){
+ const r=relRecord(n,true);r.f++;r.seq++;persist();return r;
+}
+function reliefRecordWin(n,mode,hintUsed){
+ const r=relRecord(n,true);r.f=0;r.seq++;r.dseq=0;r.oseq=0;
+ const R=relInit();
+ if(mode==='scenic'){R.scenic[n]=1;loopRelief('winsScenic')}
+ if(mode==='bay'){R.bay[n]=1;loopRelief('winsBay')}
+ if(hintUsed)loopRelief('winsHint');
+ persist();return r;
+}
+function reliefDismiss(n){
+ const r=relRecord(n,true);
+ if(r.dseq!==r.seq){r.dseq=r.seq;loopRelief('dismiss');persist()}
+}
+function reliefOfferDue(n){
+ const r=relRecord(n,false);
+ return r.f>=2&&r.dseq!==r.seq;
+}
+function reliefCountOffer(n){
+ const r=relRecord(n,true);
+ if(r.oseq!==r.seq){r.oseq=r.seq;loopRelief('offer',n,r.seq);persist()}
+}
+function awardMastery(n){
+ if(n<41||!mastRun||mastRun.level!==n)return null;
+ const taps=mastRun.taps||0,blocked=mastRun.blocked||0,boosters=mastRun.boosters||0;
+ const before=masteryBest(n),setBefore=masterySetState(n);
+ const eligible=reliefRun.mode==='normal'&&boosters===0&&taps>0;
+ const star=eligible&&taps<=mastRun.par;
+ const M=mastInit(),alreadyStar=!!M.star[n];
+ let newBest=false,newStar=false,setGrant=null,setReward=null;
+ loopMastery(n,'wins');
+ if(eligible&&(!before||taps<before.taps||(taps===before.taps&&blocked<before.blocked))){
+  M.best[n]={taps,blocked};newBest=true;loopMastery(n,'best');
+ }
+ if(star&&!alreadyStar){M.star[n]=1;newStar=true;loopMastery(n,'stars')}
+ const set=masterySetState(n);
+ if(set.complete&&!M.sets[set.start]){
+  M.sets[set.start]=1;setReward=masterySetReward(set.start);
+  setGrant=grantReward(setReward);loopMastery(n,'set');
+ }
+ const best=masteryBest(n);
+ let headline,detail;
+ if(reliefRun.mode!=='normal'){
+  headline=reliefModeLabel(reliefRun.mode)+' clear · full progress credit';
+  detail=taps+' taps · Par '+mastRun.par+' · Mastery star needs a normal clear · replay anytime';
+ }else if(boosters>0){
+  headline='⛳ '+taps+' taps · Par '+mastRun.par;
+  detail='Booster clear · personal best and mastery star need a no-booster clear';
+ }else if(star){
+  headline=(newStar?'⭐ Mastery star earned!':'⭐ Mastery star kept')+' · '+taps+' taps';
+  detail='Par '+mastRun.par+' · '+(newBest?'New personal best '+best.taps:'Best '+best.taps)+' · Set '+set.stars+'/5';
+ }else{
+  headline='⛳ '+taps+' taps · Par '+mastRun.par;
+  detail=(newBest?'New personal best '+best.taps:'Best '+(best?best.taps:'—'))+' · '+(taps-mastRun.par)+' over par · Set '+set.stars+'/5';
+ }
+ if(reliefRun.hintUsed&&reliefRun.mode==='normal')detail+=' · Free hint used';
+ return{level:n,taps,blocked,boosters,par:mastRun.par,best,before,newBest,star,alreadyStar,newStar,
+  eligible,set,setBefore,setGrant,setReward,headline,detail,
+  setText:setGrant?'🎁 Mastery set complete · '+rewardText(setReward,setGrant):''};
+}
+function masteryWinHtml(award){
+ if(!award)return'';
+ return '<span class="mastline">'+award.headline+' · '+award.detail+'</span>'+
+  (award.setText?'<span class="scenicline">'+award.setText+'</span>':'');
+}
+
+// --- solver-valid hint from the current reachable state ---
+// The search proves a full no-booster clear sequence under the same bay,
+// queue-window, group, luggage, garage, barrier, lock, split, belt, tandem,
+// heavy, ferry-slot, paint-color and traffic-light rules the game uses.
+// It never guesses: busy, unknown (search budget) and proven-dead are
+// reported separately, and only a proven sequence highlights a vehicle.
+function reliefSnapshot(){
+ if(!lv)return null;
+ const busy=buses.some(b=>['drive','back'].includes(b.st))||jumpers.length||gars.some(g=>g.cool>=0);
+ const remaining=buses.filter(b=>['lot','gar','belt'].includes(b.st));
+ const parked=buses.filter(b=>b.st==='park');
+ const queue=[...ring.filter(Boolean),...feeders.flatMap(F=>F.q)]
+  .sort((a,b)=>(a.seq??0)-(b.seq??0))
+  .map(q=>({c:q.c,g:q.g,lug:q.lug?1:0}));
+ return{busy,remaining,parked,queue,fulls,dep,
+  slots:slots.map(sl=>({k:sl.k,open:!!sl.open,bus:sl.bus}))};
+}
+function solveReliefHint(snap,opt){
+ snap=snap||reliefSnapshot();opt=opt||{};
+ if(!snap||!lv)return{status:'unknown',reason:'No level is loaded.'};
+ if(snap.busy)return{status:'busy',reason:'Vehicles are still moving. Try the hint again in a moment.'};
+ const P=params(lv.n),remaining=snap.remaining,N=remaining.length;
+ const byId=new Map(remaining.map(b=>[b.id,b]));
+ const clones=remaining.map(b=>({...b}));
+ const cloneById=new Map(clones.map(b=>[b.id,b]));
+ const gars2=gars.map(g=>{
+  const q=g.q.filter(id=>byId.has(id));
+  return{...g,q,box:g.box,lane:g.lane};
+ }).filter(g=>g.q.length);
+ const garIndex=new Map(gars2.map((g,i)=>[g.id,i]));
+ clones.forEach(b=>{if(b.gar!==undefined)b.gar=garIndex.get(b.gar)});
+ const bars2=bars.filter(br=>!br.open).map(br=>({...br,open:false}));
+ const split2=partOpen?null:lv.split;
+ const Q=snap.queue,C=Math.max(1,NR*NLR);
+ const groupSizes={},groupOwner={};
+ Q.forEach(q=>{if(q.g!==undefined)groupSizes[q.g]=(groupSizes[q.g]||0)+1});
+ for(const g in grpOwner)if(buses[grpOwner[g]]&&buses[grpOwner[g]].st==='park')groupOwner[g]=grpOwner[g];
+ const initialBays=snap.parked.map(b=>({id:b.id,c:b.color,left:Math.max(0,b.cap-b.res),
+  w:b.heavy?2:1,slot:b.slot,slot2:b.slot2}));
+ const slotKind=snap.slots.map(sl=>({k:sl.k,open:sl.open}));
+ const limit=opt.limit||140000,deadline=Date.now()+(opt.ms||900);
+ let nodes=0,unknown=false;
+ const savedTB=TB;
+ function absorb(st){
+  let prog=true;
+  while(prog){
+   prog=false;
+   let seen=0;
+   for(let i=st.qp;i<Q.length&&seen<C;i++){
+    if(st.bd[i])continue;
+    seen++;
+    const q=Q[i];
+    if(q.lug&&!st.fulls)continue;
+    if(q.g!==undefined){
+     const owner=groupOwner[q.g];
+     const idx=[];let cnt=0;
+     for(let j=st.qp;j<Q.length&&cnt<C;j++){
+      if(st.bd[j])continue;
+      cnt++;if(Q[j].g===q.g)idx.push(j);
+     }
+     const remainingGroup=Q.reduce((a,x,j)=>a+(x.g===q.g&&!st.bd[j]?1:0),0);
+     const fitsSomewhere=st.bays.some(x=>x.c===q.c&&x.left>=remainingGroup)||
+      clones.some(b=>!st.seq.includes(b.id)&&b.color===q.c&&b.cap>=remainingGroup);
+     if(owner!==undefined){
+      const bay=st.bays.find(x=>x.id===owner);
+      if(!bay||idx.length<remainingGroup)continue;
+      if(bay.left<idx.length)continue;
+      bay.left-=idx.length;idx.forEach(j=>st.bd[j]=1);prog=true;continue;
+     }
+     if(fitsSomewhere){
+      if(idx.length<remainingGroup)continue;
+      const bay=st.bays.find(x=>x.c===q.c&&x.left>=idx.length);
+      if(!bay)continue;
+      bay.left-=idx.length;idx.forEach(j=>st.bd[j]=1);prog=true;continue;
+     }
+     // A group too big for every remaining vehicle may split, as in canBoard.
+    }
+    const bay=st.bays.find(x=>x.c===q.c&&x.left>0&&
+     (q.g===undefined||groupOwner[q.g]===undefined||groupOwner[q.g]===x.id));
+    if(bay){bay.left--;st.bd[i]=1;prog=true}
+   }
+   while(st.qp<Q.length&&st.bd[st.qp])st.qp++;
+   const before=st.bays.length;
+   st.bays=st.bays.filter(x=>x.left>0);
+   st.fulls+=before-st.bays.length;
+  }
+ }
+ function occupiedSlots(st){
+  const occ=new Array(8).fill(-1);
+  for(const bay of st.bays){if(bay.slot!==undefined)occ[bay.slot]=bay.id;
+   if(bay.slot2!==undefined)occ[bay.slot2]=bay.id}
+  return occ;
+ }
+ function claimSlot(st,b){
+  const occ=occupiedSlots(st);
+  const grey=i=>slotKind[i]&&slotKind[i].open&&slotKind[i].k==='open';
+  const free=i=>slotKind[i]&&slotKind[i].open&&occ[i]<0;
+  if(b.heavy){
+   for(let i=1;i<7;i++)if(grey(i)&&grey(i+1)&&occ[i]<0&&occ[i+1]<0)return{slot:i,slot2:i+1,bays:st.bays};
+   const freeGrey=[1,2,3,4,5,6,7].filter(i=>grey(i)&&occ[i]<0);
+   if(freeGrey.length<2)return null;
+   // Mirror makePair: slide one parked single so two grey bays touch.
+   for(const f of freeGrey)for(const n of[f+1,f-1]){
+    if(!grey(n))continue;
+    const bay=st.bays.find(x=>x.slot===n&&x.slot2===undefined);
+    if(!bay)continue;
+    const g=freeGrey.find(i=>i!==f&&i!==n);
+    if(g===undefined)continue;
+    const bays=st.bays.map(x=>x===bay?{...x,slot:g}:x);
+    const occ2=new Array(8).fill(-1);
+    for(const x of bays){occ2[x.slot]=x.id;if(x.slot2!==undefined)occ2[x.slot2]=x.id}
+    for(let i=1;i<7;i++)if(grey(i)&&grey(i+1)&&occ2[i]<0&&occ2[i+1]<0)
+     return{slot:i,slot2:i+1,bays};
+   }
+   return null;
+  }
+  for(let i=1;i<8;i++)if(free(i))return{slot:i,bays:st.bays};
+  return null;
+ }
+ function makeDrain(actions){
+  const flipped=new Set(actions.filter(a=>a.flip).map(a=>a.id));
+  const bs=clones.map(b=>flipped.has(b.id)?{...b,dir:(b.dir+2)%4}:b);
+  TB=bs;
+  const D=drain(P,bs,gars2,bars2,split2,false,{dep:snap.dep,lf:0});
+  for(const a of actions)if(!a.flip)D.go(bs.find(b=>b.id===a.id));
+  return{D,bs};
+ }
+ function options(st){
+  const{D,bs}=makeDrain(st.actions);
+  const sent=new Set(st.seq),opts=[];
+  const canSend=b=>{
+   if(!D.on.has(b.id)||D.locked(b))return false;
+   if(b.belt)return beltCol(D.o,P.cols,P.rows)>=0;
+   const eff=D.eff(b);
+   return pathCheck(eff,D.o,P.cols,P.rows).ok;
+  };
+  for(const b of bs){
+   if(sent.has(b.id)||!D.on.has(b.id)||D.locked(b))continue;
+   if(b.tan!==undefined){
+    const p=bs.find(x=>x.id===b.tan);
+    if(!p||sent.has(p.id)||!D.on.has(p.id)||D.locked(p))continue;
+    if(b.id>p.id)continue;
+    const pairOk=[[b,p],[p,b]].some(([a,c])=>{
+     if(!canSend(a))return false;
+     const o2=D.o.slice();
+     if(!a.belt)cellsOf(a).forEach(([x,y])=>o2[y*P.cols+x]=-1);
+     return c.belt?beltCol(o2,P.cols,P.rows)>=0:pathCheck(D.eff(c),o2,P.cols,P.rows).ok;
+    });
+    if(!pairOk)continue;
+    const first=claimSlot(st,b);
+    if(!first)continue;
+    const st2={...st,bays:first.bays.concat([{id:b.id,c:b.color,left:b.cap,w:b.heavy?2:1,slot:first.slot,slot2:first.slot2}])};
+    const second=claimSlot(st2,p);
+    if(!second)continue;
+    opts.push({ids:[b.id,p.id],claims:[first,second]});
+    continue;
+   }
+   if(canSend(b)){
+    const claim=claimSlot(st,b);
+    if(claim)opts.push({ids:[b.id],claims:[claim]});
+   }else if(b.turn&&!st.flipped.has(b.id)){
+    // A blocked turning vehicle flips on tap. Only offer the flip when the
+    // reverse road is clear now, so the next tap is the proven send.
+    const rev={...D.eff(b),dir:(D.eff(b).dir+2)%4};
+    if(pathCheck(rev,D.o,P.cols,P.rows).ok&&claimSlot(st,b))
+     opts.push({ids:[b.id],flip:true,claims:[]});
+   }
+  }
+  const win={};let cnt=0;
+  for(let i=st.qp;i<Q.length&&cnt<C;i++){
+   if(st.bd[i])continue;
+   cnt++;win[Q[i].c]=(win[Q[i].c]||0)+1;
+  }
+  for(const bay of st.bays)win[bay.c]=(win[bay.c]||0)-bay.left;
+  const score=o=>o.ids.reduce((a,id)=>{
+   const b=byId.get(id);
+   return a+(win[b.color]||0)-b.cap+(b.gar!==undefined?4:0)+(b.lock?2:0);
+  },o.flip?-20:0);
+  opts.sort((a,b)=>score(b)-score(a));
+  return opts;
+ }
+ const seen=new Set();
+ function dfs(st){
+  if(++nodes>limit||Date.now()>deadline){unknown=true;return null}
+  absorb(st);
+  if(st.seq.length===N){
+   return !st.bays.length&&st.qp>=Q.length?st.actions:false;
+  }
+  const key=st.seq.slice().sort((a,b)=>a-b).join(',')+'|'+
+   [...st.flipped].sort((a,b)=>a-b).join(',')+'|'+
+   st.bays.map(b=>b.id+':'+b.left+':'+b.slot+':'+(b.slot2??'')).sort().join(',')+'|'+
+   st.qp+'|'+st.bd.join('')+'|'+(st.fulls?1:0);
+  if(seen.has(key))return false;
+  seen.add(key);
+  for(const o of options(st)){
+   let bays=st.bays;
+   if(!o.flip){
+    o.ids.forEach((id,i)=>{
+     const b=byId.get(id),claim=o.claims[i];
+     bays=claim.bays.concat([{id,c:b.color,left:b.cap,w:b.heavy?2:1,slot:claim.slot,slot2:claim.slot2}]);
+    });
+   }
+   const next={actions:st.actions.concat(o.flip?[{id:o.ids[0],flip:true}]:o.ids.map(id=>({id}))),
+    seq:o.flip?st.seq.slice():st.seq.concat(o.ids),
+    flipped:o.flip?new Set([...st.flipped,o.ids[0]]):st.flipped,
+    bays:bays.map(x=>({...x})),bd:st.bd.slice(),qp:st.qp,fulls:st.fulls};
+   const r=dfs(next);
+   if(r)return r;
+   if(unknown)return null;
+  }
+  return false;
+ }
+ try{
+  const init={actions:[],seq:[],flipped:new Set(),
+   bays:initialBays.map(x=>({...x})),bd:new Uint8Array(Q.length),qp:0,fulls:snap.fulls};
+  const actions=dfs(init);
+  if(actions){
+   const first=actions[0];
+   return{status:'safe',id:first.id,action:first.flip?'flip':'send',
+    sequence:actions,nodes,
+    reason:first.flip?'Tap the highlighted turning vehicle to flip it, then tap it again to send it.':
+     'Tap the highlighted vehicle. The solver proved a full clear from here.'};
+  }
+  if(unknown)return{status:'unknown',nodes,
+   reason:'I could not prove a safe move from here, so no hint was used. Try undoing a choice by restarting, or use a relief bay.'};
+  return{status:'dead',nodes,
+   reason:'This board is dead-ended: no safe vehicle can finish the level from here. Restart or use relief instead of wasting a hint.'};
+ }finally{TB=savedTB}
+}
+function clearReliefHint(){reliefRun.hintId=-1;reliefRun.hintAction='';reliefRun.hintText='';if(hintBus>=0&&lv&&lv.n!==1)hintBus=-1}
+function showReliefHint(result){
+ reliefRun.hintUsed=true;reliefRun.hintId=result.id;
+ reliefRun.hintAction=result.action;reliefRun.hintText=result.reason;
+ hintBus=result.id;tapped=false;
+ loopRelief('hint');persist();updateReliefBtn();
+ toast('💡 Safe next vehicle highlighted',2800);
+}
+function requestReliefHint(){
+ if(reliefRun.hintUsed){toast('Free hint already used this attempt');return{status:'used'}}
+ const result=solveReliefHint();
+ if(result.status==='safe')showReliefHint(result);
+ else if(result.status==='dead'){loopRelief('hintDead');persist()}
+ else if(result.status==='unknown'){loopRelief('hintUnknown');persist()}
+ return result;
+}
+function reliefObjectiveNote(){
+ const obj=objRun&&objRun.obj;
+ if(!obj)return'Full progress, route and Momentum credit.';
+ if(obj.family==='noboost')return'Full progress, route and Momentum credit. No Boosters stamp pauses for this clear; replay normally for it.';
+ return'Full progress, route, Momentum and '+obj.name+' stamp credit stay eligible.';
+}
+function reliefChoiceHtml(context){
+ const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);
+ const bayDisabled=reliefRun.mode!=='normal'||lockI<0;
+ const bayWhy=reliefRun.mode!=='normal'?'Already using relief this attempt':
+  lockI<0?'Every bay is already open':'Open 1 locked bay free and keep playing this attempt';
+ const hintDisabled=reliefRun.hintUsed;
+ return '<div class="reliefchoices">'+
+  '<button class="reliefchoice" data-a="relief-bay" '+(bayDisabled?'disabled':'')+'>🛟 Free extra bay<small>'+bayWhy+'. '+reliefObjectiveNote()+' Mastery star pauses.</small></button>'+
+  '<button class="reliefchoice" data-a="relief-hint" '+(hintDisabled?'disabled':'')+'>💡 Free solver hint<small>'+(hintDisabled?'Already used this attempt':context==='lose'?'Restart with a solver-proven safe first vehicle highlighted':'Highlight a solver-proven safe next vehicle from this exact board')+'. Objective and mastery stay eligible.</small></button>'+
+  '<button class="reliefchoice" data-a="relief-scenic">🌅 Scenic version<small>Same level, +1 free bay, full progress credit. Honestly marked Scenic. '+reliefObjectiveNote()+' Mastery star pauses.</small></button>'+
+  '</div>';
+}
+function applyReliefBay(){
+ const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);
+ if(reliefRun.mode!=='normal'||lockI<0)return false;
+ slots[lockI].open=true;slots[lockI].k='open';slots[lockI].relief=true;
+ reliefRun.mode='bay';clearReliefHint();
+ if(anaRun)anaRun.done=false;
+ state='play';stuckT=0;warnT=-1;loseTok++;
+ loopRelief('bay');persist();sfx('lift');updateBar();updateMasteryHud();updateReliefBtn();
+ toast('🛟 Free relief bay open · full progress credit',2800);
+ return true;
+}
+function startScenic(){
+ loopRelief('scenic');persist();
+ coinShow=null;breakTrip();startLevel(lv.n,{relief:'scenic'});
+}
+function startHintRetry(){
+ const n=lv.n;
+ coinShow=null;breakTrip();startLevel(n);
+ const result=requestReliefHint();
+ if(result.status!=='safe')toast(result.reason,4200);
+ return result;
+}
+function reliefMenu(){
+ if(!lv||state!=='play')return;
+ state='paused';
+ modal('<h2>🛟 Relief options</h2><p class="reliefwhy">Two tough attempts on Level '+lv.n+'. Pick help only if you want it. Nothing here costs coins.</p>'+
+  reliefChoiceHtml('play')+
+  '<div class="btns"><button class="big plain" data-a="relief-dismiss">Not now</button></div>',
+ a=>{
+  if(a==='relief-bay'){closeModal();if(!applyReliefBay()){state='play';toast('No locked bay to open')}return}
+  if(a==='relief-scenic'){closeModal();startScenic();return}
+  if(a==='relief-hint'){
+   const result=requestReliefHint();
+   if(result.status==='safe'){closeModal();state='play';return}
+   modal('<h2>'+(result.status==='dead'?'🧭 Dead end':'💡 Hint not proven')+'</h2><p class="reliefwhy">'+result.reason+'</p>'+
+    reliefChoiceHtml('play')+
+    '<div class="btns"><button class="big blue" data-a="relief-restart">Restart level</button><button class="big plain" data-a="relief-dismiss">Keep playing</button></div>',
+    a2=>reliefMenuAction(a2),'reliefcard');
+   return;
+  }
+  reliefMenuAction(a);
+ },'reliefcard');
+}
+function reliefMenuAction(a){
+ if(a==='relief-bay'){closeModal();if(!applyReliefBay()){state='play';toast('No locked bay to open')}return}
+ if(a==='relief-scenic'){closeModal();startScenic();return}
+ if(a==='relief-hint'){
+  const result=requestReliefHint();
+  closeModal();state='play';
+  if(result.status!=='safe')toast(result.reason,4200);
+  return;
+ }
+ closeModal();
+ if(a==='relief-restart'){loopRelief('restart');persist();coinShow=null;breakTrip();startLevel(lv.n);return}
+ reliefDismiss(lv.n);state='play';updateReliefBtn();
 }
 
 // ===== District Route + Forgiving Momentum =====
@@ -536,7 +996,7 @@ function routeSummaryText(){const M=momInit(),next=momNext(M.count);
  const st=routeState(),claim=st.claimable.length;
  const nextPiece=st.pieces<5?LANDMARK_PIECES[st.pieces]+' in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):'Landmark complete';
  return{title:'🗺️ '+st.first+' '+st.currentStop+'/10',
-  sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at+' · Objectives '+objectiveSetState(save.max||41).stamps+'/5',claim}}
+  sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at+' · Objectives '+objectiveSetState(save.max||41).stamps+'/5 · Mastery '+masterySetState(save.max||41).stars+'/5',claim}}
 function updateHomeProgress(){try{const t=$('routeHomeTitle'),s=$('routeHomeSub'),b=$('btnRoute');if(!t||!s||!b)return;
  const r=routeSummaryText();t.textContent=r.title;s.textContent=r.sub;
  const art=$('routeHomeArt');if(art)art.innerHTML=landmarkSvg(routeState(routeStartFor(save.max||1)),true);
@@ -547,19 +1007,24 @@ let routeBack='title',routeStart=null;
 function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(save.max||1);
  routeStart=clamp(start||routeStart||cur,41,cur);loopEvent('routeOpens');persist();
  const st=routeState(routeStart),M=momInit(),next=momNext(M.count),pending=Object.keys(M.pending).map(Number);
- const stops=st.stops.map(s=>`<div class="rstop ${s.done?'done':s.current?'cur':'lock'}"><span class="num">${s.done?'✓':s.stop}</span><span><b>Level ${s.level} · ${s.role}</b><small>${s.focus} · ${s.district}${s.landmark?' · Landmark piece':''}${s.checkpoint?' · Checkpoint':''}${s.gate?' · District gate':''}${objInit().stamps[s.level]?' · ⭐ Objective stamp':''}</small></span>${s.claimable?`<button data-a="claim:${s.level}">Claim</button>`:`<span class="tag" aria-hidden="true">${s.gate?'🏰':s.checkpoint?'⭐':s.landmark?'🏗️':s.done?'✅':s.current?'🚌':'🔒'}</span>`}</div>`).join('');
+ const stops=st.stops.map(s=>`<div class="rstop ${s.done?'done':s.current?'cur':'lock'}"><span class="num">${s.done?'✓':s.stop}</span><span><b>Level ${s.level} · ${s.role}</b><small>${s.focus} · ${s.district}${s.landmark?' · Landmark piece':''}${s.checkpoint?' · Checkpoint':''}${s.gate?' · District gate':''}${objInit().stamps[s.level]?' · 🎯 Objective stamp':''}${mastInit().star[s.level]?' · ⭐ Mastery star':''}${masteryBest(s.level)?' · Best '+masteryBest(s.level).taps:''}${relInit().scenic[s.level]?' · 🌅 Scenic clear':relInit().bay[s.level]?' · 🛟 Relief clear':''}</small></span>${s.claimable?`<button data-a="claim:${s.level}">Claim</button>`:`<span class="tag" aria-hidden="true">${s.gate?'🏰':s.checkpoint?'⭐':s.landmark?'🏗️':s.done?'✅':s.current?'🚌':'🔒'}</span>`}</div>`).join('');
  const choice=pending.length?`<div class="momcard"><h3>🎁 Momentum choice ready</h3><p>Pick one reward. It stays here until you claim it.</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="choice:${pending[0]}:coins">+60 coins</button><button data-a="choice:${pending[0]}:lift">Lift booster</button></div></div>`:'';
  const objSets=[objectiveSetState(st.start),objectiveSetState(st.start+5)];
  const objCard='<section class="momcard objcard"><h3>🎯 Named Objectives</h3><p>One optional stamp goal every level from 41. Missing it never blocks progress; replay anytime to earn it.</p>'+
   objSets.map(set=>'<p><b>Levels '+set.start+'-'+set.end+': '+set.stamps+'/5 stamps</b> '+
    set.levels.map(level=>objInit().stamps[level]?'⭐':'☆').join(' ')+
    (set.claimed?' · Set reward earned':' · Set reward: '+objectiveSetReward(set.start).label.replace('Objective set: ',''))+'</p>').join('')+'</section>';
+ const mastSets=[masterySetState(st.start),masterySetState(st.start+5)];
+ const mastCard='<section class="momcard objcard"><h3>⛳ Personal Mastery</h3><p>Every level from 41 has a par target. Clear at or under par without boosters or a relief bay for a mastery star; replay anytime to improve your best. Scenic and relief clears keep full progress credit and are marked honestly.</p>'+
+  mastSets.map(set=>'<p><b>Levels '+set.start+'-'+set.end+': '+set.stars+'/5 mastery stars</b> '+
+   set.levels.map(level=>mastInit().star[level]?'⭐':'☆').join(' ')+
+   (set.claimed?' · Set reward earned':' · Set reward: '+masterySetReward(set.start).label.replace('Mastery set: ',''))+'</p>').join('')+'</section>';
  const claims=st.claimable.map(s=>`<div class="momcard"><h3>${s.gate?'🏰 District gate reward':'⭐ Checkpoint reward'}</h3><p>Level ${s.level} complete · ${s.reward.label.replace(/^[^:]+: /,'')}</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="claim:${s.level}">Claim reward</button></div></div>`).join('');
  modal(`<div class="routehead"><button class="x back" data-a="rback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="routesub"><h2>District Route</h2><p>${st.district} · Levels ${st.start}-${st.end}</p></div></div>
  <div class="routescroll">
   <section class="routescene"><h3>${st.first} landmark</h3>${landmarkHtml(st)}<p>${st.pieces} of 5 pieces built${st.winsToLandmark?' · Next piece in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):' · Landmark complete'} · Checkpoint at Level ${st.start+4} · Gate at Level ${st.end}</p></section>
   <section class="momcard"><h3>🚌 Momentum ${M.count}${M.paused?' · Paused':''}</h3><p>${M.paused?'Momentum paused — win a new level to resume. It never resets.':'Frontier wins climb the ladder. Failing or restarting pauses it; it never resets.'} Next at ${next.at}: ${next.label}.</p>${momLadderHtml()}</section>
-  ${objCard}${claims}${choice}
+  ${objCard}${mastCard}${claims}${choice}
   <div class="routestops">${stops}</div>
  </div>
  <div class="routenav"><button data-a="rprev" ${routeStart<=41?'disabled':''}>‹ District</button><button data-a="rplay">Play Level ${save.level||save.max||1}</button><button data-a="rnext" ${routeStart>=cur?'disabled':''}>District ›</button></div>`,
@@ -600,15 +1065,18 @@ function win(){anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin
  save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
  let routeClaim=null;if(frontier&&n>=41&&(n%10===5||n%10===0))routeClaim=claimRouteReward(n);
  const objAward=n>=41?awardObjective(n):null;
+ const mastAward=n>=41?awardMastery(n):null;
+ reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
- rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();
+ rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
- const progressHtml=objectiveWinHtml(objAward)+`<div class="progressw"><b>🚌 ${mom.text}</b><span>🗺️ ${routeLine}</span></div>`;
+ const progressHtml=objectiveWinHtml(objAward)+`<div class="progressw">${masteryWinHtml(mastAward)}<span><b>🚌 ${mom.text}</b> · 🗺️ ${routeLine}</span></div>`;
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins">+60 coins</button><button data-a="choice:${mom.choiceAt}:lift">Lift booster</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
- let nextObj=null;try{nextObj=n+1>=41?objectiveFor(n+1):null}catch(e){}
- const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}</span>${nextObj?`<span class="nextobj">${nextObj.icon} ${nextObj.name} · ${nextObj.text}</span>`:''}</div>`;
+ let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
+ const nextBest=nextMast?masteryBest(n+1):null;
+ const nextHtml=`<div class="nextprev"><div class="arcrow">${arcDots(lv.arc,next)}<span>${next.beat}</span></div><b>Next · Level ${next.n} · <span class="rolechip" data-role="${next.role}">${next.roleLabel}</span></b><span>${next.focus} · ${next.district}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}</span></div>`;
  setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
   (a,btn)=>{if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 coins ✓':'Lift added ✓';coinShow=null;updateBar()}return}
@@ -633,12 +1101,30 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift')}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){anaEnd('dead',lvT);state='lost';pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();const tk=++loseTok;
+function lose(){anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
  const g_=c.getContext('2d');g_.drawImage(cv,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height);if(G3&&G3.on){G3.R.render(G3.scene,G3.cam);const r=G3.gl.width/W;g_.drawImage(G3.gl,ox*r,y0*s*r,400*s*r,(y1-y0)*s*r,0,0,c.width,c.height);g_.drawImage(G3.ov,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height)}return c.toDataURL('image/jpeg',.82)}catch(e){return''}}
-function losePanel(){const c=unlockCost(),can=save.coins>=c,lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
+function losePanel(){
+ const n=lv.n;
+ if(reliefOfferDue(n)){
+  reliefCountOffer(n);
+  const img=snapshot();
+  modal('<h2>🛟 Relief options</h2>'+(img?'<img class="prev" src="'+img+'" alt="Every parking spot is full">':'')+
+   '<p class="reliefwhy">That was '+reliefFails(n)+' tough attempts on Level '+n+'. Pick free help only if you want it. Progress credit stays full.</p>'+
+   reliefChoiceHtml('lose')+
+   '<div class="btns"><button class="big blue" data-a="relief-restart">Restart normally</button><button class="lnk" data-a="relief-dismiss">Not now</button></div>',
+   a=>{
+    if(a==='relief-bay'){closeModal();if(!applyReliefBay())losePanel();return}
+    if(a==='relief-scenic'){closeModal();startScenic();return}
+    if(a==='relief-hint'){closeModal();startHintRetry();return}
+    if(a==='relief-restart'){closeModal();loopRelief('restart');persist();breakTrip();startLevel(n);return}
+    reliefDismiss(n);losePanel();
+   },'reliefcard');
+  return;
+ }
+ const c=unlockCost(),can=save.coins>=c,lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
  modal(`<h2>Out of Spots</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles${lockI>=0?' and <b>unlock</b> 1 extra spot!':' and send their riders back to the crowd!'}</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}<div class="btns"><button class="big gold" data-a="rescue" ${can?'':'disabled'}><span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
  a=>{closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'oos')}
 function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;save.coins-=c;unlockCount++;anaRescue();if(anaRun)anaRun.done=false;persist();
@@ -663,8 +1149,9 @@ $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]')
  pk.addEventListener('pointerdown',on);pk.addEventListener('pointerup',off);pk.addEventListener('pointercancel',off);pk.addEventListener('pointerleave',off);pk.addEventListener('contextmenu',e=>e.preventDefault&&e.preventDefault())}
 
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
+$('reliefBtn').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');reliefMenu()};
 function pauseMenu(){const lv_=[],top=Math.max(save.max||1,lv.n),beat=Object.keys(save.won||{}).length;for(let i=1;i<=Math.min(1000,Math.max(top+15,30));i++){const W_=save.won||{},done=!!W_[i],open=i===1||done||!!W_[i-1]||i===lv.n,cls=[i===lv.n?'cur':'',done?'done':open?'next':'lock'].join(' ');
-  lv_.push(open?`<button data-a="lv${i}" class="${cls}" aria-label="Level ${i}${done?', beaten':', not beaten yet'}${objInit().stamps[i]?', objective stamp earned':''}">${i}${done?'<i>'+(objInit().stamps[i]?'⭐':'✓')+'</i>':''}</button>`:`<button class="${cls}" disabled aria-label="Level ${i}, locked"><span class="lk">🔒</span>${i}</button>`)}
+  lv_.push(open?`<button data-a="lv${i}" class="${cls}" aria-label="Level ${i}${done?', beaten':', not beaten yet'}${objInit().stamps[i]?', objective stamp earned':''}${mastInit().star[i]?', mastery star earned':''}${relInit().scenic[i]?', scenic clear':''}">${i}${done?'<i>'+(mastInit().star[i]?'⭐':relInit().scenic[i]?'🌅':'✓')+'</i>':''}</button>`:`<button class="${cls}" disabled aria-label="Level ${i}, locked"><span class="lk">🔒</span>${i}</button>`)}
  modal(`<h2>Menu</h2><div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button></div><div class="lvhead"><b>Levels</b><small>${beat} beaten</small></div><div class="lvlegend"><span><i class="sw done"></i>Beaten</span><span><i class="sw next"></i>Up next</span><span><i class="sw lock"></i>Locked</span></div><div class="lvwrap"><div class="lvgrid" id="lvgrid">${lv_.join('')}</div><div class="lvfade" id="lvfade">Scroll for more ▾</div></div>`,
  a=>{if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D needs WebGL, which this browser does not offer');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){const n=+a.slice(2),W_=save.won||{};if(n>1&&!W_[n]&&!W_[n-1]){toast('Beat level '+(n-1)+' first');pauseMenu();return}breakTrip();startLevel(n)}});
  const g_=$('lvgrid'),f_=$('lvfade');if(g_&&g_.querySelector){const c=g_.querySelector('.cur')||g_.querySelector('.next');if(c&&c.offsetTop!==undefined)g_.scrollTop=Math.max(0,c.offsetTop-g_.offsetTop-60);const upd=()=>{if(f_)f_.hidden=g_.scrollTop+g_.clientHeight>=g_.scrollHeight-4};upd();g_.addEventListener('scroll',upd)}}
