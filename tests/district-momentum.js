@@ -27,11 +27,11 @@ ok(S.mom.count===3&&S.mom.paidThrough===3,'Road Trip stop 3 migrates to momentum
 ok(S.route&&S.route.claims,'route claim state added');
 S.coins=100;S.ch={};
 let r=G.awardMomentum(true);
-ok(r.count===4&&r.choiceAt===4&&S.coins===100,'momentum 4 earns a pending choice, no instant payout');
-ok(G.claimMomentumChoice(4,'coins').coins===60&&S.coins===160,'choice claims +60 coins once');
-ok(G.claimMomentumChoice(4,'coins')===null&&S.coins===160,'choice cannot be claimed twice');
+ok(r.count===4&&!r.choiceAt&&S.coins===110,'momentum 4 pays +10 coins, no booster choice');
+S.mom.pending[4]=1;ok(G.claimMomentumChoice(4,'lift').coins===10&&S.coins===120&&!S.ch.lift,'legacy pending choice pays +10 coins, never a booster');
+ok(G.claimMomentumChoice(4,'coins')===null&&S.coins===120,'legacy choice cannot be claimed twice');
 r=G.awardMomentum(true);
-ok(r.count===5&&S.coins===310&&S.ch.lift===1&&S.ch.spot===1&&S.ch.sort===1&&S.ch.mix===1,'momentum 5 chest pays 150 + 1 of each booster');
+ok(r.count===5&&S.coins===145&&!S.ch.lift&&!S.ch.spot&&!S.ch.sort&&!S.ch.mix,'momentum 5 chest pays +25 coins, no boosters');
 ok(S.trip===0,'legacy trip mirror resets only as a display field after chest');
 
 // --- pause, never reset; replay cannot farm or resume ---
@@ -44,10 +44,10 @@ ok(r.count===6&&S.mom.paused===0,'frontier win resumes and climbs to 6');
 ok(G.momNext(6).at===8&&G.momNext(8).at===12&&G.momNext(12).at===20,'next milestones are 8, 12, 20');
 ok(G.momNext(20).at===30,'after 20 the ladder continues every 10');
 
-// --- booster overflow converts to coins instead of deleting inventory ---
+// --- existing inventory untouched by rewards ---
 S.mom.count=7;S.mom.paidThrough=7;S.ch.sort=9;const before=S.coins;
 r=G.awardMomentum(true);
-ok(r.count===8&&S.ch.sort===9&&S.coins===before+75+45,'full Sort converts to its 45-coin value at momentum 8');
+ok(r.count===8&&S.ch.sort===9&&S.coins===before+15,'momentum 8 pays +15 coins, inventory untouched');
 
 // --- route retroactive state + claim once + replay anti-farm ---
 S.max=53;S.level=53;S.won={};for(let n=41;n<=52;n++)S.won[n]=1;S.route={claims:{}};S.coins=0;S.ch={};
@@ -55,10 +55,10 @@ let st=G.routeState(41);
 ok(st.district==='Harbor Market → Signal Yards'&&st.doneCount===10&&st.pieces===5,'existing player sees district 41-50 complete with landmark 5/5');
 ok(st.claimable.map(s=>s.level).join(',')==='45,50','retroactive checkpoint and gate are claimable once');
 let got=G.claimRouteReward(45);
-ok(got&&S.coins===50&&S.ch.sort===1,'checkpoint claims +50 coins and Sort');
-ok(G.claimRouteReward(45)===null&&S.coins===50,'checkpoint cannot be farmed by replay');
+ok(got&&S.coins===10&&!S.ch.sort,'checkpoint claims +10 coins, no booster');
+ok(G.claimRouteReward(45)===null&&S.coins===10,'checkpoint cannot be farmed by replay');
 got=G.claimRouteReward(50);
-ok(got&&S.coins===150&&S.ch.spot===1&&S.ch.mix===1,'gate claims +100 coins, Spot and Mix');
+ok(got&&S.coins===30&&!S.ch.spot&&!S.ch.mix,'gate claims +20 coins, no boosters');
 st=G.routeState();
 ok(st.start===51&&st.doneCount===2&&st.pieces===1&&st.winsToLandmark===2,'current district 51-60 shows stop progress and next landmark in 2 wins');
 ok(G.routeState(61).district==='Market → Beltworks','61-70 route aligns with Arc districts');

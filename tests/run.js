@@ -34,6 +34,7 @@ const SUITES = [
   {id: 'whatsnew-silent', name: 'Silent What\'s New (tap-to-open only)', cmd: [node, ['tests/whatsnew-silent.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory-words', name: 'Victory words + hold ramp', cmd: [node, ['tests/victory-words.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'hud-budget', name: 'HUD words budget (compact chips)', cmd: [node, ['tests/hud-budget.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'economy', name: 'Economy cut (coins/no free boosters)', cmd: [node, ['tests/economy.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'level-browser', name: 'Level Browser + loading screen', cmd: [node, ['tests/level-browser.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'readability', name: 'Readability (symbols/contrast/locks)', cmd: [node, ['tests/readability.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'level-snapshots', name: 'Level snapshots', cmd: [node, ['tests/level-snapshots.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all'], snapshot: 'level'},

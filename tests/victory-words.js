@@ -13,7 +13,7 @@ ok(!/class="progressw"/.test(g2) && /class="winchips"/.test(g2), 'win sheet is o
 ok(/id="windetail" hidden/.test(g2) && /a==='windetail'/.test(g2), 'full detail hidden until chip tap');
 ok(/aria-label="'\+esc\(detail\)/.test(g2) && /data-detail=/.test(g2), 'chips carry full aria/detail text');
 ok(/Next \$\{next\.n\} · \$\{next\.roleLabel\}/.test(g2), 'next preview label is Next + level + role only');
-ok(/\+60 🪙/.test(g2) && />Lift<\/button>/.test(g2), 'choice buttons one word/icon');
+ok(/\+10 🪙/.test(g2) && !/>Lift<\/button>/.test(g2), 'legacy choice is coins only, one word/icon');
 ok(/\.winchips\{[^}]*flex-wrap:wrap/.test(head) && /\.winchip\{[^}]*min-height:36px/.test(head),
   'chips wrap, no horizontal scroll, tap target ok');
 ok(/winwrap/.test(head) && /winpanel\{margin-top:auto/.test(head), 'artwork area above sheet preserved');

@@ -50,7 +50,7 @@ const valid = (over = {}) => Object.assign({
 // Non-object JSON roots fall back to a fresh, playable save.
 for (const raw of ['null', '42', '"hello"', 'true']) {
   const {save} = boot({parkle2: raw});
-  ok(save.level === 1 && save.max === 1 && save.coins === 80, `non-object root ${raw} boots fresh`);
+  ok(save.level === 1 && save.max === 1 && save.coins === 20, `non-object root ${raw} boots fresh`);
 }
 {
   const {save} = boot({parkle2: '[1,2,3]'});
@@ -82,7 +82,7 @@ for (const raw of ['null', '42', '"hello"', 'true']) {
 // Partial, old, future, and unknown-field saves.
 {
   const {save} = boot({parkle2: JSON.stringify({max: 7, level: 7})});
-  ok(save.max === 7 && save.coins === 80 && save.won[6] === 1 && save.ch &&
+  ok(save.max === 7 && save.coins === 20 && save.won[6] === 1 && save.ch &&
      save.own.style.includes('classic'), 'partial old save gets safe defaults');
 }
 {
