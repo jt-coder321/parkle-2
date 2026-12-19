@@ -2,6 +2,7 @@ package com.jtcoder.parkle2;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -19,6 +20,14 @@ public class MainActivity extends Activity {
     static final String HOME = "https://jt-coder321.github.io/parkle-2/";
     static final String BUILT_IN = "file:///android_asset/game/index.html";
     WebView web;
+    SharedPreferences prefs;
+    boolean exporting = false;
+    // Android keeps a separate save for the built-in copy and for the web copy. The first time this version
+    // opens, it reads the built-in copy's save and hands it to the web copy, which keeps whichever has more progress.
+    static final String READ_OLD = "JSON.stringify({s:localStorage.getItem('parkle2'),sb:localStorage.getItem('parkle2.sb')})";
+    static final String GIVE_OLD = "(function(o){if(document.title!=='Parkle 2')return 'wait';o=JSON.parse(o);if(!o)return 'none';"
+        + "if(o.sb&&!localStorage.getItem('parkle2.sb'))localStorage.setItem('parkle2.sb',o.sb);"
+        + "if(!o.s)return 'none';localStorage.setItem('parkle2.import',o.s);return 'reload'})(%s)";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -31,7 +40,24 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setTextZoom(100);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        prefs = getSharedPreferences("parkle2", MODE_PRIVATE);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) {
+                if (exporting && url.startsWith(BUILT_IN)) {
+                    exporting = false;
+                    v.evaluateJavascript(READ_OLD, val -> {
+                        prefs.edit().putString("old", val == null ? "null" : val).putBoolean("exported", true).apply();
+                        v.loadUrl(HOME);
+                    });
+                } else if (url.startsWith(HOME) && prefs.getBoolean("exported", false) && !prefs.getBoolean("imported", false)) {
+                    String old = prefs.getString("old", "null");
+                    v.evaluateJavascript(GIVE_OLD.replace("%s", old), r -> {
+                        if ("\"wait\"".equals(r) || r == null) return;
+                        prefs.edit().putBoolean("imported", true).apply();
+                        if ("\"reload\"".equals(r)) v.reload();
+                    });
+                }
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if (u.toString().startsWith(HOME) || u.toString().startsWith("file:///android_asset/")) return false;
@@ -47,7 +73,9 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        if (b != null) web.restoreState(b); else web.loadUrl(HOME);
+        if (b != null) web.restoreState(b);
+        else if (!prefs.getBoolean("exported", false)) { exporting = true; web.loadUrl(BUILT_IN); }
+        else web.loadUrl(HOME);
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
