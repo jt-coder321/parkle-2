@@ -13,7 +13,7 @@ ok(/drawSym\(ctx,ci,0,-W2-1/.test(veh), 'vehicle roof-sign symbol drawn');
 ok(/drawSym\(g,ci,0,-R\*\.42/.test(g1), 'rider chest symbol in sprite');
 ok(/drawSym\(o,ci,x,y-8\*kk/.test(g3), '3D rider overlay symbol');
 ok(/drawSym\(ctx,a\.c,cx,cy/.test(g3), 'paint arch symbol');
-ok(/save\.sym!==false/.test(veh) && /'t:sym'/.test(shop) && /a==='t:sym'/.test(shop), 'symbols default on, Settings toggle wired');
+ok(/save\.sym===true/.test(veh) && /'t:sym'/.test(shop) && /a==='t:sym'/.test(shop) && /symSeq/.test(shop), 'symbols default off (opt-in), Settings toggle wired with sequence');
 
 // --- blocked tap ghost ---
 ok(/fx\.push\(\{k:'blk'/.test(g2), 'blocked tap queues ghost fx');
@@ -89,7 +89,7 @@ function step(ms) {
     for (const x of timers.slice()) if (x[0] <= T) { timers.splice(timers.indexOf(x), 1); x[1](); }
   }
 }
-ok(G.SYM.length === 10 && G.symOn() === true, 'symbols on by default for existing saves (no sym field)');
+ok(G.SYM.length === 10 && G.symOn() === false && G.save.sym === false && G.save.symSeq >= 1, 'symbols OFF by default for new saves (v3.9.1 hotfix)');
 G.startLevel(1); step(200); G.barKey = ''; G.updateBar();
 for (const [i, name, lv] of [[0, 'Lift', 4], [1, 'Spot', 6], [2, 'Sort', 8], [3, 'Mix', 13]]) {
   const html = els['b' + i].innerHTML;
@@ -104,13 +104,23 @@ for (let n = 2; n <= 40 && !ghost; n++) {
   if (b) { G.busTap(b.id); ghost = G.fx.find(f => f.k === 'blk'); }
 }
 ok(!!ghost && ghost.blk >= 0 && ghost.dist > 0, 'tapping a blocked vehicle creates the ghost path fx');
-G.save.sym = false; G.buildSprites();
+G.save.sym = true; G.save.symSeq = 2; G.buildSprites();
+ok(G.symOn() === true, 'symbols opt-in on rebuilds rider sprites without error');
+G.save.sym = false; G.save.symSeq = 3; G.buildSprites();
 ok(G.symOn() === false, 'symbols toggle off rebuilds rider sprites without error');
-const merged = G.mergeSave({max: 5, level: 5, coins: 500, sym: false}, {max: 9, level: 9, coins: 90, sym: true});
-ok(merged.max === 9 && merged.coins === 500, 'merge keeps further level + most coins with sym field present');
-const merged2 = G.mergeSave({max: 9, level: 9, coins: 90, sym: false}, {max: 5, level: 5, coins: 500});
-ok(merged2.max === 9 && merged2.coins === 500 && merged2.sym === false,
-  'merge preserves progress and the further save\'s symbol setting');
+// hotfix merge rules: old pre-hotfix ON (no seq) never resurrects symbols
+const merged = G.mergeSave({max: 5, level: 5, coins: 500, sym: false, symSeq: 1}, {max: 9, level: 9, coins: 90, sym: true});
+ok(merged.max === 9 && merged.coins === 500 && merged.sym === false && merged.symSeq === 1,
+  'merge: migrated OFF beats old pre-hotfix ON, progress/coins preserved');
+const mergedOld = G.mergeSave({max: 9, level: 9, coins: 90, sym: true}, {max: 5, level: 5, coins: 500, sym: true});
+ok(mergedOld.sym === false && mergedOld.symSeq === 1 && mergedOld.max === 9,
+  'merge: two pre-hotfix copies migrate to symbols OFF once');
+const mergedOptIn = G.mergeSave({max: 9, level: 9, coins: 90, sym: false, symSeq: 1}, {max: 5, level: 5, coins: 500, sym: true, symSeq: 2});
+ok(mergedOptIn.sym === true && mergedOptIn.symSeq === 2,
+  'merge: later explicit opt-in ON persists over migrated OFF');
+const mergedOptOut = G.mergeSave({max: 9, level: 9, coins: 90, sym: true, symSeq: 2}, {max: 5, level: 5, coins: 500, sym: false, symSeq: 3});
+ok(mergedOptOut.sym === false && mergedOptOut.symSeq === 3,
+  'merge: later explicit opt-out OFF persists over opt-in ON');
 
 console.log(fail ? fail + ' failed' : 'readability all passed');
 process.exit(fail ? 1 : 0);

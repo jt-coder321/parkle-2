@@ -1,7 +1,7 @@
 // colorblind-safe matching: every rider color also has its own shape, shown on riders and
-// vehicles so matching never depends on color alone. Settings > Color symbols turns it off.
+// vehicles so matching never depends on color alone. Off by default; Settings > Color symbols turns it on.
 const SYM=['circle','square','triangle','diamond','star','plus','heart','hexagon','moon','ring'];
-const symOn=()=>typeof save==='undefined'||save.sym!==false;
+const symOn=()=>typeof save!=='undefined'&&save.sym===true;
 function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.translate(x,y);g.fillStyle=fg||'#2a3150';g.strokeStyle=fg||'#2a3150';
  const poly=(n,rot,rr)=>{g.beginPath();for(let i=0;i<n;i++){const a=rot+i/n*Math.PI*2,px=Math.cos(a)*(rr||r),py=Math.sin(a)*(rr||r);i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath();g.fill()};
  switch(SYM[ci]){

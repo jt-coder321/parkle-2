@@ -1,5 +1,5 @@
 // ===== save =====
-let save={level:1,max:1,coins:80,sound:true};
+let save={level:1,max:1,coins:80,sound:true,sym:false}; // no symSeq here: its absence marks a pre-hotfix save for the migration below
 // ---- keeping progress safe ----
 // Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
 // or removed), and saves from different places are merged, never replaced: the further level, the most coins,
@@ -44,6 +44,13 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const newer=(+b.req.seq||0)>(+a.req.seq||0)?b.req:a.req;
   r.req.cur=newer.cur&&typeof newer.cur==='object'?{...newer.cur}:null;
   r.req.seq=Math.max(+a.req.seq||0,+b.req.seq||0)}
+ // Color symbols default OFF (v3.9.1 hotfix): symSeq is a sequence, so the
+ // copy with the later seq decides sym and an old pre-hotfix copy (sym:true,
+ // no seq) can never resurrect symbols over the migrated/explicit choice.
+ // Merging two pre-hotfix copies migrates the result to OFF once.
+ const sa=+a.symSeq||0,sb=+b.symSeq||0;
+ if(sa<1&&sb<1){r.sym=false;r.symSeq=1}
+ else{const newer=sb>sa?b:a;r.sym=newer.sym===true;r.symSeq=Math.max(sa,sb)}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -58,6 +65,10 @@ try{if(NATIVE&&NATIVE.getSb&&!localStorage.getItem('parkle2.sb')){const sb=NATIV
 // ask the browser not to clear this site's storage when space runs low
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 save.v=Math.max(save.v||0,SAVE_V);
+// v3.9.1 hotfix: symbols were default-ON in v3.4, so existing ON cannot be
+// told apart from an explicit opt-in. Reset to OFF once (symSeq marker);
+// Settings > Color symbols turns them back on and that choice then persists.
+if(!(+save.symSeq>=1)){save.sym=false;save.symSeq=1}
 save.ch=save.ch||{};save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
 // District Route + Forgiving Momentum (fields only added). Old Road Trip stops
 // migrate into momentum count and are marked paid, so no reward is paid twice
