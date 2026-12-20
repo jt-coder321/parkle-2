@@ -671,7 +671,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='c965fa';window.__p2build=__P2_BUILD;
+const __P2_BUILD='094fef';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2360,7 +2360,35 @@ const crossed=(a0,a1,S)=>Math.floor((a1-S)/RT)!==Math.floor((a0-S)/RT);
 function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&b.color===c&&b.res<b.cap)return b}return null}
 function myTurn(F){const sq=F.q[0].seq;for(const G of feeders)if(G!==F&&G.q.length&&G.q[0].seq<sq)return false;return true}
 let RP=[];
-let crowdK=1,pourDone=false;
+let crowdK=1,pourDone=false,crowdGrpT=0;
+// Crowd color grouping (visual only): riders entering the loop pick the
+// empty lane next to the most same-color riders, and riders already on the
+// loop gently swap lanes within their own row toward same-color neighbors,
+// so colors walk together instead of staying mixed. Queue order, rider
+// counts, row timing (gate arrival), boarding and people design are
+// unchanged. Hidden luggage riders never group by their secret color, and
+// tourist groups are never split up by a swap.
+const crowdKey=q=>!q||(q.lug&&fulls<1)?-1:q.c;
+function crowdScore(i,c){if(c<0||!NR)return 0;const r=Math.floor(i/NLR),l=i%NLR;let n=0;
+ for(const[rr,ll]of[[r,l-1],[r,l+1],[(r+NR-1)%NR,l],[(r+1)%NR,l]]){if(ll<0||ll>=NLR)continue;const q=ring[rr*NLR+ll];if(q&&crowdKey(q)===c)n++}
+ return n}
+function crowdAdjacency(){let same=0,tot=0;for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const r=Math.floor(i/NLR),l=i%NLR;
+  for(const j of[l+1<NLR?i+1:-1,((r+1)%NR)*NLR+l]){if(j<0)continue;const o=ring[j];if(!o)continue;tot++;if(crowdKey(q)>=0&&crowdKey(q)===crowdKey(o))same++}}
+ return{same,tot}}
+function entryLane(r,q){let best=-1,bs=-1;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;
+  const sc=crowdScore(i,crowdKey(q));if(sc>bs){bs=sc;best=l}}return best}
+function regroupCrowd(){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();let swaps=0;
+ for(let r=0;r<NR&&swaps<8;r++)for(let a=0;a<NLR&&swaps<8;a++)for(let b=a+1;b<NLR&&swaps<8;b++){
+  const i=r*NLR+a,j=r*NLR+b,qa=ring[i],qb=ring[j];
+  if(!qa||!qb||qa.ent||qb.ent||qa.g!==undefined||qb.g!==undefined)continue;
+  const ka=crowdKey(qa),kb=crowdKey(qb);if(ka<0||kb<0||ka===kb)continue;
+  const before=crowdScore(i,ka)+crowdScore(j,kb);
+  ring[i]=qb;ring[j]=qa;
+  const after=crowdScore(i,kb)+crowdScore(j,ka);
+  if(after<=before){ring[i]=qa;ring[j]=qb;continue}
+  const[ax,ay]=cellXY(rp,r,a),[bx,by]=cellXY(rp,r,b);
+  qa.ox=(qa.ox||0)+ax-bx;qa.oy=(qa.oy||0)+ay-by;qb.ox=(qb.ox||0)+bx-ax;qb.oy=(qb.oy||0)+by-ay;swaps++}
+ return swaps}
 function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
@@ -2369,8 +2397,8 @@ function updateCrowd(dt){
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi;phi+=ringV*dt;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
-   for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;const q=frontPick(F);if(!q)break;
-    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
+   for(let n=0;n<NLR;n++){const q=frontPick(F);if(!q)break;const l=entryLane(r,q);if(l<0)break;const i=r*NLR+l;
+    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
  // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 25 a second, in its own file
@@ -2384,11 +2412,20 @@ function updateCrowd(dt){
     let bi=-1,bd=1e9;
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
     if(bi<0){b.gNext=time+.05/BOARD_K;break}
-    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0),y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
+    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0)+(q.gx||0),y+(q.oy||0)+(q.gy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
+ crowdGrpT+=dt;if(crowdGrpT>=.45){crowdGrpT=0;regroupCrowd()}
  const k=Math.exp(-dt*7);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}continue}
-  if(q.ox||q.oy){q.ox*=k;q.oy*=k;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}}
+  if(q.ox||q.oy){q.ox*=k;q.oy*=k;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
+  // visual drift toward nearby same-color riders (capped, eased): the
+  // logical cell never moves, so boarding and gate timing are untouched
+  let tx=0,ty=0;const ck=crowdKey(q);
+  if(ck>=0&&RP.length===NR){const r=Math.floor(i/NLR),l=i%NLR,[cx,cy]=cellXY(RP,r,l);let sx=0,sy=0,n=0;
+   for(let dr=-2;dr<=2;dr++)for(let dl=-1;dl<=1;dl++){if(!dr&&!dl)continue;const ll=l+dl;if(ll<0||ll>=NLR)continue;
+    const o=ring[((r+dr+NR)%NR)*NLR+ll];if(!o||crowdKey(o)!==ck)continue;const[ox2,oy2]=cellXY(RP,(r+dr+NR)%NR,ll);sx+=ox2-cx;sy+=oy2-cy;n++}
+   if(n){tx=sx/n*.22;ty=sy/n*.22;const d=Math.hypot(tx,ty);if(d>4.5){tx*=4.5/d;ty*=4.5/d}}}
+  q.gx=(q.gx||0)+(tx-(q.gx||0))*Math.min(1,dt*3);q.gy=(q.gy||0)+(ty-(q.gy||0))*Math.min(1,dt*3)}
  // waiting lines: each rider walks down its road to its place in line
  for(const F of feeders){const cnt=new Array(NLR).fill(0);for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
@@ -4042,7 +4079,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build c965fa</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 094fef</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4279,7 +4316,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='c965fa';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='094fef';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -4410,6 +4447,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'4.5',date:'Dec 19',category:'riders',title:'Colors walk together',body:['Riders on the loop gather with their own color','Same queue, same counts, same boarding']},
  {version:'4.4',date:'Dec 19',category:'fix',title:'Always newest, faster boarding',body:['Web checks for the newest version every open','Checks again after every level','Progress is saved before updating','Never updates mid-level','Level titles are numbers only','Boarding 25% faster, cars drive 20% faster']},
  {version:'4.3',date:'Dec 19',category:'fix',title:'Belt gaps close',body:['Belt speed stays the same','When a belt car leaves, the cars behind close the gap','No more waiting for an empty stretch to loop back']},
  {version:'4.2',date:'Dec 19',category:'levels',title:'Where next?',body:['Every 10 levels, pick your next destination','20 towns, 5 looks each: Dawn, Festival, Rainy Day, Night Lights and Grand Day','The destination you skip returns at the next fork','Same rewards either way, and your progress never changes']},
@@ -4881,7 +4919,7 @@ function render(){
  for(let i=0;i<slots.length;i++)drawSlot(i);
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
  const vis=[],rp=RP.length===NR?RP:rowPos(),walk=reduced?0:1;
- for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([x+(q.ox||0),y+(q.oy||0),q,1])}
+ for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([x+(q.ox||0)+(q.gx||0),y+(q.oy||0)+(q.gy||0),q,1])}
  for(const F of feeders)for(let i=0;i<F.q.length&&i<260;i++){const q=F.q[i];if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
  vis.sort((a,b)=>a[1]-b[1]);
  for(const[x,y,q,mv]of vis){const ph=q.j*40;let bob=walk*((.35+.35*Math.sin(time*4.2+ph))+Math.abs(Math.sin(time*10+ph))*mv*1.9),sw=walk*Math.sin(time*2.6+ph*1.7)*.5;const lk=q.lug&&fulls<1;drawRider(x+sw,y+3-bob,lk?COL.length:q.c);if(g3&&(lk||q.g!==undefined)){ctx=G3.ovx;if(lk){bob-=12}}
@@ -5006,7 +5044,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0),y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,x+(q.ox||0)+(q.gx||0),y+(q.oy||0)+(q.gy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdAdjacency,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
