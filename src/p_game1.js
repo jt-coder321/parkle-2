@@ -818,7 +818,26 @@ let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.setAt
 
 // geometry
 // belt cars ride left to right between two tunnels and loop round inside them
-function beltPos(dt){if(!belt)return;belt.t+=dt;for(const b of buses)if(b.st==='belt'){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
+// Belt speed never changes. When a car leaves, the cars behind smoothly close
+// the empty gap (extra catch-up only until normal spacing is restored), so
+// players do not wait for a long empty stretch to loop back around.
+function beltPos(dt){if(!belt)return;belt.t+=dt;
+ const cars=buses.filter(b=>b.st==='belt');
+ if(dt>0&&cars.length>1){
+  const phase=b=>((b.bo+belt.t*belt.spd)%belt.loop+belt.loop)%belt.loop;
+  const asc=cars.slice().sort((a,b)=>phase(a)-phase(b));
+  let fi=0,big=-1;asc.forEach((b,i)=>{const nxt=asc[(i+1)%asc.length],g=(phase(nxt)-phase(b)+belt.loop)%belt.loop;if(g>big){big=g;fi=i}});
+  const sorted=asc.map((_,i)=>asc[(fi-i+asc.length)%asc.length]); // front car (largest empty stretch ahead), then followers
+  const front=phase(sorted[0]);
+  sorted.forEach((b,i)=>{
+   if(!i)return;
+   const desired=((front-i*belt.gap)%belt.loop+belt.loop)%belt.loop;
+   let delta=(desired-phase(b)+belt.loop)%belt.loop;
+   if(delta>belt.loop/2)delta=0; // never move backward / never overtake
+   b.bo+=Math.min(delta,3*dt); // close one gap in about 1.4s, smoothly
+  });
+ }
+ for(const b of cars){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
 // a belt car is shown (and can be tapped) only while its whole body is out of both tunnels: the 3D view can't hide what is inside a tunnel
 const beltVis=b=>{const bw=boardSize(b)[1],cx=gpx(b.x+VW/2),t=L.u*1.1;return cx-bw/2>=L.gx+t-1&&cx+bw/2<=gpx(lv.cols)-t+1};
 function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);if(b.belt&&L.beltTop>=0)return[gpx(b.x+w/2),gpy(L.beltTop)+(b.y+h/2-L.beltTop)*L.u];return[gpx(b.x+w/2),gpy(b.y+h/2)]}

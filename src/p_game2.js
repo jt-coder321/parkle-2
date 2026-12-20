@@ -1,7 +1,7 @@
 // ===== input =====
 // tap and hold anywhere on the board: fast-forward ramps 2x -> 4x the longer
 // you hold; release (or win/fail/level change) returns to normal instantly.
-let hold3=false,holdTm=0,holdStart=0;const PPL_K=1.2,CAR_K=1.25;let rush=false;
+let hold3=false,holdTm=0,holdStart=0;const PPL_K=1.2,BOARD_K=1.25,CAR_K=1.5; // boarding +25%, driving +20% (was 1.25); belt speed unchangedlet rush=false;
 function holdSpeedFor(ms,reducedMotion){if(!(ms>=0))return 1;const cap=reducedMotion?2:4;return Math.min(cap,2+2*Math.min(1,ms/1600))}
 function holdSpeed(){return hold3&&state==='play'?holdSpeedFor(Date.now()-holdStart,typeof reduced!=='undefined'&&reduced):1}
 function resetHold(){clearTimeout(holdTm);hold3=false;holdStart=0}
@@ -112,7 +112,7 @@ function updateCrowd(dt){
     F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
- // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 20 a second, in its own file
+ // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 25 a second, in its own file
  if(state==='play'){let win=null;
   for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b)||(b.slot2!==undefined&&sl===slots[b.slot2]))continue;
    if(b.slot===7&&ferry&&!ferry.dock)continue;
@@ -122,8 +122,8 @@ function updateCrowd(dt){
     if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
     let bi=-1,bd=1e9;
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
-    if(bi<0){b.gNext=time+.05;break}
-    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0),y+(q.oy||0),b);b.gNext+=rush?.03:.05}}}
+    if(bi<0){b.gNext=time+.05/BOARD_K;break}
+    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0),y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
  const k=Math.exp(-dt*7);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}continue}
@@ -222,7 +222,7 @@ function updateStep(dt,realDt){time+=dt;
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
- for(const j of jumpers){if(j.del>0){j.del-=dt*pk;continue}j.d+=250*dt*pk*(rush?1.8:1);if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
+ for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=250*BOARD_K*dt*pk*(rush?1.8:1);if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play')checkEnd(dt);

@@ -84,7 +84,7 @@ ok(!/askUpdate,1200/.test(g1), 'web update: no forced update at level start');
 ok(sw.includes('version') && sw.includes('network only, never cached') && sw.includes('parkle2-v2'),
   'web update: service worker never caches version.json, cache bumped');
 ok(/updateViaCache:'none'/.test(head), 'web update: service worker script itself bypasses HTTP cache');
-ok(/version:'4\.2\.1'/.test(mech), "What's New v4.2.1 entry present");
+ok(/version:'4\.4'/.test(mech), "What's New v4.4 entry present");
 
 process.exitCode = fail ? 1 : 0;
 console.log(fail ? fail + ' failed' : 'all passed');
