@@ -1,9 +1,16 @@
 name: Build Android app
+# HOLD (progress protection): merging to main must NOT publish a new-key APK
+# until the web backup-code prompt has been live and players have had a
+# chance to copy their code. Manual dispatch only; publishing also requires
+# explicitly checking publish_apk. Remove this hold in a separate reviewed PR.
 on:
-  push:
-    branches: [main]
-    paths: ['android/**', 'index.html', '.github/workflows/android.yml']
   workflow_dispatch:
+    inputs:
+      publish_apk:
+        description: 'Publish APK release (only after backup-prompt migration window)'
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: write
 jobs:
@@ -39,6 +46,7 @@ jobs:
         working-directory: android
         run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../parkle2.apk
       - name: Publish the APK as the latest release
+        if: ${{ inputs.publish_apk == true }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-v${{ github.run_number }}
