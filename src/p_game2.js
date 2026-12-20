@@ -88,7 +88,7 @@ function sortRing(need){ // riders for parked vehicles move to the rows that rea
  const rp=rowPos();const rows=[...Array(NR).keys()].sort((a,b)=>((L.sG-(a*ROWR+phi))%RT+RT)%RT-((L.sG-(b*ROWR+phi))%RT+RT)%RT);
  const all=ring.map((q,i)=>q&&{q,i}).filter(Boolean);const first=all.filter(o=>need.has(o.q.c)),rest=all.filter(o=>!need.has(o.q.c));
  const list=first.concat(rest);ring.fill(null);let k=0;
- for(const r of rows)for(let l=0;l<NLR&&k<list.length;l++,k++){const{q,i}=list[k];const[ox_,oy_]=cellXY(rp,Math.floor(i/NLR),i%NLR),[nx,ny]=cellXY(rp,r,l);q.ox=(q.ox||0)+ox_-nx;q.oy=(q.oy||0)+oy_-ny;ring[r*NLR+l]=q}
+ for(const r of rows)for(let l=0;l<NLR&&k<list.length;l++,k++){const{q}=list[k];q.ox=q.oy=0;ring[r*NLR+l]=q} // display walks the arc to the new cell, no straight offset
  toast('Sorted!')}
 $('b0').onclick=()=>boost(0);$('b1').onclick=()=>boost(1);$('b2').onclick=()=>boost(2);$('b3').onclick=()=>boost(3);
 
@@ -135,6 +135,27 @@ function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
   e.q.tx=tx;e.q.ty=ty;if(tgt!==e.i)moved++});
  return moved}
 const regroupCrowd=()=>crowdGather(1/60);
+// Display movement stays on the loop track: a rider is an arc distance (ds)
+// plus a lane offset (dl), never a straight chord across the island. The
+// loop carries ds forward with phi; gathering walks ds the short way round
+// the oval to the color-block target. Boarding exits walk the same arc to
+// the designated opening at the bottom (L.sG / gateX,gateY), then the
+// footpath to the bay. Only rush (every remaining vehicle parked, no car
+// left to select) may cut straight to the vehicle.
+const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;
+function arcXY(ds,dl){const p=ringAt(ds);return[p.x-Math.sin(p.a)*dl,p.y+Math.cos(p.a)*dl]}
+function arcProject(x,y){let bi=0,bd=1e18;for(let i=0;i<RG.pts.length;i+=2){const dx=RG.pts[i][0]-x,dy=RG.pts[i][1]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}
+ for(let i=Math.max(0,bi-2);i<Math.min(RG.pts.length,bi+3);i++){const dx=RG.pts[i][0]-x,dy=RG.pts[i][1]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}
+ const ds=RG.len[bi],p=ringAt(ds);return[ds,(x-p.x)*-Math.sin(p.a)+(y-p.y)*Math.cos(p.a)]}
+function exitRoutePts(q,x,y,b){
+ const sx=parkCenter(b)[0];
+ if(rush){const top=y<L.ocy;
+  return(top?[[x,y],[L.ocx,L.ocy-L.ory*.45],[L.ocx,L.ocy+L.ory*.55],[lerp(L.ocx,sx,.5),lerp(L.ocy+L.ory,T+6,.6)],[sx,T+6],[sx,L.slotY-4]]:[[x,y],[lerp(x,sx,.55),lerp(y,T+6,.7)],[sx,T+6],[sx,L.slotY-4]])}
+ const[ds0,dl0]=(q&&q.ds!==undefined&&q.dl!==undefined)?[q.ds,q.dl]:arcProject(x,y);
+ const delta=wrapArc(L.sG-ds0),dlG=-(HW-2),n=Math.max(1,Math.ceil(Math.abs(delta)/9)),pts=[[x,y]];
+ for(let i=1;i<=n;i++){const u=i/n;pts.push(arcXY(ds0+delta*u,lerp(dl0,dlG,u)))}
+ pts.push([L.gateX,L.gateY],[L.gateX,L.gateY+7],[lerp(L.gateX,sx,.5),lerp(L.gateY+7,T+6,.65)],[sx,T+6],[sx,L.slotY-4]);
+ return pts.filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>.5)}
 // color runs in gathered (target) order: every color must be exactly 1 run
 function crowdRuns(){const list=ring.filter(Boolean).slice()
   .sort((a,b)=>(a.ct??0)-(b.ct??0)||a.seq-b.seq);const runs={};let prev=null;
@@ -145,11 +166,11 @@ function updateCrowd(dt){
  // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
  const tgtK=rush?2.2:!waiting?1:!pourDone?1.85:fill<.85?1.4:1;crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
- ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi;phi+=ringV*dt;RP=rowPos();
+ ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi,phiDelta=ringV*dt;phi+=phiDelta;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
    for(let n=0;n<NLR;n++){const q=frontPick(F);if(!q)break;const l=entryLane(r,q);if(l<0)break;const i=r*NLR+l;
-    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.dx=q.x;q.dy=q.y;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
+    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.dx=q.x;q.dy=q.y;q.ds=q.dl=undefined;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
  // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 25 a second, in its own file
@@ -167,14 +188,19 @@ function updateCrowd(dt){
  crowdGather(dt);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
-  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}}
-  else if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=Math.min(d*kRing,110*dt);q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
-  // Parkle 1 gather: absolute display position (dispPos) eases toward the
-  // color-block target (kRing=min(1,dt*2.2)), speed-capped so riders
-  // visibly walk/run to their group and never teleport.
-  if(q.dx===undefined){const[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.dx=cx+(q.ox||0);q.dy=cy+(q.oy||0)}
-  const dx=(q.tx??q.dx)-q.dx,dy=(q.ty??q.dy)-q.dy,d=Math.hypot(dx,dy);
-  if(d>.01){const st=Math.min(d*kRing,220*dt);q.dx+=dx/d*st;q.dy+=dy/d*st}}
+  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;if(u>=1){q.ent=0;q.ox=q.oy=0;q.ds=q.dl=undefined}continue}
+  if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=Math.min(d*kRing,110*dt);q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
+  // Parkle 1 gather, on the track: the loop carries the rider forward with
+  // phi, and gathering walks the arc (short way round the oval) toward the
+  // color-block target, speed-capped. No chord across the island, no flying.
+  if(q.ds===undefined||q.dl===undefined){
+   if(q.dx!==undefined&&q.dy!==undefined)[q.ds,q.dl]=arcProject(q.dx,q.dy);
+   else{q.ds=Math.floor(i/NLR)*ROWR+phi;q.dl=(i%NLR-(NLR-1)/2)*LANE}}
+  else q.ds+=phiDelta;
+  const tgt=q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,tdl=(tgt%NLR-(NLR-1)/2)*LANE,delta=wrapArc(ts-q.ds);
+  q.ds+=Math.sign(delta)*Math.min(Math.abs(delta)*kRing,90*dt);
+  const dlD=tdl-q.dl;q.dl+=Math.sign(dlD)*Math.min(Math.abs(dlD)*kRing,70*dt);
+  const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  // waiting lines: each rider walks down its road to its place in line
  for(const F of feeders){const cnt=new Array(NLR).fill(0);for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
@@ -192,10 +218,10 @@ function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.l
  for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
  return best&&best.seq<=other+NLR*3?best:null}
 function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;
- const sx=parkCenter(b)[0];
- // from the top of the loop riders cross the park on the footpath, through the bottom gate
- const pts=(top?[[x,y],[L.ocx,L.ocy-L.ory*.45],[L.ocx,L.ocy+L.ory*.55],[lerp(L.ocx,sx,.5),lerp(L.ocy+L.ory,T+6,.6)],[sx,T+6],[sx,L.slotY-4]]:[[x,y],[lerp(x,sx,.55),lerp(y,T+6,.7)],[sx,T+6],[sx,L.slotY-4]]).filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>.5);
- jumpers.push({c:q.c,j:q.j,b,rt:makeRoute(roundPts(pts,9)),d:0,del:0,x,y})}
+ // walk the loop track to the designated opening at the bottom, then the
+ // footpath to the bay; only rush (no car left to select) cuts straight
+ const pts=exitRoutePts(q,x,y,b);
+ jumpers.push({c:q.c,j:q.j,b,rt:makeRoute(roundPts(pts,5)),d:0,del:0,x,y,gate:!rush})}
 
 // ===== update =====
 // ===== departure chain juice (cosmetic only; never blocks input) =====
