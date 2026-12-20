@@ -584,7 +584,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
       window.__runFrames(30, 16.666);
     });
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
-      document.getElementById('mast').textContent.includes('14'), null, {polling: 100});
+      document.getElementById('mast').textContent.includes(String(window.__p2.mastRun.par)), null, {polling: 100}); // par follows the level's vehicle count
     const mastHud = await page.locator('#mast').innerText();
     ok(mastHud.startsWith('Par ') && mastHud.length <= 12,
       `mastery HUD Par label chip (${mastHud})`);
