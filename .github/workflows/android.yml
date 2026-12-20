@@ -24,7 +24,18 @@ jobs:
         run: QUICK=1 node tests/checkall.js
       - name: Put a copy of the game inside the app for offline play
         run: mkdir -p android/app/src/main/assets/game && cp index.html android/app/src/main/assets/game/index.html
+      - name: Restore signing key from secrets
+        env:
+          PARKLE2_KEYSTORE_B64: ${{ secrets.PARKLE2_KEYSTORE_B64 }}
+        run: |
+          test -n "$PARKLE2_KEYSTORE_B64" || { echo 'Missing PARKLE2_KEYSTORE_B64 secret'; exit 1; }
+          printf %s "$PARKLE2_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/parkle2.keystore"
+          echo "PARKLE2_KEYSTORE=$RUNNER_TEMP/parkle2.keystore" >> "$GITHUB_ENV"
       - name: Build APK
+        env:
+          PARKLE2_STORE_PASSWORD: ${{ secrets.PARKLE2_STORE_PASSWORD }}
+          PARKLE2_KEY_PASSWORD: ${{ secrets.PARKLE2_KEY_PASSWORD }}
+          PARKLE2_KEY_ALIAS: ${{ secrets.PARKLE2_KEY_ALIAS }}
         working-directory: android
         run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../parkle2.apk
       - name: Publish the APK as the latest release
