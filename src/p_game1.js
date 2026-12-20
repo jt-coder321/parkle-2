@@ -362,7 +362,7 @@ const openSpots=l=>!l?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
-function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=200&&(tier==='e'||tier==='m'); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
+function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=300&&(tier==='e'||tier==='m'); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
  const nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
  const K=arc?arc.K:n<=2?2:tier==='e'?3:(tier==='h'||tier==='x')&&n>10?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
  const dens=Math.min(.95,(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0));
@@ -630,7 +630,8 @@ const SALTW={105:1,168:23,225:3,285:1,295:1,325:1,402:7,408:1,420:1,425:1,442:1,
 /* Dec 20 phase 2: per-level picks for 11-100 that put random-tap wins inside his ranges (e 70-90, m 50-70, h 30-50, x 10-30); 0 = base layout */
 const SALTP2={11:3,12:5,13:37,14:32,15:11,16:11,17:7,18:7,19:4,20:0,21:1,22:7,23:2,24:6,25:26,26:0,27:14,28:8,29:6,30:7,31:0,32:3,33:1,34:13,35:11,36:3,37:9,38:0,39:2,40:5,41:0,42:7,43:4,44:4,45:8,46:10,47:1,48:11,49:6,50:2,51:2,52:10,53:11,54:9,55:3,56:1,57:5,58:0,59:5,60:4,61:1,62:10,63:4,64:9,65:1,66:1,67:0,68:19,69:0,70:1,71:0,72:30,73:4,74:2,75:5,76:0,77:9,78:7,79:6,80:1,81:5,82:10,83:5,84:4,85:6,86:1,87:7,88:0,89:5,90:9,91:6,92:31,93:5,94:11,95:8,96:3,97:3,98:5,99:5,100:2};
 const SALTP3={168:28,102:4,105:1,106:9,107:5,108:3,109:1,111:2,112:1,113:8,115:8,116:1,119:2,120:6,121:4,122:5,124:2,126:7,127:1,129:1,130:6,132:5,133:5,134:7,135:9,136:8,137:9,138:6,139:9,140:3,141:7,142:5,144:8,145:3,146:1,147:3,149:9,150:2,151:4,152:6,153:2,154:8,155:5,156:7,157:3,158:1,159:3,161:7,162:3,163:2,164:4,166:8,167:1,171:4,172:2,173:3,174:8,176:9,177:3,178:7,179:9,180:4,181:6,182:1,184:5,186:6,187:8,190:7,191:2,192:2,193:9,194:5,195:1,196:1,198:7,199:1,200:5}; // Dec 20 phase 2, levels 101-200: per-level picks (tests/research.js RANGES=1) so random tapping lands in his ranges
-const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3};
+const SALTP4={201:3,202:7,204:5,205:9,206:2,207:1,208:3,209:1,211:5,212:7,213:8,214:2,215:8,217:9,218:5,219:5,220:1,222:1,225:5,227:7,228:2,229:7,230:3,231:3,232:3,233:5,234:6,235:1,236:1,237:3,238:2,239:3,240:6,241:5,242:9,244:6,245:2,247:5,248:6,250:6,251:4,252:9,253:2,254:9,255:8,258:6,259:4,260:9,261:7,263:7,264:9,265:8,266:6,267:9,268:2,269:5,270:4,271:8,272:4,273:1,274:7,275:4,276:7,277:1,278:3,279:9,280:9,281:4,282:5,283:9,284:1,285:7,286:9,287:1,288:5,289:5,290:2,291:5,292:7,293:3,294:4,295:1,296:9,297:8,298:4,299:5,300:2}; // Dec 20 phase 2, levels 201-300 picks
+const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4};
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
  for(let at=0;at<120;at++){
@@ -717,7 +718,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n<=200&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?.32:lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
+function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n<=300&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?.32:lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
