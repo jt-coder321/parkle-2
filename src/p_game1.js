@@ -763,7 +763,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={};warnT=-1; // no free booster each attemptpick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
- const arcL=arcLabelFor(n);$('lvl').textContent='Lv '+n+(arcL?' · '+arcL.roleLabel:'');$('lvl').setAttribute('aria-label','Level '+n+(arcL?', '+arcL.roleLabel+', '+arcL.focus:''));
+ const arcL=arcLabelFor(n);$('lvl').textContent=n;$('lvl').setAttribute('aria-label','Level '+n);
  const arcEl=$('arc');if(arcEl){arcEl.hidden=true;arcEl.textContent='';arcEl.setAttribute('aria-label',arcL?'Arc stop '+arcL.pos+' of 5. '+arcL.focus+'. Tap for details.':'');if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
  resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
@@ -771,7 +771,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;
- setTimeout(maybeAskName,1800);if(newBuild)setTimeout(askUpdate,1200);
+ setTimeout(maybeAskName,1800); // stale build queued only: forced at win/home, never mid-level
  // Instructions rule: no teaching during gameplay. New mechanics get one
  // small dismissible splash before play (maybeMechSplash); detail is tap-only
  // in How to Play / pause. Splash waits for the level transition to finish.
@@ -779,7 +779,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
 function goFx(){const a=lv?arcLabelFor(lv.n):null;
- if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:a.role==='gate'?'🚪 GATE':'🏁 FINALE',x:200,y:0,t:0,life:1.6});sfx('bump')}
+ if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:a.role==='gate'?'🚪':'🏁',x:200,y:0,t:0,life:1.6});sfx('bump')}
  else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
@@ -818,26 +818,7 @@ let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.setAt
 
 // geometry
 // belt cars ride left to right between two tunnels and loop round inside them
-// Belt speed never changes. When a car leaves, the cars behind smoothly close
-// the empty gap (extra catch-up only until normal spacing is restored), so
-// players do not wait for a long empty stretch to loop back around.
-function beltPos(dt){if(!belt)return;belt.t+=dt;
- const cars=buses.filter(b=>b.st==='belt');
- if(dt>0&&cars.length>1){
-  const phase=b=>((b.bo+belt.t*belt.spd)%belt.loop+belt.loop)%belt.loop;
-  const asc=cars.slice().sort((a,b)=>phase(a)-phase(b));
-  let fi=0,big=-1;asc.forEach((b,i)=>{const nxt=asc[(i+1)%asc.length],g=(phase(nxt)-phase(b)+belt.loop)%belt.loop;if(g>big){big=g;fi=i}});
-  const sorted=asc.map((_,i)=>asc[(fi-i+asc.length)%asc.length]); // front car (largest empty stretch ahead), then followers
-  const front=phase(sorted[0]);
-  sorted.forEach((b,i)=>{
-   if(!i)return;
-   const desired=((front-i*belt.gap)%belt.loop+belt.loop)%belt.loop;
-   let delta=(desired-phase(b)+belt.loop)%belt.loop;
-   if(delta>belt.loop/2)delta=0; // never move backward / never overtake
-   b.bo+=Math.min(delta,3*dt); // close one gap in about 1.4s, smoothly
-  });
- }
- for(const b of cars){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
+function beltPos(dt){if(!belt)return;belt.t+=dt;for(const b of buses)if(b.st==='belt'){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
 // a belt car is shown (and can be tapped) only while its whole body is out of both tunnels: the 3D view can't hide what is inside a tunnel
 const beltVis=b=>{const bw=boardSize(b)[1],cx=gpx(b.x+VW/2),t=L.u*1.1;return cx-bw/2>=L.gx+t-1&&cx+bw/2<=gpx(lv.cols)-t+1};
 function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);if(b.belt&&L.beltTop>=0)return[gpx(b.x+w/2),gpy(L.beltTop)+(b.y+h/2-L.beltTop)*L.u];return[gpx(b.x+w/2),gpy(b.y+h/2)]}

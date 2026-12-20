@@ -196,32 +196,50 @@ function recoverOverlay(title,body,actions){
   a=>{recoverShown=false;const i=+String(a).slice(2);closeModal();
    if(actions[i]&&actions[i][1])actions[i][1]();
    else if(wasPlay&&state==='paused')state='play'})}
-function checkUpdate(){
+// Safe points only: open/home/win. A stale build found mid-level is queued
+// (newBuild) and forced at the next win/home, never by interrupting play.
+function updateSafePoint(){return state==='title'||state==='won'}
+function forceUpdate(latest,blocked){
+ newBuild=latest;
+ if(blocked){
+  if(blockedShownFor===latest)return;blockedShownFor=latest;
+  // already restarted once and still on the old build: do not loop.
+  // Offer a manual cache-clearing restart, or keep playing this build.
+  recoverOverlay('Update is stuck','A newer Parkle 2 is out, but this copy is still loading the old one. Your progress is saved either way.',
+   [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',null]]);
+  return}
+ if(updForcedFor===latest)return;updForcedFor=latest;
+ try{persist()}catch(e){} // progress/rewards saved before any restart
+ recoverOverlay('Updating Parkle 2','Newest version found. Restarting now — progress saved.',
+  [['Restart now',()=>hardRestart('stale',newBuild)]]);
+ setTimeout(()=>{if(updForcedFor===newBuild)hardRestart('stale',newBuild)},3000)}
+function checkUpdate(reason){
  if(window.claude||typeof location==='undefined'||typeof fetch!=='function')return;
  if(!['https:','http:','file:'].includes(location.protocol))return;
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
+ // already proven stale and at a safe point: force without another fetch
+ if(newBuild&&newBuild!==BUILD&&updateSafePoint()){
+  const d0=staleDecision(BUILD,newBuild,restartGuard(),Date.now(),true);
+  if(d0!=='none'){if(reason==='open'||reason==='win')blockedShownFor=null;forceUpdate(newBuild,d0==='blocked');return}}
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
- fetch(url,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+ fetch(url,{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.build)return;
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
-  if(d==='none')return;
-  newBuild=j.build;
-  if(d==='blocked'){
-   if(blockedShownFor===j.build)return;blockedShownFor=j.build;
-   // already restarted once and still on the old build: do not loop.
-   // Offer a manual cache-clearing restart, or keep playing this build.
-   recoverOverlay('Update is stuck','A newer Parkle 2 is out, but this copy is still loading the old one. Your progress is saved either way.',
-    [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',null]]);
-   return}
-  if(updForcedFor===newBuild)return;updForcedFor=newBuild;
-  // older version proven: restart into the new build before play continues
-  recoverOverlay('Updating Parkle 2','You are on an older version. Restarting into the newest one now — your progress, coins and items are saved.',
-   [['Restart now',()=>hardRestart('stale',newBuild)]]);
-  setTimeout(()=>{if(updForcedFor===newBuild)hardRestart('stale',newBuild)},3000);
+  if(d==='none'){if(j.build===BUILD)newBuild=null;return}
+  newBuild=j.build; // queued if mid-level; forced below only at safe points
+  if(!updateSafePoint())return;
+  if(reason==='open'||reason==='win')blockedShownFor=null;
+  forceUpdate(j.build,d==='blocked');
  }).catch(()=>{})} // fetch failed (offline/server): keep playing, no restart
-function askUpdate(){checkUpdate()}
-let updN=0;function updTick(){setTimeout(()=>{checkUpdate();updTick()},updN++?60*1000:1500)}updTick();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+function askUpdate(){checkUpdate('win')}
+// Every open: check immediately, retry early (flaky first fetch / CDN lag),
+// then every minute. Also on return to the tab/app and when back online.
+checkUpdate('open');setTimeout(()=>checkUpdate('open'),2500);setTimeout(()=>checkUpdate('open'),10000);
+setInterval(()=>checkUpdate('tick'),60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate('return')});
+addEventListener('pageshow',()=>checkUpdate('open'));
+addEventListener('focus',()=>checkUpdate('return'));
+addEventListener('online',()=>checkUpdate('return'));
 // crash during play: first crash offers a restart, a repeat crash on the same
 // level/build restarts automatically once (loop-guarded), then manual only
 window.__p2recover=function(){
@@ -272,7 +290,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'4.3',date:'Dec 19',category:'fix',title:'Belt gaps close',body:['Belt speed stays the same','When a belt car leaves, the cars behind close the gap','No more waiting for an empty stretch to loop back']},
+ {version:'4.2.1',date:'Dec 19',category:'fix',title:'Always newest',body:['Web checks for the newest version every open','Checks again after every level','Progress is saved before updating','Never updates mid-level','Level titles are numbers only']},
  {version:'4.2',date:'Dec 19',category:'levels',title:'Where next?',body:['Every 10 levels, pick your next destination','20 towns, 5 looks each: Dawn, Festival, Rainy Day, Night Lights and Grand Day','The destination you skip returns at the next fork','Same rewards either way, and your progress never changes']},
  {version:'4.1',date:'Dec 19',category:'levels',title:'It keeps getting harder',body:['From level 50, every 2 levels get a little harder: more vehicles, more of them blocked, more colors','From level 101, levels mix two districts\' mechanics','Breather levels stay easier than their neighbors, but they rise too']},
  {version:'4.0',date:'Dec 19',category:'levels',title:'Think before you tap',body:['From level 40, medium levels have 3 open spots and hard levels have 2, so one wasted spot can cost the level','Medium and hard levels from 40 are longer, with more vehicles and riders','Every level from 40 is built so sending whatever color has the most riders showing will not win by itself','3 hard levels in every 10 again']},
