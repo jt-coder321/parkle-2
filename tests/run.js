@@ -43,6 +43,7 @@ const SUITES = [
   {id: 'install-metadata', name: 'Home-screen icon/install metadata', cmd: [node, ['tests/install-metadata.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'speed', name: 'Boarding/driving speed', cmd: [node, ['tests/speed.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'crowd-grouping', name: 'Crowd color grouping (visual only)', cmd: [node, ['tests/crowd-grouping.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'bonus-minigame', name: 'Coin bonus multiplier mini-game', cmd: [node, ['tests/bonus-minigame.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'vehicle-arrows', name: 'Vehicle arrows 25% thinner', cmd: [node, ['tests/vehicle-arrows.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'haptics', name: 'Web haptics (patterns/wiring/toggle)', cmd: [node, ['tests/haptics.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'menu-buttons', name: 'Menu buttons (28 unique colors, no repeats)', cmd: [node, ['tests/menu-buttons.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
