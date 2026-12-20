@@ -192,7 +192,8 @@ function walkPath(q,F,pd0,lane){const pa=feedPath(F),o=(lane-(NLR-1)/2)*LANE,pts
 // Bigger starting color blocks (levels 1-100, like the reference clip): the same riders start on the loop in the
 // same cells, each road's starting group just stands grouped by color. Who is on the loop is unchanged, so how the
 // level plays is unchanged; only the look is calmer.
-function startBlocks(){if(!lv||lv.n>100)return;
+const START_BLOCKS_MAX=200; // released 100 levels at a time
+function startBlocks(){if(!lv||lv.n>START_BLOCKS_MAX)return;
  // cells in order round the loop; each keeps the road that filled it, so each road still sends the same number of people
  const cells=[],rs=[],road=[];for(let i=0;i<ring.length;i++){const q=ring[i];if(q){cells.push(i);rs.push(q);road.push(q.fF)}}
  if(rs.length<2)return;const first={};rs.forEach((q,k)=>{const key=crowdKey(q);if(first[key]===undefined)first[key]=k});

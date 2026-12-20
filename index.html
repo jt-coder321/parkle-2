@@ -778,7 +778,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='f1eca1';window.__p2build=__P2_BUILD;
+const __P2_BUILD='14a364';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2640,7 +2640,8 @@ function walkPath(q,F,pd0,lane){const pa=feedPath(F),o=(lane-(NLR-1)/2)*LANE,pts
 // Bigger starting color blocks (levels 1-100, like the reference clip): the same riders start on the loop in the
 // same cells, each road's starting group just stands grouped by color. Who is on the loop is unchanged, so how the
 // level plays is unchanged; only the look is calmer.
-function startBlocks(){if(!lv||lv.n>100)return;
+const START_BLOCKS_MAX=200; // released 100 levels at a time
+function startBlocks(){if(!lv||lv.n>START_BLOCKS_MAX)return;
  // cells in order round the loop; each keeps the road that filled it, so each road still sends the same number of people
  const cells=[],rs=[],road=[];for(let i=0;i<ring.length;i++){const q=ring[i];if(q){cells.push(i);rs.push(q);road.push(q.fF)}}
  if(rs.length<2)return;const first={};rs.forEach((q,k)=>{const key=crowdKey(q);if(first[key]===undefined)first[key]=k});
@@ -4553,7 +4554,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f1eca1</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 14a364</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4820,7 +4821,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='f1eca1';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='14a364';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -4951,7 +4952,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.15',date:'Dec 20',category:'riders',title:'Big color blocks at the start',body:['Levels 1 to 100: the riders who start on the loop now stand in one big block per color, like the reference game','Same riders as before, so levels play exactly the same']},
+ {version:'5.15',date:'Dec 20',category:'riders',title:'Big color blocks at the start',body:['Levels 1 to 200: the riders who start on the loop now stand in one big block per color, like the reference game','Same riders as before, so levels play exactly the same']},
  {version:'5.14',date:'Dec 20',category:'riders',title:'People that walk like people',body:['Steps follow each rider’s real pace: standing riders stand still, walking riders step','Riders lean into the way they are walking, and in 3D they lift off the ground on each step instead of sliding','The waiting lines on the roads step up front to back, each person a beat after the one ahead','The middle loop turns as one piece like a conveyor: riders keep their spot and board as they pass the opening','Each level starts with the road lines flowing down and wrapping around the empty loop','While a parked car waits for riders, everyone on the loop walks 3 times faster']},
  {version:'5.13',date:'Dec 20',category:'polish',title:'Daily spin, shiny',body:['The daily spin wheel is bigger and glossier, with chasing lights','The pointer flicks past every peg, then settles with a bounce','Confetti and coins burst when you win','Same prizes, same one free spin a day']},
  {version:'5.12',date:'Dec 20',category:'riders',title:'Quicker to the car',body:['While a parked car waits for riders, the middle loop moves 50% faster, then eases back']},
