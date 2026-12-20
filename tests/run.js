@@ -38,6 +38,7 @@ const SUITES = [
   {id: 'economy', name: 'Economy cut (coins/no free boosters)', cmd: [node, ['tests/economy.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'instructions', name: 'Instructions (splash once, no teaching)', cmd: [node, ['tests/instructions.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'level-browser', name: 'Level Browser + loading screen', cmd: [node, ['tests/level-browser.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'belt-gap', name: 'Belt gap-close (same speed)', cmd: [node, ['tests/belt-gap.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'route-fork', name: 'Route Fork destinations/merge', cmd: [node, ['tests/route-fork.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'readability', name: 'Readability (symbols/contrast/locks)', cmd: [node, ['tests/readability.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'level-snapshots', name: 'Level snapshots', cmd: [node, ['tests/level-snapshots.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all'], snapshot: 'level'},
