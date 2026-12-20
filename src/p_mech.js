@@ -290,6 +290,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'4.7',date:'Dec 19',category:'fix',title:'Home-screen icon',body:['Save Parkle 2 to your home screen','Same app icon on iPhone and Android']},
  {version:'4.6',date:'Dec 19',category:'look',title:'Slimmer arrows',body:['Vehicle direction arrows are 25% thinner','Same direction, cleaner cars']},
  {version:'4.5',date:'Dec 19',category:'riders',title:'Colors walk together',body:['Riders on the loop gather with their own color','Same queue, same counts, same boarding']},
  {version:'4.4',date:'Dec 19',category:'fix',title:'Always newest, faster boarding',body:['Web checks for the newest version every open','Checks again after every level','Progress is saved before updating','Never updates mid-level','Level titles are numbers only','Boarding 25% faster, cars drive 20% faster']},
