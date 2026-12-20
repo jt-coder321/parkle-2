@@ -627,6 +627,61 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 .levelempty{padding:18px;border-radius:22px;background:linear-gradient(#fffdf4,#fff6df);color:#68708c;text-align:center;font:800 16px var(--display)}
 @media(max-width:380px){.levelrow .marks{display:none}.levelgroup>button .gnum{min-width:54px}.levelsearch button{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){.card.levelsc{animation:none}}
+
+/* Menu button system: 28 buttons, 28 unique colors, no repeats (Dec 19).
+   One fixed color + one fixed icon per button, everywhere. Visual only:
+   save/progress/HUD/mechanics untouched. Buttons stay inside the screen. */
+[data-mb=play]{--mb:#22b84a;--mbl:#86efac;--mbd:#15803d;--mbt:#fff}
+[data-mb=levels]{--mb:#2f7df6;--mbl:#7db4fb;--mbd:#1d4ed8;--mbt:#fff}
+[data-mb=shop]{--mb:#f58220;--mbl:#fda84e;--mbd:#c2610a;--mbt:#fff}
+[data-mb=leaderboard]{--mb:#eab308;--mbl:#fde68a;--mbd:#a16207;--mbt:#2a2008}
+[data-mb=settings]{--mb:#8b5cf6;--mbl:#c4b5fd;--mbd:#6d28d9;--mbt:#fff}
+[data-mb=how]{--mb:#06b6c4;--mbl:#22d3ee;--mbd:#0e7490;--mbt:#fff}
+[data-mb=news]{--mb:#ec4899;--mbl:#f9a8d4;--mbd:#be185d;--mbt:#fff}
+[data-mb=daily]{--mb:#ef4444;--mbl:#fca5a5;--mbd:#991b1b;--mbt:#fff}
+[data-mb=route]{--mb:#ff7a59;--mbl:#ffb59d;--mbd:#d94f30;--mbt:#fff}
+[data-mb=album]{--mb:#6366f1;--mbl:#a5b4fc;--mbd:#4338ca;--mbt:#fff}
+[data-mb=home]{--mb:#9a6a3f;--mbl:#c49a6c;--mbd:#6f4a28;--mbt:#fff}
+[data-mb=pause]{--mb:#64748b;--mbl:#a8b6c6;--mbd:#475569;--mbt:#fff}
+[data-mb=resume]{--mb:#84cc16;--mbl:#bef264;--mbd:#4d7c0f;--mbt:#2a2008}
+[data-mb=restart]{--mb:#f59e0b;--mbl:#fcd34d;--mbd:#b45309;--mbt:#2a2008}
+[data-mb=back]{--mb:#94a3b8;--mbl:#cbd5e1;--mbd:#7c8da6;--mbt:#2a2008}
+[data-mb=close]{--mb:#b91c1c;--mbl:#f43f5e;--mbd:#7f1d1d;--mbt:#fff}
+[data-mb=next]{--mb:#059669;--mbl:#6ee7b7;--mbd:#065f46;--mbt:#fff}
+[data-mb=sound]{--mb:#38bdf8;--mbl:#7dd3fc;--mbd:#0284c7;--mbt:#2a2008}
+[data-mb=music]{--mb:#7c3aed;--mbl:#a78bfa;--mbd:#5b21b6;--mbt:#fff}
+[data-mb=vibration]{--mb:#f472b6;--mbl:#fbcfe8;--mbd:#db2777;--mbt:#2a2008}
+[data-mb=lift]{--mb:#60a5fa;--mbl:#93c5fd;--mbd:#1e5ee8;--mbt:#2a2008}
+[data-mb=spot]{--mb:#facc15;--mbl:#fef08a;--mbd:#c38501;--mbt:#2a2008}
+[data-mb=sort]{--mb:#2dd4bf;--mbl:#99f6e4;--mbd:#0f766e;--mbt:#2a2008}
+[data-mb=mix]{--mb:#d946ef;--mbl:#f0abfc;--mbd:#a21caf;--mbt:#fff}
+[data-mb=backup]{--mb:#0d9488;--mbl:#14b8a6;--mbd:#115e59;--mbt:#fff}
+[data-mb=restore]{--mb:#2563eb;--mbl:#3b82f6;--mbd:#1e40af;--mbt:#fff}
+[data-mb=share]{--mb:#fb923c;--mbl:#fed7aa;--mbd:#ea580c;--mbt:#2a2008}
+[data-mb=coins]{--mb:#ca8a04;--mbl:#fbbf24;--mbd:#854d0e;--mbt:#fff}
+button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 5px 0 var(--mbd),0 8px 14px rgba(20,30,60,.18);max-width:100%;box-sizing:border-box;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.big.mb,.tbtns .big.mb,.mbtns .big.mb,.winwrap .big.mb,.card.newsc .btns .big.mb,.card.leadc .btns .big.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 5px 0 var(--mbd)}
+.mb .mbico{flex:none;font-size:1.02em;line-height:1}
+.tbtns .big.mb{overflow:visible;gap:5px;padding:0 6px;font-size:clamp(15px,4.6vw,20px)}
+.mbtns .big.mb{overflow:visible;gap:5px;padding:0 6px;font-size:16px;white-space:nowrap}
+#btnPlay.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);box-shadow:0 6px 0 var(--mbd),0 10px 18px rgba(20,30,60,.28)}
+#btnPlay::before{content:"▶️";font-size:.72em;margin-right:2px}
+.sgrp.links button.mb,.card.setc .sgrp.links button.mb,.card.shopc .sgrp.links button.mb{margin:6px 8px;border-radius:15px;border-bottom:0;background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 4px 0 var(--mbd);display:flex;align-items:center;gap:8px;min-height:50px}
+.sgrp.links button.mb:after,.card.setc .sgrp.links button.mb:after{color:var(--mbt);opacity:.75}
+.x.back.mb,.newsx.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 4px 0 var(--mbd)}
+.routenav button.mb,.levelsearch button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 4px 0 var(--mbd)}
+.routecard.mb{overflow:visible;background:linear-gradient(var(--mbl),var(--mb) 60%);color:var(--mbt);box-shadow:0 5px 0 var(--mbd),0 10px 18px rgba(20,30,60,.22)}
+.routecard.mb span{color:rgba(255,255,255,.92)}
+.routecard.mb b{font-size:16px;max-width:calc(100% - 70px)}.routecard.mb #routeHomeSub{max-width:calc(100% - 70px)}#routeHomeArt{width:64px}#routeHomeArt .landmarksvg{width:64px}
+#btnPause.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);box-shadow:0 4px 0 var(--mbd)}
+#shopBtn.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 3px 0 var(--mbd)}
+.bst.k-lift{background:linear-gradient(#93c5fd,#60a5fa 60%);box-shadow:0 5px 0 #2563eb,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
+.bst.k-spot{background:linear-gradient(#fde047,#facc15 60%);box-shadow:0 5px 0 #ca8a04,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
+.bst.k-sort{background:linear-gradient(#5eead4,#2dd4bf 60%);box-shadow:0 5px 0 #0f766e,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
+.bst.k-mix{background:linear-gradient(#e879f9,#d946ef 60%);box-shadow:0 5px 0 #a21caf,0 7px 10px rgba(20,30,60,.2)}
+.card.shopc .brow[data-k=lift]{border-left-color:#60a5fa}.card.shopc .brow[data-k=spot]{border-left-color:#facc15}
+.card.shopc .brow[data-k=sort]{border-left-color:#2dd4bf}.card.shopc .brow[data-k=mix]{border-left-color:#d946ef}
+@media(max-width:380px){.mbtns .big.mb{font-size:15px}.tbtns .big.mb{font-size:15px}}
 </style>
 </head>
 <body>
@@ -641,10 +696,10 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 <canvas id="cv"></canvas>
 <div id="col">
  <div id="hud">
-  <button class="rb" id="btnPause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
+  <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
   <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
-  <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
+  <button class="cchip shopb" id="shopBtn" data-mb="coins" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -668,8 +723,8 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
    <li><i>3</i><span>Full vehicles drive away. Board every rider before the spots run out.</span></li>
   </ul>
   <div class="tspacer"></div>
-  <button class="routecard" id="btnRoute" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span><span id="routeHomeArt" aria-hidden="true"></span></button>
-  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big blue" id="btnLevels">🚌 Levels</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnHow">❓ How to Play</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
+  <button class="routecard" id="btnRoute" data-mb="route" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span><span id="routeHomeArt" aria-hidden="true"></span></button>
+  <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="big blue" id="btnLevels" data-mb="levels">🚌 Levels</button><button class="big gold" id="btnShop2" data-mb="shop">🛍️ Shop</button><button class="big plain" id="btnLead" data-mb="leaderboard">🏆 Leaderboard</button><button class="big plain" id="btnNew" data-mb="news">📝 What's new</button><button class="big plain" id="btnHow" data-mb="how">❓ How to Play</button><button class="big plain" id="btnSet2" data-mb="settings">⚙️ Settings</button></div>
  </div>
 </div>
 <div class="ov" id="modal" hidden>
@@ -680,7 +735,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='07c01e';window.__p2build=__P2_BUILD;
+const __P2_BUILD='e4b1cb';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -3706,7 +3761,42 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;sa
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+// ===== menu button system: one fixed color + icon per button, everywhere =====
+// 28 buttons, 28 unique colors, no repeats. Visual only; handlers, save,
+// progress and HUD are untouched. decorateButtons tags known menu buttons
+// with data-mb (CSS paints the unique color) and the fixed icon.
+const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],sort:['🔀','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
+const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnHow:'how',btnSet2:'settings',btnRoute:'route',btnPause:'pause',shopBtn:'coins'};
+const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins'};
+function mbKeyFor(b){
+ if(MB_ID[b.id])return MB_ID[b.id];
+ const a=b.dataset&&b.dataset.a;if(a&&MB_A[a])return MB_A[a];
+ const t=(b.textContent||'').replace(/[^A-Za-z' ]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+ if(/^play( level)?/.test(t))return'play';if(t==='levels'||t==='all levels')return'levels';
+ if(t==='shop')return'shop';if(t==='leaderboard')return'leaderboard';if(t==='settings')return'settings';
+ if(t==='how to play')return'how';if(t==="what's new")return'news';
+ if(/free rewards|daily/.test(t))return'daily';if(/district route|^route$/.test(t))return'route';
+ if(t==='album')return'album';if(t==='home')return'home';if(t==='menu'||t==='pause')return'pause';
+ if(t==='resume'||t==='keep playing')return'resume';if(/^restart/.test(t))return'restart';
+ if(t==='back')return'back';if(t==='close'||t==='not now')return'close';if(/^next/.test(t))return'next';
+ if(/^sound/.test(t))return'sound';if(t==='music')return'music';if(t==='vibration')return'vibration';
+ if(t==='lift')return'lift';if(t==='spot')return'spot';if(t==='sort')return'sort';if(t==='mix')return'mix';
+ if(/back up|copy code/.test(t))return'backup';if(/^restore/.test(t))return'restore';
+ if(t==='share')return'share';if(/coins/.test(t))return'coins';return null}
+function decorateButtons(root){
+ const scope=root&&root.querySelectorAll?root:(typeof document!=='undefined'?document:null);
+ if(!scope||!scope.querySelectorAll)return;
+ scope.querySelectorAll('button.big,.sgrp.links button,.x.back,.newsx,.routenav button,.levelsearch button,.routecard,#btnPause,#shopBtn').forEach(b=>{
+  const k=mbKeyFor(b);if(!k||!MB[k]||!b.classList||!b.dataset)return;
+  b.classList.add('mb');b.dataset.mb=k;
+  if(b.id==='btnPlay'||b.id==='btnPause'||b.id==='shopBtn')return; // icon already in place
+  if(b.classList.contains('x')||b.classList.contains('newsx'))return; // back arrow svg/chevron
+  if(b.classList.contains('routecard')){const h=b.querySelector('b');if(h)h.textContent=h.textContent.replace(/^[^A-Za-z]+/,MB[k][0]+' ');return}
+  if(b.querySelector('.mbico'))return;
+  for(const n of b.childNodes){if(n.nodeType===3){n.textContent=n.textContent.replace(/^[^A-Za-z0-9+]+/,'');break}}
+  const s=document.createElement('span');s.className='mbico';s.setAttribute('aria-hidden','true');s.textContent=MB[k][0];
+  b.insertBefore(s,b.firstChild)})}
+let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();decorateButtons(c);c.querySelector('button')?.focus({preventScroll:true})}
 function closeModal(){$('modal').classList.remove('page');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]');
  if(!b){const row=e.target.closest&&e.target.closest('.setr');if(row)b=row.querySelector('button.sw[data-a]')} // a settings row toggles, not just its switch
@@ -3944,7 +4034,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
-$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';updateHomeProgress();bootSet(82,'Loading town…');
+$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';decorateButtons(document);updateHomeProgress();bootSet(82,'Loading town…');
 setTimeout(()=>{try{maybeBackupPrompt()}catch(e){}},1200);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
@@ -4094,7 +4184,7 @@ $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state
 // ===== settings: sound, vibration, 3D, effects, your name, and links =====
 let setFrom='hud';
 // Sunny Cards settings: future toggles/links are one row here or in settingsMenu; pass a color and it styles itself.
-const SET_CATS={music:'#ff8ac2',sound:'#7bd0ff',vib:'#ffb24a',g3:'#9fd8ff',fx:'#ffd25a',wx:'#8be3c7',sym:'#a8e063',name:'#ffc94d',backup:'#c39bff',lead:'#ffd25a',news:'#ff9f43',how:'#ff7b7b'};
+const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; // menu-button system colors
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl"><div class="sgrp links"><button data-a="sback">← Back</button><button data-a="shome">🏠 Home</button></div>
@@ -4102,7 +4192,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 07c01e</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build e4b1cb</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4339,7 +4429,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='07c01e';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='e4b1cb';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -4470,6 +4560,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.1',date:'Dec 19',category:'look',title:'Every button its own color',body:['Each menu button has its own color and icon','Same color everywhere: home, pause, shop and settings']},
  {version:'5.0',date:'Dec 19',category:'riders',title:'Colors gather, no stragglers',body:['Same-color riders walk together into one solid group in the middle','Nobody is left walking alone away from their color']},
  {version:'4.9',date:'Dec 19',category:'fix',title:'Stronger buzz',body:['Vibration you can actually feel on taps, bumps, boosters and wins','Turn it off anytime in Settings']},
  {version:'4.8',date:'Dec 19',category:'look',title:'Crowd colors together',body:['Same-color riders now gather into solid groups in the middle','Easier to see who boards next']},
@@ -5072,7 +5163,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,crowdAdjacency,buzz,HAPTICS,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,crowdAdjacency,buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
