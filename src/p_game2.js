@@ -189,6 +189,15 @@ function walkPath(q,F,pd0,lane){const pa=feedPath(F),o=(lane-(NLR-1)/2)*LANE,pts
   const dl=lerp(lerp(dl0,walk,toW),q.dl,toS*toS*(3-2*toS));pts.push(arcXY(s,dl))}
  const len=[0];for(let k=1;k<pts.length;k++)len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
  return{pts,len,tot:len[len.length-1],s:0,v:0}}
+// Bigger starting color blocks (levels 1-100, like the reference clip): the same riders start on the loop in the
+// same cells, each road's starting group just stands grouped by color. Who is on the loop is unchanged, so how the
+// level plays is unchanged; only the look is calmer.
+function startBlocks(){if(!lv||lv.n>100)return;
+ // cells in order round the loop; each keeps the road that filled it, so each road still sends the same number of people
+ const cells=[],rs=[],road=[];for(let i=0;i<ring.length;i++){const q=ring[i];if(q){cells.push(i);rs.push(q);road.push(q.fF)}}
+ if(rs.length<2)return;const first={};rs.forEach((q,k)=>{const key=crowdKey(q);if(first[key]===undefined)first[key]=k});
+ const sorted=rs.slice().sort((a,b)=>first[crowdKey(a)]-first[crowdKey(b)]||a.seq-b.seq);
+ cells.forEach((c,k)=>{const q=sorted[k];ring[c]=q;q.ct=c;q.fF=road[k]})}
 function marchIn(){const W=[];for(const q of ring){if(!q)continue;const tg=q.ct??ring.indexOf(q);q.ent=0;q.ox=q.oy=0;q.gx=q.gy=0;
   q.ds=((Math.floor(tg/NLR)*ROWR+phi)%RT+RT)%RT;q.dl=(tg%NLR-(NLR-1)/2)*LANE;q.vs=q.vl=0;W.push(q)}
  if(globalThis.__noMarch){for(const q of W){[q.dx,q.dy]=arcXY(q.ds,q.dl);q.x=q.dx;q.y=q.dy}return}
