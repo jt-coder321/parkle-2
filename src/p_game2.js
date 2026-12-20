@@ -1901,15 +1901,29 @@ function collectSup(){if(!supReady())return;
 const PRIZES=[{t:'2',c:2},{t:'5',c:5},{t:'2',c:2},{t:'5',c:5},{t:'10',c:10},{t:'5',c:5},{t:'2',c:2},{t:'15',c:15}];
 const PCOL=['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'];
 function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
- const grad=PRIZES.map((_,i)=>`${PCOL[i]} ${i*seg}deg ${(i+1)*seg}deg`).join(',');
- const labels=PRIZES.map((p,i)=>`<span style="transform:rotate(${i*seg+seg/2}deg) translateY(-78px) rotate(${-(i*seg+seg/2)}deg) translateY(-50%)">${p.b?p.t:'<span class="coin" style="width:14px;height:14px;display:inline-block;vertical-align:-2px"></span> '+p.t}</span>`).join('');
- modal(`<h2>Daily spin</h2><div class="wheel"><div class="ptr"></div><div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}</div><div class="hub"></div></div><div class="btns"><button class="big gold" data-a="go">Spin!</button></div>`,
- (a,btn)=>{if(a!=='go'||btn.disabled||!spinReady())return;btn.disabled=true;const i=Math.floor(Math.random()*n),p=PRIZES[i];
+ const grad=PRIZES.map((_,i)=>`${PCOL[i]} ${i*seg}deg ${(i+1)*seg-1.6}deg,#fff ${(i+1)*seg-1.6}deg ${(i+1)*seg}deg`).join(',');
+ const labels=PRIZES.map((p,i)=>`<span class="wlab" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===15?'<span class="jstar">★</span>':''}</span>`).join('');
+ const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
+ const bulbs=Array.from({length:16},(_,i)=>`<span class="bulb" style="--a:${i*22.5}deg;--i:${i}"></span>`).join('');
+ modal(`<h2>Daily spin</h2><p class="spinsub">One free spin</p><div class="wheel" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div><div class="btns"><button class="big gold spinbtn" data-a="go">Spin!</button></div>`,
+ (a,btn)=>{if(a==='back'){rewardsMenu();return}if(a!=='go'||btn.disabled||!spinReady())return;btn.disabled=true;const i=Math.floor(Math.random()*n),p=PRIZES[i];
   save.spin=dayKey();save.coins+=p.c;persist();
-  const rot=360*5+(360-(i*seg+seg/2))+(Math.random()-.5)*seg*.6,d=$('disc');sfx('lift');
-  const done=()=>{sfx('coin');barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);btn.textContent='Nice!';btn.disabled=false;btn.dataset.a='back'};
-  if(reduced||!d){done();return}d.style.transform=`rotate(${rot}deg)`;setTimeout(done,3700);
-  mcb=(a2)=>{if(a2==='back')rewardsMenu()}})}
+  const rot=360*6+(360-(i*seg+seg/2))+(Math.random()-.5)*seg*.6,d=$('disc'),w=$('wheel'),ptr=$('sptr');sfx('lift');
+  let finished=false;
+  const done=()=>{if(finished)return;finished=true;if(w)w.classList.remove('spinning');if(ptr&&!reduced){ptr.style.transform='';ptr.classList.add('settle')}
+   sfx('coin');try{buzz(p.c===15?'win':35)}catch(e){}barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);
+   btn.innerHTML=`<span class="coin"></span>+${p.c} Nice!`;btn.classList.add('spinwin');btn.disabled=false;btn.dataset.a='back';
+   if(w&&!reduced){if(p.c===15){const j=document.createElement('div');j.className='jack';j.textContent='JACKPOT!';w.appendChild(j)}
+    for(let k=0;k<70;k++){const c=document.createElement('span');c.className='sconf';c.style.left=(4+Math.random()*92)+'%';c.style.background=PCOL[k%PCOL.length];c.style.animationDuration=(1.1+Math.random()*.9)+'s';c.style.animationDelay=(Math.random()*.25)+'s';w.appendChild(c);setTimeout(()=>c.remove(),2400)}
+    for(let k=0;k<10;k++){const c=document.createElement('span');c.className='coin scoin';const ang=k/10*Math.PI*2;c.style.setProperty('--dx',Math.cos(ang)*120+'px');c.style.setProperty('--dy',(Math.sin(ang)*120-30)+'px');w.appendChild(c);setTimeout(()=>c.remove(),1100)}}};
+  if(reduced||!d){if(d)d.style.transform=`rotate(${rot}deg)`;done();return}
+  if(w)w.classList.add('spinning');
+  const t0=performance.now(),DUR=4000;
+  const frame=now=>{const u=Math.min(1,(now-t0)/DUR),e=1-Math.pow(1-u,5),cur=rot*e;
+   if(d.isConnected)d.style.transform=`rotate(${cur}deg)`;
+   if(ptr&&ptr.isConnected){const speed=5*Math.pow(1-u,4);ptr.style.transform=`rotate(${Math.sin(cur*Math.PI/22.5)*10*Math.min(1,speed)}deg)`}
+   if(u<1)requestAnimationFrame(frame);else done()};
+  requestAnimationFrame(frame)})}
 
 /*@SHOP@*/
 /*@MECH@*/
