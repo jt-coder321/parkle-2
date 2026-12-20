@@ -205,7 +205,9 @@ function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
- const tgtK=rush?2.2:!waiting?1:!pourDone?1.85:fill<.85?1.4:1;crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
+ // while a parked vehicle is waiting for riders, the loop walks 50% faster so its color reaches the opening sooner
+ const boarding=state==='play'&&slots.some(sl=>sl.bus>=0&&buses[sl.bus]&&buses[sl.bus].st==='park'&&wantsMore(buses[sl.bus]));
+ const tgtK=rush?2.2:Math.max(!waiting?1:!pourDone?1.85:fill<.85?1.4:1,boarding?1.5:0);crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi,phiDelta=ringV*dt;phi+=phiDelta;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
