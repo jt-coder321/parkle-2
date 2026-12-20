@@ -44,6 +44,7 @@ const SUITES = [
   {id: 'speed', name: 'Boarding/driving speed', cmd: [node, ['tests/speed.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'crowd-grouping', name: 'Crowd color grouping (visual only)', cmd: [node, ['tests/crowd-grouping.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'people-exit', name: 'People exit bottom gate (no flying)', cmd: [node, ['tests/people-exit.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'bonus-minigame', name: 'Coin bonus multiplier mini-game', cmd: [node, ['tests/bonus-minigame.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'vehicle-arrows', name: 'Vehicle arrows 25% thinner', cmd: [node, ['tests/vehicle-arrows.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'haptics', name: 'Web haptics (patterns/wiring/toggle)', cmd: [node, ['tests/haptics.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'audit-fixes', name: 'Audit fixes (save merge/reserve-first/rescue/dead-end/hint)', cmd: [node, ['tests/audit-fixes.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
