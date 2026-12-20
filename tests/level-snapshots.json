@@ -199,7 +199,7 @@
     },
     {
       "level": 18,
-      "hash": "254fc8ffdd4fe14c4be6b6802335c1f85f583bc50a12687ad727e2f3991ed0a3",
+      "hash": "7a43fcfc00763b5cd973a6149bc7794f3533b165cea62e3f4cea73a1fdf5550a",
       "tier": "e",
       "hard": false,
       "super": false,
@@ -209,8 +209,8 @@
       "colors": 6,
       "openSpots": 4,
       "params": {
-        "density": 0.84,
-        "minBlocked": 0.54,
+        "density": 0.89,
+        "minBlocked": 0.68,
         "minBus": 24,
         "riderMin": 2,
         "riderMax": 4,
@@ -220,31 +220,31 @@
         "tilt": false,
         "beach": false
       },
-      "vehicles": 21,
-      "riders": 444,
-      "capacity": 444,
+      "vehicles": 20,
+      "riders": 392,
+      "capacity": 392,
       "vehicleColors": {
-        "3": 4,
-        "4": 4,
+        "3": 3,
+        "4": 3,
         "5": 4,
         "6": 3,
         "7": 3,
-        "8": 3
+        "8": 4
       },
       "vehicleLengths": {
         "4": 15,
         "5": 1,
-        "7": 5
+        "7": 4
       },
       "riderColors": {
-        "3": 88,
-        "4": 60,
-        "5": 104,
+        "3": 68,
+        "4": 48,
+        "5": 68,
         "6": 64,
-        "7": 80,
-        "8": 48
+        "7": 40,
+        "8": 104
       },
-      "queueRuns": 43,
+      "queueRuns": 42,
       "garages": 0,
       "barriers": 0,
       "split": false,
@@ -270,7 +270,7 @@
     },
     {
       "level": 29,
-      "hash": "82c9a89ed85ded4687b97571cb95de29ff6f8eea2a9d690f057ae29eeff1b94b",
+      "hash": "1d19f7300e08dc29aedc1a90c916ef199d1ad08e753072dad164046ca8d63988",
       "tier": "h",
       "hard": true,
       "super": false,
@@ -345,7 +345,7 @@
     },
     {
       "level": 60,
-      "hash": "0cf272e33576328a38061ec50b8573464ec39babe934d6de8a0f8cb383fdb29f",
+      "hash": "f33730864dedfd0c2940ff9d3021cae546c311c78db2b84a6600788f4376006f",
       "tier": "x",
       "hard": true,
       "super": true,
@@ -394,7 +394,7 @@
         "8": 72,
         "9": 92
       },
-      "queueRuns": 54,
+      "queueRuns": 57,
       "garages": 2,
       "barriers": 0,
       "split": false,
