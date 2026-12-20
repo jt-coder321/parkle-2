@@ -869,10 +869,14 @@ async function runFrames(page, frames, stepMs = 16.666) {
       return {first, taps, free0, slot0, n: G.lv.n, dep: G.dep, left: G.buses.filter(b => b.st === 'wave').length, state: G.state,
         walkers: G.feeders.reduce((a, F) => a + F.q.filter(q => q.wk !== undefined).length, 0),
         chipShown: !chip.hidden, chipText: chip.textContent,
-        hud: document.getElementById('hud').getBoundingClientRect().height};
+        hud: document.getElementById('hud').getBoundingClientRect().height,
+        row: (() => { const r = document.querySelector('.chiprow').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; })(),
+        chips: [...document.querySelectorAll('.chiprow > *')].filter(e => !e.hidden).map(e => { const r = e.getBoundingClientRect(); return e.id + ':' + Math.round(r.left) + '-' + Math.round(r.right); })};
     });
     ok(wave.first > 0 && wave.left < wave.first && wave.state === 'play',
       `second-wave cars drove in (${JSON.stringify(wave)})`);
+    ok(wave.chipShown && (() => { const m = wave.chips.find(c => c.startsWith('wave:')); if (!m) return false; const [l, r] = m.split(':')[1].split('-').map(Number); return l >= wave.row[0] - 1 && r <= wave.row[1] + 1; })(),
+      `wave chip fully on screen in the top row (${wave.chips.join(' ')} row ${wave.row})`);
     ok(Math.abs(wave.hud - hud0) <= 1, `wave chip keeps the HUD height (${hud0} -> ${wave.hud}, chip ${wave.chipText || 'hidden'})`);
     await assertNoHorizontalOverflow(page, 'second wave');
     await screenshot(page, 'second-wave');
