@@ -49,7 +49,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
   ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(R*1.25)}px Fredoka,Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(b.lock-dep),0,1);ctx.rotate(a)}
  if(o.turn&&!hid&&!lk){const rx_=-L2+Math.min(9,len*.2),rr_=Math.min(4.6,wid*.2);ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(rx_,0,rr_,.4,5.4);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(rx_+rr_*Math.cos(5.4)+2.4,rx_*0+rr_*Math.sin(5.4));ctx.lineTo(rx_+rr_*Math.cos(5.4)-1.6,rr_*Math.sin(5.4)-2.2);ctx.lineTo(rx_+rr_*Math.cos(5.4)-.4,rr_*Math.sin(5.4)+2.6);ctx.fill()}
  if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.40,wid*.78);ctx.lineCap=ctx.lineJoin='round';
-  for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.42,1.4],['#fff',s_*.34,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-s_*.8,dy);ctx.lineTo(s_*.7,dy);ctx.moveTo(s_*.2,-s_*.5+dy);ctx.lineTo(s_*.75,dy);ctx.lineTo(s_*.2,s_*.5+dy);ctx.stroke()}}
+  for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.315,1.4],['#fff',s_*.255,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-s_*.8,dy);ctx.lineTo(s_*.7,dy);ctx.moveTo(s_*.2,-s_*.5+dy);ctx.lineTo(s_*.75,dy);ctx.lineTo(s_*.2,s_*.5+dy);ctx.stroke()}}
  if(o.seats){const n=b.cap,per=n/2,x0=-L2+(isBus(b)?8:11),x1=L2-(isBus(b)?11:16),sp=(x1-x0)/(per-1||1),rad=Math.min(2.4,sp*.42);
   for(let i=0;i<n;i++){const row=i%2,ci=Math.floor(i/2),px=x1-ci*sp,py=row?W2-6:-W2+6,full=i<b.load;
    ctx.fillStyle=full?d:'rgba(20,24,40,.16)';ctx.beginPath();ctx.arc(px,py,rad,0,7);ctx.fill();
