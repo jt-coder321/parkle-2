@@ -179,7 +179,7 @@ function solveObjective(n, lv, obj) {
 
   const seen = new Set();
   let nodes = 0;
-  const LIMIT = 250000;
+  const LIMIT = +(process.env.OBJ_LIMIT || 1500000);
   function dfs(st) {
     if (++nodes > LIMIT) return null;
     absorb(st);
