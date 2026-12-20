@@ -778,7 +778,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='2ba2a1';window.__p2build=__P2_BUILD;
+const __P2_BUILD='760b8b';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2651,7 +2651,9 @@ function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
- const tgtK=rush?2.2:!waiting?1:!pourDone?1.85:fill<.85?1.4:1;crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
+ // while a parked vehicle is waiting for riders, the loop walks 50% faster so its color reaches the opening sooner
+ const boarding=state==='play'&&slots.some(sl=>sl.bus>=0&&buses[sl.bus]&&buses[sl.bus].st==='park'&&wantsMore(buses[sl.bus]));
+ const tgtK=rush?2.2:Math.max(!waiting?1:!pourDone?1.85:fill<.85?1.4:1,boarding?1.5:0);crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi,phiDelta=ringV*dt;phi+=phiDelta;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
@@ -4530,7 +4532,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 2ba2a1</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 760b8b</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4797,7 +4799,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='2ba2a1';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='760b8b';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -4928,7 +4930,8 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.12',date:'Dec 20',category:'polish',title:'Daily spin, shiny',body:['The daily spin wheel is bigger and glossier, with chasing lights','The pointer flicks past every peg, then settles with a bounce','Confetti and coins burst when you win','Same prizes, same one free spin a day']},
+ {version:'5.13',date:'Dec 20',category:'polish',title:'Daily spin, shiny',body:['The daily spin wheel is bigger and glossier, with chasing lights','The pointer flicks past every peg, then settles with a bounce','Confetti and coins burst when you win','Same prizes, same one free spin a day']},
+ {version:'5.12',date:'Dec 20',category:'riders',title:'Quicker to the car',body:['While a parked car waits for riders, the middle loop moves 50% faster, then eases back']},
  {version:'5.11',date:'Dec 20',category:'riders',title:'A crowd that moves like people',body:['Each level starts with an empty loop: riders march down the roads and file into the middle','Everyone stays inside the lane, never over the island or the grass','Only the people next to someone walking past half-step aside, then step back','When the front person leaves, the line steps up front to back, one beat at a time']},
  {version:'5.10',date:'Dec 20',category:'riders',title:'Full size, always',body:['Riders keep their full size all the way into a car','Riders step sideways to let others pass instead of squeezing together']},
  {version:'5.9',date:'Dec 20',category:'riders',title:'Riders keep their place',body:['Each color waits in one line: the rider who has waited longest boards first','New riders join the back of their color line','Riders only step out to a car at the middle opening','Nobody walks backward or passes others in line','The loop opens already full, each color in its own block','Riders walking past the crowd use a clear path along the inside edge']},
