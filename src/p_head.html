@@ -621,6 +621,61 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 .levelempty{padding:18px;border-radius:22px;background:linear-gradient(#fffdf4,#fff6df);color:#68708c;text-align:center;font:800 16px var(--display)}
 @media(max-width:380px){.levelrow .marks{display:none}.levelgroup>button .gnum{min-width:54px}.levelsearch button{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){.card.levelsc{animation:none}}
+
+/* Menu button system: 28 buttons, 28 unique colors, no repeats (Dec 19).
+   One fixed color + one fixed icon per button, everywhere. Visual only:
+   save/progress/HUD/mechanics untouched. Buttons stay inside the screen. */
+[data-mb=play]{--mb:#22b84a;--mbl:#86efac;--mbd:#15803d;--mbt:#fff}
+[data-mb=levels]{--mb:#2f7df6;--mbl:#7db4fb;--mbd:#1d4ed8;--mbt:#fff}
+[data-mb=shop]{--mb:#f58220;--mbl:#fda84e;--mbd:#c2610a;--mbt:#fff}
+[data-mb=leaderboard]{--mb:#eab308;--mbl:#fde68a;--mbd:#a16207;--mbt:#2a2008}
+[data-mb=settings]{--mb:#8b5cf6;--mbl:#c4b5fd;--mbd:#6d28d9;--mbt:#fff}
+[data-mb=how]{--mb:#06b6c4;--mbl:#22d3ee;--mbd:#0e7490;--mbt:#fff}
+[data-mb=news]{--mb:#ec4899;--mbl:#f9a8d4;--mbd:#be185d;--mbt:#fff}
+[data-mb=daily]{--mb:#ef4444;--mbl:#fca5a5;--mbd:#991b1b;--mbt:#fff}
+[data-mb=route]{--mb:#ff7a59;--mbl:#ffb59d;--mbd:#d94f30;--mbt:#fff}
+[data-mb=album]{--mb:#6366f1;--mbl:#a5b4fc;--mbd:#4338ca;--mbt:#fff}
+[data-mb=home]{--mb:#9a6a3f;--mbl:#c49a6c;--mbd:#6f4a28;--mbt:#fff}
+[data-mb=pause]{--mb:#64748b;--mbl:#a8b6c6;--mbd:#475569;--mbt:#fff}
+[data-mb=resume]{--mb:#84cc16;--mbl:#bef264;--mbd:#4d7c0f;--mbt:#2a2008}
+[data-mb=restart]{--mb:#f59e0b;--mbl:#fcd34d;--mbd:#b45309;--mbt:#2a2008}
+[data-mb=back]{--mb:#94a3b8;--mbl:#cbd5e1;--mbd:#7c8da6;--mbt:#2a2008}
+[data-mb=close]{--mb:#b91c1c;--mbl:#f43f5e;--mbd:#7f1d1d;--mbt:#fff}
+[data-mb=next]{--mb:#059669;--mbl:#6ee7b7;--mbd:#065f46;--mbt:#fff}
+[data-mb=sound]{--mb:#38bdf8;--mbl:#7dd3fc;--mbd:#0284c7;--mbt:#2a2008}
+[data-mb=music]{--mb:#7c3aed;--mbl:#a78bfa;--mbd:#5b21b6;--mbt:#fff}
+[data-mb=vibration]{--mb:#f472b6;--mbl:#fbcfe8;--mbd:#db2777;--mbt:#2a2008}
+[data-mb=lift]{--mb:#60a5fa;--mbl:#93c5fd;--mbd:#1e5ee8;--mbt:#2a2008}
+[data-mb=spot]{--mb:#facc15;--mbl:#fef08a;--mbd:#c38501;--mbt:#2a2008}
+[data-mb=sort]{--mb:#2dd4bf;--mbl:#99f6e4;--mbd:#0f766e;--mbt:#2a2008}
+[data-mb=mix]{--mb:#d946ef;--mbl:#f0abfc;--mbd:#a21caf;--mbt:#fff}
+[data-mb=backup]{--mb:#0d9488;--mbl:#14b8a6;--mbd:#115e59;--mbt:#fff}
+[data-mb=restore]{--mb:#2563eb;--mbl:#3b82f6;--mbd:#1e40af;--mbt:#fff}
+[data-mb=share]{--mb:#fb923c;--mbl:#fed7aa;--mbd:#ea580c;--mbt:#2a2008}
+[data-mb=coins]{--mb:#ca8a04;--mbl:#fbbf24;--mbd:#854d0e;--mbt:#fff}
+button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 5px 0 var(--mbd),0 8px 14px rgba(20,30,60,.18);max-width:100%;box-sizing:border-box;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.big.mb,.tbtns .big.mb,.mbtns .big.mb,.winwrap .big.mb,.card.newsc .btns .big.mb,.card.leadc .btns .big.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 5px 0 var(--mbd)}
+.mb .mbico{flex:none;font-size:1.02em;line-height:1}
+.tbtns .big.mb{overflow:visible;gap:5px;padding:0 6px;font-size:clamp(15px,4.6vw,20px)}
+.mbtns .big.mb{overflow:visible;gap:5px;padding:0 6px;font-size:16px;white-space:nowrap}
+#btnPlay.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);box-shadow:0 6px 0 var(--mbd),0 10px 18px rgba(20,30,60,.28)}
+#btnPlay::before{content:"▶️";font-size:.72em;margin-right:2px}
+.sgrp.links button.mb,.card.setc .sgrp.links button.mb,.card.shopc .sgrp.links button.mb{margin:6px 8px;border-radius:15px;border-bottom:0;background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 4px 0 var(--mbd);display:flex;align-items:center;gap:8px;min-height:50px}
+.sgrp.links button.mb:after,.card.setc .sgrp.links button.mb:after{color:var(--mbt);opacity:.75}
+.x.back.mb,.newsx.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 4px 0 var(--mbd)}
+.routenav button.mb,.levelsearch button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 4px 0 var(--mbd)}
+.routecard.mb{overflow:visible;background:linear-gradient(var(--mbl),var(--mb) 60%);color:var(--mbt);box-shadow:0 5px 0 var(--mbd),0 10px 18px rgba(20,30,60,.22)}
+.routecard.mb span{color:rgba(255,255,255,.92)}
+.routecard.mb b{font-size:16px;max-width:calc(100% - 70px)}.routecard.mb #routeHomeSub{max-width:calc(100% - 70px)}#routeHomeArt{width:64px}#routeHomeArt .landmarksvg{width:64px}
+#btnPause.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);box-shadow:0 4px 0 var(--mbd)}
+#shopBtn.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 3px 0 var(--mbd)}
+.bst.k-lift{background:linear-gradient(#93c5fd,#60a5fa 60%);box-shadow:0 5px 0 #2563eb,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
+.bst.k-spot{background:linear-gradient(#fde047,#facc15 60%);box-shadow:0 5px 0 #ca8a04,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
+.bst.k-sort{background:linear-gradient(#5eead4,#2dd4bf 60%);box-shadow:0 5px 0 #0f766e,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
+.bst.k-mix{background:linear-gradient(#e879f9,#d946ef 60%);box-shadow:0 5px 0 #a21caf,0 7px 10px rgba(20,30,60,.2)}
+.card.shopc .brow[data-k=lift]{border-left-color:#60a5fa}.card.shopc .brow[data-k=spot]{border-left-color:#facc15}
+.card.shopc .brow[data-k=sort]{border-left-color:#2dd4bf}.card.shopc .brow[data-k=mix]{border-left-color:#d946ef}
+@media(max-width:380px){.mbtns .big.mb{font-size:15px}.tbtns .big.mb{font-size:15px}}
 </style>
 </head>
 <body>
@@ -635,10 +690,10 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 <canvas id="cv"></canvas>
 <div id="col">
  <div id="hud">
-  <button class="rb" id="btnPause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
+  <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
   <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><span class="hchip" id="wave" role="status" hidden></span><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
-  <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
+  <button class="cchip shopb" id="shopBtn" data-mb="coins" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -662,8 +717,8 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
    <li><i>3</i><span>Full vehicles drive away. Board every rider before the spots run out.</span></li>
   </ul>
   <div class="tspacer"></div>
-  <button class="routecard" id="btnRoute" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span><span id="routeHomeArt" aria-hidden="true"></span></button>
-  <div class="tbtns"><button class="big" id="btnPlay">Play</button><button class="big blue" id="btnLevels">🚌 Levels</button><button class="big gold" id="btnShop2">🛍️ Shop</button><button class="big plain" id="btnLead">🏆 Leaderboard</button><button class="big plain" id="btnNew">📝 What's new</button><button class="big plain" id="btnHow">❓ How to Play</button><button class="big plain" id="btnSet2">⚙️ Settings</button></div>
+  <button class="routecard" id="btnRoute" data-mb="route" aria-label="Open district route"><b id="routeHomeTitle">🗺️ District Route</b><span id="routeHomeSub">Landmarks every 2 levels · Momentum never resets</span><span id="routeHomeArt" aria-hidden="true"></span></button>
+  <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="big blue" id="btnLevels" data-mb="levels">🚌 Levels</button><button class="big gold" id="btnShop2" data-mb="shop">🛍️ Shop</button><button class="big plain" id="btnLead" data-mb="leaderboard">🏆 Leaderboard</button><button class="big plain" id="btnNew" data-mb="news">📝 What's new</button><button class="big plain" id="btnHow" data-mb="how">❓ How to Play</button><button class="big plain" id="btnSet2" data-mb="settings">⚙️ Settings</button></div>
  </div>
 </div>
 <div class="ov" id="modal" hidden>
