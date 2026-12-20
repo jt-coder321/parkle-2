@@ -11,12 +11,17 @@ Fix in order:
 2. Add GitHub Actions secrets: `PARKLE2_KEYSTORE_B64` (base64 of the new
    keystore), `PARKLE2_STORE_PASSWORD`, `PARKLE2_KEY_PASSWORD`,
    `PARKLE2_KEY_ALIAS`.
-3. Merge the workflow/build change that reads signing from secrets, then
-   confirm a release APK builds.
-4. Tell players the new APK may need uninstall/reinstall because Android
-   rejects updates signed with a different key. Progress is in the web save /
-   backup code, so export a backup code first.
-5. Optionally rewrite git history to purge the old keystore. This breaks
+3. Ship the web backup-code prompt first (existing players only; it repeats
+   each session until the code is copied). Keep `android:allowBackup="true"`
+   until migration is done. Progress must never be erased.
+4. Hold the new-key APK release: the Android workflow is manual-dispatch
+   only and publishing requires explicitly checking `publish_apk`. Merging
+   to main must not publish an APK during the migration window.
+5. Only after the prompt has been live long enough, publish the new-key APK
+   in a separate reviewed change. Android rejects updates signed with a
+   different key, so reinstall may be required; the backup code restores
+   progress (merge, never overwrite).
+6. Optionally rewrite git history to purge the old keystore. This breaks
    existing clones/PRs and does not undo exposure, so rotation matters more.
 
 ## Supabase
