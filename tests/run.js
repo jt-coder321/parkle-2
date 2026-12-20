@@ -29,6 +29,7 @@ const SUITES = [
   {id: 'backup', name: 'Backup/restore flow', cmd: [node, ['bak.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'backup-prompt', name: 'Backup prompt (progress protection)', cmd: [node, ['tests/backup-prompt.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'leaderboard', name: 'Leaderboard submit', cmd: [node, ['sb.js', '412', '915']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'player-code', name: 'Player code finds your game, never lowers progress', cmd: [node, ['player-code.js', '412', '915']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'settings-scroll', name: 'Settings scroll', cmd: [node, ['tests/settings-scroll.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory', name: 'Victory rotation/art', cmd: [node, ['tests/victory.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'recovery', name: 'Recovery (stale/crash/stuck/defaults audit)', cmd: [node, ['tests/recovery.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},

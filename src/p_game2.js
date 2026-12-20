@@ -1929,6 +1929,7 @@ function levelBrowserMenu(back,focus){
  }
 }
 let started=false;function begin(){if(started)return;
+ try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
  if(pending&&(save.level||1)===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}});return}
  started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}

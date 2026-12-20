@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
@@ -49,6 +50,9 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void putSave(String s) { if (s != null && s.length() < 500000 && s.startsWith("{")) prefs.edit().putString("save", s).apply(); }
             @JavascriptInterface public String getSb() { return prefs.getString("sb", ""); }
             @JavascriptInterface public void putSb(String s) { if (s != null && s.length() < 20000) prefs.edit().putString("sb", s).apply(); }
+            // this phone's id for this app (no permission needed; it survives reinstalling the app). The game only ever
+            // sends a one-way hash of it, to find this phone's own progress again after a reinstall or a data clear.
+            @JavascriptInterface public String getDeviceId() { try { String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID); return id == null ? "" : id; } catch (Exception e) { return ""; } }
         }, "ParkleNative");
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) {

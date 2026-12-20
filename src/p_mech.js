@@ -99,7 +99,7 @@ const myLevel=()=>Math.max(0,(save.max||1)-1);
 async function cloudWrite(){try{const id=await USR.id();if(!id)return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
 // every persist (including every win) schedules a leaderboard submit, whichever backend this copy uses;
 // the cloud save below is claude.ai-only and must never gate the shared board
-function cloudPush(){leaderSoon();if(!cloudReady||!DB||!USR)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudWrite()},2500)}
+function cloudPush(){leaderSoon();try{playerCloudSoon()}catch(e){}if(!cloudReady||!DB||!USR)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudWrite()},2500)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
 async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
   if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
@@ -132,6 +132,24 @@ async function sbUpsert(name,level){const a=await sbAuth();if(!a.uid)throw new E
  if(!cur.ok)throw new Error('read '+cur.status);const rows=await cur.json();const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
  const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()})});
  if(!r.ok)throw new Error('save '+r.status);return lvl}
+// Dec 20 release 2: get your game back on another copy. Progress is kept online under the save's player key; the
+// online copy is only ever replaced by one at least as far along. A short player code (Settings) finds it on any copy,
+// and the Android app can find it by this phone's device id. Nothing is merged by name, and merging keeps the furthest.
+let pcT=0,pcBusy=false;
+async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDeviceId();if(!id||typeof id!=='string'||id.length<4||!crypto.subtle)return null;
+ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('parkle2-device:'+id));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status);return r.json()}
+function playerCloudSoon(){if(!SB||(save.max||1)<2)return;clearTimeout(pcT);pcT=setTimeout(()=>{pcT=0;playerCloudPut()},4000)}
+async function playerCloudPut(){if(!SB||pcBusy||(save.max||1)<2)return;pcBusy=true;
+ try{const pid=playerKey(),code=await sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:await devHash(),p_save:JSON.stringify(save),p_max:save.max||1});
+  if(typeof code==='string'&&/^[A-Z2-9]{8}$/.test(code)&&save.pcode!==code){save.pcode=code;persistLocal()}}catch(e){}finally{pcBusy=false}}
+function fmtCode(c){return c?c.slice(0,4)+'-'+c.slice(4):''}
+async function playerCloudFind(code){const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{8}$/.test(c))return{bad:1};
+ const rows=await sbRpc('parkle2_cloud_get',{p_code:c});const r=rows&&rows[0];if(!r)return{none:1};let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:{none:1}}
+async function playerCloudByDevice(){const d=await devHash();if(!d)return null;const rows=await sbRpc('parkle2_cloud_device',{p_device:d});const r=rows&&rows[0];if(!r)return null;let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:null}
+// combine found progress with this copy: keeps the furthest level, most coins and everything owned in either, and this
+// copy takes the found player's key so both copies share one board row from now on
+function adoptFound(f){const keepName=save.lbName;save=mergeSave(save,f.save);if(/^[0-9a-f]{32}$/.test(f.pid))save.pid=f.pid;if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;persist();try{submitLeader(true)}catch(e){}}
 async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);
  // safety net: each name shows once, at its highest level (rows come sorted, so the first of a name is its best)
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
@@ -328,6 +346,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.21',date:'Dec 20',category:'progress',title:'Get your game back anywhere',body:['Your progress is saved online under your own player key','Settings > Player code shows your code: type it on another phone, the app or a browser to continue where you left off','A fresh copy asks \u201cPlayed before?\u201d before level 1','Combining keeps the furthest level, the most coins and everything owned in either, and never goes by name alone']},
  {version:'5.20',date:'Dec 20',category:'leaderboard',title:'One row per player',body:['Each save gets a permanent player key that travels with your backup code and app updates','The leaderboard keeps one row per player at your highest level, so a new sign-in or a second copy never adds a duplicate','Each name shows once on the board']},
  {version:'5.19',date:'Dec 20',category:'riders',title:'Board on the first pass',body:['Riders who match a parked car step out on their first pass by the opening, never another lap','A whole row of matching riders steps out together','Riders just stepping onto the loop can board right away','While a parked car\u2019s riders wait at the front of a road line, the loop keeps its pace so they step in sooner']},
  {version:'5.18',date:'Dec 20',category:'levels',title:'Levels 11 to 100 make you think',body:['Easy and medium levels keep fewer riders in the middle loop, so careless taps cost more','Medium levels have one more color, more blocked cars and fuller lots','Each level uses the version whose difficulty fits its tier (easy, medium, hard, super hard)','Open spots are unchanged']},
