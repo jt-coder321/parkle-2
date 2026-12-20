@@ -72,7 +72,7 @@ function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
   const pc=planBay(c,taken);if(pc)return{a,c,plans:[pa,pc]}}
  return{why:pathOk?'spots':'path'}}
 function sendOff(b,dly,plan){plan=plan||planBay(b);if(!plan)return false;
- commitBay(b,plan);leaveLot(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b);b.dly=dly||0;return true}
+ commitBay(b,plan);leaveLot(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
 // traffic lights: every 3 departures their vehicles turn round; if nothing else can move they turn at once
 function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
  const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
@@ -346,6 +346,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.22',date:'Dec 20',category:'vehicles',title:'Arrows tell the truth',body:['Vehicles keep their scattered angles, but each arrow now shows the path the vehicle really drives','Where a tilt would show a different path, the vehicle sits a little straighter or slides a few pixels','A tapped vehicle drives off along its arrow']},
  {version:'5.21',date:'Dec 20',category:'progress',title:'Get your game back anywhere',body:['Your progress is saved online under your own player key','Settings > Player code shows your code: type it on another phone, the app or a browser to continue where you left off','A fresh copy asks \u201cPlayed before?\u201d before level 1','Combining keeps the furthest level, the most coins and everything owned in either, and never goes by name alone']},
  {version:'5.20',date:'Dec 20',category:'leaderboard',title:'One row per player',body:['Each save gets a permanent player key that travels with your backup code and app updates','The leaderboard keeps one row per player at your highest level, so a new sign-in or a second copy never adds a duplicate','Each name shows once on the board']},
  {version:'5.19',date:'Dec 20',category:'riders',title:'Board on the first pass',body:['Riders who match a parked car step out on their first pass by the opening, never another lap','A whole row of matching riders steps out together','Riders just stepping onto the loop can board right away','While a parked car\u2019s riders wait at the front of a road line, the loop keeps its pace so they step in sooner']},

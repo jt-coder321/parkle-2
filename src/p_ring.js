@@ -1,7 +1,8 @@
 function ringRoute(b,si){
  // drive straight out along the arrow to the lot's edge and round the outside of the lot like a real car (pure pursuit),
  // then take the shortest smooth curve (a Dubins path) from there into the bay, lined up with its tilt
- const[cx,cy]=busCenter(b),{rx0,ry0,rx1,ry1}=L,a=hAng(b),fx=Math.cos(a),fy=Math.sin(a);
+ // it leaves from where it is drawn, along its arrow (the arrow's small tilt is kept only where it tells the truth: settleJit)
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0),{rx0,ry0,rx1,ry1}=L,a=hAng(b)+(b.jit||0),fx=Math.cos(a),fy=Math.sin(a);
  let t=1e9;if(fx>1e-6)t=Math.min(t,(rx1-cx)/fx);if(fx<-1e-6)t=Math.min(t,(rx0-cx)/fx);if(fy>1e-6)t=Math.min(t,(ry1-cy)/fy);if(fy<-1e-6)t=Math.min(t,(ry0-cy)/fy);
  t=Math.max(0,t);const E=[cx+fx*t,cy+fy*t],[sx,sy]=b.slot===si?parkCenter(b):slotCenter(si),ly=L.laneY,pts=[[cx,cy],E];
  const onTop=Math.abs(E[1]-ry0)<.6,onBot=Math.abs(E[1]-ry1)<.6;
