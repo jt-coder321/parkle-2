@@ -44,6 +44,7 @@ const SUITES = [
   {id: 'speed', name: 'Boarding/driving speed', cmd: [node, ['tests/speed.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'crowd-grouping', name: 'Crowd color grouping (visual only)', cmd: [node, ['tests/crowd-grouping.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'line-order', name: 'Riders keep their place (no passing, no walking backward, board at the opening)', cmd: [node, ['tests/line-order.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
+  {id: 'first-pass', name: 'Riders board on their first pass by the opening', cmd: [node, ['tests/first-pass.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
   {id: 'people-exit', name: 'People exit bottom gate (no flying)', cmd: [node, ['tests/people-exit.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'bonus-minigame', name: 'Coin bonus multiplier mini-game', cmd: [node, ['tests/bonus-minigame.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'daily-spin', name: 'Daily spin redesign (wheel art/animation, prizes unchanged)', cmd: [node, ['tests/daily-spin.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},

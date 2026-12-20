@@ -153,7 +153,7 @@ const regroupCrowd=()=>crowdGather(1/60);
 // the designated opening at the bottom (L.sG / gateX,gateY), then the
 // footpath to the bay. Only rush (every remaining vehicle parked, no car
 // left to select) may cut straight to the vehicle.
-const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;
+const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;const cs0=g=>g>ROWT*2.4;
 // the furthest a rider's centre may sit from the middle of the lane: their whole body always stays between the
 // lane's edges, never over the island or the grass outside
 const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;
@@ -220,7 +220,7 @@ function updateCrowd(dt){
  // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
  // while a parked vehicle is waiting for riders, everyone on the loop walks 3x their pace so its color reaches the opening sooner
- const boarding=state==='play'&&slots.some(sl=>{const b=sl.bus>=0&&buses[sl.bus];return b&&b.st==='park'&&wantsMore(b)&&ring.some(q=>q&&canBoard(q,b))});/* Dec 20 (his rule): 3x only while a parked car has matching riders on the loop; otherwise the loop strolls 30% slower so he sees there's nothing to wait for */
+ const boarding=state==='play'&&slots.some(sl=>{const b=sl.bus>=0&&buses[sl.bus];return b&&b.st==='park'&&wantsMore(b)&&(ring.some(q=>q&&canBoard(q,b))||(ringN<ring.length&&feeders.some(F=>F.q.slice(0,NLR).some(q=>canBoard(q,b)))))});/* Dec 20: also full pace while its riders wait at the front of a road line, so empty spots reach the roads fast and they step straight in *//* Dec 20 (his rule): 3x only while a parked car has matching riders on the loop; otherwise the loop strolls 30% slower so he sees there's nothing to wait for */
  // no parked car matches anyone yet: the loop strolls 30% slower; a matching car parks: everyone walks 3x until it fills.
  // Every change in pace eases in and out (smoothed twice, so there is no sudden start or stop of the slow-down).
  const tgtK=rush?3:boarding?+(globalThis.__boostK||3):(!waiting?1:!pourDone?1.85:fill<.85?1.4:1)*(pourDone?.7:1);
@@ -238,16 +238,21 @@ function updateCrowd(dt){
    if(b.slot===7&&ferry&&!ferry.dock)continue;
    if(b.gNext===undefined||b.gNext<time-.1)b.gNext=time;
    const sx=parkCenter(b)[0];
-   while(b.gNext<=time&&wantsMore(b)){
+   for(let guard=0;guard<64&&wantsMore(b);guard++){const due=b.gNext<=time;
     if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
     // first in, first out: of this color's riders standing at the exit end of the loop, the one who has waited longest boards
-    let bi=-1,bs=1e18;const yb2=L.ocy+L.ory*.3,yt2=L.ocy-L.ory*.3;
-    for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||q.ent||!canBoard(q,b))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
+    let bi=-1,bs=1e18,nAt=0,bg=0;const yb2=L.ocy+L.ory*.3,yt2=L.ocy-L.ory*.3;
+    for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||!canBoard(q,b))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
      // riders stay in line and only step out at the opening lane at the bottom of the loop (or the top gate on gate levels)
-     const atGate=q.ds!==undefined?Math.abs(wrapArc(q.ds-L.sG))<ROWT*1.6:qy>yb2;
-     if(!(rush||atGate||(lv.feats.gates&&qy<yt2)))continue;if(q.seq<bs){bs=q.seq;bi=k}}
-    if(bi<0){b.gNext=time+.05/BOARD_K;break}
-    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
+     // Dec 20 first pass: the opening reaches a little past the exit too, and a rider about to slip past steps out first
+     // a rider still stepping onto the loop counts by the spot it is heading for, so a fresh row is not carried past the exit
+     const cs=q.ent?arcProject(...cellXY(RP,Math.floor(k/NLR),k%NLR))[0]:q.ds;
+     const gd=cs!==undefined?wrapArc(cs-L.sG):0,atGate=cs!==undefined?gd>-ROWT*1.6&&gd<ROWT*3.4:qy>yb2;
+     if(!(rush||atGate||(lv.feats.gates&&qy<yt2)))continue;nAt++;const key=gd>ROWT*1.6?q.seq-1e15:q.seq;if(key<bs){bs=key;bi=k;bg=gd}}
+    if(bi<0){if(due)b.gNext=time+.05/BOARD_K;break}
+    // a rider about to slip past the exit never waits for the boarding beat: no one rides another lap
+    if(!due&&!(cs0(bg)))break;
+    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K/Math.max(1,nAt)}}}
  crowdGather(dt);
  // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
  // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
