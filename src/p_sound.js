@@ -13,6 +13,13 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  if(a.mom&&b.mom&&typeof a.mom==='object'&&typeof b.mom==='object'){
   const newer=(+b.mom.pauseSeq||0)>(+a.mom.pauseSeq||0)?b.mom:a.mom;
   r.mom.paused=newer.paused?1:0;r.mom.pauseSeq=Math.max(+a.mom.pauseSeq||0,+b.mom.pauseSeq||0)}
+ // Coin bonus is a sequence: the later seq record wins whole (its amt is
+ // exact, never a max), doneSeq merges by max so a claimed bonus can
+ // never resurrect and a fresh offer is never blocked by an old claim.
+ if(a.bonus&&b.bonus&&typeof a.bonus==='object'&&typeof b.bonus==='object'){
+  const newer=(+b.bonus.seq||0)>(+a.bonus.seq||0)?b.bonus:a.bonus;
+  r.bonus={lv:newer.lv,amt:newer.amt,seq:Math.max(+a.bonus.seq||0,+b.bonus.seq||0),
+   doneSeq:Math.max(+a.bonus.doneSeq||0,+b.bonus.doneSeq||0)}}
  // Relief fail state is a sequence: the record with the later seq wins whole,
  // so an old copy cannot resurrect fails after a win reset them. Scenic and
  // relief clear marks still union through the generic merge above.
