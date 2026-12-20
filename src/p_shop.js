@@ -107,7 +107,7 @@ $('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state
 // ===== settings: sound, vibration, 3D, effects, your name, and links =====
 let setFrom='hud';
 // Sunny Cards settings: future toggles/links are one row here or in settingsMenu; pass a color and it styles itself.
-const SET_CATS={music:'#ff8ac2',sound:'#7bd0ff',vib:'#ffb24a',g3:'#9fd8ff',fx:'#ffd25a',wx:'#8be3c7',sym:'#a8e063',name:'#ffc94d',backup:'#c39bff',lead:'#ffd25a',news:'#ff9f43',how:'#ff7b7b'};
+const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; // menu-button system colors
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl"><div class="sgrp links"><button data-a="sback">← Back</button><button data-a="shome">🏠 Home</button></div>
