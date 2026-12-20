@@ -183,7 +183,9 @@ function updateCrowd(dt){
   const gap=q.pd-tpd;let mvd=0;
   if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8);const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}else{q.pd=tpd;q.v=0}
   if(Math.abs(q.ln-tl)>.01){q.ln+=(tl-q.ln)*Math.min(1,dt*8);mvd=1}else q.ln=tl;
-  if(q.pd<600||mvd)fPlace(F,q);q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
+  if(q.pd<600||mvd||q.wk!==undefined)fPlace(F,q);
+  if(q.wk!==undefined){q.wk+=dt/1.2;const e=Math.max(0,Math.min(1,q.wk)),e2=e*e*(3-2*e);q.x=q.sx+(q.x-q.sx)*e2;q.y=q.sy+(q.y-q.sy)*e2;mvd=1;if(q.wk>=1)delete q.wk} // a wave rider walking from their car to the line
+  q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
 // the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
 function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);let best=null;const seen=new Array(NLR).fill(0);let n=0;
@@ -225,6 +227,17 @@ function departureJuice(b,sx,sy){
   marks.forEach((e,i)=>fx.push({k:'emo',m:e,x:L.ocx+(i-(marks.length-1)/2)*34,y:L.ocy-L.ory-6,t:-i*.07,life:1.3,still}));
  }
 }
+// small chip for the next wave: how many cars drive in, and after how many more vehicles leave
+let waveChipTxt=null;
+function waveChip(){const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
+ let txt='',lab='';if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
+  txt=left?'🚗+'+k+' · '+left:'🚗+'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
+ if(txt===waveChipTxt)return;waveChipTxt=txt;el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
+function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
+  b.st='lot';b.drv=1;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');
+  const[cx,cy]=busCenter(b),rid=waveRid[b.id]||[];delete waveRid[b.id];
+  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0];q.wk=-k*.035;q.sx=cx+(Math.random()-.5)*16;q.sy=cy+(Math.random()-.5)*10;q.x=q.sx;q.y=q.sy;let i=F.q.findIndex(o=>o.seq>q.seq);if(i<0)i=F.q.length;F.q.splice(i,0,q)});
+  refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
 function updateStep(dt,realDt){time+=dt;
  if(state==='play')lvT+=realDt; // level clock stays real-time: fast-forward never inflates analytics
@@ -234,9 +247,10 @@ function updateStep(dt,realDt){time+=dt;
  for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
   if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot()}else g.cool=.2}
  for(const br of bars)if(br.open&&br.ot<1)br.ot=Math.min(1,br.ot+dt/.45);
+ waveChip();if(state==='play')waveTick();
  for(const b of buses){
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
-  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
+  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drv)b.drv=Math.max(0,b.drv-dt/.7);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
   if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); // vehicles run a little quicker than real time, along exactly the same curves
@@ -274,10 +288,10 @@ function updateStep(dt,realDt){time+=dt;
  for(const f of fx){f.t+=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play')checkEnd(dt);
 }
-function crowdLeft(){return ringN+feeders.reduce((a,F)=>a+F.q.length,0)}
+function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
 function checkEnd(dt){
  const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0);
- if(!crowdLeft()&&!busy&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt')){endT+=dt;if(endT>.5)win();return}
+ if(!crowdLeft()&&!busy&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave')){endT+=dt;if(endT>.5)win();return}
  if(busy||!crowdLeft()){stuckT=0;return}
  if(freeSlot()>=0||(ferry&&!ferry.dock)){stuckT=0;return}
  if(anyBoardable()){stuckT=0;return}
@@ -815,8 +829,9 @@ function reliefSnapshot(){
  const busy=buses.some(b=>['drive','back'].includes(b.st))||jumpers.length||gars.some(g=>g.cool>=0);
  const remaining=buses.filter(b=>['lot','gar','belt'].includes(b.st));
  const parked=buses.filter(b=>b.st==='park');
- const queue=[...ring.filter(Boolean),...feeders.flatMap(F=>F.q)]
-  .sort((a,b)=>(a.seq??0)-(b.seq??0))
+ // riders already in the middle loop come first; the rest join in queue order (second-wave walkers included)
+ const bySeq=(a,b)=>(a.seq??0)-(b.seq??0);
+ const queue=[...ring.filter(Boolean).sort(bySeq),...feeders.flatMap(F=>F.q).sort(bySeq)]
   .map(q=>({c:q.c,g:q.g,lug:q.lug?1:0}));
  return{busy,remaining,parked,queue,fulls,dep,
   slots:slots.map(sl=>({k:sl.k,open:!!sl.open,bus:sl.bus}))};
