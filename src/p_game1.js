@@ -784,7 +784,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // Scenic relief is the same generated level with exactly one locked bay
  // opened free. Layout, queue, mechanics and paid-unlock pricing are unchanged.
  if(opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
- ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;pourDone=false;lvT=0;seqMin=0;
+ ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;crowdKt=undefined;pourDone=false;lvT=0;seqMin=0;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
  waveRid={};waveChipTxt=null;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
@@ -796,7 +796,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // where is the same opening fill as always, worked out first and then walked in)
  if(!globalThis.__noPresim){for(const F of feeders)for(const q of F.q)q.fF=F;
   const st=state;state='presim';let t=0;let lastN=-1,quiet=0;const PD=+(globalThis.__presimDt||1/15);while(t<60&&(!pourDone||quiet<3)){updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}state=st;crowdGather(0);
-  startBlocks();marchIn();crowdK=1;ringV=RSPD;lvT=0}
+  startBlocks();marchIn();crowdK=1;crowdKt=undefined;ringV=RSPD;lvT=0}
  unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent=n;$('lvl').setAttribute('aria-label','Level '+n);
  const arcEl=$('arc');if(arcEl){arcEl.hidden=true;arcEl.textContent='';arcEl.setAttribute('aria-label',arcL?'Arc stop '+arcL.pos+' of 5. '+arcL.focus+'. Tap for details.':'');if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}

@@ -778,7 +778,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='14a364';window.__p2build=__P2_BUILD;
+const __P2_BUILD='06edbd';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2279,7 +2279,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // Scenic relief is the same generated level with exactly one locked bay
  // opened free. Layout, queue, mechanics and paid-unlock pricing are unchanged.
  if(opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
- ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;pourDone=false;lvT=0;seqMin=0;
+ ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;crowdKt=undefined;pourDone=false;lvT=0;seqMin=0;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
  waveRid={};waveChipTxt=null;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
@@ -2291,7 +2291,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // where is the same opening fill as always, worked out first and then walked in)
  if(!globalThis.__noPresim){for(const F of feeders)for(const q of F.q)q.fF=F;
   const st=state;state='presim';let t=0;let lastN=-1,quiet=0;const PD=+(globalThis.__presimDt||1/15);while(t<60&&(!pourDone||quiet<3)){updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}state=st;crowdGather(0);
-  startBlocks();marchIn();crowdK=1;ringV=RSPD;lvT=0}
+  startBlocks();marchIn();crowdK=1;crowdKt=undefined;ringV=RSPD;lvT=0}
  unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent=n;$('lvl').setAttribute('aria-label','Level '+n);
  const arcEl=$('arc');if(arcEl){arcEl.hidden=true;arcEl.textContent='';arcEl.setAttribute('aria-label',arcL?'Arc stop '+arcL.pos+' of 5. '+arcL.focus+'. Tap for details.':'');if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
@@ -2550,7 +2550,7 @@ const crossed=(a0,a1,S)=>Math.floor((a1-S)/RT)!==Math.floor((a0-S)/RT);
 function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&b.color===c&&b.res<b.cap)return b}return null}
 function myTurn(F){const sq=F.q[0].seq;for(const G of feeders)if(G!==F&&G.q.length&&G.q[0].seq<sq)return false;return true}
 let RP=[];
-let crowdK=1,pourDone=false;
+let crowdK=1,crowdKt,pourDone=false;
 // Crowd color gathering, ported from Parkle 1 (drawRingQueue): display only.
 // Each color keeps a stable place in the order (assigned when it first
 // appears on the loop, dropped when it leaves), riders sort by that color
@@ -2669,7 +2669,10 @@ function updateCrowd(dt){
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
  // while a parked vehicle is waiting for riders, everyone on the loop walks 3x their pace so its color reaches the opening sooner
  const boarding=state==='play'&&slots.some(sl=>sl.bus>=0&&buses[sl.bus]&&buses[sl.bus].st==='park'&&wantsMore(buses[sl.bus]));
- const tgtK=rush?3:Math.max(!waiting?1:!pourDone?1.85:fill<.85?1.4:1,boarding?+(globalThis.__boostK||3):0);crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
+ // no parked car matches anyone yet: the loop strolls 30% slower; a matching car parks: everyone walks 3x until it fills.
+ // Every change in pace eases in and out (smoothed twice, so there is no sudden start or stop of the slow-down).
+ const tgtK=rush?3:boarding?+(globalThis.__boostK||3):(!waiting?1:!pourDone?1.85:fill<.85?1.4:1)*(pourDone?.7:1);
+ crowdKt=(crowdKt??crowdK)+(tgtK-(crowdKt??crowdK))*Math.min(1,dt*2.4);crowdK+=(crowdKt-crowdK)*Math.min(1,dt*2.4);
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi,phiDelta=ringV*dt;phi+=phiDelta;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
@@ -4554,7 +4557,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 14a364</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 06edbd</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4821,7 +4824,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='14a364';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='06edbd';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -4952,6 +4955,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.16',date:'Dec 20',category:'riders',title:'Less bounce',body:['Riders take small, smooth steps instead of bouncing','Fast walkers keep a steady step rhythm, and riders step gently into their car','While no parked car matches anyone, the loop walks 30% slower, easing in and out']},
  {version:'5.15',date:'Dec 20',category:'riders',title:'Big color blocks at the start',body:['Levels 1 to 200: the riders who start on the loop now stand in one big block per color, like the reference game','Same riders as before, so levels play exactly the same']},
  {version:'5.14',date:'Dec 20',category:'riders',title:'People that walk like people',body:['Steps follow each rider’s real pace: standing riders stand still, walking riders step','Riders lean into the way they are walking, and in 3D they lift off the ground on each step instead of sliding','The waiting lines on the roads step up front to back, each person a beat after the one ahead','The middle loop turns as one piece like a conveyor: riders keep their spot and board as they pass the opening','Each level starts with the road lines flowing down and wrapping around the empty loop','While a parked car waits for riders, everyone on the loop walks 3 times faster']},
  {version:'5.13',date:'Dec 20',category:'polish',title:'Daily spin, shiny',body:['The daily spin wheel is bigger and glossier, with chasing lights','The pointer flicks past every peg, then settles with a bounce','Confetti and coins burst when you win','Same prizes, same one free spin a day']},
@@ -5456,9 +5460,9 @@ function render(){
  for(const[x,y,q,mv]of vis){const ph=q.j*40;
   let sp=0;if(q._px!==undefined&&dtf>0){const ddx=x-q._px,ddy=y-q._py,d=Math.hypot(ddx,ddy);sp=d/dtf;if(d>.04){const k=Math.min(1,dtf*9);q.hx=(q.hx??0)+(ddx/d-(q.hx??0))*k;q.hy=(q.hy??1)+(ddy/d-(q.hy??1))*k}}
   q._px=x;q._py=y;q.spd=(q.spd||0)+(Math.min(sp,220)-(q.spd||0))*Math.min(1,dtf*8);
-  const s0=Math.max(0,Math.min(1,(q.spd-4)/28)),a=walk*s0*s0*(3-2*s0);q.gp=((q.gp??q.j*2)+q.spd*dtf/9)%2;
-  const hl=Math.hypot(q.hx??0,q.hy??1)||1,hx=(q.hx??0)/hl,hy=(q.hy??1)/hl,swv=Math.sin(q.gp*Math.PI)*.55*a,sw=-hy*swv,swy=hx*swv;
-  let bob=Math.abs(Math.sin(q.gp*Math.PI))*2*a+walk*(1-a)*.2*(1+Math.sin(time*2.1+ph));
+  const s0=Math.max(0,Math.min(1,(q.spd-4)/28)),a=walk*s0*s0*(3-2*s0);q.gp=((q.gp??q.j*2)+Math.min(q.spd,70)*dtf/14)%2;
+  const hl=Math.hypot(q.hx??0,q.hy??1)||1,hx=(q.hx??0)/hl,hy=(q.hy??1)/hl,swv=Math.sin(q.gp*Math.PI)*.3*a,sw=-hy*swv,swy=hx*swv;
+  const sg=Math.sin(q.gp*Math.PI);let bob=sg*sg*.55*a+walk*(1-a)*.12*(1+Math.sin(time*2.1+ph));
   const lk=q.lug&&fulls<1;drawRider(x+sw,y+3+swy,lk?COL.length:q.c,1,bob,hx,hy,.17*a);if(g3&&(lk||q.g!==undefined)){ctx=G3.ovx;if(lk){bob-=12}}
   if(lk){ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+sw,y+swy-6-bob)}
   else if(q.g!==undefined){const hx=x+sw+3,hy=y+swy-12-bob;ctx.strokeStyle='#3a3f58';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,hy+7);ctx.lineTo(hx,hy-2);ctx.stroke();ctx.fillStyle='#ffd23c';ctx.beginPath();ctx.moveTo(hx,hy-2);ctx.lineTo(hx+6,hy);ctx.lineTo(hx,hy+2.5);ctx.fill()}if(g3)ctx=cvx}
@@ -5494,8 +5498,8 @@ function render(){
   if(b.lift&&lift>.02){const hy=b.py-3-lift*14-8;ctx.strokeStyle='#3a3f58';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px,hy-60);ctx.lineTo(b.px,hy);ctx.stroke();ctx.strokeStyle='#ffcd3c';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.arc(b.px,hy+4,4,Math.PI*1.5,Math.PI*.9);ctx.stroke()}}
  // riders walking single file from the gate to their vehicle
  for(const j of jumpers){let x,y,k=1;if(j.del>0){x=j.x;y=j.y}else{const p=routeAt(j.rt,j.d);x=p.x;y=p.y;} // riders keep their full size all the way into the vehicle
-  const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&save.fx!==false&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*9:0;{const p2=j.del>0?null:routeAt(j.rt,Math.min(j.rt.tot,j.d+3));let hx=0,hy=1;if(p2){const dd=Math.hypot(p2.x-x,p2.y-y);if(dd>.01){hx=(p2.x-x)/dd;hy=(p2.y-y)/dd}}
-  drawRider(x,y+3,j.c,k,(reduced?0:Math.abs(Math.sin(j.d/6+j.j*3))*2.2)+hop,hx,hy,reduced||j.del>0?0:.17)}}
+  const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&save.fx!==false&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*3.5:0;{const p2=j.del>0?null:routeAt(j.rt,Math.min(j.rt.tot,j.d+3));let hx=0,hy=1;if(p2){const dd=Math.hypot(p2.x-x,p2.y-y);if(dd>.01){hx=(p2.x-x)/dd;hy=(p2.y-y)/dd}}
+  drawRider(x,y+3,j.c,k,(reduced?0:Math.pow(Math.sin(j.d/9+j.j*3),2)*.55)+hop,hx,hy,reduced||j.del>0?0:.17)}}
  for(const f of fx){if(f.k==='blk'){const b=buses[f.b];if(b&&b.st==='lot'){const[cx,cy]=busCenter(b),a=hAng(b),[bl,bw]=boardSize(b),still=reduced||save.fx===false;
    const al=still?.9:Math.min(1,(1-f.t/f.life)*2),pulse=still?0:Math.sin(time*14)*1.6;
    const x0=cx+Math.cos(a)*bl*.3,y0=cy-2+Math.sin(a)*bl*.3,x1=cx+Math.cos(a)*(f.dist+bl/2),y1=cy-2+Math.sin(a)*(f.dist+bl/2);
