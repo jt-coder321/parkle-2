@@ -25,31 +25,31 @@ function unlockCost(){return 20+unlockCount*10}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
  modal(`<h2>Open a spot</h2><p>${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p><div class="btns">${can?`<button class="big gold" data-a="buy"><span class="coin"></span>${c}</button>`:''}<button class="big plain" data-a="close">${can?'Not now':'OK'}</button></div>`,
  a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()})}
-function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();buzz('booster');openSpot(i)}
+function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();openSpot(i)}
 function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
-function pay(k,cost){const r=pay0(k,cost);if(r){objBooster();boostFx(k);anaBoost(k);buzz('booster')}return r}
+function pay(k,cost){const r=pay0(k,cost);if(r){objBooster();boostFx(k);anaBoost(k)}return r}
 function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
  if((b.st!=='lot'&&b.st!=='belt')||b.bump)return;tapped=true;lastAct=lvT;
  if(reliefRun.hintId>=0&&b.id!==reliefRun.hintId)clearReliefHint();
- if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');toast('Clear front first');return}
- if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');const k=b.lock-dep;toast('🔒 '+k+' more');return}
+ if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');toast('Clear front first');return}
+ if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz(18);const k=b.lock-dep;toast('🔒 '+k+' more');return}
  if(b.st==='belt'){const xs=clamp(Math.round(b.x),0,lv.cols-VW);if(!beltVis(b))return;
   if(pick){b.x=xs;b.st='lot';liftToVip(b);return}
-  if(beltCol(occ,lv.cols,lv.rows,xs)<0){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast('Lane blocked ↑');return}
-  if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast('No spots free');return}
-  b.x=xs;b.y=lv.rows+1;objTap();sfx('tap');buzz('tap');leaveLot(b);claim(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=dirAng(0);return}
+  if(beltCol(occ,lv.cols,lv.rows,xs)<0){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast('Lane blocked ↑');return}
+  if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');toast('No spots free');return}
+  b.x=xs;b.y=lv.rows+1;objTap();sfx('tap');leaveLot(b);claim(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=dirAng(0);return}
  if(pick){liftToVip(b);return}
  if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){const r=tandemGo(b);
-  if(r&&r.a){objTap();objTandem();sfx('tap');buzz('tap');sendOff(r.a,0);sendOff(r.c,.28);return}
-  objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(r&&r.why==='spots'?'Needs 2 spots':'Both roads blocked');return}
+  if(r&&r.a){objTap();objTandem();sfx('tap');sendOff(r.a,0);sendOff(r.c,.28);return}
+  objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast(r&&r.why==='spots'?'Needs 2 spots':'Both roads blocked');return}
  const pc=pathCheck(b,occ,lv.cols,lv.rows);
- if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');buzz('tap');return}
- if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;b.bump={t:0,dist:pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
- if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
- objTap();sfx('tap');buzz('tap');sendOff(b,0);
+ if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');return}
+ if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;b.bump={t:0,dist:pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz(18);moodTmp='😮';moodUntil=time+1.1;return}
+ if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
+ objTap();sfx('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
 function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;if(reliefRun.hintId===b.id)clearReliefHint();b.hid=false;b.spin=0;dep++;objSend(b);
@@ -99,15 +99,20 @@ const crossed=(a0,a1,S)=>Math.floor((a1-S)/RT)!==Math.floor((a0-S)/RT);
 function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&b.color===c&&b.res<b.cap)return b}return null}
 function myTurn(F){const sq=F.q[0].seq;for(const G of feeders)if(G!==F&&G.q.length&&G.q[0].seq<sq)return false;return true}
 let RP=[];
-let crowdK=1,pourDone=false,crowdGrpT=0;
-// Crowd color grouping (visual only): riders entering the loop pick the
-// empty lane next to the most same-color riders, and riders already on the
-// loop swap one cell at a time toward same-color neighbors along the circle,
-// so colors walk together instead of staying mixed. Queue order, rider
-// counts, row timing (gate arrival), boarding and people design are
-// unchanged. Hidden luggage riders never group by their secret color, and
-// tourist groups are never split up by a swap.
-const crowdKey=q=>!q||(q.lug&&fulls<1)?-1:q.c;
+let crowdK=1,pourDone=false;
+// Crowd color gathering, ported from Parkle 1 (drawRingQueue): display only.
+// Each color keeps a stable place in the order (assigned when it first
+// appears on the loop, dropped when it leaves), riders sort by that color
+// order then queue seq, targets spread evenly round the circle, and each
+// rider's display position eases toward its target every frame
+// (kRing=min(1,dt*2.2)), so same colors walk together in one solid block
+// with no stragglers. Logical ring cells never move, so queue order, rider
+// counts, gate timing, boarding, mechanics and people design are unchanged.
+// Entering and tourist-group riders gather too (a group shares one color and
+// consecutive seq, so it stays together). Hidden luggage gathers as its own
+// grey block, never by its secret color.
+const crowdKey=q=>!q?-1:(q.lug&&fulls<1)?99:q.c;
+let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
 function crowdScore(i,c){if(c<0||!NR)return 0;const r=Math.floor(i/NLR),l=i%NLR;let n=0;
  for(const[rr,ll,w]of[[r,l-1,3],[r,l+1,3],[(r+NR-1)%NR,l,1],[(r+1)%NR,l,1]]){if(ll<0||ll>=NLR)continue;const q=ring[rr*NLR+ll];if(q&&crowdKey(q)===c)n+=w}
  return n}
@@ -116,20 +121,25 @@ function crowdAdjacency(){let same=0,tot=0;for(let i=0;i<ring.length;i++){const 
  return{same,tot}}
 function entryLane(r,q){let best=-1,bs=-1;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;
   const sc=crowdScore(i,crowdKey(q));if(sc>bs){bs=sc;best=l}}return best}
-function regroupCrowd(){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
- // Strong grouping: sort riders by color into the occupied cells in ring
- // order, so each color forms one solid arc block walking together.
- // Protected riders (entering, tourist groups, hidden luggage) keep their
- // cell and are excluded from both sides. Moved riders keep a draw offset
- // that eases to zero, so they visibly walk to their group, no teleport.
- const cells=[],riders=[];
- for(let i=0;i<ring.length;i++){const q=ring[i];if(!q||q.ent||q.g!==undefined||crowdKey(q)<0)continue;cells.push(i);riders.push(q)}
- const from=new Map(riders.map(q=>[q,ring.indexOf(q)]));riders.sort((a,b)=>crowdKey(a)-crowdKey(b)||a.seq-b.seq);
- let moved=0;
- for(let k=0;k<cells.length;k++){const i=cells[k],q=riders[k];if(ring[i]===q)continue;
-  const j=from.get(q),[ax,ay]=cellXY(rp,Math.floor(j/NLR),j%NLR),[bx,by]=cellXY(rp,Math.floor(i/NLR),i%NLR);
-  q.ox=(q.ox||0)+ax-bx;q.oy=(q.oy||0)+ay-by;ring[i]=q;moved++}
+function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
+ if(crowdOrdLv!==lv){crowdOrdLv=lv;crowdOrd={};crowdOrdSeq=0}
+ const list=[],here=new Set();
+ for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const c=crowdKey(q);
+  here.add(c);if(crowdOrd[c]==null)crowdOrd[c]=++crowdOrdSeq;list.push({q,i,c})}
+ for(const c in crowdOrd)if(!here.has(+c))delete crowdOrd[c];
+ list.sort((a,b)=>crowdOrd[a.c]-crowdOrd[b.c]||a.q.seq-b.q.seq);
+ // Parkle 1 target: AO[floor(k*AO.length/list.length)], slots in ring order
+ const total=ring.length;let moved=0;
+ list.forEach((e,k)=>{const tgt=Math.floor(k*total/Math.max(1,list.length));e.q.ct=tgt;
+  const[cx,cy]=cellXY(rp,Math.floor(e.i/NLR),e.i%NLR),[tx,ty]=cellXY(rp,Math.floor(tgt/NLR),tgt%NLR);
+  e.q.tx=tx;e.q.ty=ty;if(tgt!==e.i)moved++});
  return moved}
+const regroupCrowd=()=>crowdGather(1/60);
+// color runs in gathered (target) order: every color must be exactly 1 run
+function crowdRuns(){const list=ring.filter(Boolean).slice()
+  .sort((a,b)=>(a.ct??0)-(b.ct??0)||a.seq-b.seq);const runs={};let prev=null;
+ for(const q of list){const c=crowdKey(q);if(c!==prev){runs[c]=(runs[c]||0)+1;prev=c}}
+ return runs}
 function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
@@ -139,7 +149,7 @@ function updateCrowd(dt){
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
    for(let n=0;n<NLR;n++){const q=frontPick(F);if(!q)break;const l=entryLane(r,q);if(l<0)break;const i=r*NLR+l;
-    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
+    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.dx=q.x;q.dy=q.y;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
  // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 25 a second, in its own file
@@ -153,20 +163,18 @@ function updateCrowd(dt){
     let bi=-1,bd=1e9;
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
     if(bi<0){b.gNext=time+.05/BOARD_K;break}
-    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0)+(q.gx||0),y+(q.oy||0)+(q.gy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
- crowdGrpT+=dt;if(crowdGrpT>=1.2){crowdGrpT=0;regroupCrowd()}
- const k=Math.exp(-dt*7);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
+    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
+ crowdGather(dt);
+ const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
-  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}continue}
-  if(q.ox||q.oy){q.ox*=k;q.oy*=k;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
-  // visual drift toward nearby same-color riders (capped, eased): the
-  // logical cell never moves, so boarding and gate timing are untouched
-  let tx=0,ty=0;const ck=crowdKey(q);
-  if(ck>=0&&RP.length===NR){const r=Math.floor(i/NLR),l=i%NLR,[cx,cy]=cellXY(RP,r,l);let sx=0,sy=0,n=0;
-   for(let dr=-2;dr<=2;dr++)for(let dl=-1;dl<=1;dl++){if(!dr&&!dl)continue;const ll=l+dl;if(ll<0||ll>=NLR)continue;
-    const o=ring[((r+dr+NR)%NR)*NLR+ll];if(!o||crowdKey(o)!==ck)continue;const[ox2,oy2]=cellXY(RP,(r+dr+NR)%NR,ll);sx+=ox2-cx;sy+=oy2-cy;n++}
-   if(n){tx=sx/n*.22;ty=sy/n*.22;const d=Math.hypot(tx,ty);if(d>4.5){tx*=4.5/d;ty*=4.5/d}}}
-  q.gx=(q.gx||0)+(tx-(q.gx||0))*Math.min(1,dt*3);q.gy=(q.gy||0)+(ty-(q.gy||0))*Math.min(1,dt*3)}
+  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}}
+  else if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=Math.min(d*kRing,110*dt);q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
+  // Parkle 1 gather: absolute display position (dispPos) eases toward the
+  // color-block target (kRing=min(1,dt*2.2)), speed-capped so riders
+  // visibly walk/run to their group and never teleport.
+  if(q.dx===undefined){const[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.dx=cx+(q.ox||0);q.dy=cy+(q.oy||0)}
+  const dx=(q.tx??q.dx)-q.dx,dy=(q.ty??q.dy)-q.dy,d=Math.hypot(dx,dy);
+  if(d>.01){const st=Math.min(d*kRing,220*dt);q.dx+=dx/d*st;q.dy+=dy/d*st}}
  // waiting lines: each rider walks down its road to its place in line
  for(const F of feeders){const cnt=new Array(NLR).fill(0);for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
@@ -206,7 +214,7 @@ function departureJuice(b,sx,sy){
    for(let k=0;k<14+chainN*6;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*22,y:sy-14,vx:(Math.random()-.5)*300,vy:-140-Math.random()*240,g:560,t:0,life:.8+Math.random()*.5,c:cols[k%cols.length],r:Math.random()*6});
    for(let k=0;k<5;k++)fx.push({k:'puff',x:sx+(Math.random()-.5)*26,y:sy+16,t:0,life:.5,r:3+Math.random()*3});
   }
-  buzz(chainN>=3?'chainBig':'chain');
+  buzz(chainN>=3?[18,30,18]:14);
  }
  // crowd cheer as the lot nears clear: once at 3 vehicles left, once at 1
  const left=buses.filter(x=>x.st!=='gone'&&x.st!=='leave').length;
@@ -253,7 +261,7 @@ function updateStep(dt,realDt){time+=dt;
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
    if(Math.random()<dv*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
    if(b.st==='leave'&&b.d>22){if(slots[b.slot].bus===b.id)slots[b.slot].bus=-1;if(b.slot2!==undefined&&slots[b.slot2].bus===b.id)slots[b.slot2].bus=-1}
-   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=parkCenter(b);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
+   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=parkCenter(b);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz(8);const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
   }
   if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
@@ -1346,7 +1354,7 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
  const forkPending=forkPendingForWin(n,frontier);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
- rewNow=save.coins-old;persist();try{checkUpdate('win')}catch(e){}coinShow=old;sfx('win');buzz('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
+ rewNow=save.coins-old;persist();try{checkUpdate('win')}catch(e){}coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
  const momChip=winChip('momwin','Streak 🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Streak · '+mom.text);
@@ -1385,7 +1393,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift');if(typeof started!=='undefined'&&started)try{maybeMechSplash(tr.n)||maybeSysSplash(tr.n)}catch(e){}}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){resetHold();anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
+function lose(){resetHold();anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
