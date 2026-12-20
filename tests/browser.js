@@ -859,10 +859,14 @@ async function runFrames(page, frames, stepMs = 16.666) {
       const mc = document.querySelector('#mcard button[data-a="ok"]');if (mc && !document.getElementById('modal').hidden) mc.click();
       for (let k = 0; k < 400 && G.state === 'play' && G.buses.filter(b => b.st === 'wave').length === first; k++) {
         const fr = G.buses.filter(x => x.st === 'lot' && G.canTap(x) && G.pathCheck(x).ok);if (k === 0) {free0 = fr.length;slot0 = G.freeSlot();}
-        // play the way the game's own hint would (a proven safe vehicle), so the level is not lost before the wave
-        const h = G.solveReliefHint();const pick = h && h.status === 'safe' && h.action === 'send' ? G.buses[h.id] : null;
-        if (pick && G.canTap(pick) && G.freeSlot() >= 0) {G.busTap(pick.id);taps++;}
-        window.__runFrames(30, 16.666);
+        // hint is honestly unknown while a wave is pending, so play the
+        // strongest color showing: most riders of that color on the loop
+        const counts = {};for (const q of G.ring) if (q) counts[q.c] = (counts[q.c] || 0) + 1;
+        const pick = fr.slice().sort((a, b) =>
+          ((counts[b.color] || 0) - Math.max(0, b.cap - (counts[b.color] || 0))) -
+          ((counts[a.color] || 0) - Math.max(0, a.cap - (counts[a.color] || 0))))[0] || null;
+        if (pick && G.canTap(pick) && G.freeSlot() >= 0 && !G.buses.some(x => x.st === 'drive')) {G.busTap(pick.id);taps++;}
+        window.__runFrames(90, 16.666);
       }
       window.__runFrames(12, 16.666);
       const chip = document.getElementById('wave');

@@ -79,11 +79,19 @@ function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);retur
  // a save that can't be read is set aside, never written over
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
  try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
-let loaded=null;try{loaded=readJSON(localStorage.getItem('parkle2'),'main')}catch(e){}
+let loaded=null,saveLastJSON=null,saveLastNative=null,saveImportPending=false;
+try{saveLastJSON=localStorage.getItem('parkle2');loaded=readJSON(saveLastJSON,'main')}catch(e){}
 // the Android app keeps a second copy of the save and hands over older copies; take whatever went furthest
-try{const im=localStorage.getItem('parkle2.import');if(im){loaded=mergeSave(loaded,readJSON(im,'import'));localStorage.removeItem('parkle2.import')}}catch(e){}
-try{if(NATIVE&&NATIVE.getSave)loaded=mergeSave(loaded,readJSON(NATIVE.getSave(),'app'))}catch(e){}
-try{if(!loaded)loaded=readJSON(localStorage.getItem('parkle2.prev'),'prev')}catch(e){}
+// import is only consumed after a durable write (writeSave removes it), so a
+// crash/quota failure at boot cannot lose the imported progress
+try{const im=localStorage.getItem('parkle2.import');if(im){loaded=mergeSave(loaded,readJSON(im,'import'));saveImportPending=true}}catch(e){}
+try{if(NATIVE&&NATIVE.getSave){saveLastNative=NATIVE.getSave();loaded=mergeSave(loaded,readJSON(saveLastNative,'app'))}}catch(e){}
+// Spare copy: merge it only when it is actually further than main (a stale
+// tab overwrote main, or main is gone). Merging prev unconditionally would
+// resurrect every coin spend, because prev is always the prior state.
+try{const pv=readJSON(localStorage.getItem('parkle2.prev'),'prev');
+ if(pv&&(!loaded||(pv.max||1)>(loaded.max||1)||(pv.updatedAt||0)>(loaded.updatedAt||0)||
+   Object.keys(pv.won||{}).length>Object.keys(loaded.won||{}).length))loaded=mergeSave(loaded,pv)}catch(e){}
 if(loaded)save=Object.assign(save,loaded);
 try{if(typeof bootSet==='function')bootSet(58,'Loading progress…')}catch(e){}
 try{if(NATIVE&&NATIVE.getSb&&!localStorage.getItem('parkle2.sb')){const sb=NATIVE.getSb();if(sb)localStorage.setItem('parkle2.sb',sb)}}catch(e){}
@@ -172,11 +180,24 @@ function reqInit(){
 }
 reqInit();
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
-function persist(){save.updatedAt=Date.now();const r=writeSave();try{cloudPush()}catch(e){}return r}
+let saveFailToasted=false;
+function persist(){save.updatedAt=Date.now();const r=writeSave();
+ if(!r.main&&!r.native&&!saveFailToasted){saveFailToasted=true;
+  try{if(typeof toast==='function')toast("⚠️ Couldn't save",2200)}catch(e){}}
+ try{cloudPush()}catch(e){}return r}
 // write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage.
 // Each copy is attempted on its own: a spare-copy or app-storage failure must never skip the main
 // progress save. Returns per-copy status (true written, false failed, null not attempted).
-function writeSave(){let j;try{j=JSON.stringify(save)}catch(e){return{main:false,prev:null,native:null,recovered:false}}
+function writeSave(){
+ // Merge-on-write (progress #1): if another tab/app copy saved since this
+ // copy last wrote, merge that copy in first instead of overwriting it with
+ // stale progress. Detection is by exact JSON, not timestamps, so a stale
+ // tab stamping a fresh updatedAt cannot look newer than real progress.
+ try{const cur0=localStorage.getItem('parkle2');
+  if(cur0&&cur0!==saveLastJSON){const o=readJSON(cur0,'main');if(o)save=mergeSave(save,o)}}catch(e){}
+ try{if(NATIVE&&NATIVE.getSave){const nv=NATIVE.getSave();
+  if(nv&&nv!==saveLastNative&&nv!==saveLastJSON){const o=readJSON(nv,'app');if(o)save=mergeSave(save,o)}}}catch(e){}
+ let j;try{j=JSON.stringify(save)}catch(e){return{main:false,prev:null,native:null,recovered:false}}
  const r={main:false,prev:null,native:null,recovered:false};let cur=null,curOk=false;
  try{cur=localStorage.getItem('parkle2')}catch(e){}
  try{const o=cur&&JSON.parse(cur);curOk=!!(o&&typeof o==='object')}catch(e){}
@@ -191,7 +212,20 @@ function writeSave(){let j;try{j=JSON.stringify(save)}catch(e){return{main:false
   // if main is unreadable the spare may be the only good copy and is never deleted.
   if(curOk){try{localStorage.removeItem('parkle2.prev')}catch(e){}
    try{localStorage.setItem('parkle2',j);r.main=true;r.recovered=true}catch(e){}}}
+ if(r.main)saveLastJSON=j;
+ if(r.native)saveLastNative=j;
+ if((r.main||r.native)&&saveImportPending){saveImportPending=false;
+  try{localStorage.removeItem('parkle2.import')}catch(e){}}
  return r}
+// Another tab saved: merge it in live (never overwrite), refresh the bar.
+// Merge-on-write above is the backstop for the same-instant race.
+try{window.addEventListener('storage',e=>{
+ if(!e||e.key!=='parkle2'||!e.newValue||e.newValue===saveLastJSON)return;
+ const o=readJSON(e.newValue,'main');if(!o)return;
+ save=mergeSave(save,o);saveLastJSON=e.newValue;
+ try{if(typeof updateBar==='function')updateBar()}catch(err){}
+ try{if(typeof updateNewsBadge==='function')updateNewsBadge()}catch(err){}
+})}catch(e){}
 
 // ===== difficulty analytics (local only, aggregate counts, no personal data) =====
 // save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
