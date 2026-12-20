@@ -99,15 +99,20 @@ const crossed=(a0,a1,S)=>Math.floor((a1-S)/RT)!==Math.floor((a0-S)/RT);
 function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&b.color===c&&b.res<b.cap)return b}return null}
 function myTurn(F){const sq=F.q[0].seq;for(const G of feeders)if(G!==F&&G.q.length&&G.q[0].seq<sq)return false;return true}
 let RP=[];
-let crowdK=1,pourDone=false,crowdGrpT=0;
-// Crowd color grouping (visual only): riders entering the loop pick the
-// empty lane next to the most same-color riders, and riders already on the
-// loop swap one cell at a time toward same-color neighbors along the circle,
-// so colors walk together instead of staying mixed. Queue order, rider
-// counts, row timing (gate arrival), boarding and people design are
-// unchanged. Hidden luggage riders never group by their secret color, and
-// tourist groups are never split up by a swap.
-const crowdKey=q=>!q||(q.lug&&fulls<1)?-1:q.c;
+let crowdK=1,pourDone=false;
+// Crowd color gathering, ported from Parkle 1 (drawRingQueue): display only.
+// Each color keeps a stable place in the order (assigned when it first
+// appears on the loop, dropped when it leaves), riders sort by that color
+// order then queue seq, targets spread evenly round the circle, and each
+// rider's display position eases toward its target every frame
+// (kRing=min(1,dt*2.2)), so same colors walk together in one solid block
+// with no stragglers. Logical ring cells never move, so queue order, rider
+// counts, gate timing, boarding, mechanics and people design are unchanged.
+// Entering and tourist-group riders gather too (a group shares one color and
+// consecutive seq, so it stays together). Hidden luggage gathers as its own
+// grey block, never by its secret color.
+const crowdKey=q=>!q?-1:(q.lug&&fulls<1)?99:q.c;
+let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
 function crowdScore(i,c){if(c<0||!NR)return 0;const r=Math.floor(i/NLR),l=i%NLR;let n=0;
  for(const[rr,ll,w]of[[r,l-1,3],[r,l+1,3],[(r+NR-1)%NR,l,1],[(r+1)%NR,l,1]]){if(ll<0||ll>=NLR)continue;const q=ring[rr*NLR+ll];if(q&&crowdKey(q)===c)n+=w}
  return n}
@@ -116,20 +121,25 @@ function crowdAdjacency(){let same=0,tot=0;for(let i=0;i<ring.length;i++){const 
  return{same,tot}}
 function entryLane(r,q){let best=-1,bs=-1;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;
   const sc=crowdScore(i,crowdKey(q));if(sc>bs){bs=sc;best=l}}return best}
-function regroupCrowd(){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
- // Strong grouping: sort riders by color into the occupied cells in ring
- // order, so each color forms one solid arc block walking together.
- // Protected riders (entering, tourist groups, hidden luggage) keep their
- // cell and are excluded from both sides. Moved riders keep a draw offset
- // that eases to zero, so they visibly walk to their group, no teleport.
- const cells=[],riders=[];
- for(let i=0;i<ring.length;i++){const q=ring[i];if(!q||q.ent||q.g!==undefined||crowdKey(q)<0)continue;cells.push(i);riders.push(q)}
- const from=new Map(riders.map(q=>[q,ring.indexOf(q)]));riders.sort((a,b)=>crowdKey(a)-crowdKey(b)||a.seq-b.seq);
- let moved=0;
- for(let k=0;k<cells.length;k++){const i=cells[k],q=riders[k];if(ring[i]===q)continue;
-  const j=from.get(q),[ax,ay]=cellXY(rp,Math.floor(j/NLR),j%NLR),[bx,by]=cellXY(rp,Math.floor(i/NLR),i%NLR);
-  q.ox=(q.ox||0)+ax-bx;q.oy=(q.oy||0)+ay-by;ring[i]=q;moved++}
+function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
+ if(crowdOrdLv!==lv){crowdOrdLv=lv;crowdOrd={};crowdOrdSeq=0}
+ const list=[],here=new Set();
+ for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const c=crowdKey(q);
+  here.add(c);if(crowdOrd[c]==null)crowdOrd[c]=++crowdOrdSeq;list.push({q,i,c})}
+ for(const c in crowdOrd)if(!here.has(+c))delete crowdOrd[c];
+ list.sort((a,b)=>crowdOrd[a.c]-crowdOrd[b.c]||a.q.seq-b.q.seq);
+ // Parkle 1 target: AO[floor(k*AO.length/list.length)], slots in ring order
+ const total=ring.length;let moved=0;
+ list.forEach((e,k)=>{const tgt=Math.floor(k*total/Math.max(1,list.length));e.q.ct=tgt;
+  const[cx,cy]=cellXY(rp,Math.floor(e.i/NLR),e.i%NLR),[tx,ty]=cellXY(rp,Math.floor(tgt/NLR),tgt%NLR);
+  e.q.tx=tx;e.q.ty=ty;if(tgt!==e.i)moved++});
  return moved}
+const regroupCrowd=()=>crowdGather(1/60);
+// color runs in gathered (target) order: every color must be exactly 1 run
+function crowdRuns(){const list=ring.filter(Boolean).slice()
+  .sort((a,b)=>(a.ct??0)-(b.ct??0)||a.seq-b.seq);const runs={};let prev=null;
+ for(const q of list){const c=crowdKey(q);if(c!==prev){runs[c]=(runs[c]||0)+1;prev=c}}
+ return runs}
 function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
@@ -139,7 +149,7 @@ function updateCrowd(dt){
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
    for(let n=0;n<NLR;n++){const q=frontPick(F);if(!q)break;const l=entryLane(r,q);if(l<0)break;const i=r*NLR+l;
-    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
+    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.dx=q.x;q.dy=q.y;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=0;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
  // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 25 a second, in its own file
@@ -153,20 +163,18 @@ function updateCrowd(dt){
     let bi=-1,bd=1e9;
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
     if(bi<0){b.gNext=time+.05/BOARD_K;break}
-    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0)+(q.gx||0),y+(q.oy||0)+(q.gy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
- crowdGrpT+=dt;if(crowdGrpT>=1.2){crowdGrpT=0;regroupCrowd()}
- const k=Math.exp(-dt*7);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
+    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
+ crowdGather(dt);
+ const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
-  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}continue}
-  if(q.ox||q.oy){q.ox*=k;q.oy*=k;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
-  // visual drift toward nearby same-color riders (capped, eased): the
-  // logical cell never moves, so boarding and gate timing are untouched
-  let tx=0,ty=0;const ck=crowdKey(q);
-  if(ck>=0&&RP.length===NR){const r=Math.floor(i/NLR),l=i%NLR,[cx,cy]=cellXY(RP,r,l);let sx=0,sy=0,n=0;
-   for(let dr=-2;dr<=2;dr++)for(let dl=-1;dl<=1;dl++){if(!dr&&!dl)continue;const ll=l+dl;if(ll<0||ll>=NLR)continue;
-    const o=ring[((r+dr+NR)%NR)*NLR+ll];if(!o||crowdKey(o)!==ck)continue;const[ox2,oy2]=cellXY(RP,(r+dr+NR)%NR,ll);sx+=ox2-cx;sy+=oy2-cy;n++}
-   if(n){tx=sx/n*.22;ty=sy/n*.22;const d=Math.hypot(tx,ty);if(d>4.5){tx*=4.5/d;ty*=4.5/d}}}
-  q.gx=(q.gx||0)+(tx-(q.gx||0))*Math.min(1,dt*3);q.gy=(q.gy||0)+(ty-(q.gy||0))*Math.min(1,dt*3)}
+  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}}
+  else if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=Math.min(d*kRing,110*dt);q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
+  // Parkle 1 gather: absolute display position (dispPos) eases toward the
+  // color-block target (kRing=min(1,dt*2.2)), speed-capped so riders
+  // visibly walk/run to their group and never teleport.
+  if(q.dx===undefined){const[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.dx=cx+(q.ox||0);q.dy=cy+(q.oy||0)}
+  const dx=(q.tx??q.dx)-q.dx,dy=(q.ty??q.dy)-q.dy,d=Math.hypot(dx,dy);
+  if(d>.01){const st=Math.min(d*kRing,220*dt);q.dx+=dx/d*st;q.dy+=dy/d*st}}
  // waiting lines: each rider walks down its road to its place in line
  for(const F of feeders){const cnt=new Array(NLR).fill(0);for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
