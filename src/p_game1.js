@@ -362,7 +362,7 @@ const openSpots=l=>!l?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
-function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=100&&(tier==='e'||tier==='m'); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
+function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=200&&(tier==='e'||tier==='m'); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
  const nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
  const K=arc?arc.K:n<=2?2:tier==='e'?3:(tier==='h'||tier==='x')&&n>10?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
  const dens=Math.min(.95,(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0));
@@ -716,7 +716,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n<=100&&(lv.tier==='e'||lv.tier==='m')?(lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?.32:lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
+function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n<=200&&(lv.tier==='e'||lv.tier==='m')?(lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?.32:lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
