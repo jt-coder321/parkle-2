@@ -120,13 +120,21 @@ async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60
  if(!r||!r.ok)r=await fetch(SB.url+'/auth/v1/signup',{method:'POST',headers:H,body:'{}'});
  if(!r.ok)throw new Error('sign-in '+r.status);const j=await r.json();
  sbSess={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(st&&st.uid)||null};try{(()=>{try{if(NATIVE&&NATIVE.putSb)NATIVE.putSb(JSON.stringify(sbSess))}catch(e){}})(),localStorage.setItem('parkle2.sb',JSON.stringify(sbSess))}catch(e){}return sbSess}
+// Dec 20: one board row per player. Each save gets a permanent random player key the first time it runs; it travels
+// with the save, backup codes and app updates. The board function keeps one row per key at its highest level, so a new
+// sign-in or a second copy never adds a row. Falls back to the old per-sign-in row if the board function is missing.
+function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.pid))return save.pid;let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}save.pid=h;try{persistLocal()}catch(e){}return h}
 async function sbUpsert(name,level){const a=await sbAuth();if(!a.uid)throw new Error('no id');
+ try{const pid=playerKey();const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_name:name,p_level:level})});
+  if(rr.ok){const v=await rr.json();return Math.max(level,Math.floor(+v||0))}if(rr.status!==404)throw new Error('submit '+rr.status)}catch(e){if(!/404/.test(String(e&&e.message))&&!(e instanceof TypeError))throw e}
  // never lower a player's board level: a copy with less progress must not overwrite a higher row
  const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level&id=eq.'+encodeURIComponent(a.uid),{headers:{apikey:SB.key,Authorization:'Bearer '+a.token}});
  if(!cur.ok)throw new Error('read '+cur.status);const rows=await cur.json();const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
  const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()})});
  if(!r.ok)throw new Error('save '+r.status);return lvl}
-async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=100',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);return r.json()}
+async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);
+ // safety net: each name shows once, at its highest level (rows come sorted, so the first of a name is its best)
+ const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
 // anonymous difficulty analytics: level/event/booster/version only, no name, no device id, no account id.
 // Events queue in the save and flush when public.parkle2_analytics exists (see README for the one-time table + policies).
 let anaBusy=false,anaNextTry=0,anaBackoff=0;
@@ -320,6 +328,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.20',date:'Dec 20',category:'leaderboard',title:'One row per player',body:['Each save gets a permanent player key that travels with your backup code and app updates','The leaderboard keeps one row per player at your highest level, so a new sign-in or a second copy never adds a duplicate','Each name shows once on the board']},
  {version:'5.19',date:'Dec 20',category:'riders',title:'Board on the first pass',body:['Riders who match a parked car step out on their first pass by the opening, never another lap','A whole row of matching riders steps out together','Riders just stepping onto the loop can board right away','While a parked car\u2019s riders wait at the front of a road line, the loop keeps its pace so they step in sooner']},
  {version:'5.18',date:'Dec 20',category:'levels',title:'Levels 11 to 100 make you think',body:['Easy and medium levels keep fewer riders in the middle loop, so careless taps cost more','Medium levels have one more color, more blocked cars and fuller lots','Each level uses the version whose difficulty fits its tier (easy, medium, hard, super hard)','Open spots are unchanged']},
  {version:'5.17',date:'Dec 20',category:'riders',title:'Slow loop means nothing to wait for',body:['The loop now strolls 30% slower whenever no one on it matches a parked car, even with a car parked','It speeds up only while matching riders are on their way to a car','Every speed change eases in and out']},
