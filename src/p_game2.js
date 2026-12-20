@@ -25,31 +25,31 @@ function unlockCost(){return 20+unlockCount*10}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
  modal(`<h2>Open a spot</h2><p>${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p><div class="btns">${can?`<button class="big gold" data-a="buy"><span class="coin"></span>${c}</button>`:''}<button class="big plain" data-a="close">${can?'Not now':'OK'}</button></div>`,
  a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()})}
-function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();openSpot(i)}
+function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();buzz('booster');openSpot(i)}
 function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
-function pay(k,cost){const r=pay0(k,cost);if(r){objBooster();boostFx(k);anaBoost(k)}return r}
+function pay(k,cost){const r=pay0(k,cost);if(r){objBooster();boostFx(k);anaBoost(k);buzz('booster')}return r}
 function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
  if((b.st!=='lot'&&b.st!=='belt')||b.bump)return;tapped=true;lastAct=lvT;
  if(reliefRun.hintId>=0&&b.id!==reliefRun.hintId)clearReliefHint();
- if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');toast('Clear front first');return}
- if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz(18);const k=b.lock-dep;toast('🔒 '+k+' more');return}
+ if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');toast('Clear front first');return}
+ if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');const k=b.lock-dep;toast('🔒 '+k+' more');return}
  if(b.st==='belt'){const xs=clamp(Math.round(b.x),0,lv.cols-VW);if(!beltVis(b))return;
   if(pick){b.x=xs;b.st='lot';liftToVip(b);return}
-  if(beltCol(occ,lv.cols,lv.rows,xs)<0){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast('Lane blocked ↑');return}
-  if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');toast('No spots free');return}
-  b.x=xs;b.y=lv.rows+1;objTap();sfx('tap');leaveLot(b);claim(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=dirAng(0);return}
+  if(beltCol(occ,lv.cols,lv.rows,xs)<0){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast('Lane blocked ↑');return}
+  if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast('No spots free');return}
+  b.x=xs;b.y=lv.rows+1;objTap();sfx('tap');buzz('tap');leaveLot(b);claim(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=dirAng(0);return}
  if(pick){liftToVip(b);return}
  if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){const r=tandemGo(b);
-  if(r&&r.a){objTap();objTandem();sfx('tap');sendOff(r.a,0);sendOff(r.c,.28);return}
-  objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz(18);toast(r&&r.why==='spots'?'Needs 2 spots':'Both roads blocked');return}
+  if(r&&r.a){objTap();objTandem();sfx('tap');buzz('tap');sendOff(r.a,0);sendOff(r.c,.28);return}
+  objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(r&&r.why==='spots'?'Needs 2 spots':'Both roads blocked');return}
  const pc=pathCheck(b,occ,lv.cols,lv.rows);
- if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');return}
- if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;b.bump={t:0,dist:pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz(18);moodTmp='😮';moodUntil=time+1.1;return}
- if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
- objTap();sfx('tap');sendOff(b,0);
+ if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');buzz('tap');return}
+ if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;b.bump={t:0,dist:pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
+ if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
+ objTap();sfx('tap');buzz('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
 function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;if(reliefRun.hintId===b.id)clearReliefHint();b.hid=false;b.spin=0;dep++;objSend(b);
@@ -206,7 +206,7 @@ function departureJuice(b,sx,sy){
    for(let k=0;k<14+chainN*6;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*22,y:sy-14,vx:(Math.random()-.5)*300,vy:-140-Math.random()*240,g:560,t:0,life:.8+Math.random()*.5,c:cols[k%cols.length],r:Math.random()*6});
    for(let k=0;k<5;k++)fx.push({k:'puff',x:sx+(Math.random()-.5)*26,y:sy+16,t:0,life:.5,r:3+Math.random()*3});
   }
-  buzz(chainN>=3?[18,30,18]:14);
+  buzz(chainN>=3?'chainBig':'chain');
  }
  // crowd cheer as the lot nears clear: once at 3 vehicles left, once at 1
  const left=buses.filter(x=>x.st!=='gone'&&x.st!=='leave').length;
@@ -253,7 +253,7 @@ function updateStep(dt,realDt){time+=dt;
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
    if(Math.random()<dv*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
    if(b.st==='leave'&&b.d>22){if(slots[b.slot].bus===b.id)slots[b.slot].bus=-1;if(b.slot2!==undefined&&slots[b.slot2].bus===b.id)slots[b.slot2].bus=-1}
-   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=parkCenter(b);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz(8);const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
+   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=parkCenter(b);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
   }
   if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
@@ -1346,7 +1346,7 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
  const forkPending=forkPendingForWin(n,frontier);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
- rewNow=save.coins-old;persist();try{checkUpdate('win')}catch(e){}coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
+ rewNow=save.coins-old;persist();try{checkUpdate('win')}catch(e){}coinShow=old;sfx('win');buzz('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
  const momChip=winChip('momwin','Streak 🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Streak · '+mom.text);
@@ -1385,7 +1385,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift');if(typeof started!=='undefined'&&started)try{maybeMechSplash(tr.n)||maybeSysSplash(tr.n)}catch(e){}}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){resetHold();anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz([30,60,30]);updateBar();updateReliefBtn();const tk=++loseTok;
+function lose(){resetHold();anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
