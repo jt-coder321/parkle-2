@@ -21,28 +21,58 @@ function anyBoardable(){for(const sl of slots){if(sl.bus<0)continue;const b=buse
 const grey=i=>slots[i]&&slots[i].open&&slots[i].k==='open';
 function freePair(){for(let i=1;i<slots.length-1;i++)if(grey(i)&&grey(i+1)&&slots[i].bus<0&&slots[i+1].bus<0)return i;return-1}
 function freeGrey(){let n=0;for(let i=1;i<slots.length;i++)if(grey(i)&&slots[i].bus<0)n++;return n}
-// two free bays apart: slide one parked vehicle over so they touch
-function makePair(){if(freePair()>=0)return freePair();if(freeGrey()<2)return-1;
- for(let f=1;f<slots.length;f++){if(!grey(f)||slots[f].bus>=0)continue;
-  for(const n of[f+1,f-1]){if(!grey(n))continue;const v=buses[slots[n].bus];if(!v||v.st!=='park'||v.slot2!==undefined||v.slot!==n)continue;
-   if(jumpers.some(j=>j.b===v))continue;
-   for(let g=1;g<slots.length;g++){if(g===f||g===n||!grey(g)||slots[g].bus>=0)continue;
-    const ox_=parkCenter(v)[0];slots[n].bus=-1;slots[g].bus=v.id;v.slot=g;v.slide=ox_-parkCenter(v)[0];sfx('tap');return freePair()}}}
- return-1}
 function parkCenter(b){if(b.slot2!==undefined)return[(SLOT_X(b.slot)+SLOT_X(b.slot2))/2,L.slotY];return slotCenter(b.slot)}
-// pick a bay for b and send it; false if none
-function claim(b){
- if(b.heavy){const i=makePair();if(i<0)return false;b.slot=i;b.slot2=i+1;slots[i].bus=slots[i+1].bus=b.id;return true}
- const si=freeSlot();if(si<0)return false;b.slot=si;delete b.slot2;slots[si].bus=b.id;return true}
-function bayFree(b){return b.heavy?(freePair()>=0||freeGrey()>=2):freeSlot()>=0}
+// Reserve-first bay planning (audit fix): planBay is pure - it simulates
+// slot occupancy (plus any slots already reserved by a tandem partner) and
+// returns a reservation or null, mutating nothing. bayFree and claim share
+// this one predicate, so a tap can never pass the check, clear the vehicle
+// out of the lot, and then fail to find a bay. commitBay applies the plan
+// (including sliding one parked vehicle so two grey bays touch).
+function planBay(b,taken){
+ const occS=slots.map(sl=>sl.bus);
+ if(taken)for(const i of taken)occS[i]=-2;
+ const freeGreyAt=i=>grey(i)&&occS[i]<0&&occS[i]!==-2;
+ if(b.heavy){
+  for(let i=1;i<slots.length-1;i++)if(freeGreyAt(i)&&freeGreyAt(i+1))return{slot:i,slot2:i+1};
+  let fg=0;for(let i=1;i<slots.length;i++)if(freeGreyAt(i))fg++;
+  if(fg<2)return null;
+  for(let f=1;f<slots.length;f++){if(!freeGreyAt(f))continue;
+   for(const n of[f+1,f-1]){if(!grey(n)||occS[n]<0)continue;
+    const v=buses[occS[n]];if(!v||v.st!=='park'||v.slot2!==undefined||v.slot!==n)continue;
+    if(jumpers.some(j=>j.b===v))continue;
+    for(let g=1;g<slots.length;g++){if(g===f||g===n||!freeGreyAt(g))continue;
+     const sim=occS.slice();sim[n]=-1;sim[g]=v.id;
+     for(let i=1;i<slots.length-1;i++)
+      if(grey(i)&&grey(i+1)&&sim[i]<0&&sim[i]!==-2&&sim[i+1]<0&&sim[i+1]!==-2)
+       return{slot:i,slot2:i+1,slide:{v,from:n,to:g}}}}}
+  return null}
+ for(let i=1;i<slots.length;i++)if(slotOk(i)&&!(taken&&taken.has(i)))return{slot:i};
+ return null}
+function commitBay(b,plan){
+ if(plan.slide){const{v,from,to}=plan.slide,ox_=parkCenter(v)[0];
+  slots[from].bus=-1;slots[to].bus=v.id;v.slot=to;v.slide=ox_-parkCenter(v)[0];sfx('tap')}
+ b.slot=plan.slot;
+ if(plan.slot2!==undefined)b.slot2=plan.slot2;else delete b.slot2;
+ slots[plan.slot].bus=b.id;
+ if(plan.slot2!==undefined)slots[plan.slot2].bus=b.id;
+ return true}
+function claim(b,plan){plan=plan||planBay(b);return plan?commitBay(b,plan):false}
+function bayFree(b){return !!planBay(b)}
 // tandem: tapping either one sends the front one, then the back one right behind it
 function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
- const need=(b.heavy?2:1)+(p.heavy?2:1);if(freeCount()<need)return{why:'spots'};
+ // plan BOTH bay reservations (against simulated occupancy) and both roads
+ // before either vehicle leaves: a tandem tap is all-or-nothing
+ let pathOk=false;
  for(const[a,c]of[[b,p],[p,b]]){if(!pathCheck(a,occ,lv.cols,lv.rows).ok)continue;
   const cs=cellsOf(a);cs.forEach(([x,y])=>occ[y*lv.cols+x]=-1);const ok=pathCheck(c,occ,lv.cols,lv.rows).ok;cs.forEach(([x,y])=>occ[y*lv.cols+x]=a.id);
-  if(ok)return{a,c}}
- return{why:'path'}}
-function sendOff(b,dly){leaveLot(b);if(!claim(b))return false;b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b);b.dly=dly||0;return true}
+  if(!ok)continue;pathOk=true;
+  const pa=planBay(a);if(!pa)continue;
+  const taken=new Set([pa.slot]);if(pa.slot2!==undefined)taken.add(pa.slot2);
+  if(pa.slide)taken.add(pa.slide.to);
+  const pc=planBay(c,taken);if(pc)return{a,c,plans:[pa,pc]}}
+ return{why:pathOk?'spots':'path'}}
+function sendOff(b,dly,plan){plan=plan||planBay(b);if(!plan)return false;
+ commitBay(b,plan);leaveLot(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b);b.dly=dly||0;return true}
 // traffic lights: every 3 departures their vehicles turn round; if nothing else can move they turn at once
 function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
  const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
@@ -290,7 +320,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.6',date:'Dec 19',category:'riders',title:'Smoother crowd',body:['Riders on the loop speed up and slow down gently, no sudden jumps','People from the queue step onto the loop smoothly','Second-wave riders walk to the line without skipping']},
+ {version:'5.6',date:'Dec 19',category:'fix',title:'Progress, protected harder',body:['Two open copies can no longer overwrite each other','Sending a vehicle reserves its spot first, every time','Rescue returns your exact riders and only charges for a real unlock','No more false dead ends, and hints never guess']},
  {version:'5.5',date:'Dec 19',category:'levels',title:'More open spots',body:['From level 40, medium levels have 4 open spots again','Hard and super hard levels have 3','Levels stay tough with more vehicles and blocking']},
  {version:'5.4',date:'Dec 19',category:'riders',title:'Out the bottom gate',body:['Riders walk round the loop and out the opening at the bottom','No more flying across the middle to their vehicle']},
  {version:'5.3',date:'Dec 19',category:'levels',title:'Easy, but not mindless',body:['From level 11, easy levels have more vehicles and more of them blocked','One more color to match','Same open spots as before']},

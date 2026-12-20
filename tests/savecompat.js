@@ -1,8 +1,8 @@
 // A save written by any earlier version must load with nothing lost, and saves from two places must merge, never replace.
 const fs=require('fs');
 function boot(store,native){const ls={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}};
- const code=fs.readFileSync(require('path').join(__dirname,'..','src','p_sound.js'),'utf8');const a=code.indexOf('let save='),b=code.indexOf('save.ch=save.ch||{};');
- const fn=new Function('localStorage','window','navigator',code.slice(a,b)+'\nreturn save');return fn(ls,{ParkleNative:native},{})}
+ const code=fs.readFileSync(require('path').join(__dirname,'..','src','p_sound.js'),'utf8');const a=code.indexOf('let save='),b=code.indexOf('let anaRun=');
+ const fn=new Function('localStorage','window','navigator',code.slice(a,b)+'\nreturn '+(native===true?'{save,writeSave}':'save')+';');return fn(ls,{ParkleNative:native===true?null:native},{})}
 let fail=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fail++};
 // 1. an old save (v1.0 shape, no version field) loads as is
 let s=boot({parkle2:JSON.stringify({level:12,max:12,coins:340,sound:true,own:{style:['classic','gold']},ch:{lift:2}})});
@@ -14,8 +14,11 @@ s=boot({parkle2:'{broken','parkle2.prev':JSON.stringify({max:9,level:9,coins:50}
 // 4. the app's copy merges in: further progress wins, nothing owned is lost
 let put=null;s=boot({parkle2:JSON.stringify({max:3,level:3,coins:500,own:{hat:['none','cap']}})},{getSave:()=>JSON.stringify({max:20,level:20,coins:90,own:{hat:['none','crown']},won:{19:1}}),putSave:v=>{put=v}});
 ok(s.max===20&&s.level===20&&s.coins===500&&s.own.hat.includes('cap')&&s.own.hat.includes('crown')&&s.won[19]===1,'app copy merges: level 20, 500 coins, both hats');
-// 5. the hand-over key merges the same way and is cleared
-const st2={parkle2:JSON.stringify({max:5,level:5}),'parkle2.import':JSON.stringify({max:8,level:8,coins:10})};s=boot(st2);ok(s.max===8&&!st2['parkle2.import'],'hand-over merges and is cleared');
+// 5. the hand-over key merges the same way; it is cleared only after the
+// merged save is durably written, so a boot crash cannot lose it
+const st2={parkle2:JSON.stringify({max:5,level:5}),'parkle2.import':JSON.stringify({max:8,level:8,coins:10})};const b5=boot(st2,true);s=b5.save;
+ok(s.max===8&&!!st2['parkle2.import'],'hand-over merges, kept until durable write');
+b5.writeSave();ok(!st2['parkle2.import']&&JSON.parse(st2.parkle2).max===8,'hand-over cleared after durable write');
 // 6. v3.9.1 hotfix: existing default-ON symbols reset OFF once, progress kept
 s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,sym:true,won:{29:1}})});
 ok(s.sym===false&&s.symSeq===1&&s.max===30&&s.coins===777&&s.won[29]===1,'existing symbols ON reset OFF once, progress/coins kept');

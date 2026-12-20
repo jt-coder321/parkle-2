@@ -28,7 +28,7 @@ function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
 function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();buzz('booster');openSpot(i)}
 function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
-function pay(k,cost){const r=pay0(k,cost);if(r){objBooster();boostFx(k);anaBoost(k);buzz('booster')}return r}
+function pay(k,cost){const r=pay0(k,cost);if(r){if(reliefRun.hintId>=0)clearReliefHint();objBooster();boostFx(k);anaBoost(k);buzz('booster')}return r}
 function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
@@ -39,11 +39,13 @@ function busTap(b){
  if(b.st==='belt'){const xs=clamp(Math.round(b.x),0,lv.cols-VW);if(!beltVis(b))return;
   if(pick){b.x=xs;b.st='lot';liftToVip(b);return}
   if(beltCol(occ,lv.cols,lv.rows,xs)<0){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast('Lane blocked ↑');return}
-  if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast('No spots free');return}
-  b.x=xs;b.y=lv.rows+1;objTap();sfx('tap');buzz('tap');leaveLot(b);claim(b);b.st='drive';b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=dirAng(0);return}
+  const plan=planBay(b);
+  if(!plan){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast('No spots free');return}
+  b.x=xs;b.y=lv.rows+1;objTap();sfx('tap');buzz('tap');
+  if(sendOff(b,0,plan))b.hd=dirAng(0);return}
  if(pick){liftToVip(b);return}
  if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){const r=tandemGo(b);
-  if(r&&r.a){objTap();objTandem();sfx('tap');buzz('tap');sendOff(r.a,0);sendOff(r.c,.28);return}
+  if(r&&r.a){objTap();objTandem();sfx('tap');buzz('tap');sendOff(r.a,0,r.plans[0]);sendOff(r.c,.28,r.plans[1]);return}
   objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(r&&r.why==='spots'?'Needs 2 spots':'Both roads blocked');return}
  const pc=pathCheck(b,occ,lv.cols,lv.rows);
  if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');buzz('tap');return}
@@ -52,9 +54,8 @@ function busTap(b){
  objTap();sfx('tap');buzz('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
-function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;if(reliefRun.hintId===b.id)clearReliefHint();b.hid=false;b.spin=0;dep++;objSend(b);
+function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;if(reliefRun.hintId===b.id)clearReliefHint();b.hid=false;b.spin=0;if(!b.sent){b.sent=1;dep++;objSend(b);lightsOnLeave()}
  if(b.pc!==undefined){b.pc=undefined;b.painted=1}
- lightsOnLeave();
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
  for(const br of bars)if(!br.open&&dep>=br.n){br.open=true;objBarrier();br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});sfx('lift');
   const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'})}
@@ -68,7 +69,8 @@ function barCenter(br){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);r
 // hidden vehicles show their color once their road is clear
 function refreshLot(){if(!lv)return;for(const o of buses)if(o.st==='lot'&&o.hid&&!(lv.split&&!partOpen&&o.part===2)&&canGo(o,occ,lv.cols,lv.rows)>=0){objReveal(o);o.hid=false;o.pop=0;const[cx,cy]=busCenter(o);
  for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,t:0,life:.5,c:COL[o.color].c})}}
-function liftToVip(b){if(!pay('lift',BOOST[0].cost)){pick=false;toast('Lift · '+BOOST[0].cost+' coins');updateBar();return}
+function liftToVip(b){if(slots[0].bus>=0){pick=false;toast('VIP full');updateBar();return}
+ if(!pay('lift',BOOST[0].cost)){pick=false;toast('Lift · '+BOOST[0].cost+' coins');updateBar();return}
  pick=false;objTap();leaveLot(b);const[cx,cy]=busCenter(b);b.slot=0;slots[0].bus=b.id;b.st='drive';b.lift=true;b.rt=makeRoute([[cx,cy],slotCenter(0)]);b.d=0;b.v=0;b.hd=hAng(b);sfx('lift');warnT=-1;updateBar()}
 function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<bo.lv)return;
  if(bo.k==='lift'){slotTap(0);return}
@@ -188,22 +190,18 @@ function updateCrowd(dt){
  crowdGather(dt);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
-  // (it eases straight to its color-block spot, so there is no second move once it is on)
-  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;
-   if(u>=1){q.ent=0;q.ox=q.oy=0;[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0}continue}
-  if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=d*kRing;q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
+  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;if(u>=1){q.ent=0;q.ox=q.oy=0;q.ds=q.dl=undefined}continue}
+  if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=Math.min(d*kRing,110*dt);q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
   // Parkle 1 gather, on the track: the loop carries the rider forward with
   // phi, and gathering walks the arc (short way round the oval) toward the
   // color-block target, speed-capped. No chord across the island, no flying.
   if(q.ds===undefined||q.dl===undefined){
-   if(q.dx!==undefined&&q.dy!==undefined){[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0}
+   if(q.dx!==undefined&&q.dy!==undefined)[q.ds,q.dl]=arcProject(q.dx,q.dy);
    else{q.ds=Math.floor(i/NLR)*ROWR+phi;q.dl=(i%NLR-(NLR-1)/2)*LANE}}
   else q.ds+=phiDelta;
-  // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
-  // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
-  const tgt=q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,tdl=(tgt%NLR-(NLR-1)/2)*LANE,delta=wrapArc(ts-q.ds),W=2.4,AM=300;
-  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));q.vs=Math.max(-90,Math.min(90,(q.vs||0)+as*dt));q.ds+=q.vs*dt;
-  let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;
+  const tgt=q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,tdl=(tgt%NLR-(NLR-1)/2)*LANE,delta=wrapArc(ts-q.ds);
+  q.ds+=Math.sign(delta)*Math.min(Math.abs(delta)*kRing,90*dt);
+  const dlD=tdl-q.dl;q.dl+=Math.sign(dlD)*Math.min(Math.abs(dlD)*kRing,70*dt);
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  // waiting lines: each rider walks down its road to its place in line
  for(const F of feeders){const cnt=new Array(NLR).fill(0);for(let i=0;i<F.q.length;i++){const q=F.q[i];
@@ -211,13 +209,10 @@ function updateCrowd(dt){
   const tpd=HW+2+(cnt[q.lane]++)*ROWT+q.j*1.5,tl=q.lane-(NLR-1)/2;
   if(q.pd===undefined){q.pd=tpd;q.ln=tl;q.v=0}
   const gap=q.pd-tpd;let mvd=0;
-  if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8);const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
-  else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
-  else{q.pd=tpd;q.v=0}
+  if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8);const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}else{q.pd=tpd;q.v=0}
   if(Math.abs(q.ln-tl)>.01){q.ln+=(tl-q.ln)*Math.min(1,dt*8);mvd=1}else q.ln=tl;
-  if(q.wk!==undefined&&q.lx!==undefined){q.x=q.lx;q.y=q.ly} // the line spot is kept apart from where a walker is drawn
   if(q.pd<600||mvd||q.wk!==undefined)fPlace(F,q);
-  if(q.wk!==undefined){q.lx=q.x;q.ly=q.y;q.wk+=dt/1.6;const e=Math.max(0,Math.min(1,q.wk)),e2=e*e*(3-2*e);q.x=q.sx+(q.lx-q.sx)*e2;q.y=q.sy+(q.ly-q.sy)*e2;mvd=1;if(q.wk>=1){delete q.wk;q.x=q.lx;q.y=q.ly;delete q.lx;delete q.ly}} // a wave rider walking from their car to the line
+  if(q.wk!==undefined){q.wk+=dt/1.2;const e=Math.max(0,Math.min(1,q.wk)),e2=e*e*(3-2*e);q.x=q.sx+(q.x-q.sx)*e2;q.y=q.sy+(q.y-q.sy)*e2;mvd=1;if(q.wk>=1)delete q.wk} // a wave rider walking from their car to the line
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
 // the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
@@ -225,6 +220,7 @@ function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.l
  for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
  return best&&best.seq<=other+NLR*3?best:null}
 function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;
+ (b.boarded=b.boarded||[]).push({c:q.c,g:q.g,lug:q.lug,j:q.j}); // Rescue returns these exact riders
  // walk the loop track to the designated opening at the bottom, then the
  // footpath to the bay; only rush (no car left to select) cuts straight
  const pts=exitRoutePts(q,x,y,b);
@@ -322,14 +318,35 @@ function updateStep(dt,realDt){time+=dt;
  if(state==='play')checkEnd(dt);
 }
 function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
+// Is there a move that can actually change the board right now? A free bay
+// alone is not a move (nothing may be able to reach it), and an undocked
+// ferry is not a move unless someone is waiting to board it. Affordable
+// Lift/Spot/relief are player actions with a short grace, not a soft-lock.
+function sendableExists(){
+ for(const b of buses){
+  if(b.st!=='lot'&&b.st!=='belt')continue;
+  if(b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
+  if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){
+   const r=tandemGo(b);if(r&&r.a)return true;continue}
+  if(b.st==='belt'){if(beltCol(occ,lv.cols,lv.rows)>=0&&bayFree(b))return true;continue}
+  if((pathCheck(b,occ,lv.cols,lv.rows).ok||b.turn)&&bayFree(b))return true}
+ return false}
 function checkEnd(dt){
  const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0);
  if(!crowdLeft()&&!busy&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave')){endT+=dt;if(endT>.5)win();return}
- if(busy||!crowdLeft()){stuckT=0;return}
- if(freeSlot()>=0||(ferry&&!ferry.dock)){stuckT=0;return}
- if(anyBoardable()){stuckT=0;return}
- const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR){stuckT=0;return}
- if(slots[0].bus<0&&lv.n>=BOOST[0].lv&&buses.some(b=>b.st==='lot'||b.st==='belt')&&canPay('lift',BOOST[0].cost)){if(warnT<0){warnT=lvT;toast('Full!',1600)}if(lvT-warnT<5)return}
+ if(busy||!crowdLeft()){stuckT=0;warnT=-1;return}
+ if(anyBoardable()){stuckT=0;warnT=-1;return}
+ const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR){stuckT=0;warnT=-1;return}
+ if(buses.some(b=>b.st==='wave'&&dep>=b.wt&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1))){stuckT=0;warnT=-1;return}
+ const sendable=sendableExists();
+ if(sendable){stuckT=0;warnT=-1;return}
+ if(ferry&&!ferry.dock){const v=slots[7].bus>=0?buses[slots[7].bus]:null;
+  if(v&&v.st==='park'&&wantsMore(v)){stuckT=0;warnT=-1;return}}
+ const lotBelt=buses.some(b=>(b.st==='lot'||b.st==='belt')&&!(b.lock>dep)&&!(lv.split&&!partOpen&&b.part===2));
+ const grace=(slots[0].bus<0&&lv.n>=BOOST[0].lv&&lotBelt&&canPay('lift',BOOST[0].cost))||
+  (slots.some(sl=>sl.k==='lock'&&!sl.open)&&lv.n>=BOOST[1].lv&&lotBelt&&canPay('spot',unlockCost()))||
+  (typeof reliefOfferDue==='function'&&reliefOfferDue(lv.n));
+ if(grace){if(warnT<0){warnT=lvT;toast('Full!',1600)}if(lvT-warnT<5)return}
  stuckT+=dt;if(stuckT>1)lose();
 }
 
@@ -859,7 +876,7 @@ function masteryWinHtml(award){
 // reported separately, and only a proven sequence highlights a vehicle.
 function reliefSnapshot(){
  if(!lv)return null;
- const busy=buses.some(b=>['drive','back'].includes(b.st))||jumpers.length||gars.some(g=>g.cool>=0);
+ const busy=buses.some(b=>['drive','back','leave'].includes(b.st))||jumpers.length||gars.some(g=>g.cool>=0);
  const remaining=buses.filter(b=>['lot','gar','belt'].includes(b.st));
  const parked=buses.filter(b=>b.st==='park');
  // riders already in the middle loop come first; the rest join in queue order (second-wave walkers included)
@@ -873,6 +890,10 @@ function solveReliefHint(snap,opt){
  snap=snap||reliefSnapshot();opt=opt||{};
  if(!snap||!lv)return{status:'unknown',reason:'No level is loaded.'};
  if(snap.busy)return{status:'busy',reason:'Vehicles are still moving. Try the hint again in a moment.'};
+ // Second-wave vehicles/riders are not in the solver model: never claim a
+ // proven clear while a wave is still to arrive.
+ if(buses.some(b=>b.st==='wave')||Object.keys(waveRid).some(k=>waveRid[k]&&waveRid[k].length))
+  return{status:'unknown',reason:'More vehicles are still coming, so no hint was used.'};
  const P=params(lv.n),remaining=snap.remaining,N=remaining.length;
  const byId=new Map(remaining.map(b=>[b.id,b]));
  const clones=remaining.map(b=>({...b}));
@@ -1467,16 +1488,45 @@ function losePanel(){
  const c=unlockCost(),can=save.coins>=c,lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
  modal(`<h2>Out of Spots</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles${lockI>=0?' and <b>unlock</b> 1 extra spot!':' and send their riders back to the crowd!'}</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}<div class="btns"><button class="big gold" data-a="rescue" ${can?'':'disabled'}><span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
  a=>{closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'oos')}
-function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;save.coins-=c;unlockCount++;anaRescue();if(anaRun)anaRun.done=false;persist();
- const back=[];
+function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
+ // Plan first, charge last (audit fix): decide every parked vehicle's
+ // return against a simulated occupancy grid, so Rescue never overwrites
+ // another vehicle's cells, never charges for an unlock that does not
+ // happen, and returns the exact riders who boarded (group/luggage intact).
+ const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);
+ const planOcc=occ.slice(),plan=[];
  for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park')continue;
-  for(const g in grpOwner)if(grpOwner[g]===b.id)delete grpOwner[g];b.hold=0;if(b.slot2!==undefined){slots[b.slot2].bus=-1;delete b.slot2}
-  for(let k=0;k<b.load;k++)back.push({c:b.color,x:SLOT_X(b.slot)+(Math.random()-.5)*10,y:L.slotY+(Math.random()-.5)*10});
-  const rt=ringRoute(b,b.slot);b.rt=makeRoute(rt.pts.slice().reverse());b.st='back';b.d=0;b.v=0;b.sz0=parkSize(b);b.load=0;b.res=0;b.wait=0;b.lift=false;
-  if(b.belt)b.toBelt=true;else if(b.gar!==undefined&&!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0))b.toGar=true;else cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sl.bus=-1}
+  let dest=null;
+  if(b.belt)dest='belt';
+  else if(cellsOf(b).every(([x,y])=>planOcc[y*lv.cols+x]<0)){
+   dest='lot';cellsOf(b).forEach(([x,y])=>planOcc[y*lv.cols+x]=b.id)}
+  else if(b.gar!==undefined)dest='gar';
+  if(dest)plan.push({b,sl,dest})}
+ if(!plan.length&&lockI<0)return; // nothing Rescue can do: no charge
+ save.coins-=c;if(lockI>=0)unlockCount++;anaRescue();if(anaRun)anaRun.done=false;persist();
+ const back=[],beltBack=[];
+ for(const{b,sl,dest}of plan){
+  for(const g in grpOwner)if(grpOwner[g]===b.id)delete grpOwner[g];b.hold=0;
+  if(b.slot2!==undefined){slots[b.slot2].bus=-1;delete b.slot2}
+  const riders=(b.boarded&&b.boarded.length)?b.boarded.slice():
+   Array.from({length:b.load},()=>({c:b.color}));
+  for(const q of riders)back.push({c:q.c,g:q.g,lug:q.lug,j:q.j,
+   x:SLOT_X(b.slot)+(Math.random()-.5)*10,y:L.slotY+(Math.random()-.5)*10});
+  const rt=ringRoute(b,b.slot);b.rt=makeRoute(rt.pts.slice().reverse());b.st='back';b.d=0;b.v=0;b.sz0=parkSize(b);
+  b.load=0;b.res=0;b.boarded=[];b.wait=0;b.lift=false;
+  if(dest==='belt'){b.toBelt=true;beltBack.push(b)}
+  else if(dest==='gar')b.toGar=true;
+  else cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);
+  sl.bus=-1}
+ // riders still walking to a rescued vehicle are in back[] already
+ jumpers=jumpers.filter(j=>!plan.some(pl=>pl.b===j.b));
+ // belt returnees rejoin spaced out, never stacked at one phase
+ if(belt&&beltBack.length){const onBelt=buses.filter(x=>x.st==='belt');
+  let base=onBelt.length?Math.min(...onBelt.map(x=>x.bo))-belt.gap:0;
+  beltBack.forEach((b,i)=>{b.bo=base-i*belt.gap})}
  // riders that had boarded go back to the front of the crowd, ahead of everyone still waiting
- const F=feeders[0],s0=seqMin-back.length;seqMin=s0;back.forEach((q,i)=>{q.seq=s0+i;q.j=Math.random();q.mv=1});F.q.unshift(...back);
- const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(lockI>=0){slots[lockI].open=true;slots[lockI].k='open'}
+ const F=feeders[0],s0=seqMin-back.length;seqMin=s0;back.forEach((q,i)=>{q.seq=s0+i;q.j=q.j??Math.random();q.mv=1});F.q.unshift(...back);
+ if(lockI>=0){slots[lockI].open=true;slots[lockI].k='open'}
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
