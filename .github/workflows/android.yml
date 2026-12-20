@@ -1,9 +1,16 @@
 name: Build Android app
+# HOLD (progress protection): merging to main must NOT publish a new-key APK
+# until the web backup-code prompt has been live and players have had a
+# chance to copy their code. Manual dispatch only; publishing also requires
+# explicitly checking publish_apk. Remove this hold in a separate reviewed PR.
 on:
-  push:
-    branches: [main]
-    paths: ['android/**', 'index.html', '.github/workflows/android.yml']
   workflow_dispatch:
+    inputs:
+      publish_apk:
+        description: 'Publish APK release (only after backup-prompt migration window)'
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: write
 jobs:
@@ -24,10 +31,22 @@ jobs:
         run: QUICK=1 node tests/checkall.js
       - name: Put a copy of the game inside the app for offline play
         run: mkdir -p android/app/src/main/assets/game && cp index.html android/app/src/main/assets/game/index.html
+      - name: Restore signing key from secrets
+        env:
+          PARKLE2_KEYSTORE_B64: ${{ secrets.PARKLE2_KEYSTORE_B64 }}
+        run: |
+          test -n "$PARKLE2_KEYSTORE_B64" || { echo 'Missing PARKLE2_KEYSTORE_B64 secret'; exit 1; }
+          printf %s "$PARKLE2_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/parkle2.keystore"
+          echo "PARKLE2_KEYSTORE=$RUNNER_TEMP/parkle2.keystore" >> "$GITHUB_ENV"
       - name: Build APK
+        env:
+          PARKLE2_STORE_PASSWORD: ${{ secrets.PARKLE2_STORE_PASSWORD }}
+          PARKLE2_KEY_PASSWORD: ${{ secrets.PARKLE2_KEY_PASSWORD }}
+          PARKLE2_KEY_ALIAS: ${{ secrets.PARKLE2_KEY_ALIAS }}
         working-directory: android
         run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../parkle2.apk
       - name: Publish the APK as the latest release
+        if: ${{ inputs.publish_apk == true }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-v${{ github.run_number }}

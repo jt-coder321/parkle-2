@@ -61,7 +61,7 @@ function saveFixture() {
     ch: {lift: 5, spot: 5, sort: 4, mix: 4},
     own: {style: ['classic'], hat: ['none'], theme: ['meadow']},
     eq: {style: 'classic', hat: 'none', theme: 'meadow'},
-    seenVer: '3.9.4', lbName: 'Jonathan', seenSys: {goal:1,req:1,par:1,route:1,mom:1},
+    seenVer: '3.9.4', lbName: 'Jonathan', seenSys: {goal:1,req:1,par:1,route:1,mom:1}, bakPrompt: 1,
     lbSent: {l: 28, n: 'Jonathan', sb: 1},
     deal: {day: dayKey(), t: 'pack', k: 'lift', sold: 1},
     sup: Date.now(), spin: dayKey(), trip: 2,

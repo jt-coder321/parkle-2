@@ -1432,7 +1432,7 @@ function maybeSysSplash(n){
 
 function goHome(){persist();closeModal();started=false;state='title';
  $('title').hidden=false;$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';
- updateHomeProgress()}
+ updateHomeProgress();setTimeout(()=>{try{maybeBackupPrompt()}catch(e){}},600)}
 function howToMenu(back){
  modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
   +'<div class="huddetail">'
@@ -1583,6 +1583,7 @@ $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx(
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 $('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';updateHomeProgress();bootSet(82,'Loading town…');
+setTimeout(()=>{try{maybeBackupPrompt()}catch(e){}},1200);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 function setMood(){let m;const f=freeCount();

@@ -69,8 +69,14 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if (u.toString().startsWith(HOME) || u.toString().startsWith("file:///android_asset/")) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                boolean home = "https".equals(u.getScheme()) && "jt-coder321.github.io".equals(u.getHost())
+                    && u.getPath() != null && u.getPath().startsWith("/parkle-2/");
+                boolean builtIn = "file".equals(u.getScheme()) && u.getPath() != null
+                    && u.getPath().startsWith("/android_asset/");
+                if (home || builtIn) return false;
+                if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                }
                 return true;
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {

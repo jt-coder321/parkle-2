@@ -6,7 +6,7 @@ let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; // no symSeq/wx
 // every level beaten and every item owned all survive. tests/savecompat.js checks this.
 const SAVE_V=1,NATIVE=(()=>{try{return window.ParkleNative||null}catch(e){return null}})();
 function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
- const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
+ const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
  const base=(b.max||1)>(a.max||1)?b:a,r=mg(base,base===b?a:b);
  // Momentum pause/resume is a sequence, not a max: the copy with the later
  // pauseSeq decides paused, while counts/claims/pending choices merge by max/union.

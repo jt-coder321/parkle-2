@@ -120,10 +120,25 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
 function readCode(s){try{s=(s||'').replace(/\s+/g,'');if(!/^P2-/.test(s))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(3)))));return o&&typeof o==='object'&&o.max?o:null}catch(e){return null}}
-function backupMenu(){modal(`<h2>Back up progress</h2><p class="ldme">Copy this code and keep it somewhere safe. Paste it into Restore from a code on any phone, browser or the app to get your progress back.</p><textarea id="bakCode" class="code" readonly rows="5"></textarea><div class="btns"><button class="big blue" data-a="copy">Copy code</button><button class="big" data-a="back">Back</button></div>`,a=>{
- if(a==='copy'){const t=$('bakCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Code copied'),()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}settingsMenu()});$('bakCode').value=saveCode()}
+function backupPromptDue(){const won=save.won&&typeof save.won==='object'?Object.keys(save.won).length:0;
+ return !save.bakPrompt&&((save.max||1)>1||(save.level||1)>1||won>0)}
+let bakPromptShown=false;
+function maybeBackupPrompt(){
+ if(bakPromptShown||!backupPromptDue())return false;
+ if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
+ if(typeof recoverShown!=='undefined'&&recoverShown)return false;
+ bakPromptShown=true;
+ modal(`<h2>💾 Save progress</h2><p class="ldme">App update soon.<br>Copy your backup code now.<br>Keep it safe.</p><div class="btns"><button class="big blue" data-a="copy">Copy code</button><button class="big plain" data-a="later">Later</button></div>`,a=>{
+  if(a==='copy'){backupMenu('title');return}
+  closeModal()});
+ return true}
+function backupMenu(back){modal(`<h2>Back up progress</h2><p class="ldme">Copy this code and keep it somewhere safe. Paste it into Restore from a code on any phone, browser or the app to get your progress back.</p><textarea id="bakCode" class="code" readonly rows="5"></textarea><div class="btns"><button class="big blue" data-a="copy">Copy code</button><button class="big" data-a="back">Back</button></div>`,a=>{
+ if(a==='copy'){const t=$('bakCode');const done=()=>{save.bakPrompt=1;persist()};
+  try{navigator.clipboard.writeText(t.value).then(()=>{done();toast('Code copied')},()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}
+ if(back==='title'){closeModal();$('title').hidden=false;return}
+ settingsMenu()});$('bakCode').value=saveCode()}
 function restoreMenu(){modal(`<h2>Restore from a code</h2><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea><div class="btns"><button class="big blue" data-a="go">Restore</button><button class="big" data-a="back">Back</button></div>`,a=>{
- if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
+ if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);save.bakPrompt=1;persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
 let anaTaps=0,anaFilter='all';
 function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
  const tot=all.reduce((t,L)=>{t.starts+=L.starts;t.wins+=L.wins;t.dead+=L.deadEnds;t.boostWins+=L.winsAfterBooster;return t},{starts:0,wins:0,dead:0,boostWins:0});
