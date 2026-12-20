@@ -1199,10 +1199,12 @@ function routeSummaryText(){const M=momInit(),next=momNext(M.count);
  return{title:'🗺️ '+st.first+' '+st.currentStop+'/10',
   sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at+' · Objectives '+objectiveSetState(save.max||41).stamps+'/5 · Mastery '+masterySetState(save.max||41).stars+'/5 · '+rq.char.icon+' '+rq.char.name+' '+rq.progress+'/2',claim}}
 function updateHomeProgress(){try{const t=$('routeHomeTitle'),s=$('routeHomeSub'),b=$('btnRoute');if(!t||!s||!b)return;
- const r=routeSummaryText();t.textContent=r.title;s.textContent=r.sub;
+ const pending=forkInit().pending,r=routeSummaryText();
+ if(pending){t.textContent='🧭 Where next?';s.textContent='Pick your next destination · Levels '+(pending.after+1)+'–'+(pending.after+10);b.setAttribute('aria-label','Where next? Pick your next destination')}
+ else{t.textContent=r.title;s.textContent=r.sub;b.setAttribute('aria-label','Open district route')}
  const art=$('routeHomeArt');if(art)art.innerHTML=landmarkSvg(routeState(routeStartFor(save.max||1)),true);
  let dot=b.querySelector('.claimdot');
- if(r.claim||Object.keys(momInit().pending).length){if(!dot){dot=document.createElement('span');dot.className='claimdot';b.appendChild(dot)}dot.textContent='Reward'}
+ if(pending||r.claim||Object.keys(momInit().pending).length){if(!dot){dot=document.createElement('span');dot.className='claimdot';b.appendChild(dot)}dot.textContent=pending?'Choose':'Reward'}
  else if(dot)dot.remove()}catch(e){}}
 let routeBack='title',routeStart=null;
 function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(save.max||1);
@@ -1239,6 +1241,39 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
   if(routeBack==='pause')pauseMenu();else if(routeBack==='menu')rewardsMenu('menu');
   else if(routeBack==='title'){$('title').hidden=false;updateHomeProgress()}
   else if(lv)state='play'},'routec')}
+// ===== Route Fork UI: win/home only, never gameplay HUD =====
+const DEST_BG='/*@DESTBG@*/';
+function forkCardHtml(d,start){
+ const pos=d.variantIndex*25;
+ return `<button type="button" class="forkcard" data-a="fork:${d.id}" style="--fork:${d.accent};--fork2:${d.accent2}" aria-label="Go ${d.label}, levels ${start} to ${start+9}, ${d.bias.join(', ')}, same rewards either way">
+  <span class="forkart" style="background-image:url(${DEST_BG[d.townIndex]});background-position:${pos}% 50%"></span>
+  <b>${d.name}</b><small>${d.variantName} · Levels ${start}–${start+9}</small>
+  <span class="forkchips"><i>${d.bias[0]}</i><i>${d.bias[1]}</i></span>
+  <span class="forkgo">Go ${d.name} →</span></button>`;
+}
+function forkMenu(back,afterChoose){
+ const p=forkInit().pending;if(!p)return false;
+ const a=FORK_BY_ID[p.a],b=FORK_BY_ID[p.b],start=p.after+1;
+ modal(`<div class="forkhead"><h2>Where next?</h2><p>Pick your next destination</p></div>
+  <div class="forkcards">${forkCardHtml(a,start)}${forkCardHtml(b,start)}</div>
+  <p class="forkfoot">Same rewards either way</p>
+  <div class="btns"><button class="big plain" data-a="forklater">Later</button></div>`,
+  act=>{
+   if(act.startsWith('fork:')){
+    const d=chooseFork(act.slice(5));if(!d)return;
+    try{OBJ_CHOICE_CACHE.length=0}catch(e){}
+    try{LVCACHE.clear()}catch(e){}
+    closeModal();updateHomeProgress();sfx('win');
+    if(afterChoose)afterChoose(d);
+    else if(back==='title'){$('title').hidden=false;updateHomeProgress()}
+    return;
+   }
+   closeModal();
+   if(back==='title'){$('title').hidden=false;updateHomeProgress()}
+   else if(lv)state='play';
+  },'forkc');
+ return true;
+}
 const WIN_BG='/*@WINBG@*/';
 const WIN_PHRASES=['Victory!','Nailed it!','All aboard!','Champion!','Woohoo!','Perfect!','Cleared!','Superb!','Bravo!','Great job!']; // victory words rule: 1-2 words tops
 const WIN_DESIGNS=[
@@ -1270,6 +1305,7 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  const mastAward=n>=41?awardMastery(n):null;
  const reqAward=n>=41?awardRequest(n):null;
  reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
+ const forkPending=forkPendingForWin(n,frontier);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
  rewNow=save.coins-old;persist();coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
@@ -1287,7 +1323,9 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
   (a,btn)=>{if(a==='windetail'){const d=document.getElementById('windetail');if(d){const show=d.hidden||d.textContent!==btn.dataset.detail;d.textContent=btn.dataset.detail;d.hidden=!show}return}
    if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 ✓':'Lift ✓';coinShow=null;updateBar()}return}
-   if(a!=='next'||btn.disabled)return;btn.disabled=true;loopNext(Date.now()-(winShownAt||Date.now()));persist();collect(()=>{closeModal();transition(n+1)})},'win')},800)}
+   if(a!=='next'||btn.disabled)return;btn.disabled=true;loopNext(Date.now()-(winShownAt||Date.now()));persist();collect(()=>{closeModal();
+    if(forkPending&&forkInit().pending&&forkInit().pending.after===n)forkMenu('win',()=>transition(n+1));
+    else transition(n+1)})},'win')},800)}
 // coins fly from the pile to the counter, which counts up as they land
 function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=from.getBoundingClientRect();tr=to.getBoundingClientRect()}catch(e){}
  const N=10,start=coinShow??save.coins,end=save.coins;let landed=0;
@@ -1571,13 +1609,16 @@ function levelBrowserMenu(back,focus){
    scroll.scrollTop=Math.max(0,target.offsetTop-scroll.offsetTop-70);
  }
 }
-let started=false;function begin(){if(started)return;started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
+let started=false;function begin(){if(started)return;
+ const pending=forkInit().pending;
+ if(pending&&(save.level||1)===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}});return}
+ started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
 $('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnHow'))return;begin()});
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('title',levelCurrent())});
 $('btnHow').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;howToMenu('title')});
-$('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;routeMenu('title')});
+$('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
 $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
