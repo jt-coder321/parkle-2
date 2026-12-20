@@ -9,6 +9,8 @@ These come before every update, push and PR:
 
 ## Checks to run before every push or merge
 
+Run `node tests/run.js --quick` first: it runs every enforced suite (saves, levels, HUD, snapshots). After an intentional level change, refresh baselines with `node tests/level-snapshots.js --update` and `node tests/run.js --update-snapshots` (the visual part needs Playwright Chromium).
+
 ### 1. Progress is never lost
 
 - Run `node tests/savecompat.js` and `node tests/save-fuzz.js`. Both must pass.
