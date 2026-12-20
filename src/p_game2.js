@@ -188,18 +188,22 @@ function updateCrowd(dt){
  crowdGather(dt);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
-  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;if(u>=1){q.ent=0;q.ox=q.oy=0;q.ds=q.dl=undefined}continue}
-  if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=Math.min(d*kRing,110*dt);q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
+  // (it eases straight to its color-block spot, so there is no second move once it is on)
+  if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;
+   if(u>=1){q.ent=0;q.ox=q.oy=0;[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0}continue}
+  if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=d*kRing;q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
   // Parkle 1 gather, on the track: the loop carries the rider forward with
   // phi, and gathering walks the arc (short way round the oval) toward the
   // color-block target, speed-capped. No chord across the island, no flying.
   if(q.ds===undefined||q.dl===undefined){
-   if(q.dx!==undefined&&q.dy!==undefined)[q.ds,q.dl]=arcProject(q.dx,q.dy);
+   if(q.dx!==undefined&&q.dy!==undefined){[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0}
    else{q.ds=Math.floor(i/NLR)*ROWR+phi;q.dl=(i%NLR-(NLR-1)/2)*LANE}}
   else q.ds+=phiDelta;
-  const tgt=q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,tdl=(tgt%NLR-(NLR-1)/2)*LANE,delta=wrapArc(ts-q.ds);
-  q.ds+=Math.sign(delta)*Math.min(Math.abs(delta)*kRing,90*dt);
-  const dlD=tdl-q.dl;q.dl+=Math.sign(dlD)*Math.min(Math.abs(dlD)*kRing,70*dt);
+  // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
+  // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
+  const tgt=q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,tdl=(tgt%NLR-(NLR-1)/2)*LANE,delta=wrapArc(ts-q.ds),W=2.4,AM=300;
+  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));q.vs=Math.max(-90,Math.min(90,(q.vs||0)+as*dt));q.ds+=q.vs*dt;
+  let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  // waiting lines: each rider walks down its road to its place in line
  for(const F of feeders){const cnt=new Array(NLR).fill(0);for(let i=0;i<F.q.length;i++){const q=F.q[i];
@@ -207,10 +211,13 @@ function updateCrowd(dt){
   const tpd=HW+2+(cnt[q.lane]++)*ROWT+q.j*1.5,tl=q.lane-(NLR-1)/2;
   if(q.pd===undefined){q.pd=tpd;q.ln=tl;q.v=0}
   const gap=q.pd-tpd;let mvd=0;
-  if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8);const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}else{q.pd=tpd;q.v=0}
+  if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8);const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
+  else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
+  else{q.pd=tpd;q.v=0}
   if(Math.abs(q.ln-tl)>.01){q.ln+=(tl-q.ln)*Math.min(1,dt*8);mvd=1}else q.ln=tl;
+  if(q.wk!==undefined&&q.lx!==undefined){q.x=q.lx;q.y=q.ly} // the line spot is kept apart from where a walker is drawn
   if(q.pd<600||mvd||q.wk!==undefined)fPlace(F,q);
-  if(q.wk!==undefined){q.wk+=dt/1.2;const e=Math.max(0,Math.min(1,q.wk)),e2=e*e*(3-2*e);q.x=q.sx+(q.x-q.sx)*e2;q.y=q.sy+(q.y-q.sy)*e2;mvd=1;if(q.wk>=1)delete q.wk} // a wave rider walking from their car to the line
+  if(q.wk!==undefined){q.lx=q.x;q.ly=q.y;q.wk+=dt/1.6;const e=Math.max(0,Math.min(1,q.wk)),e2=e*e*(3-2*e);q.x=q.sx+(q.lx-q.sx)*e2;q.y=q.sy+(q.ly-q.sy)*e2;mvd=1;if(q.wk>=1){delete q.wk;q.x=q.lx;q.y=q.ly;delete q.lx;delete q.ly}} // a wave rider walking from their car to the line
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
 // the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
