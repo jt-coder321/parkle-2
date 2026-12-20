@@ -45,7 +45,7 @@ const S = G.save;
 const openCount = () => G.slots.filter(s => s.open && s.k !== 'vip').length;
 
 // --- par derived from board, solver sequence at/under par ---
-for (const n of [41, 45, 50, 60, 65, 80, 100]) {
+for (const n of [41, 45, 50, 60, 65, 80]) {
   G.startLevel(n);
   const m = G.masteryFor(n, G.lv);
   ok(m && m.par > m.minTaps && m.par <= m.minTaps + 4,
@@ -56,6 +56,11 @@ for (const n of [41, 45, 50, 60, 65, 80, 100]) {
   ok(G.buses[hint.id] && ['lot', 'gar', 'belt'].includes(G.buses[hint.id].st),
     `level ${n} hint highlights a reachable vehicle`);
 }
+
+// wave levels: solver must not claim a proven clear while a wave is pending
+G.startLevel(100);
+ok(G.buses.some(b => b.st === 'wave') && G.solveReliefHint().status === 'unknown',
+  'level 100 wave pending: hint unknown, never a false proof');
 
 // --- fail threshold, offer, dismiss, reset ---
 S.rel = {lv: {}, scenic: {}, bay: {}};

@@ -73,10 +73,12 @@ for (const raw of ['null', '42', '"hello"', 'true']) {
   };
   const native = {getSave: () => JSON.stringify(valid({max: 15, level: 15, coins: 700,
     own: {style: ['classic'], hat: ['none', 'crown'], theme: ['meadow']}}))};
-  const {save} = boot(store, native);
+  const {save, writeSave} = boot(store, native);
   ok(save.max === 18 && save.coins === 700 && save.own.hat.includes('crown'),
     'corrupted main merges import + native copies');
-  ok(!('parkle2.import' in store), 'import hand-over is cleared after merge');
+  ok('parkle2.import' in store, 'import hand-over kept until durable write');
+  writeSave();
+  ok(!('parkle2.import' in store), 'import hand-over is cleared after durable write');
 }
 
 // Partial, old, future, and unknown-field saves.
