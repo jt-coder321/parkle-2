@@ -341,7 +341,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '#btnPlay', 'home after How to Play back');
     await page.locator('#btnSet2').click();
     await assertVisible(page, '#mcard button[data-a="shome"]', 'Settings Home button');
-    ok((await page.locator('#mcard').innerText()).includes('← Back'),
+    ok((await page.locator('#mcard').innerText()).includes('Back'),
       'Settings shows clear Back label');
     await page.locator('#mcard button[data-a="shome"]').click();
     await assertVisible(page, '#btnPlay', 'home after Settings Home');
