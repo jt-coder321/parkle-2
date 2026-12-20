@@ -228,6 +228,12 @@ async function runFrames(page, frames, stepMs = 16.666) {
               ];
           return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(rows)});
         }
+        if (url.pathname.includes('/rest/v1/rpc/parkle2_')) {
+          // one-row-per-player submit and player-code cloud save (Dec 20): answer like the live functions
+          const fn = url.pathname.split('/').pop();
+          const body = fn === 'parkle2_submit' ? 'null' : fn === 'parkle2_cloud_put' ? JSON.stringify('TESTCODE') : 'null';
+          return route.fulfill({status: 200, contentType: 'application/json', body});
+        }
         if (url.pathname.includes('/rest/v1/parkle2_analytics')) {
           return route.fulfill({status: route.request().method() === 'POST' ? 201 : 200,
             contentType: 'application/json', body: '[]'});
