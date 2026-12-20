@@ -4,13 +4,6 @@ tests/game.js
 *.jpg
 !/icon-192.png
 !/icon-512.png
-!/favicon-16.png
-!/favicon-32.png
-!/apple-touch-icon.png
-!/icon-144.png
-!/icon-384.png
-!/icon-maskable-192.png
-!/icon-maskable-512.png
 !android/app/src/main/res/**/*.png
 android/.gradle/
 android/build/
