@@ -220,7 +220,7 @@ function updateCrowd(dt){
  // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
  // while a parked vehicle is waiting for riders, everyone on the loop walks 3x their pace so its color reaches the opening sooner
- const boarding=state==='play'&&slots.some(sl=>sl.bus>=0&&buses[sl.bus]&&buses[sl.bus].st==='park'&&wantsMore(buses[sl.bus]));
+ const boarding=state==='play'&&slots.some(sl=>{const b=sl.bus>=0&&buses[sl.bus];return b&&b.st==='park'&&wantsMore(b)&&ring.some(q=>q&&canBoard(q,b))});/* Dec 20 (his rule): 3x only while a parked car has matching riders on the loop; otherwise the loop strolls 30% slower so he sees there's nothing to wait for */
  // no parked car matches anyone yet: the loop strolls 30% slower; a matching car parks: everyone walks 3x until it fills.
  // Every change in pace eases in and out (smoothed twice, so there is no sudden start or stop of the slow-down).
  const tgtK=rush?3:boarding?+(globalThis.__boostK||3):(!waiting?1:!pourDone?1.85:fill<.85?1.4:1)*(pourDone?.7:1);
