@@ -332,5 +332,9 @@ function sfx_(k,x){if(!AC||!save.sound)return;if(AC.state==='suspended')AC.resum
  case'lift':[0,5,9,12].forEach((iv,i)=>voice('sine',mtof(R+12+iv),t+i*.06,.004,.07,.2));break;
  case'coin':[0,7,12].forEach((iv,i)=>voice('sine',mtof(R+24+iv),t+i*.05,.003,.08,.3));break;
  }}
-const buzz=ms=>{try{save.vib!==false&&navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+// Web haptics: named patterns strong enough to feel on a phone (the old
+// 8-18ms pulses were easy to miss). navigator.vibrate is Android/Chrome;
+// iPhone Safari has no web vibration API, so buzz() is a safe no-op there.
+const HAPTICS={tap:25,blocked:[35,40,35],park:30,chain:[30,40,30],chainBig:[40,40,40,40,60],booster:[40,50,40],win:[50,60,50,60,90],lose:[60,70,60],toggle:40};
+const buzz=k=>{try{if(save.vib===false||typeof navigator==='undefined'||!navigator.vibrate)return;const ms=typeof k==='string'?HAPTICS[k]:k;if(ms!==undefined)navigator.vibrate(ms)}catch(e){}};
 
