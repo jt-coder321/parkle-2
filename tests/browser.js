@@ -77,6 +77,7 @@ function startServer() {
     '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
     '/icon-192.png': ['icon-192.png', 'image/png'],
     '/icon-512.png': ['icon-512.png', 'image/png'],
+    '/icon-maskable.svg': ['icon-maskable.svg', 'image/svg+xml'],
     '/sw.js': ['sw.js', 'text/javascript'],
     '/favicon.ico': ['icon-192.png', 'image/png'],
   };

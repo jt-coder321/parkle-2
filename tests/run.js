@@ -40,6 +40,7 @@ const SUITES = [
   {id: 'level-browser', name: 'Level Browser + loading screen', cmd: [node, ['tests/level-browser.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'belt-gap', name: 'Belt gap-close (same speed)', cmd: [node, ['tests/belt-gap.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'route-fork', name: 'Route Fork destinations/merge', cmd: [node, ['tests/route-fork.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'install-metadata', name: 'Home-screen icon/install metadata', cmd: [node, ['tests/install-metadata.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'speed', name: 'Boarding/driving speed', cmd: [node, ['tests/speed.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'crowd-grouping', name: 'Crowd color grouping (visual only)', cmd: [node, ['tests/crowd-grouping.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'vehicle-arrows', name: 'Vehicle arrows 25% thinner', cmd: [node, ['tests/vehicle-arrows.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
