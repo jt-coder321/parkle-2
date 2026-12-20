@@ -850,6 +850,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     // never makes the HUD taller or covers the crowd, queue, cars or spots.
     const hud0 = await page.evaluate(() => {
       const G = window.__p2;G.save.max = Math.max(G.save.max, 100);
+      for (const id of ['title', 'modal']) { const e = document.getElementById(id); if (e) e.hidden = true; }
       G.startLevel(100);window.__runFrames(150, 16.666);
       return document.getElementById('hud').getBoundingClientRect().height;
     });
