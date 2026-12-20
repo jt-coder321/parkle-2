@@ -778,7 +778,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='bd793e';window.__p2build=__P2_BUILD;
+const __P2_BUILD='11e270';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -4565,7 +4565,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build bd793e</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 11e270</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4589,7 +4589,9 @@ function backupMenu(back){modal(`<h2>Back up progress</h2><p class="ldme">Copy t
  settingsMenu()});$('bakCode').value=saveCode()}
 // Dec 20: player code. Shows this copy's code and finds progress from another copy by its code (never by name).
 function playerCodeMenu(back,onDone){const mine=save.pcode?fmtCode(save.pcode):'';
- modal(`<h2>Player code</h2><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><input id="pcIn" class="name" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH"><div class="btns"><button class="big blue" data-a="find">Find my game</button><button class="big" data-a="back">${back==='fresh'?'I\u2019m new':'Back'}</button></div>`,a=>{
+ // no code yet but there is progress: save it online now, then show the code
+ if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(()=>{if(save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
+ modal(`<h2>Player code</h2><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Getting your code\u2026':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH"></div><div class="btns"><button class="big blue" data-a="find">Find my game</button><button class="big" data-a="back">${back==='fresh'?'I\u2019m new':'Back'}</button></div>`,a=>{
   if(a==='find'){const v=$('pcIn').value;toast('Looking\u2026',1200);playerCloudFind(v).then(f=>{
     if(f.bad){toast('Codes are 8 letters or numbers');return}if(f.none){toast('No game found for that code');return}
     if(f.pid===save.pid){toast('That code is this game\u2019s');return}
@@ -4876,7 +4878,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='bd793e';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='11e270';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
