@@ -1,7 +1,8 @@
 // ===== input =====
 // tap and hold anywhere on the board: fast-forward ramps 2x -> 4x the longer
 // you hold; release (or win/fail/level change) returns to normal instantly.
-let hold3=false,holdTm=0,holdStart=0;const PPL_K=1.2,BOARD_K=1.25,CAR_K=1.5; // boarding +25%, driving +20% (was 1.25); belt speed unchangedlet rush=false;
+let hold3=false,holdTm=0,holdStart=0;const PPL_K=1.2,BOARD_K=1.25,CAR_K=1.5; // boarding +25%, driving +20% (was 1.25); belt speed unchanged
+let rush=false;
 function holdSpeedFor(ms,reducedMotion){if(!(ms>=0))return 1;const cap=reducedMotion?2:4;return Math.min(cap,2+2*Math.min(1,ms/1600))}
 function holdSpeed(){return hold3&&state==='play'?holdSpeedFor(Date.now()-holdStart,typeof reduced!=='undefined'&&reduced):1}
 function resetHold(){clearTimeout(holdTm);hold3=false;holdStart=0}
@@ -148,6 +149,8 @@ const regroupCrowd=()=>crowdGather(1/60);
 // footpath to the bay. Only rush (every remaining vehicle parked, no car
 // left to select) may cut straight to the vehicle.
 const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;
+// +1 when a positive lane offset points toward the island at this spot on the loop, -1 when it points outward
+function inSide(ds){const p=ringAt(ds);return(-Math.sin(p.a)*(L.ocx-p.x)+Math.cos(p.a)*(L.ocy-p.y))>0?1:-1}
 function arcXY(ds,dl){const p=ringAt(ds);return[p.x-Math.sin(p.a)*dl,p.y+Math.cos(p.a)*dl]}
 function arcProject(x,y){let bi=0,bd=1e18;for(let i=0;i<RG.pts.length;i+=2){const dx=RG.pts[i][0]-x,dy=RG.pts[i][1]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}
  for(let i=Math.max(0,bi-2);i<Math.min(RG.pts.length,bi+3);i++){const dx=RG.pts[i][0]-x,dy=RG.pts[i][1]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}
@@ -195,6 +198,9 @@ function updateCrowd(dt){
     if(bi<0){b.gNext=time+.05/BOARD_K;break}
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
  crowdGather(dt);
+ // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
+ // squeeze over a little to make room, so nobody walks through the crowd
+ const walkDs=[];for(const w of ring)if(w&&w.walk&&w.ds!==undefined)walkDs.push(w.ds);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
@@ -210,7 +216,8 @@ function updateCrowd(dt){
   else q.ds+=phiDelta;
   // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
   // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
-  const tgt=q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,tdl=(tgt%NLR-(NLR-1)/2)*LANE,delta=wrapArc(ts-q.ds),W=2.4,AM=300;
+  const tgt=q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=wrapArc(ts-q.ds),W=2.4,AM=300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
+  q.walk=Math.abs(delta)>ROWR*1.6;if(q.walk)tdl=ins*(HW-3);else for(const w of walkDs)if(Math.abs(wrapArc(w-q.ds))<ROWR*1.8){tdl=tdl*.72-ins*3;break}
   let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));q.vs=Math.max(-90,Math.min(90,(q.vs||0)+as*dt));if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
   let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}

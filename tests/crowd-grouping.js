@@ -70,7 +70,7 @@ const lane=G.entryLane(5,{c:1});
 ok(lane>=0&&lane!==2,'entry lane is an empty lane ('+lane+')');
 // Integration: real level crowd pours in, grouping runs, counts preserved.
 G.startLevel(29);
-const total0=G.crowd,seqs0=G.feeders.flatMap(F=>F.q.map(q=>q.seq)).sort((a,b)=>a-b).join(',');
+const total0=G.crowd,seqs0=[...G.ring.filter(Boolean),...G.feeders.flatMap(F=>F.q)].map(q=>q.seq).sort((a,b)=>a-b).join(",");
 for(let t=0;t<60*12;t++)G.updateCrowd(1/60);
 ok(G.crowd===total0,'crowd total preserved after pour ('+total0+')');
 const seqs1=[...G.ring.filter(Boolean),...G.feeders.flatMap(F=>F.q)].map(q=>q.seq).sort((a,b)=>a-b).join(',');
