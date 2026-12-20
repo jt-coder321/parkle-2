@@ -854,21 +854,22 @@ async function runFrames(page, frames, stepMs = 16.666) {
       return document.getElementById('hud').getBoundingClientRect().height;
     });
     const wave = await page.evaluate(() => {
-      const G = window.__p2, first = G.buses.filter(b => b.st === 'wave').length;
+      const G = window.__p2, first = G.buses.filter(b => b.st === 'wave').length;let taps = 0, free0 = -9, slot0 = -9;
+      const mc = document.querySelector('#mcard button[data-a="ok"]');if (mc && !document.getElementById('modal').hidden) mc.click();
       for (let k = 0; k < 400 && G.state === 'play' && G.buses.filter(b => b.st === 'wave').length === first; k++) {
-        const b = G.buses.find(x => G.canTap(x) && x.st === 'lot');
-        if (b && G.freeSlot() >= 0) G.busTap(b.id);
-        window.__runFrames(20, 16.666);
+        const fr = G.buses.filter(x => x.st === 'lot' && G.canTap(x) && G.pathCheck(x).ok);if (k === 0) {free0 = fr.length;slot0 = G.freeSlot();}
+        if (fr[0] && G.freeSlot() >= 0) {G.busTap(fr[0].id);taps++;}
+        window.__runFrames(30, 16.666);
       }
       window.__runFrames(12, 16.666);
       const chip = document.getElementById('wave');
-      return {first, left: G.buses.filter(b => b.st === 'wave').length, state: G.state,
+      return {first, taps, free0, slot0, n: G.lv.n, dep: G.dep, left: G.buses.filter(b => b.st === 'wave').length, state: G.state,
         walkers: G.feeders.reduce((a, F) => a + F.q.filter(q => q.wk !== undefined).length, 0),
         chipShown: !chip.hidden, chipText: chip.textContent,
         hud: document.getElementById('hud').getBoundingClientRect().height};
     });
     ok(wave.first > 0 && wave.left < wave.first && wave.state === 'play',
-      `second-wave cars drove in (${wave.first} waiting, ${wave.left} left, ${wave.walkers} walking)`);
+      `second-wave cars drove in (${JSON.stringify(wave)})`);
     ok(Math.abs(wave.hud - hud0) <= 1, `wave chip keeps the HUD height (${hud0} -> ${wave.hud}, chip ${wave.chipText || 'hidden'})`);
     await assertNoHorizontalOverflow(page, 'second wave');
     await screenshot(page, 'second-wave');
