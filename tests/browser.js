@@ -77,11 +77,7 @@ function startServer() {
     '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
     '/icon-192.png': ['icon-192.png', 'image/png'],
     '/icon-512.png': ['icon-512.png', 'image/png'],
-    '/icon-maskable-192.png': ['icon-maskable-192.png', 'image/png'],
-    '/icon-maskable-512.png': ['icon-maskable-512.png', 'image/png'],
-    '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
-    '/favicon-32.png': ['favicon-32.png', 'image/png'],
-    '/favicon-16.png': ['favicon-16.png', 'image/png'],
+    '/icon-maskable.svg': ['icon-maskable.svg', 'image/svg+xml'],
     '/sw.js': ['sw.js', 'text/javascript'],
     '/favicon.ico': ['icon-192.png', 'image/png'],
   };
