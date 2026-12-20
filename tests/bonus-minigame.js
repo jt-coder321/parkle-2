@@ -1,5 +1,5 @@
 'use strict';
-// Coin bonus multiplier mini-game (v4.9): frontier wins on 5/15/25...
+// Coin bonus multiplier mini-game (v5.0): frontier wins on 5/15/25...
 // Arrow sweep tap zones outside 3x / middle 2x / center 5x. Frontier
 // only (no replay farm), pending offer survives in save.bonus, claim
 // once, merge tombstone cannot resurrect or block the next offer.
