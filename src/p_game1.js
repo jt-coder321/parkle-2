@@ -33,6 +33,7 @@ const LIGHT=COL.map(k=>mix(k.c,'#ffffff',.32));
 function mix(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(lerp(v,B[i],t)).toString(16).padStart(2,'0')).join('')}
 
 /*@SOUND@*/
+/*@FORK@*/
 // ===== level generator (original layouts on a half-cell grid, seeded per level) =====
 const SUB=2,LIMO=10;
 // difficulty rhythm, from Parkle 1: each block of 10 levels goes easy, easy, medium, medium, HARD, medium, medium,
@@ -107,13 +108,14 @@ const ARC_FAMILIES=[
   {name:'Old Town Gate',feats:{lug:1,gates:1,heavy:1}}]}];
 function arcFor(n){
  if(n<61)return null;
- const slot=n-61,pos=slot%5,arcIndex=Math.floor(slot/5),family=ARC_FAMILIES[arcIndex%ARC_FAMILIES.length];
+ const slot=n-61,pos=slot%5,arcIndex=Math.floor(slot/5),dest=destinationForLevel(n);
+ const family=dest?ARC_FAMILIES[{market:0,signal:1,ferry:2,terminus:3}[dest.family]]:ARC_FAMILIES[arcIndex%ARC_FAMILIES.length];
  const gate=n%10===0;let role=gate?{k:'gate',label:'Gate',tier:'x',target:45,nc:8,dens:.90,minBlocked:.68,minBus:32,K:3}:ARC_ROLES[pos];
  if(role.k==='twist'&&arcIndex%2===1)role={...role,tier:'h',target:55,dens:.88,minBlocked:.64,minBus:28}; // 3 hard levels in every 10: the second Twist is hard
  const cycle=Math.floor(arcIndex/ARC_FAMILIES.length),spec=family.levels[pos];
  // from level 101, non-breather levels mix in the next district's mechanic for the same stop
  let ft={...spec.feats};if(arcIndex>=8&&role.k!=='relief'&&role.k!=='discover'){const o=ARC_FAMILIES[(arcIndex+1)%ARC_FAMILIES.length].levels[pos].feats;for(const k in o){const v=o[k];ft[k]=typeof v==='number'?Math.max(ft[k]||0,v):(ft[k]||v)}}
- return{n,arcIndex,pos:pos+1,district:family.district+(cycle?' '+(cycle+1):''),beach:!!family.beach,
+ return{n,arcIndex,pos:pos+1,district:dest?dest.label:family.district+(cycle?' '+(cycle+1):''),destination:dest||null,beach:dest?dest.family==='ferry':!!family.beach,
   role:role.k,roleLabel:role.label,tier:role.tier,target:role.target,focus:spec.name,feats:ft,
   nc:role.nc,dens:role.dens,minBlocked:role.minBlocked,minBus:role.minBus,K:role.K,gate};
 }
@@ -125,17 +127,17 @@ const HAND_ARCS=[
 function arcLabelFor(n){
  const a=arcFor(n);if(a)return a;
  if(n<41||n>60)return null;
- const slot=n-41,pos=slot%5,arcIndex=Math.floor(slot/5),tier=tierOf(n),gate=tier==='x';
+ const slot=n-41,pos=slot%5,arcIndex=Math.floor(slot/5),tier=tierOf(n),gate=tier==='x',dest=destinationForLevel(n);
  const role=gate?['gate','Gate']:pos===4?['finale','Finale']:[['discover','Discover'],['play','Play'],['twist','Twist'],['buildup','Build-Up']][pos];
- return{n,arcIndex,pos:pos+1,district:HAND_ARCS[arcIndex].district,role:role[0],roleLabel:role[1],
+ return{n,arcIndex,pos:pos+1,district:dest?dest.label:HAND_ARCS[arcIndex].district,destination:dest||null,role:role[0],roleLabel:role[1],
   tier,focus:HAND_ARCS[arcIndex].focus[pos],gate,hand:true};
 }
 const ARC_FOCUS={gar:'Garages',belt:'Belt Line',hid:'Mystery Vehicles',turn:'Turning Vehicles',bar:'Barriers',limo:'Limo Parade',split:'Split Lot',lock:'Locked Vans',grp:'Tour Groups',lug:'Lost & Found',paint:'Paint Party',tan:'Tandem Pairs',lt:'Traffic Lights',heavy:'Heavy Haul',ferry:'Ferry Dock',gates:'Second Gate',tilt:'Scattered Streets'};
 function previewFor(n){
  const a=arcLabelFor(n);
  if(a)return{...a,beat:a.gate?'District gate next':a.role==='finale'?'Finale next':a.role==='discover'?'New arc begins':'Arc stop '+a.pos+' of 5'};
- const tier=tierOf(n),f=feats(n),key=Object.keys(ARC_FOCUS).find(k=>f[k]);
- return{n,district:'Sunny Toy Town',role:tier,roleLabel:{e:'Easy',m:'Medium',h:'Hard',x:'Super Hard'}[tier]||'Play',
+ const tier=tierOf(n),f=feats(n),key=Object.keys(ARC_FOCUS).find(k=>f[k]),dest=destinationForLevel(n);
+ return{n,district:dest?dest.label:'Sunny Toy Town',destination:dest||null,role:tier,roleLabel:{e:'Easy',m:'Medium',h:'Hard',x:'Super Hard'}[tier]||'Play',
   focus:key?ARC_FOCUS[key]:'Warm-up',beat:'Next stop',pos:0,gate:false};
 }
 
@@ -150,7 +152,9 @@ const DISTRICT_STYLES={
 const DISTRICT_FAMILY={'Harbor Market':'market','Market':'market','Signal Yards':'signal','Beltworks':'signal',
  'Ferry Yards':'ferry','Ferry Pier':'ferry','Grand Terminus':'terminus','Old Town':'terminus'};
 function districtStyleFor(n){
- const a=arcLabelFor(n);if(!a)return null;
+ const dest=destinationForLevel(n),a=arcLabelFor(n);
+ if(dest){const st=destinationStyle(dest);return{...st,role:a?a.role:'play',roleLabel:a?a.roleLabel:'Play',focus:a?a.focus:dest.bias.join(' · '),gate:!!(a&&a.gate)}}
+ if(!a)return null;
  const base=a.district.replace(/ \d+$/,'');
  const st=DISTRICT_STYLES[DISTRICT_FAMILY[base]];
  return st?{...st,district:a.district,role:a.role,roleLabel:a.roleLabel,focus:a.focus,gate:!!a.gate}:null;
@@ -272,6 +276,7 @@ function objectiveChoiceFor(n){
    else s+=meta.generic?30:58;
    const key=OBJ_FOCUS[family];
    if(key&&f[key])s+=26;
+   if(arc.destination&&arc.destination.bias.some(x=>x.toLowerCase().includes(meta.name.split(' ')[0].toLowerCase())))s+=18;
    if(family==='chain'&&role!=='relief'&&role!=='finale'&&role!=='gate')s-=28;
    if(family==='ferry')s-=8; // slot/timing objective: present, but never the default ask
    if(family==='gates')s-=6; // boarding-path objective: tracking-tested, not solver-proven

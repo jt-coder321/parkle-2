@@ -820,6 +820,31 @@ async function runFrames(page, frames, stepMs = 16.666) {
       'mechanic splash never repeats');
 
 
+
+    // Route Fork: destination choice only on win/home, never gameplay HUD.
+    await page.evaluate(() => {
+      const G = window.__p2;
+      G.save.max = 51; G.save.level = 51;
+      G.save.fork = {v: 1, seeded: 1, queue: 4, seq: 0, carry: null,
+        pending: {after: 50, a: 'sunny-farms-dawn', b: 'snowcap-village-dawn'},
+        choices: {}, visited: {}};
+      G.forkMenu('title');
+      window.__runFrames(10, 16.666);
+    });
+    await assertVisible(page, '.forkcard[data-a="fork:sunny-farms-dawn"]', 'fork destination card');
+    const forkText = await page.locator('#mcard').innerText();
+    ok(forkText.includes('Where next?') && forkText.includes('Pick your next destination') &&
+       forkText.includes('Same rewards either way'),
+      `fork copy clear (${forkText.replace(/\n/g, ' | ')})`);
+    await assertNoHorizontalOverflow(page, 'route fork');
+    await screenshot(page, 'route-fork');
+    await page.locator('.forkcard[data-a="fork:snowcap-village-dawn"]').click();
+    ok(await page.evaluate(() =>
+      window.__p2.save.fork.choices[51] === 'snowcap-village-dawn' &&
+      window.__p2.save.fork.carry === 'sunny-farms-dawn' &&
+      window.__p2.destinationForLevel(55).label === 'Snowcap Village Dawn'),
+      'fork choice locks destination and carries unchosen');
+
     // Loading screen: Sunny first paint with progress bar, no design flash.
     await page.evaluate(() => window.__p2boot.show(62, 'Loading town…'));
     await assertVisible(page, '#bootLoad .bootCard', 'loading screen card');

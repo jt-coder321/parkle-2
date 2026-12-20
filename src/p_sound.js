@@ -62,6 +62,18 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  const wa=+a.wxSeq||0,wb=+b.wxSeq||0;
  if(wa<1&&wb<1){r.wx=false;r.wxSeq=1}
  else{const newer=wb>wa?b:a;r.wx=newer.wx===true;r.wxSeq=Math.max(wa,wb)}
+ // Route Fork is a sequence: choices/visited union, while pending/carry/queue
+ // come from the copy that made the later choice. An old copy can never
+ // un-choose a started block or erase visited destinations.
+ if((a.fork&&typeof a.fork==='object')||(b.fork&&typeof b.fork==='object')){
+  const fa=a.fork&&typeof a.fork==='object'?a.fork:{},fb=b.fork&&typeof b.fork==='object'?b.fork:{};
+  const newer=(+fb.seq||0)>(+fa.seq||0)?fb:fa,older=newer===fb?fa:fb;
+  r.fork={v:1,seeded:1,queue:Math.max(+fa.queue||0,+fb.queue||0),
+   seq:Math.max(+fa.seq||0,+fb.seq||0),carry:newer.carry||null,
+   pending:newer.pending&&typeof newer.pending==='object'?{...newer.pending}:null,
+   choices:{...(older.choices||{}),...(newer.choices||{})},
+   visited:{...(fa.visited||{}),...(fb.visited||{})}};
+  if(r.fork.pending&&r.fork.choices[+r.fork.pending.after+1])r.fork.pending=null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
