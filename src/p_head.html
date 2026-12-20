@@ -538,7 +538,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stickershelf{margin-top:10px!important}
 .sticker{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin:2px;border-radius:50%;background:#fff;border:2px dashed #e8a13a;font-size:19px;vertical-align:middle}
 .nosticker{color:#68708c}
-@media(max-width:380px){#req{font-size:11.5px;padding:3px 8px}.charavatar{width:54px;height:54px;flex-basis:54px}}
+@media(max-width:380px){#req{font-size:11.5px;padding:3px 8px}
+#wave{background:rgba(232,244,255,.96);color:#1f3f78;border:2px solid #3a84f0;box-shadow:0 2px 0 rgba(20,24,40,.25);cursor:default}.charavatar{width:54px;height:54px;flex-basis:54px}}
 #reliefBtn{pointer-events:auto;min-height:30px;height:30px;padding:0 10px;border:2px solid #fff;border-radius:999px;background:linear-gradient(#5ade82,#1d9a46);color:#fff;box-shadow:0 3px 0 #11702f,0 5px 10px rgba(20,30,60,.25);font:800 12px/1 var(--display);cursor:pointer;touch-action:manipulation;white-space:nowrap}
 #reliefBtn:active{transform:translateY(2px)}
 .reliefcard{border:5px solid #3fc94b;background:linear-gradient(#fffdf4,#eaffef)}
@@ -636,7 +637,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
  <div id="hud">
   <button class="rb" id="btnPause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
+  <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><span class="hchip" id="wave" role="status" hidden></span><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>

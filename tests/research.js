@@ -28,27 +28,35 @@ function solve(n,limit0){let limit=limit0;
  const LF=+(process.env.LOOPFR||0),RC0=REALC(n),RC=LF?0:RC0,FR=LF||+(process.env.FRAC||0),C=RC?RC:FR?Math.max(16,Math.round(lv.queue.length*FR)):(C0||(lv.beach?200:lv.nf>1?100:140));
  const Q=lv.queue.map(q=>q.c),LG=lv.queue.map(q=>q.lug?1:0),GP=lv.queue.map(q=>q.g||0);
  const gsz={};GP.forEach(g=>{if(g)gsz[g]=(gsz[g]||0)+1});
+ // second-wave riders only join the queue once their car has driven into the lot
+ const WV=lv.queue.map(q=>q.wv===undefined?-1:q.wv),HASW=WV.some(x=>x>=0),wcache=new Map();
+ const wIn=st=>{if(!HASW)return null;const k=st.seq.join(',');let E=wcache.get(k);if(!E){const D=G.drain(P,bs,lv.gars,lv.bars,lv.split,false);for(const id of st.seq)D.go(bs[id]);E=new Set([...D.on,...st.seq]);if(wcache.size>20000)wcache.clear();wcache.set(k,E)}return E};
  const mk=seq=>{const D=G.drain(P,bs,lv.gars,lv.bars,lv.split,false);for(const id of seq)D.go(bs[id]);return D};
  const w=b=>b.heavy?2:1;
  // riders: boarded flags; absorb within a window of the first C riders still waiting
  // a lost-luggage rider waits until one vehicle has filled; a tour group boards all together into one vehicle
- function absorb(st){let prog=true;while(prog){prog=false;
-   let seen=0;for(let i=st.qp;i<Q.length&&seen<C;i++){if(st.bd[i])continue;seen++;const c=Q[i];
+ function absorb(st){const E=wIn(st);let prog=true;while(prog){prog=false;
+   // the middle loop: riders join it in queue order while it has room (second-wave riders only once their car is in);
+   // st.bd: 0 waiting outside, 2 in the loop, 1 boarded
+   let rc=0;for(let i=st.qp;i<Q.length;i++)if(st.bd[i]===2)rc++;
+   for(let i=st.qp;i<Q.length&&rc<C;i++){if(st.bd[i]||E&&WV[i]>=0&&!E.has(WV[i]))continue;st.bd[i]=2;rc++}
+   for(let i=st.qp;i<Q.length;i++){if(st.bd[i]!==2)continue;const c=Q[i];
     if(LG[i]&&!st.fulls)continue;
-    if(GP[i]){const g=GP[i],idx=[];let cnt=0;for(let j=st.qp;j<Q.length&&cnt<C;j++){if(st.bd[j])continue;cnt++;if(GP[j]===g)idx.push(j)}
+    if(GP[i]){const g=GP[i],idx=[];for(let j=st.qp;j<Q.length;j++)if(st.bd[j]===2&&GP[j]===g)idx.push(j);
      if(idx.length<gsz[g])continue;const b=st.bays.find(x=>x.c===c&&x.left>=idx.length);if(!b)continue;b.left-=idx.length;idx.forEach(j=>st.bd[j]=1);prog=true;continue}
     const b=st.bays.find(x=>x.c===c&&x.left>0);if(b){b.left--;st.bd[i]=1;prog=true}}
-   while(st.qp<Q.length&&st.bd[st.qp])st.qp++;
+   while(st.qp<Q.length&&st.bd[st.qp]===1)st.qp++;
    const before=st.bays.length;st.bays=st.bays.filter(x=>x.left>0);st.fulls+=before-st.bays.length}}
  const seen=new Set();let nodes=0;
  function dfs(st){if(++nodes>limit)return null;
   absorb(st);
   if(st.seq.length===N&&!st.bays.length&&st.qp>=Q.length)return st.seq;
   const used=st.bays.reduce((a,b)=>a+b.w,0);if(used>=K)return false;
-  const key=st.seq.slice().sort((a,b)=>a-b).join(',')+'|'+st.bays.map(b=>b.c+':'+b.left).sort().join(',')+'|'+(st.fulls?1:0);
+  let ah=0;if(HASW)for(let i=st.qp;i<Q.length;i++)if(st.bd[i]===2)ah=(ah*31+i)|0;
+  const key=st.seq.slice().sort((a,b)=>a-b).join(',')+'|'+ah+'|'+st.bays.map(b=>b.c+':'+b.left).sort().join(',')+'|'+(st.fulls?1:0);
   if(seen.has(key))return false;seen.add(key);
   const D=mk(st.seq);
-  const win={};let cnt=0;for(let i=st.qp;i<Q.length&&cnt<C;i++){if(st.bd[i])continue;cnt++;win[Q[i]]=(win[Q[i]]||0)+1}
+  const win={};for(let i=st.qp;i<Q.length;i++){if(st.bd[i]!==2)continue;win[Q[i]]=(win[Q[i]]||0)+1}
   for(const b of st.bays)win[b.c]=(win[b.c]||0)-b.left;
   const can=(b,o)=>!D.locked(b)&&G.canGo(D.eff(b),o||D.o,P.cols,P.rows)>=0;
   const opts=[];for(const id of D.on){const b=bs[id];if(!can(b))continue;
@@ -74,7 +82,7 @@ function solve(n,limit0){let limit=limit0;
   const pre=[];(function walk(st,d,acc){if(pre.length>=60)return;if(d===3||!acc.length&&d>0&&false){pre.push(st);return}absorb(st);const op=optsOf(st);if(!op.length){if(d>0)pre.push(st);return}for(const o of op){if(pre.length>=60)return;walk(apply(st,o),d+1,acc.concat(o))}})(s0,0,[]);
   npre=pre.length;const winPre=[];for(const s of pre){seen.clear();nodes=0;limit=lim2;const rr=dfs(s);if(rr)winPre.push(s)}ways=Math.min(6,winPre.length);ways3=winPre.length;
   const T=+(process.env.TRIALS||40);
-  const winCnt=st=>{const wc={};let cnt=0;for(let i=st.qp;i<Q.length&&cnt<C;i++){if(st.bd[i])continue;cnt++;wc[Q[i]]=(wc[Q[i]]||0)+1}for(const b of st.bays)wc[b.c]=(wc[b.c]||0)-b.left;return wc};
+  const winCnt=st=>{const wc={};for(let i=st.qp;i<Q.length;i++){if(st.bd[i]!==2)continue;wc[Q[i]]=(wc[Q[i]]||0)+1}for(const b of st.bays)wc[b.c]=(wc[b.c]||0)-b.left;return wc};
   const play1=pick=>{let st=init();const hist=[];for(let g=0;g<400;g++){absorb(st);if(st.seq.length===N&&!st.bays.length&&st.qp>=Q.length)return{win:1,hist};
     if(st.bays.reduce((a,b)=>a+b.w,0)>=K)return{win:0,hist};const op=optsOf(st);if(!op.length)return{win:0,hist};hist.push(st);st=apply(st,pick(st,op))}return{win:0,hist}};
   const rndPick=(st,op)=>op[Math.floor(Math.random()*op.length)];
