@@ -1424,7 +1424,42 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;sa
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();c.querySelector('button')?.focus({preventScroll:true})}
+// ===== menu button system: one fixed color + icon per button, everywhere =====
+// 28 buttons, 28 unique colors, no repeats. Visual only; handlers, save,
+// progress and HUD are untouched. decorateButtons tags known menu buttons
+// with data-mb (CSS paints the unique color) and the fixed icon.
+const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],sort:['🔀','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
+const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnHow:'how',btnSet2:'settings',btnRoute:'route',btnPause:'pause',shopBtn:'coins'};
+const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins'};
+function mbKeyFor(b){
+ if(MB_ID[b.id])return MB_ID[b.id];
+ const a=b.dataset&&b.dataset.a;if(a&&MB_A[a])return MB_A[a];
+ const t=(b.textContent||'').replace(/[^A-Za-z' ]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+ if(/^play( level)?/.test(t))return'play';if(t==='levels'||t==='all levels')return'levels';
+ if(t==='shop')return'shop';if(t==='leaderboard')return'leaderboard';if(t==='settings')return'settings';
+ if(t==='how to play')return'how';if(t==="what's new")return'news';
+ if(/free rewards|daily/.test(t))return'daily';if(/district route|^route$/.test(t))return'route';
+ if(t==='album')return'album';if(t==='home')return'home';if(t==='menu'||t==='pause')return'pause';
+ if(t==='resume'||t==='keep playing')return'resume';if(/^restart/.test(t))return'restart';
+ if(t==='back')return'back';if(t==='close'||t==='not now')return'close';if(/^next/.test(t))return'next';
+ if(/^sound/.test(t))return'sound';if(t==='music')return'music';if(t==='vibration')return'vibration';
+ if(t==='lift')return'lift';if(t==='spot')return'spot';if(t==='sort')return'sort';if(t==='mix')return'mix';
+ if(/back up|copy code/.test(t))return'backup';if(/^restore/.test(t))return'restore';
+ if(t==='share')return'share';if(/coins/.test(t))return'coins';return null}
+function decorateButtons(root){
+ const scope=root&&root.querySelectorAll?root:(typeof document!=='undefined'?document:null);
+ if(!scope||!scope.querySelectorAll)return;
+ scope.querySelectorAll('button.big,.sgrp.links button,.x.back,.newsx,.routenav button,.levelsearch button,.routecard,#btnPause,#shopBtn').forEach(b=>{
+  const k=mbKeyFor(b);if(!k||!MB[k]||!b.classList||!b.dataset)return;
+  b.classList.add('mb');b.dataset.mb=k;
+  if(b.id==='btnPlay'||b.id==='btnPause'||b.id==='shopBtn')return; // icon already in place
+  if(b.classList.contains('x')||b.classList.contains('newsx'))return; // back arrow svg/chevron
+  if(b.classList.contains('routecard')){const h=b.querySelector('b');if(h)h.textContent=h.textContent.replace(/^[^A-Za-z]+/,MB[k][0]+' ');return}
+  if(b.querySelector('.mbico'))return;
+  for(const n of b.childNodes){if(n.nodeType===3){n.textContent=n.textContent.replace(/^[^A-Za-z0-9+]+/,'');break}}
+  const s=document.createElement('span');s.className='mbico';s.setAttribute('aria-hidden','true');s.textContent=MB[k][0];
+  b.insertBefore(s,b.firstChild)})}
+let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();decorateButtons(c);c.querySelector('button')?.focus({preventScroll:true})}
 function closeModal(){$('modal').classList.remove('page');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]');
  if(!b){const row=e.target.closest&&e.target.closest('.setr');if(row)b=row.querySelector('button.sw[data-a]')} // a settings row toggles, not just its switch
@@ -1662,7 +1697,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
-$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';updateHomeProgress();bootSet(82,'Loading town…');
+$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';decorateButtons(document);updateHomeProgress();bootSet(82,'Loading town…');
 setTimeout(()=>{try{maybeBackupPrompt()}catch(e){}},1200);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
