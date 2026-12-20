@@ -545,7 +545,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stickershelf{margin-top:10px!important}
 .sticker{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin:2px;border-radius:50%;background:#fff;border:2px dashed #e8a13a;font-size:19px;vertical-align:middle}
 .nosticker{color:#68708c}
-@media(max-width:380px){#req{font-size:11.5px;padding:3px 8px}.charavatar{width:54px;height:54px;flex-basis:54px}}
+@media(max-width:380px){#req{font-size:11.5px;padding:3px 8px}
+#wave{background:rgba(232,244,255,.96);color:#1f3f78;border:2px solid #3a84f0;box-shadow:0 2px 0 rgba(20,24,40,.25);cursor:default}.charavatar{width:54px;height:54px;flex-basis:54px}}
 #reliefBtn{pointer-events:auto;min-height:30px;height:30px;padding:0 10px;border:2px solid #fff;border-radius:999px;background:linear-gradient(#5ade82,#1d9a46);color:#fff;box-shadow:0 3px 0 #11702f,0 5px 10px rgba(20,30,60,.25);font:800 12px/1 var(--display);cursor:pointer;touch-action:manipulation;white-space:nowrap}
 #reliefBtn:active{transform:translateY(2px)}
 .reliefcard{border:5px solid #3fc94b;background:linear-gradient(#fffdf4,#eaffef)}
@@ -643,7 +644,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
  <div id="hud">
   <button class="rb" id="btnPause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
   <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
+  <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="arc" hidden></button><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><span class="hchip" id="wave" role="status" hidden></span><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   <button class="cchip shopb" id="shopBtn" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
   
  </div>
@@ -680,7 +681,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='18c8df';window.__p2build=__P2_BUILD;
+const __P2_BUILD='df97bf';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1819,8 +1820,11 @@ function drain(P,bs,gars,bars,split,strict,opt){
  gars.forEach(g=>{g.box.forEach(([x,y])=>o[at(x,y)]=10000+g.id);if(strict)g.lane.forEach(([x,y])=>o[at(x,y)]=30000+g.id)});
  const bo=bars.map(b=>({...b,open:false}));bo.forEach(b=>b.cells.forEach(([x,y])=>o[at(x,y)]=20000+b.id));
  const on=new Set(),gq=gars.map(g=>g.q.slice(1));
- bs.forEach(b=>{if(b.belt){on.add(b.id);return}if(b.gar===undefined||gars[b.gar].q[0]===b.id){on.add(b.id);cellsOf(b).forEach(([x,y])=>o[at(x,y)]=b.id)}});
+ const wpend=[];bs.forEach(b=>{if(b.belt){on.add(b.id);return}if(b.wt){wpend.push(b);return}if(b.gar===undefined||gars[b.gar].q[0]===b.id){on.add(b.id);cellsOf(b).forEach(([x,y])=>o[at(x,y)]=b.id)}});
  let dep=opt&&+opt.dep||0,lf=opt&&+opt.lf||0;const gone=[];
+ // second wave: a waiting car drives in once enough vehicles have left and its spot is clear
+ const lane=new Set();gars.forEach(g=>g.lane.forEach(([x,y])=>lane.add(at(x,y))));
+ const wIn=()=>{for(let i=0;i<wpend.length;i++){const b=wpend[i];if(dep>=b.wt&&cellsOf(b).every(([x,y])=>o[at(x,y)]===-1&&!lane.has(at(x,y)))){wpend.splice(i--,1);on.add(b.id);cellsOf(b).forEach(([x,y])=>o[at(x,y)]=b.id)}}};wIn();
  // traffic lights: their vehicles turn round every 3 departures, or at once when nothing else can move
  const eff=b=>b.lt&&lf%2?{...b,dir:(b.dir+2)%4}:b;
  const locked=b=>(split&&b.part===2&&[...on].some(i=>bs[i].part===1))||(b.lock>0&&dep<b.lock);
@@ -1828,9 +1832,9 @@ function drain(P,bs,gars,bars,split,strict,opt){
  const go=b=>{on.delete(b.id);gone.push(b.id);dep++;if(!b.belt)cellsOf(b).forEach(([x,y])=>o[at(x,y)]=strict&&b.gar!==undefined?30000+b.gar:-1);
   if(b.gar!==undefined){const nx=gq[b.gar].shift();if(nx!==undefined){on.add(nx);cellsOf(bs[nx]).forEach(([x,y])=>o[at(x,y)]=nx)}else if(strict)gars[b.gar].lane.forEach(([x,y])=>{if(o[at(x,y)]===30000+b.gar)o[at(x,y)]=-1})}
   for(const br of bo)if(!br.open&&dep>=br.n){br.open=true;br.cells.forEach(([x,y])=>o[at(x,y)]=-1)}
-  if(dep%3===0&&bs.some(q=>q.lt&&on.has(q.id)))lf++;settle()};
+  wIn();if(dep%3===0&&bs.some(q=>q.lt&&on.has(q.id)))lf++;settle()};
  settle();
- return{o,on,go,locked,gone,bo,eff,get dep(){return dep},get lf(){return lf}};
+ return{o,on,go,locked,gone,bo,eff,wpend,get dep(){return dep},get lf(){return lf}};
 }
 function placeLot(r,P,F){const it=placeLotG(r,P,F);let x;do x=it.next();while(!x.done);return x.value}
 function* placeLotG(r,P,F){let ops=0;
@@ -1892,7 +1896,7 @@ function* placeLotG(r,P,F){let ops=0;
  return{buses:nb,gars:gNew,bars:barNew,split,blocked,o3,free:lotB.length-nBlk};
 }
 const capOf=(b,n,r)=>b.color===LIMO?6:b.len>=7?40:b.len===5?[20,24][Math.floor(r()*2)]:n<=3?16:(n>=20?[4,8,12,16,16]:[8,12,16,16])[Math.floor(r()*(n>=20?5:4))];
-const plainV=b=>b.gar===undefined&&!b.belt&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&!b.lock&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined&&!b.part;
+const plainV=b=>!b.wt&&b.gar===undefined&&!b.belt&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&!b.lock&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined&&!b.part;
 const bays=b=>b.heavy?2:1;
 // the new ideas that change the lot: traffic lights, linked pairs, heavy rigs, paint arches
 function addNew(P,F,buses,o3,r,lvl){const{cols,rows}=P;
@@ -1937,11 +1941,30 @@ function* planRunG(P,F,buses,gars,bars,split,r){
   const p=parked[Math.floor(r()*parked.length)],k=Math.min(p.left,P.nl*ri(r,P.rmin,P.rmax));
   const f=P.nf>1&&fc[1]<fc[0]?1:0;fc[f]+=k;
   const g=F.grp&&k>=6&&r()<.3?++gid:0,lug=lugLeft>0&&fulls>=1&&!g&&r()<.35;if(lug)lugLeft--;
-  for(let i=0;i<k;i++){const q={c:buses[p.id].color,f};if(g)q.g=g;if(lug)q.lug=1;queue.push(q)}
+  for(let i=0;i<k;i++){const q={c:buses[p.id].color,f};if(g)q.g=g;if(lug)q.lug=1;if(buses[p.id].wt)q.wv=p.id;queue.push(q)}
   p.left-=k;if(!p.left){parked.splice(parked.indexOf(p),1);used-=p.w;fulls++}
  }
  if(D.gone.length!==buses.length)return null;return queue;
 }
+// ===== second wave: from level 100, after a set number of vehicles leave, 1-5 new cars drive into the free space =====
+function waveSpec(n,tier){if(n<100)return null;const W=tier==='e'?(n>=300?1:0):tier==='m'?(n>=375?2:1):(n>=375?3:2);if(!W)return null;
+ const fr=W===1?[.4]:W===2?[.3,.6]:[.25,.45,.65],lo=n>=250?2:1,hi=Math.min(5,2+Math.floor((n-100)/100));return{W,fr,lo,hi}}
+function addWaves(P,F,best,r){const S=waveSpec(P.n,P.tier);if(!S||P.tilt)return;const bs=best.buses,{gars,bars,split}=best;
+ const M=shapeMask(P.shape.k,P.cols,P.rows),at=(x,y)=>y*P.cols+x,lane=new Set();gars.forEach(g=>g.lane.forEach(([x,y])=>lane.add(at(x,y))));
+ // one order a player could send vehicles out in, to see which spots are free at each wave
+ const D0=drain(P,bs,gars,bars,split,true),ord=[];for(let prog=true;prog;){prog=false;for(const id of[...D0.on]){const b=bs[id];if(D0.locked(b)||canGo(D0.eff(b),D0.o,P.cols,P.rows)<0)continue;ord.push(id);D0.go(b);prog=true}}
+ const N=ord.length;if(N<6)return;
+ for(let tries=0;tries<6;tries++){const added=[];
+  for(let k=0;k<S.W;k++){const wt=Math.max(2,Math.round(N*S.fr[k]));const D=drain(P,bs,gars,bars,split,true);for(let i=0;i<wt&&i<ord.length;i++)if(D.on.has(ord[i]))D.go(bs[ord[i]]);
+   const o=D.o.slice();for(const w of added)cellsOf(w).forEach(([x,y])=>o[at(x,y)]=w.id);
+   const want=ri(r,S.lo,S.hi);let put=0;
+   for(let a=0;a<300&&put<want;a++){const len=r()<.15?7:r()<.35?5:4,h=r()<.5,[w,hh]=dims({len,h});
+    const b={x:Math.floor(r()*(P.cols-w+1)),y:Math.floor(r()*(P.rows-hh+1)),len,h,dir:h?(r()<.5?1:3):(r()<.7||F.belt?0:2),wt,wv:k+1};
+    if(!cellsOf(b).every(([x,y])=>x>=0&&y>=0&&x<P.cols&&y<P.rows&&M[at(x,y)]&&o[at(x,y)]===-1&&!lane.has(at(x,y))))continue;
+    if(canGo(b,o,P.cols,P.rows)<0&&r()<.6)continue; // most wave cars can leave at once; some park in behind others
+    b.id=bs.length+added.length;added.push(b);cellsOf(b).forEach(([x,y])=>o[at(x,y)]=b.id);put++}}
+  if(!added.length)return;
+  bs.push(...added);if(drainOK(P,{...best,buses:bs}))return;bs.splice(bs.length-added.length,added.length)}}
 // levels are built ahead of time, a little each frame, and kept: the next level is ready before the plane flies over
 const LVCACHE=new Map();let preGen=null;
 const cloneLv=o=>typeof structuredClone==='function'?structuredClone(o):JSON.parse(JSON.stringify(o));
@@ -1956,9 +1979,11 @@ function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.ga
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
 // levels whose first pick of layout left only one vehicle free at the start: these need at least 3 free, so there is a real choice
 const OPEN3=new Set([96,193,287,336,453,512,515,532,588,647,773,830,837,863,932,940,980]);
-const LSALT={159:1,199:1,499:1,512:1,532:1,779:1,799:1}; // a different set of layouts to pick from, for levels that need one
+const LSALT={159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2}; // a different set of layouts to pick from, for levels that need one
 const SALT40={40:8,45:7,46:4,47:8,49:8,50:3,55:3,59:2,60:7,63:9,65:4,68:9,70:4,73:1,75:7,82:2,83:8,85:3,87:3,88:3,90:8,93:7,95:2,98:1,100:1,102:9,105:2,108:2,115:3,117:2,120:1,122:9,125:7,130:4,135:4,137:2,138:7,140:7,142:1,145:9,147:9,148:4,150:3,153:1,155:4,157:3,160:3,163:1,165:2,167:1,170:8,173:1,175:1,177:1,178:6,180:7,182:5,185:1,187:1,190:4,195:5,197:4,198:7,200:4,202:2,203:9,205:2,208:9,220:6,225:4,227:1,228:1,230:8,235:5,237:2,238:2,242:8,245:3,250:2,252:4,255:8,257:1,260:5,262:4,263:2,268:4,270:9,273:2,275:6,277:7,278:2,280:5,282:6,283:2,288:6,290:5,292:5,293:6,295:2,300:7,302:8,308:7,310:6,313:4,315:2,317:5,320:1,322:1,327:2,328:8,330:4,333:1,335:6,338:2,340:1,345:3,347:1,350:7,355:1,357:6,358:7,360:1,362:7,365:2,367:1,368:1,370:9,375:5,377:2,378:2,380:4,382:3,385:4,387:1,388:1,390:9,395:8,397:1,398:7,400:3,402:5,405:3,408:6,410:7,415:6,417:1,418:5,420:9,422:7,425:2,427:1,428:2,430:1,435:7,437:2,438:5,440:4,442:9,447:1,448:2,450:4,455:5,457:1,458:4,460:3,465:8,467:2,468:3,470:7,473:1,475:1,477:7,478:5,480:9,482:1,485:2,488:5,490:4,493:3,495:7,497:8,498:8,500:5,502:7,505:6,508:6,510:6,517:4,518:6,522:9,525:8,527:8,528:6,530:1,533:7,535:3,537:6,538:7,540:3,542:1,545:5,548:8,550:5,553:5,555:1,557:1,558:8,560:4,568:1,573:2,575:1,577:1,578:2,580:7,582:3,585:5,588:8,590:2,593:1,595:4,597:2,598:3,600:3,602:1,607:1,608:7,610:9,612:1,613:4,615:9,617:6,618:5,620:1,622:1,623:4,625:7,628:8,630:3,635:6,637:4,638:6,642:4,645:1,647:3,648:1,650:2,653:1,655:2,658:6,660:9,662:5,663:4,665:2,668:3,670:2,673:1,675:9,677:4,678:4,680:2,682:1,685:1,690:2,695:7,697:6,698:4,700:5,702:9,703:9,705:2,708:2,715:8,717:5,718:9,720:7,722:1,725:1,728:1,735:2,738:5,740:1,742:2,745:2,747:3,748:8,750:7,753:1,755:4,758:2,760:2,762:3,763:1,767:1,770:3,773:6,775:3,777:3,780:6,785:1,787:5,788:6,790:2,795:9,797:1,798:4,800:2,802:2,803:1,807:4,808:2,810:6,813:1,815:8,817:6,818:3,820:2,827:1,832:1,833:6,837:6,838:5,840:7,847:6,850:1,852:6,853:3,855:1,857:8,858:7,860:2,862:6,865:2,868:2,870:3,873:9,875:1,877:1,880:1,882:2,885:5,887:7,890:9,893:9,895:4,897:2,898:1,905:7,910:7,913:3,915:1,917:1,918:7,920:1,922:8,925:2,928:5,930:4,937:2,938:6,940:4,942:5,945:5,947:5,950:3,955:7,957:4,958:8,960:1,962:9,965:2,967:6,970:6,973:8,977:3,978:4,980:7,982:8,985:1,990:6,995:2,997:1,998:1}; // levels 40+: the rider plan picked so that sending whatever color has the most riders showing does not win by itself
-const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40};
+// levels whose plan stopped being winnable once second-wave cars were added (found by tests/checkall.js FIX)
+const SALTW={105:1,168:23,225:3,285:1,295:1,325:1,402:7,408:1,420:1,425:1,442:1,445:4,605:1,615:4,642:1,742:1,765:2,899:1,935:1,982:1};
+const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW};
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
  for(let at=0;at<120;at++){
@@ -1970,10 +1995,11 @@ function* genSteps(n){
  }
  const r=mulberry32(hashStr('parkle2q:'+n));const buses=best.buses,{gars,bars,split}=best;TB=buses;
  // limousines (a bus-length vehicle for 6 special riders), hidden vehicles, colors and seats
- const plain=buses.filter(b=>b.gar===undefined&&!b.belt&&b.len>=7&&!b.turn);shuffle(r,plain).slice(0,F.limo).forEach(b=>b.color=LIMO);
+ addWaves(P,F,best,r);
+ const plain=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.len>=7&&!b.turn);shuffle(r,plain).slice(0,F.limo).forEach(b=>b.color=LIMO);
  const cols_=shuffle(r,[0,1,2,3,4,5,6,7,8,9]).slice(0,P.nc);const order=shuffle(r,buses.filter(b=>b.color!==LIMO).map(b=>b.id));
  order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b,n,r));
- const blockedNow=buses.filter(b=>b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.turn&&canGo(b,best.o3,P.cols,P.rows)<0);
+ const blockedNow=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.turn&&canGo(b,best.o3,P.cols,P.rows)<0);
  shuffle(r,blockedNow).slice(0,F.hid).forEach(b=>b.hid=true);
  yield;TB=buses; // (the game may have used the shared list while this paused)
  const lvl={arches:[],cols_};let queue=null,F2={...F};
@@ -1983,7 +2009,7 @@ function* genSteps(n){
   const r2=mulberry32(hashStr('parkle2n:'+n+':'+t+(SALT[n]?':'+SALT[n]:'')));addNew(P,F2,buses,best.o3,r2,lvl);yield;TB=buses;
   // locked vans: white until enough vehicles have left; the count never asks for more than a greedy run can send out first
   if(F.lock){const G2=drain(P,buses,gars,bars,split,false),ord=[];for(let prog=true;prog;){prog=false;for(const id of[...G2.on]){const b=buses[id];if(G2.locked(b)||canGo(G2.eff(b),G2.o,P.cols,P.rows)<0)continue;ord.push(id);G2.go(b);prog=true}}
-   const cand=ord.map((id,i)=>[id,i]).filter(([id,i])=>{const b=buses[id];return i>=3&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.hid&&!b.turn&&!b.part&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined});
+   const cand=ord.map((id,i)=>[id,i]).filter(([id,i])=>{const b=buses[id];return i>=3&&!b.wt&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.hid&&!b.turn&&!b.part&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined});
    shuffle(r2,cand).slice(0,F.lock).forEach(([id,i])=>buses[id].lock=Math.min(i,3+Math.floor(r2()*Math.min(6,i-2))));yield;TB=buses}
   queue=yield* planRunG(P,F2,buses,gars,bars,split,r2);if(!queue){yield;TB=buses}}
  if(!queue){clearNew(buses,lvl);buses.forEach(b=>delete b.lock);F2={...F2,lt:0,tan:0,heavy:0,paint:0};queue=planRun(P,F2,buses,gars,bars,split,mulberry32(hashStr('parkle2z:'+n)))||[]}
@@ -2092,6 +2118,7 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
   return{c,w,h,ax,ay}})}
 
 // ===== game state =====
+let waveRid={};
 let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,nextBg=null,bg=null;
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
@@ -2100,7 +2127,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
  arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
- buses=lv.buses.map(b=>({...b,color:rc(b.color),pc:b.pc===undefined?undefined:rc(b.pc),st:b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
+ buses=lv.buses.map(b=>({...b,color:rc(b.color),pc:b.pc===undefined?undefined:rc(b.pc),st:b.wt?'wave':b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
  if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else{const k0=L.ovKey,n0=NR;fitOval();if(L.ovKey!==k0||NR!==n0)bg=null;fitLot()}
@@ -2115,10 +2142,11 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
  ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;pourDone=false;lvT=0;seqMin=0;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
- lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f];F.q.push({c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0})});
+ waveRid={};waveChipTxt=null;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
- jumpers=[];fx=[];free={};warnT=-1; // no free booster each attemptpick=false;stuckT=0;endT=0;tapped=false;unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
+ jumpers=[];fx=[];free={};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
+ unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent=n;$('lvl').setAttribute('aria-label','Level '+n);
  const arcEl=$('arc');if(arcEl){arcEl.hidden=true;arcEl.textContent='';arcEl.setAttribute('aria-label',arcL?'Arc stop '+arcL.pos+' of 5. '+arcL.focus+'. Tap for details.':'');if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
@@ -2449,7 +2477,9 @@ function updateCrowd(dt){
   const gap=q.pd-tpd;let mvd=0;
   if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8);const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}else{q.pd=tpd;q.v=0}
   if(Math.abs(q.ln-tl)>.01){q.ln+=(tl-q.ln)*Math.min(1,dt*8);mvd=1}else q.ln=tl;
-  if(q.pd<600||mvd)fPlace(F,q);q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
+  if(q.pd<600||mvd||q.wk!==undefined)fPlace(F,q);
+  if(q.wk!==undefined){q.wk+=dt/1.2;const e=Math.max(0,Math.min(1,q.wk)),e2=e*e*(3-2*e);q.x=q.sx+(q.x-q.sx)*e2;q.y=q.sy+(q.y-q.sy)*e2;mvd=1;if(q.wk>=1)delete q.wk} // a wave rider walking from their car to the line
+  q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
 // the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
 function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);let best=null;const seen=new Array(NLR).fill(0);let n=0;
@@ -2491,6 +2521,17 @@ function departureJuice(b,sx,sy){
   marks.forEach((e,i)=>fx.push({k:'emo',m:e,x:L.ocx+(i-(marks.length-1)/2)*34,y:L.ocy-L.ory-6,t:-i*.07,life:1.3,still}));
  }
 }
+// small chip for the next wave: how many cars drive in, and after how many more vehicles leave
+let waveChipTxt=null;
+function waveChip(){const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
+ let txt='',lab='';if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
+  txt=left?'🚗+'+k+' · '+left:'🚗+'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
+ if(txt===waveChipTxt)return;waveChipTxt=txt;el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
+function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
+  b.st='lot';b.drv=1;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');
+  const[cx,cy]=busCenter(b),rid=waveRid[b.id]||[];delete waveRid[b.id];
+  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0];q.wk=-k*.035;q.sx=cx+(Math.random()-.5)*16;q.sy=cy+(Math.random()-.5)*10;q.x=q.sx;q.y=q.sy;let i=F.q.findIndex(o=>o.seq>q.seq);if(i<0)i=F.q.length;F.q.splice(i,0,q)});
+  refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
 function updateStep(dt,realDt){time+=dt;
  if(state==='play')lvT+=realDt; // level clock stays real-time: fast-forward never inflates analytics
@@ -2500,9 +2541,10 @@ function updateStep(dt,realDt){time+=dt;
  for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
   if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot()}else g.cool=.2}
  for(const br of bars)if(br.open&&br.ot<1)br.ot=Math.min(1,br.ot+dt/.45);
+ waveChip();if(state==='play')waveTick();
  for(const b of buses){
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
-  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
+  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drv)b.drv=Math.max(0,b.drv-dt/.7);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
   if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); // vehicles run a little quicker than real time, along exactly the same curves
@@ -2540,10 +2582,10 @@ function updateStep(dt,realDt){time+=dt;
  for(const f of fx){f.t+=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play')checkEnd(dt);
 }
-function crowdLeft(){return ringN+feeders.reduce((a,F)=>a+F.q.length,0)}
+function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
 function checkEnd(dt){
  const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0);
- if(!crowdLeft()&&!busy&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt')){endT+=dt;if(endT>.5)win();return}
+ if(!crowdLeft()&&!busy&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave')){endT+=dt;if(endT>.5)win();return}
  if(busy||!crowdLeft()){stuckT=0;return}
  if(freeSlot()>=0||(ferry&&!ferry.dock)){stuckT=0;return}
  if(anyBoardable()){stuckT=0;return}
@@ -3081,8 +3123,9 @@ function reliefSnapshot(){
  const busy=buses.some(b=>['drive','back'].includes(b.st))||jumpers.length||gars.some(g=>g.cool>=0);
  const remaining=buses.filter(b=>['lot','gar','belt'].includes(b.st));
  const parked=buses.filter(b=>b.st==='park');
- const queue=[...ring.filter(Boolean),...feeders.flatMap(F=>F.q)]
-  .sort((a,b)=>(a.seq??0)-(b.seq??0))
+ // riders already in the middle loop come first; the rest join in queue order (second-wave walkers included)
+ const bySeq=(a,b)=>(a.seq??0)-(b.seq??0);
+ const queue=[...ring.filter(Boolean).sort(bySeq),...feeders.flatMap(F=>F.q).sort(bySeq)]
   .map(q=>({c:q.c,g:q.g,lug:q.lug?1:0}));
  return{busy,remaining,parked,queue,fulls,dep,
   slots:slots.map(sl=>({k:sl.k,open:!!sl.open,bus:sl.bus}))};
@@ -4094,7 +4137,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 18c8df</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build df97bf</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4331,7 +4374,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='18c8df';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='df97bf';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -4462,6 +4505,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.0',date:'Dec 19',category:'levels',title:'Second wave',body:['From level 100, new cars drive in after some vehicles leave','Their riders get out and walk to the back of the queue','Medium and hard levels can have 2 or 3 waves','A small chip at the top shows the next wave']},
  {version:'4.9',date:'Dec 19',category:'fix',title:'Stronger buzz',body:['Vibration you can actually feel on taps, bumps, boosters and wins','Turn it off anytime in Settings']},
  {version:'4.8',date:'Dec 19',category:'look',title:'Crowd colors together',body:['Same-color riders now gather into solid groups in the middle','Easier to see who boards next']},
  {version:'4.7',date:'Dec 19',category:'fix',title:'Home-screen icon',body:['Save Parkle 2 to your home screen','Same app icon on iPhone and Android']},
@@ -4939,7 +4983,7 @@ function render(){
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
  const vis=[],rp=RP.length===NR?RP:rowPos(),walk=reduced?0:1;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([x+(q.ox||0)+(q.gx||0),y+(q.oy||0)+(q.gy||0),q,1])}
- for(const F of feeders)for(let i=0;i<F.q.length&&i<260;i++){const q=F.q[i];if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
+ for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i];if(i>=260&&q.wk===undefined)continue;if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
  vis.sort((a,b)=>a[1]-b[1]);
  for(const[x,y,q,mv]of vis){const ph=q.j*40;let bob=walk*((.35+.35*Math.sin(time*4.2+ph))+Math.abs(Math.sin(time*10+ph))*mv*1.9),sw=walk*Math.sin(time*2.6+ph*1.7)*.5;const lk=q.lug&&fulls<1;drawRider(x+sw,y+3-bob,lk?COL.length:q.c);if(g3&&(lk||q.g!==undefined)){ctx=G3.ovx;if(lk){bob-=12}}
   if(lk){ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+sw,y-6-bob)}
@@ -4952,6 +4996,7 @@ function render(){
   if(b.bump){const t=b.bump.t,e=t<.45?Math.sin(t/.45*Math.PI/2):Math.cos((t-.45)/.55*Math.PI/2);cx+=Math.cos(hAng(b))*b.bump.dist*e;cy+=Math.sin(hAng(b))*b.bump.dist*e}
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
+  if(b.drv){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
   if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*.34;b.jx=b.tilt?0:(h2-.5)*7;b.jy=b.tilt?0:(h3-.5)*7} // scattered parking: every grid vehicle sits at its own angle and offset
   drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
