@@ -3,7 +3,7 @@
 // stuck watchdog, recovery telemetry.
 const fs = require('fs');
 const read = f => fs.readFileSync(f, 'utf8');
-const g1 = read('src/p_game1.js'), g3 = read('src/p_game3.js'), mech = read('src/p_mech.js'),
+const g1 = read('src/p_game1.js'), g2 = read('src/p_game2.js'), g3 = read('src/p_game3.js'), mech = read('src/p_mech.js'), sw = read('sw.js'),
   shop = read('src/p_shop.js'), sound = read('src/p_sound.js'), head = read('src/p_head.html');
 let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fail++; };
 
@@ -72,6 +72,19 @@ ok(/invalid=!lv/.test(mech) && /Restart level/.test(mech) && /Go home/.test(mech
 ok(/document\.hidden/.test(mech.split('stuck watchdog')[1] || ''), 'watchdog ignores hidden tab');
 ok(/version:'3\.9\.2'/.test(mech), "What's New v3.9.2 entry present");
 ok(/version:'3\.9\.3'/.test(mech) && /Weather off by default/.test(mech), "What's New v3.9.3 weather entry present");
+
+
+ok(/checkUpdate\('open'\);setTimeout\(\(\)=>checkUpdate\('open'\),2500\)/.test(mech), 'web update: checks immediately on open + early retry');
+ok(/pageshow/.test(mech) && /'online'/.test(mech) && /visibilitychange/.test(mech), 'web update: rechecks on pageshow/online/return');
+ok(/updateSafePoint\(\)\{return state==='title'\|\|state==='won'\}/.test(mech) && /if\(!updateSafePoint\(\)\)return/.test(mech),
+  'web update: stale found mid-level is queued, never forced during play');
+ok(/persist\(\);try\{checkUpdate\('win'\)\}/.test(g2), 'web update: checks again on level complete, after progress persisted');
+ok(/newBuild\)\{persist\(\);try\{checkUpdate\('win'\)\}/.test(g2), 'web update: known stale build blocks Next into another level');
+ok(!/askUpdate,1200/.test(g1), 'web update: no forced update at level start');
+ok(sw.includes('version') && sw.includes('network only, never cached') && sw.includes('parkle2-v2'),
+  'web update: service worker never caches version.json, cache bumped');
+ok(/updateViaCache:'none'/.test(head), 'web update: service worker script itself bypasses HTTP cache');
+ok(/version:'4\.4'/.test(mech), "What's New v4.4 entry present");
 
 process.exitCode = fail ? 1 : 0;
 console.log(fail ? fail + ' failed' : 'all passed');

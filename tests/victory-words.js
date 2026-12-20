@@ -12,7 +12,7 @@ ok(phrases.length === 10 && phrases.every(p => p.replace(/!/g, '').trim().split(
 ok(!/class="progressw"/.test(g2) && /class="winchips"/.test(g2), 'win sheet is one chip row, no progress paragraph card');
 ok(/id="windetail" hidden/.test(g2) && /a==='windetail'/.test(g2), 'full detail hidden until chip tap');
 ok(/aria-label="'\+esc\(detail\)/.test(g2) && /data-detail=/.test(g2), 'chips carry full aria/detail text');
-ok(/Next \$\{next\.n\} · \$\{next\.roleLabel\}/.test(g2), 'next preview label is Next + level + role only');
+ok(/<b>Next \$\{next\.n\}<\/b>/.test(g2) && !/Next \$\{next\.n\} ·/.test(g2), 'next preview label is Next + number only, no role word');
 ok(/\+10 🪙/.test(g2) && !/>Lift<\/button>/.test(g2), 'legacy choice is coins only, one word/icon');
 ok(/\.winchips\{[^}]*flex-wrap:wrap/.test(head) && /\.winchip\{[^}]*min-height:36px/.test(head),
   'chips wrap, no horizontal scroll, tap target ok');

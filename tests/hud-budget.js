@@ -91,5 +91,8 @@ ok(long.length === 0, `all literal toasts <=34 chars (${long.join(' | ') || 'non
 ok(!src.includes("'FINALE')+' · '+a.focus") && !src.includes('DISTRICT GATE\')'),
   'finale/gate banner is a short label, no focus sentence');
 
+ok(src.includes("$('lvl').textContent=n;"), 'HUD level title is number only, no Twist/Hard/role word');
+ok(!src.includes('GATE') && !src.includes('FINALE'), 'finale/gate banner is icon only, no words');
+ok(src.includes('<b>Next ${next.n}</b>'), 'win Next is number only, no role word');
 console.log(fails ? `${fails} failed` : 'hud-budget all passed');
 process.exit(fails ? 1 : 0);
