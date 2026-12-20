@@ -127,9 +127,10 @@ function beachDeco(g,r,xl,xr,cx,cy,rx,ry,RW){
 }
 /*@VEH@*/
 /*@3D@*/
-function drawRider(x,y,ci,k){if(G3&&G3.rec){rid3(x,y,ci,k);
+let visT;
+function drawRider(x,y,ci,k,lift,hx,hy,lean){lift=lift||0;if(G3&&G3.rec){rid3(x,y,ci,k,lift,hx,hy,lean);y-=lift;
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}
- const S=SPR[ci];k=k||1;ctx.drawImage(S.c,x-S.ax*k,y-S.ay*k,S.w*k,S.h*k)}
+ const S=SPR[ci];k=k||1;y-=lift;ctx.drawImage(S.c,x-S.ax*k,y-S.ay*k,S.w*k,S.h*k)}
 function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
  if(sl.k==='ferry'){const x0=x-24;ctx.fillStyle='#5cb8e6';rr(x0,y-30,400-x0+40,60,10);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';for(let k=0;k<4;k++){const wx=x0+8+((time*14+k*23)%(400-x0+20));ctx.fillRect(wx,y-22+k*13,10,2)}
   x+=sl.dx||0;ctx.fillStyle='#8a5a32';rr(x-22,y-29,44,58,6);ctx.fill();ctx.fillStyle='#b57d4a';rr(x-20,y-27,40,52,5);ctx.fill();
@@ -217,9 +218,18 @@ function render(){
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),q,1])}
  for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i];if(i>=260&&q.wk===undefined)continue;if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
  vis.sort((a,b)=>a[1]-b[1]);
- for(const[x,y,q,mv]of vis){const ph=q.j*40;let bob=walk*((.35+.35*Math.sin(time*4.2+ph))+Math.abs(Math.sin(time*10+ph))*mv*1.9),sw=walk*Math.sin(time*2.6+ph*1.7)*.5;const lk=q.lug&&fulls<1;drawRider(x+sw,y+3-bob,lk?COL.length:q.c);if(g3&&(lk||q.g!==undefined)){ctx=G3.ovx;if(lk){bob-=12}}
-  if(lk){ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+sw,y-6-bob)}
-  else if(q.g!==undefined){const hx=x+sw+3,hy=y-12-bob;ctx.strokeStyle='#3a3f58';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,hy+7);ctx.lineTo(hx,hy-2);ctx.stroke();ctx.fillStyle='#ffd23c';ctx.beginPath();ctx.moveTo(hx,hy-2);ctx.lineTo(hx+6,hy);ctx.lineTo(hx,hy+2.5);ctx.fill()}if(g3)ctx=cvx}
+ // gait follows each rider's real ground speed: standing people stand (just a slow breath), walking people step, sway
+ // and lean into the way they're going, and the step rate matches their pace, so nobody marches on the spot or glides
+ const dtf=Math.min(.1,Math.max(0,time-(visT??time)));visT=time;
+ for(const[x,y,q,mv]of vis){const ph=q.j*40;
+  let sp=0;if(q._px!==undefined&&dtf>0){const ddx=x-q._px,ddy=y-q._py,d=Math.hypot(ddx,ddy);sp=d/dtf;if(d>.04){const k=Math.min(1,dtf*9);q.hx=(q.hx??0)+(ddx/d-(q.hx??0))*k;q.hy=(q.hy??1)+(ddy/d-(q.hy??1))*k}}
+  q._px=x;q._py=y;q.spd=(q.spd||0)+(Math.min(sp,220)-(q.spd||0))*Math.min(1,dtf*8);
+  const s0=Math.max(0,Math.min(1,(q.spd-4)/28)),a=walk*s0*s0*(3-2*s0);q.gp=((q.gp??q.j*2)+q.spd*dtf/9)%2;
+  const hl=Math.hypot(q.hx??0,q.hy??1)||1,hx=(q.hx??0)/hl,hy=(q.hy??1)/hl,swv=Math.sin(q.gp*Math.PI)*.55*a,sw=-hy*swv,swy=hx*swv;
+  let bob=Math.abs(Math.sin(q.gp*Math.PI))*2*a+walk*(1-a)*.2*(1+Math.sin(time*2.1+ph));
+  const lk=q.lug&&fulls<1;drawRider(x+sw,y+3+swy,lk?COL.length:q.c,1,bob,hx,hy,.17*a);if(g3&&(lk||q.g!==undefined)){ctx=G3.ovx;if(lk){bob-=12}}
+  if(lk){ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+sw,y+swy-6-bob)}
+  else if(q.g!==undefined){const hx=x+sw+3,hy=y+swy-12-bob;ctx.strokeStyle='#3a3f58';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,hy+7);ctx.lineTo(hx,hy-2);ctx.stroke();ctx.fillStyle='#ffd23c';ctx.beginPath();ctx.moveTo(hx,hy-2);ctx.lineTo(hx+6,hy);ctx.lineTo(hx,hy+2.5);ctx.fill()}if(g3)ctx=cvx}
  drawFootpath();
  // lot vehicles, top rows first
  drawBelt();drawSplit();if(g3)ctx=G3.ovx;
@@ -252,7 +262,8 @@ function render(){
   if(b.lift&&lift>.02){const hy=b.py-3-lift*14-8;ctx.strokeStyle='#3a3f58';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px,hy-60);ctx.lineTo(b.px,hy);ctx.stroke();ctx.strokeStyle='#ffcd3c';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.arc(b.px,hy+4,4,Math.PI*1.5,Math.PI*.9);ctx.stroke()}}
  // riders walking single file from the gate to their vehicle
  for(const j of jumpers){let x,y,k=1;if(j.del>0){x=j.x;y=j.y}else{const p=routeAt(j.rt,j.d);x=p.x;y=p.y;} // riders keep their full size all the way into the vehicle
-  const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&save.fx!==false&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*9:0;drawRider(x,y+3-(reduced?0:Math.abs(Math.sin(j.d/6+j.j*3))*3)-hop,j.c,k)}
+  const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&save.fx!==false&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*9:0;{const p2=j.del>0?null:routeAt(j.rt,Math.min(j.rt.tot,j.d+3));let hx=0,hy=1;if(p2){const dd=Math.hypot(p2.x-x,p2.y-y);if(dd>.01){hx=(p2.x-x)/dd;hy=(p2.y-y)/dd}}
+  drawRider(x,y+3,j.c,k,(reduced?0:Math.abs(Math.sin(j.d/6+j.j*3))*2.2)+hop,hx,hy,reduced||j.del>0?0:.17)}}
  for(const f of fx){if(f.k==='blk'){const b=buses[f.b];if(b&&b.st==='lot'){const[cx,cy]=busCenter(b),a=hAng(b),[bl,bw]=boardSize(b),still=reduced||save.fx===false;
    const al=still?.9:Math.min(1,(1-f.t/f.life)*2),pulse=still?0:Math.sin(time*14)*1.6;
    const x0=cx+Math.cos(a)*bl*.3,y0=cy-2+Math.sin(a)*bl*.3,x1=cx+Math.cos(a)*(f.dist+bl/2),y1=cy-2+Math.sin(a)*(f.dist+bl/2);

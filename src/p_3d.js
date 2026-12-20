@@ -94,14 +94,16 @@ function hats3d(){const T=G3.T,k=save.eq&&save.eq.hat;if(G3.hatK===k)return;G3.h
  else{g=new T.SphereGeometry(1.5,10,8);g.translate(1.8,14.2,0);col='#ffffff'}
  const m=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:col,roughness:.5,side:T.DoubleSide}),G3.rN);m.frustumCulled=false;m.castShadow=true;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G3.scene.add(m);G3.hats=m}
 // called from render() while recording
-function rid3(x,y,ci,k){G3.rq.push(x,y,ci,k||1)}
+function rid3(x,y,ci,k,lift,hx,hy,lean){G3.rq.push(x,y,ci,k||1,lift||0,hx||0,hy||0,lean||0)}
 function veh3(b,x,y,a,len,wid,o,alpha){G3.vq.push([b,x,y,a,len,wid,o||{},alpha])}
 const _m4={},_c3={};
 function draw3d(shx){const T=G3.T;camera3d(shx||0);
  // riders
  const m=_m4.m||(_m4.m=new T.Matrix4()),q=_m4.q||(_m4.q=new T.Quaternion()),sc=_m4.s||(_m4.s=new T.Vector3()),ps=_m4.p||(_m4.p=new T.Vector3()),col=_c3.c||(_c3.c=new T.Color());
- const rq=G3.rq,n=Math.min(G3.rN,rq.length/4);hats3d();
- for(let i=0;i<n;i++){const x=rq[i*4],y=rq[i*4+1],ci=rq[i*4+2],k=rq[i*4+3]*RS3;ps.set(x,0,y+RIDER_R*.8);sc.set(k,k,k);m.compose(ps,q,sc);G3.rb.setMatrixAt(i,m);G3.rh.setMatrixAt(i,m);if(G3.hats)G3.hats.setMatrixAt(i,m);
+ const rq=G3.rq,RQ=8,n=Math.min(G3.rN,rq.length/RQ),ax=_m4.a||(_m4.a=new T.Vector3());hats3d();
+ for(let i=0;i<n;i++){const o=i*RQ,x=rq[o],y=rq[o+1],ci=rq[o+2],k=rq[o+3]*RS3,lift=rq[o+4],hx=rq[o+5],hy=rq[o+6],lean=rq[o+7];
+  // feet leave the ground on each step (height, not a slide along the ground), and walkers lean into their heading
+  ps.set(x,lift,y+RIDER_R*.8);sc.set(k,k,k);if(lean>0&&(hx||hy)){ax.set(hy,0,-hx).normalize();q.setFromAxisAngle(ax,lean)}else q.set(0,0,0,1);m.compose(ps,q,sc);G3.rb.setMatrixAt(i,m);G3.rh.setMatrixAt(i,m);if(G3.hats)G3.hats.setMatrixAt(i,m);
   const hex=ci<COL.length?COL[ci].c:'#9aa0b4';G3.rb.setColorAt(i,col.set(hex));G3.rh.setColorAt(i,col.set(ci<COL.length?LIGHT[ci]:'#c4c8d4'))}
  G3.rb.count=G3.rh.count=n;if(G3.hats)G3.hats.count=n;
  G3.rb.instanceMatrix.needsUpdate=G3.rh.instanceMatrix.needsUpdate=true;if(G3.hats)G3.hats.instanceMatrix.needsUpdate=true;if(G3.rb.instanceColor)G3.rb.instanceColor.needsUpdate=true;if(G3.rh.instanceColor)G3.rh.instanceColor.needsUpdate=true;

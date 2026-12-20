@@ -115,7 +115,7 @@ let crowdK=1,pourDone=false;
 // consecutive seq, so it stays together). Hidden luggage gathers as its own
 // grey block, never by its secret color.
 const crowdKey=q=>!q?-1:(q.lug&&fulls<1)?99:q.c;
-let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
+const CONVEYOR=true;let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
 function crowdScore(i,c){if(c<0||!NR)return 0;const r=Math.floor(i/NLR),l=i%NLR;let n=0;
  for(const[rr,ll,w]of[[r,l-1,3],[r,l+1,3],[(r+NR-1)%NR,l,1],[(r+1)%NR,l,1]]){if(ll<0||ll>=NLR)continue;const q=ring[rr*NLR+ll];if(q&&crowdKey(q)===c)n+=w}
  return n}
@@ -136,6 +136,10 @@ function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
  const total=ring.length;let moved=0;
  // packed like a real line: the k-th rider stands in spot k, so when someone boards or joins, the riders behind step
  // up or back by one spot instead of everyone sliding round the loop
+ // conveyor (how the reference bus game moves its crowd): every rider keeps the spot they stepped into and the whole
+ // loop turns as one piece. Color blocks come from the order people stand in on the road; nobody re-sorts on the loop,
+ // so nobody walks across the crowd. Riders of a parked car's color peel off as they pass the opening.
+ if(CONVEYOR){for(const e of list){e.q.ct=e.i;e.q.rk=0;const[tx,ty]=cellXY(rp,Math.floor(e.i/NLR),e.i%NLR);e.q.tx=tx;e.q.ty=ty}return 0}
  const last={};list.forEach((e,k)=>{last[e.c]=k});
  list.forEach((e,k)=>{const tgt=k;e.q.ct=tgt;e.q.rk=last[e.c]-k; // rk: place in its color line counted from the front
   const[cx,cy]=cellXY(rp,Math.floor(e.i/NLR),e.i%NLR),[tx,ty]=cellXY(rp,Math.floor(tgt/NLR),tgt%NLR);
@@ -180,7 +184,7 @@ let introT=0;
 function walkPath(q,F,pd0,lane){const pa=feedPath(F),o=(lane-(NLR-1)/2)*LANE,pts=[];
  for(let d=pd0;d>HW;d-=4){const p=pathAt(pa,d);pts.push([p.x-Math.sin(p.a)*o,p.y+Math.cos(p.a)*o])}
  const pe=pathAt(pa,HW);const e0=[pe.x-Math.sin(pe.a)*o,pe.y+Math.cos(pe.a)*o];pts.push(e0);
- const[ds0,dl0]=arcProject(e0[0],e0[1]),delta=wrapArc(q.ds-ds0),n=Math.max(2,Math.ceil(Math.abs(delta)/5)),walk=inSide(ds0)*laneMax();
+ const[ds0,dl0]=arcProject(e0[0],e0[1]),delta=wrapArc(q.ds-ds0),n=Math.max(2,Math.ceil(Math.abs(delta)/5)),walk=CONVEYOR?q.dl:inSide(ds0)*laneMax();
  for(let k=1;k<=n;k++){const u=k/n,s=ds0+delta*u,rem=Math.abs(delta)*(1-u),toW=Math.min(1,Math.abs(delta)*u/18),toS=rem<ROWR*1.4?1-rem/(ROWR*1.4):0;
   const dl=lerp(lerp(dl0,walk,toW),q.dl,toS*toS*(3-2*toS));pts.push(arcXY(s,dl))}
  const len=[0];for(let k=1;k<pts.length;k++)len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
@@ -205,9 +209,9 @@ function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
- // while a parked vehicle is waiting for riders, the loop walks 50% faster so its color reaches the opening sooner
+ // while a parked vehicle is waiting for riders, everyone on the loop walks 3x their pace so its color reaches the opening sooner
  const boarding=state==='play'&&slots.some(sl=>sl.bus>=0&&buses[sl.bus]&&buses[sl.bus].st==='park'&&wantsMore(buses[sl.bus]));
- const tgtK=rush?2.2:Math.max(!waiting?1:!pourDone?1.85:fill<.85?1.4:1,boarding?1.5:0);crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
+ const tgtK=rush?3:Math.max(!waiting?1:!pourDone?1.85:fill<.85?1.4:1,boarding?+(globalThis.__boostK||3):0);crowdK+=(tgtK-crowdK)*Math.min(1,dt*2.2);
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi,phiDelta=ringV*dt;phi+=phiDelta;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
@@ -266,13 +270,19 @@ function updateCrowd(dt){
  updateLinesOnly(dt)}
 function updateLinesOnly(dt){
  // waiting lines: each rider walks down its road to its place in line
- for(const F of feeders){const cnt=new Array(NLR).fill(0),lastPd={};for(let i=0;i<F.q.length;i++){const q=F.q[i];
+ for(const F of feeders){const cnt=new Array(NLR).fill(0),lastPd={},aheadGo={};for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
   const tpd=HW+2+(cnt[q.lane]++)*ROWT+q.j*1.5,tl=q.lane-(NLR-1)/2;
   if(q.pd===undefined){q.pd=tpd;q.ln=tl;q.v=0}
   const gap=q.pd-tpd;let mvd=0;
   const ahd=q.wk===undefined?lastPd[q.lane]:undefined,room=ahd===undefined?1e9:Math.max(0,q.pd-(ahd+ROWT*.8));
-  if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
+  // the line steps up like people do: each person starts a beat after the person in front of them gets going
+  const front=q.wk!==undefined||aheadGo[q.lane]===undefined,canGo=front||aheadGo[q.lane]||room>ROWT*.6;
+  if(gap>.05&&(q.v||0)<2){q.st=canGo?(q.st||0)+dt:0}else if(gap<=.05)q.st=0;
+  const beat=front?0:.05+q.j*.04,held=gap>.05&&(q.v||0)<2&&(q.st||0)<beat;
+  if(q.wk===undefined)aheadGo[q.lane]=(q.v||0)>8&&!held;
+  if(held){mvd=0}
+  else if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
   else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
   else{q.pd=tpd;q.v=0}
   // single file: nobody walks past the person ahead of them in their lane (Parkle 1 keeps the line in order)

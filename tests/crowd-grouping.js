@@ -46,7 +46,8 @@ const ent=G.ring[2*NLR];ent.ent=1;const entCell=G.ring.indexOf(ent);
 const counts=()=>{const c={};for(const q of G.ring)if(q)c[q.c]=(c[q.c]||0)+1;return c};
 const before=counts(),cellsBefore=G.ring.slice();
 let moved=0;for(let t=0;t<40;t++)moved+=G.regroupCrowd();
-ok(moved>0,'gather assigned targets ('+moved+')');
+// conveyor (Dec 20, matching the reference clip): nobody is re-sorted on the loop, so every rider's target is their own spot
+ok(G.ring.every((q,i)=>!q||q.ct===undefined||q.ct===i),'conveyor: every rider targets their own spot (moved '+moved+')');
 ok(JSON.stringify(counts())===JSON.stringify(before),'rider color counts unchanged');
 ok(G.ring.every((q,i)=>q===cellsBefore[i]),'logical ring cells never move (mechanics untouched)');
 const runs=G.crowdRuns();

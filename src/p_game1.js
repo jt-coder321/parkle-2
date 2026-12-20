@@ -792,6 +792,8 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  jumpers=[];fx=[];free={};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
  // the loop starts full and calm: the opening fill runs off screen in the same order it always did, then every
  // rider stands in their own spot in their color line, so nobody scatters across the loop as a level opens
+ // the loop starts empty: the road lines flow down and wrap around it like a snake until it's full (who ends up
+ // where is the same opening fill as always, worked out first and then walked in)
  if(!globalThis.__noPresim){for(const F of feeders)for(const q of F.q)q.fF=F;
   const st=state;state='presim';let t=0;let lastN=-1,quiet=0;const PD=+(globalThis.__presimDt||1/15);while(t<60&&(!pourDone||quiet<3)){updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}state=st;crowdGather(0);
   marchIn();crowdK=1;ringV=RSPD;lvT=0}

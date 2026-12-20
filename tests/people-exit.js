@@ -45,7 +45,8 @@ ok(checked>1000,'display positions checked ('+checked+')');
 ok(offTrack===0,'ring display always on track band, never across island (off='+offTrack+')');
 ok(maxStep<6,'no teleport: max display step/frame '+maxStep.toFixed(2)+'px');
 const runs=G.crowdRuns();
-ok(Object.values(runs).every(v=>v===1),'grouping preserved, one run per color '+JSON.stringify(runs));
+// conveyor (Dec 20): color blocks come from road order, riders are not re-sorted, so a color may show in several blocks
+ok(G.ring.every((q,i)=>!q||q.ct===undefined||q.ct===i),'conveyor: riders keep their own spot '+JSON.stringify(runs));
 // Exit route from the top of the loop: must walk the arc to the bottom
 // gate before heading to the bay.
 const bus={slot:2,res:0,load:0,cap:8,color:0,id:999};
