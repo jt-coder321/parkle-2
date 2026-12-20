@@ -102,32 +102,34 @@ let RP=[];
 let crowdK=1,pourDone=false,crowdGrpT=0;
 // Crowd color grouping (visual only): riders entering the loop pick the
 // empty lane next to the most same-color riders, and riders already on the
-// loop gently swap lanes within their own row toward same-color neighbors,
+// loop swap one cell at a time toward same-color neighbors along the circle,
 // so colors walk together instead of staying mixed. Queue order, rider
 // counts, row timing (gate arrival), boarding and people design are
 // unchanged. Hidden luggage riders never group by their secret color, and
 // tourist groups are never split up by a swap.
 const crowdKey=q=>!q||(q.lug&&fulls<1)?-1:q.c;
 function crowdScore(i,c){if(c<0||!NR)return 0;const r=Math.floor(i/NLR),l=i%NLR;let n=0;
- for(const[rr,ll]of[[r,l-1],[r,l+1],[(r+NR-1)%NR,l],[(r+1)%NR,l]]){if(ll<0||ll>=NLR)continue;const q=ring[rr*NLR+ll];if(q&&crowdKey(q)===c)n++}
+ for(const[rr,ll,w]of[[r,l-1,3],[r,l+1,3],[(r+NR-1)%NR,l,1],[(r+1)%NR,l,1]]){if(ll<0||ll>=NLR)continue;const q=ring[rr*NLR+ll];if(q&&crowdKey(q)===c)n+=w}
  return n}
 function crowdAdjacency(){let same=0,tot=0;for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const r=Math.floor(i/NLR),l=i%NLR;
   for(const j of[l+1<NLR?i+1:-1,((r+1)%NR)*NLR+l]){if(j<0)continue;const o=ring[j];if(!o)continue;tot++;if(crowdKey(q)>=0&&crowdKey(q)===crowdKey(o))same++}}
  return{same,tot}}
 function entryLane(r,q){let best=-1,bs=-1;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;
   const sc=crowdScore(i,crowdKey(q));if(sc>bs){bs=sc;best=l}}return best}
-function regroupCrowd(){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();let swaps=0;
- for(let r=0;r<NR&&swaps<8;r++)for(let a=0;a<NLR&&swaps<8;a++)for(let b=a+1;b<NLR&&swaps<8;b++){
-  const i=r*NLR+a,j=r*NLR+b,qa=ring[i],qb=ring[j];
-  if(!qa||!qb||qa.ent||qb.ent||qa.g!==undefined||qb.g!==undefined)continue;
-  const ka=crowdKey(qa),kb=crowdKey(qb);if(ka<0||kb<0||ka===kb)continue;
-  const before=crowdScore(i,ka)+crowdScore(j,kb);
-  ring[i]=qb;ring[j]=qa;
-  const after=crowdScore(i,kb)+crowdScore(j,ka);
-  if(after<=before){ring[i]=qa;ring[j]=qb;continue}
-  const[ax,ay]=cellXY(rp,r,a),[bx,by]=cellXY(rp,r,b);
-  qa.ox=(qa.ox||0)+ax-bx;qa.oy=(qa.oy||0)+ay-by;qb.ox=(qb.ox||0)+bx-ax;qb.oy=(qb.oy||0)+by-ay;swaps++}
- return swaps}
+function regroupCrowd(){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
+ // Strong grouping: sort riders by color into the occupied cells in ring
+ // order, so each color forms one solid arc block walking together.
+ // Protected riders (entering, tourist groups, hidden luggage) keep their
+ // cell and are excluded from both sides. Moved riders keep a draw offset
+ // that eases to zero, so they visibly walk to their group, no teleport.
+ const cells=[],riders=[];
+ for(let i=0;i<ring.length;i++){const q=ring[i];if(!q||q.ent||q.g!==undefined||crowdKey(q)<0)continue;cells.push(i);riders.push(q)}
+ const from=new Map(riders.map(q=>[q,ring.indexOf(q)]));riders.sort((a,b)=>crowdKey(a)-crowdKey(b)||a.seq-b.seq);
+ let moved=0;
+ for(let k=0;k<cells.length;k++){const i=cells[k],q=riders[k];if(ring[i]===q)continue;
+  const j=from.get(q),[ax,ay]=cellXY(rp,Math.floor(j/NLR),j%NLR),[bx,by]=cellXY(rp,Math.floor(i/NLR),i%NLR);
+  q.ox=(q.ox||0)+ax-bx;q.oy=(q.oy||0)+ay-by;ring[i]=q;moved++}
+ return moved}
 function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
@@ -152,7 +154,7 @@ function updateCrowd(dt){
     for(const r of win){const dx=RP[r][0]-sx,dy=RP[r][1]-T,d=dx*dx+dy*dy;if(d>=bd)continue;for(let l=0;l<NLR;l++){const q=ring[r*NLR+l];if(q&&canBoard(q,b)){bi=r*NLR+l;bd=d;break}}}
     if(bi<0){b.gNext=time+.05/BOARD_K;break}
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,x+(q.ox||0)+(q.gx||0),y+(q.oy||0)+(q.gy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
- crowdGrpT+=dt;if(crowdGrpT>=.45){crowdGrpT=0;regroupCrowd()}
+ crowdGrpT+=dt;if(crowdGrpT>=1.2){crowdGrpT=0;regroupCrowd()}
  const k=Math.exp(-dt*7);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   if(q.ent){q.et+=dt;const u=Math.min(1,q.et/(.75/Math.min(1.25,Math.sqrt(crowdK)))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);if(u>=1){q.ent=0;q.ox=q.oy=0}continue}
