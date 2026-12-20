@@ -353,7 +353,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 2,
+      "openSpots": 3,
       "params": {
         "density": 0.9417,
         "minBlocked": 0.8043,
@@ -428,7 +428,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 2,
+      "openSpots": 3,
       "params": {
         "density": 0.9137,
         "minBlocked": 0.7143,
@@ -503,7 +503,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 2,
+      "openSpots": 3,
       "params": {
         "density": 0.9429,
         "minBlocked": 0.7871,
@@ -578,7 +578,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 2,
+      "openSpots": 3,
       "params": {
         "density": 0.95,
         "minBlocked": 0.83,
@@ -653,7 +653,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 2,
+      "openSpots": 3,
       "params": {
         "density": 0.95,
         "minBlocked": 0.83,

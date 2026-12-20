@@ -357,7 +357,8 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
 // how many vehicles a level aims for: it grows slowly with the level number, and harder levels get clearly more
 // hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
 // open spots: from level 40 each level gets only what it needs, so one wasted spot can cost the level
-const openSpots=l=>!l?4:l.n>=40&&(l.tier==='h'||l.tier==='x')?2:l.n>=61&&l.tier==='m'&&(arcFor(l.n)||{}).role==='twist'?2:l.n>=40&&l.tier==='m'?3:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
+// open spots (his call, Dec 19: fewer spots is not a fun way to make levels hard): hard and super hard 3, everything else 4
+const openSpots=l=>!l?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
