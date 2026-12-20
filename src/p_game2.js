@@ -1334,6 +1334,38 @@ function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);i
  return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
 let winShownAt=0;
 function arcDots(cur,next){if(!next||!next.pos)return'';let h='<span class="arcdotsw" aria-label="Arc stop '+next.pos+' of 5">';for(let i=1;i<=5;i++)h+='<i class="'+(i<next.pos?'done':i===next.pos?'next':'')+'"></i>';return h+'</span>'}
+// Coin bonus multiplier mini-game (v4.9): frontier wins on levels 5, 15,
+// 25... offer a timing bar on the victory sheet. Arrow sweeps left-right;
+// tap to stop it: outside zones 3x, middle zones 2x, center 5x jackpot.
+// Multiplies the coins that win just paid. Frontier only, so replays can
+// never farm it. The offer is saved as save.bonus (additive field, seq /
+// doneSeq merge tombstone) so closing the app before tapping never loses
+// it and an old save copy can never claim it twice.
+function bonusMultAt(p){p=Math.max(0,Math.min(1,p));return p<.22||p>=.78?3:(p<.44||p>=.56)?2:5}
+function bonusPending(){const b=save.bonus;return b&&b.amt>0&&(b.seq||0)>(b.doneSeq||0)?b:null}
+function bonusOffer(n,frontier,amt){if(frontier&&n%10===5&&amt>0){const p=bonusPending();
+  if(p)p.amt+=amt;else save.bonus={lv:n,amt,seq:((save.bonus&&save.bonus.seq)||0)+1,doneSeq:(save.bonus&&save.bonus.doneSeq)||0}}
+ return bonusPending()}
+function claimBonus(m){const p=bonusPending();if(!p)return 0;const extra=p.amt*(m-1);
+ save.coins+=extra;save.bonus.doneSeq=save.bonus.seq;persist();return extra}
+let bonusPos=0,bonusRaf=0;
+function bonusBarHtml(){const z=(m,c,w)=>`<span class="bzone ${c}" style="flex:${w}"><b>${m}</b><i>x</i></span>`;
+ return `<div class="bonusbar" id="bonusbar" role="img" aria-label="Coin bonus multiplier bar: outside 3x, middle 2x, center 5x jackpot">${z(3,'bz3',22)}${z(2,'bz2',22)}${z(5,'bz5',12)}${z(2,'bz2',22)}${z(3,'bz3',22)}<span class="barrow" id="barrow">▼</span></div>`}
+function bonusConfetti(wrap,n){if(!wrap||reduced)return;const cols=['#ffd23a','#ff6f9a','#5fd4ff','#8be36a','#ff9a3a','#b79cff'];
+ for(let i=0;i<n;i++){const c=document.createElement('i');c.className='bconf';
+  c.style.left=(Math.random()*96)+'%';c.style.background=cols[i%cols.length];
+  c.style.animationDelay=(Math.random()*.9)+'s';c.style.animationDuration=(1.6+Math.random()*1.4)+'s';
+  c.style.transform='rotate('+(Math.random()*360)+'deg)';wrap.appendChild(c);setTimeout(()=>c.remove(),3600)}
+ for(let i=0;i<8;i++){const c=document.createElement('span');c.className='bspark';c.textContent='✨';
+  c.style.left=(4+Math.random()*90)+'%';c.style.top=(4+Math.random()*40)+'%';
+  c.style.animationDelay=(Math.random()*1.2)+'s';wrap.appendChild(c);setTimeout(()=>c.remove(),3600)}}
+function bonusStart(){const bar=document.getElementById('bonusbar'),ar=document.getElementById('barrow');
+ if(!bar||!ar)return;bonusConfetti(bar.closest('.winwrap'),36);
+ const t0=performance.now(),per=reduced?3600:1500;
+ const step=t=>{if(!document.body.contains(bar)){bonusRaf=0;return}
+  const ph=((t-t0)%(per*2))/per;bonusPos=ph<1?ph:2-ph;
+  ar.style.left='calc('+(bonusPos*100)+'% - 11px)';bonusRaf=requestAnimationFrame(step)};
+ bonusRaf=requestAnimationFrame(step)}
 function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin(n);
  const frontier=!((save.won||{})[n]||n<(save.max||1));
  const base=frontier?(lv.super?15:lv.hard?10:5):0;save.coins+=base; // replay pays 0: no coin farming
@@ -1346,7 +1378,7 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
  const forkPending=forkPendingForWin(n,frontier);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
- rewNow=save.coins-old;persist();try{checkUpdate('win')}catch(e){}coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
+ rewNow=save.coins-old;const bonus=bonusOffer(n,frontier,rewNow);persist();try{checkUpdate('win')}catch(e){}coinShow=old;sfx('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
  const momChip=winChip('momwin','Streak 🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Streak · '+mom.text);
@@ -1358,13 +1390,24 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  const nextBest=nextMast?masteryBest(n+1):null;
  const nextDetail=`Next · Level ${next.n} · ${next.focus} · ${next.district} · ${next.beat}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}`;
  const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n}</b>${nextObj?`<span>Goal ${nextObj.icon}</span>`:''}${nextMast?`<span>Par ${nextMast.par}</span>`:''}</button>`;
- setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;if(typeof newBuild!=='undefined'&&newBuild){try{checkUpdate('win')}catch(e){}return}winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj">${wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b>+${rewNow}</b></div>${progressHtml}${choiceHtml}${nextHtml}<div class="btns"><button class="big orange" data-a="next">Next</button></div></div></div>`,
+ setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;if(typeof newBuild!=='undefined'&&newBuild){try{checkUpdate('win')}catch(e){}return}winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj${bonus?' bonus-h':''}" id="winh">${bonus?'Coin bonus multiplier':wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b id="pileN">+${bonus?bonus.amt:rewNow}</b></div>${bonus?bonusBarHtml():''}${progressHtml}${choiceHtml}${nextHtml}<div class="btns">${bonus?'<button class="big gold bonustap" data-a="bonus">TAP!</button>':'<button class="big orange" data-a="next">Next</button>'}</div></div></div>`,
   (a,btn)=>{if(a==='windetail'){const d=document.getElementById('windetail');if(d){const show=d.hidden||d.textContent!==btn.dataset.detail;d.textContent=btn.dataset.detail;d.hidden=!show}return}
    if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 ✓':'Lift ✓';coinShow=null;updateBar()}return}
+   if(a==='bonus'){if(btn.disabled)return;btn.disabled=true;if(bonusRaf)cancelAnimationFrame(bonusRaf);
+    const m=bonusMultAt(bonusPos),amt=bonus?bonus.amt:0,extra=claimBonus(m);
+    const h=document.getElementById('winh');if(h)h.textContent=m===5?'5x JACKPOT!':m+'x';
+    const pn=document.getElementById('pileN'),bar=document.getElementById('bonusbar');
+    if(bar){bar.classList.add('hit');bonusConfetti(bar.closest('.winwrap'),m===5?70:36)}
+    if(pn&&amt){const t0=performance.now(),tick=t=>{const k=Math.min(1,(t-t0)/600);
+      pn.textContent='+'+Math.round(amt+(amt*m-amt)*k);if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+    try{sfx('coin');buzz(m===5?[40,60,40,60,90]:35)}catch(e){}
+    coinShow=old;updateBar();
+    setTimeout(()=>{btn.disabled=false;btn.dataset.a='next';btn.className='big orange';btn.textContent='Next'},650);
+    return}
    if(a!=='next'||btn.disabled)return;if(typeof newBuild!=='undefined'&&newBuild){persist();try{checkUpdate('win')}catch(e){}return}btn.disabled=true;loopNext(Date.now()-(winShownAt||Date.now()));persist();collect(()=>{closeModal();
     if(forkPending&&forkInit().pending&&forkInit().pending.after===n)forkMenu('win',()=>transition(n+1));
-    else transition(n+1)})},'win')},800)}
+    else transition(n+1)})},'win');if(bonus)bonusStart()},800)}
 // coins fly from the pile to the counter, which counts up as they land
 function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=from.getBoundingClientRect();tr=to.getBoundingClientRect()}catch(e){}
  const N=10,start=coinShow??save.coins,end=save.coins;let landed=0;
