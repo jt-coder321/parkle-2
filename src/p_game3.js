@@ -251,7 +251,7 @@ function render(){
   drawVehicle(b,b.px,b.py-3,b.hd,b.sz[0],b.sz[1],{seats:b.st==='leave',arrow:(b.st==='drive'&&!b.lift&&b.d<24)||b.st==='back',lift,h:b.st==='leave'?6:undefined});
   if(b.lift&&lift>.02){const hy=b.py-3-lift*14-8;ctx.strokeStyle='#3a3f58';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px,hy-60);ctx.lineTo(b.px,hy);ctx.stroke();ctx.strokeStyle='#ffcd3c';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.arc(b.px,hy+4,4,Math.PI*1.5,Math.PI*.9);ctx.stroke()}}
  // riders walking single file from the gate to their vehicle
- for(const j of jumpers){let x,y,k=1;if(j.del>0){x=j.x;y=j.y}else{const p=routeAt(j.rt,j.d);x=p.x;y=p.y;const rem=j.rt.tot-j.d;if(rem<12)k=.6+.4*rem/12}
+ for(const j of jumpers){let x,y,k=1;if(j.del>0){x=j.x;y=j.y}else{const p=routeAt(j.rt,j.d);x=p.x;y=p.y;} // riders keep their full size all the way into the vehicle
   const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&save.fx!==false&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*9:0;drawRider(x,y+3-(reduced?0:Math.abs(Math.sin(j.d/6+j.j*3))*3)-hop,j.c,k)}
  for(const f of fx){if(f.k==='blk'){const b=buses[f.b];if(b&&b.st==='lot'){const[cx,cy]=busCenter(b),a=hAng(b),[bl,bw]=boardSize(b),still=reduced||save.fx===false;
    const al=still?.9:Math.min(1,(1-f.t/f.life)*2),pulse=still?0:Math.sin(time*14)*1.6;

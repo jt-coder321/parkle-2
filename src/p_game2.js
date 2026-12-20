@@ -199,7 +199,7 @@ function updateCrowd(dt){
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K}}}
  crowdGather(dt);
  // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
- // squeeze over a little to make room, so nobody walks through the crowd
+ // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
  const walkDs=[];for(const w of ring)if(w&&w.walk&&w.ds!==undefined)walkDs.push(w.ds);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
@@ -217,7 +217,7 @@ function updateCrowd(dt){
   // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
   // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
   const tgt=q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=wrapArc(ts-q.ds),W=2.4,AM=300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
-  q.walk=Math.abs(delta)>ROWR*1.6;if(q.walk)tdl=ins*(HW-3);else for(const w of walkDs)if(Math.abs(wrapArc(w-q.ds))<ROWR*1.8){tdl=tdl*.72-ins*3;break}
+  q.walk=Math.abs(delta)>ROWR*1.6;if(q.walk)tdl=ins*(HW-3);else for(const w of walkDs)if(Math.abs(wrapArc(w-q.ds))<ROWR*1.8){tdl-=ins*4;break}
   let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));q.vs=Math.max(-90,Math.min(90,(q.vs||0)+as*dt));if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
   let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
