@@ -159,6 +159,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .rolechip[data-role=twist]{background:#7a3b8f}.rolechip[data-role=buildup]{background:#b26a00}
 .rolechip[data-role=relief]{background:#1d7a3a}.rolechip[data-role=finale]{background:#c22e2e}
 .rolechip[data-role=gate]{background:#8a5a00}
+.winwrap .gj.bonus-h{text-transform:none;font-size:clamp(24px,7vw,32px)}
+.bonusbar{position:relative;display:flex;width:min(340px,100%);height:58px;margin:4px auto 10px;border-radius:16px;overflow:visible;border:3px solid #39415f;box-shadow:0 4px 0 rgba(20,24,40,.25)}
+.bzone{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:var(--display);line-height:.95}
+.bzone b{font-size:22px}.bzone i{font-style:normal;font-size:14px;font-weight:700}
+.bzone:first-child{border-radius:13px 0 0 13px}.bzone:last-of-type{border-radius:0 13px 13px 0}
+.bz3{background:linear-gradient(#57c94b,#2e9e3f)}.bz2{background:linear-gradient(#ffd25a,#f5a623);color:#5a3a00}
+.bz5{background:linear-gradient(#ff5a4e,#d92b1f);animation:bz5pulse .7s ease-in-out infinite alternate}
+@keyframes bz5pulse{from{filter:brightness(1)}to{filter:brightness(1.25)}}
+.barrow{position:absolute;top:-24px;width:22px;text-align:center;font-size:20px;color:#39415f;text-shadow:0 2px 0 #fff;pointer-events:none;will-change:left}
+.bonusbar.hit{animation:bhit .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bhit{40%{transform:scale(1.05)}}
+.big.gold.bonustap{width:100%;min-height:56px;font-size:24px;animation:btap .55s ease-in-out infinite alternate}
+@keyframes btap{from{transform:scale(1)}to{transform:scale(1.045)}}
+.bconf{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;opacity:0;pointer-events:none;z-index:2;animation:bconf-fall linear forwards}
+@keyframes bconf-fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(560px) rotate(640deg)}}
+.bspark{position:absolute;font-size:18px;pointer-events:none;z-index:2;animation:bspark 1.1s ease-in-out infinite alternate}
+@keyframes bspark{from{opacity:.25;transform:scale(.7)}to{opacity:1;transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.bz5,.big.gold.bonustap,.bspark{animation:none}.bconf{display:none}}
 .winwrap .btns{width:min(260px,100%)}.winwrap .big.orange{width:100%;min-height:56px;font-size:23px}
 .win-trophy{background-color:#20294d}.win-bus{background-color:#20294d}
 .win-star{background-color:#20294d}.win-party{background-color:#20294d}
