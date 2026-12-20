@@ -361,13 +361,13 @@ const openSpots=l=>!l?4:l.n>=40&&(l.tier==='h'||l.tier==='x')?2:l.n>=61&&l.tier=
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
-function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n);
- const nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)); // never more than 8 colors in a level, so the middle stays easy to read
+function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10; // eU: easy levels after the teaching levels get more to think about
+ const nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
  const K=arc?arc.K:n<=2?2:tier==='e'?3:(tier==='h'||tier==='x')&&n>10?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
- const dens=Math.min(.95,(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06);
- const minB=(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?.7:1)+(tier==='x'?.12:0))+g*.15;
- const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'?-1:0; // harder levels get a bigger lot with more vehicles
- const more=n>=40&&tier!=='e'?2:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
+ const dens=Math.min(.95,(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0));
+ const minB=(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0);
+ const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'&&!eU?-1:0; // harder levels get a bigger lot with more vehicles
+ const more=n>=40&&tier!=='e'?2:eU?1:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
  const gs=tilt||tier==='x'?0:Math.round(g*6); // the lot grows with the rise, up to what fits a phone screen
  return{n,hard,tier,cols:Math.min(34,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs),rows:Math.min(40,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs),nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
