@@ -108,7 +108,8 @@ const ARC_FAMILIES=[
 function arcFor(n){
  if(n<61)return null;
  const slot=n-61,pos=slot%5,arcIndex=Math.floor(slot/5),family=ARC_FAMILIES[arcIndex%ARC_FAMILIES.length];
- const gate=n%10===0,role=gate?{k:'gate',label:'Gate',tier:'x',target:45,nc:8,dens:.90,minBlocked:.68,minBus:32,K:3}:ARC_ROLES[pos];
+ const gate=n%10===0;let role=gate?{k:'gate',label:'Gate',tier:'x',target:45,nc:8,dens:.90,minBlocked:.68,minBus:32,K:3}:ARC_ROLES[pos];
+ if(role.k==='twist'&&arcIndex%2===1)role={...role,tier:'h',target:55,dens:.88,minBlocked:.64,minBus:28}; // 3 hard levels in every 10: the second Twist is hard
  const cycle=Math.floor(arcIndex/ARC_FAMILIES.length),spec=family.levels[pos];
  return{n,arcIndex,pos:pos+1,district:family.district+(cycle?' '+(cycle+1):''),beach:!!family.beach,
   role:role.k,roleLabel:role.label,tier:role.tier,target:role.target,focus:spec.name,feats:{...spec.feats},
@@ -348,7 +349,8 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
   split:!hard&&r()<.25,lock}}
 // how many vehicles a level aims for: it grows slowly with the level number, and harder levels get clearly more
 // hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
-const openSpots=l=>l&&l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
+// open spots: from level 40 each level gets only what it needs, so one wasted spot can cost the level
+const openSpots=l=>!l?4:l.n>=40&&(l.tier==='h'||l.tier==='x')?2:l.n>=61&&l.tier==='m'&&(arcFor(l.n)||{}).role==='twist'?2:l.n>=40&&l.tier==='m'?3:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n);
  const nc=arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
@@ -356,10 +358,11 @@ function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),t
  const dens=arc?arc.dens:Math.min(.95,.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0));
  const minB=arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?.7:1)+(tier==='x'?.12:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'?-1:0; // harder levels get a bigger lot with more vehicles
- return{n,hard,tier,cols:tilt?23+big*2:n<=1?13:n<=2?15:17+big*2,rows:tilt?29+big*3:n<=1?17:21+big*3,nc,
+ const more=n>=40&&tier!=='e'?2:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
+ return{n,hard,tier,cols:(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2,rows:(tilt?29+big*3:n<=1?17:21+big*3)+more*3,nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
   rmin:2,rmax:tier==='x'?3:n<=6?6:4,
-  minBlocked:Math.min(.85,minB),minBus:arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier),
+  minBlocked:Math.min(.85,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4,
   nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:(arc?arc.beach:isBeach(n))?6:4,arc};
 }
 const VW=3,isBus=b=>b.len>5;
@@ -587,8 +590,9 @@ function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.ga
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
 // levels whose first pick of layout left only one vehicle free at the start: these need at least 3 free, so there is a real choice
 const OPEN3=new Set([96,193,287,336,453,512,515,532,588,647,773,830,837,863,932,940,980]);
-const LSALT={453:1,512:1,532:1,863:1}; // a different set of layouts to pick from, for levels that need one
-const SALT={38:1,110:1,188:1,250:1,278:1,279:2,285:1,479:1,505:1,519:1,559:1,736:1,769:2,889:2,902:1};
+const LSALT={499:1,512:1,532:1,799:1}; // a different set of layouts to pick from, for levels that need one
+const SALT40={40:8,45:7,46:4,47:8,49:8,50:3,55:3,59:2,60:11,62:3,63:2,65:1,68:3,70:9,75:11,78:3,80:4,82:10,83:5,85:5,87:1,88:8,90:3,98:1,100:6,102:2,103:1,105:4,108:8,110:2,113:6,115:2,118:4,120:8,122:5,125:1,127:1,128:3,130:4,133:1,135:2,138:5,140:10,142:3,143:2,145:6,148:5,150:4,155:2,158:1,162:1,163:1,165:11,168:7,170:8,173:1,178:1,180:7,182:1,183:4,185:5,188:1,192:4,195:7,198:8,200:3,202:2,205:5,208:7,210:3,213:7,215:7,220:9,222:1,223:4,225:4,230:2,235:10,237:8,240:5,245:1,247:2,248:11,250:2,257:8,258:5,260:11,262:7,263:1,265:6,270:6,275:8,278:6,280:8,282:4,285:5,288:8,290:5,295:2,300:6,302:3,303:1,305:2,308:3,315:1,320:2,325:2,330:8,335:3,338:6,340:4,342:1,343:10,345:7,350:5,353:4,355:9,358:10,360:2,362:3,363:4,365:2,368:4,370:10,372:2,375:6,377:1,378:4,380:8,382:6,385:11,388:3,390:1,393:11,398:2,400:5,402:4,403:2,405:10,408:6,410:5,415:5,420:9,422:9,423:1,425:1,427:1,430:3,435:8,438:4,440:2,442:6,445:8,450:2,453:5,455:4,458:10,460:3,462:1,465:5,468:9,470:7,475:4,478:11,480:1,482:9,483:1,485:1,488:4,490:8,495:4,498:5,500:6,505:4,508:2,515:2,518:11,520:11,523:4,525:10,527:6,528:7,530:4,535:6,538:10,540:11,543:1,545:6,547:1,550:10,553:9,555:9,558:3,562:1,565:11,568:7,570:10,573:3,575:3,578:1,580:7,582:10,583:1,585:4,588:9,590:8,592:7,595:9,598:11,600:6,603:1,605:2,608:6,610:10,613:2,615:11,617:10,618:1,623:3,625:9,632:10,633:5,635:10,640:3,642:11,643:4,645:6,648:7,650:5,655:3,658:11,660:3,662:5,663:1,665:2,670:6,673:3,675:3,678:4,680:9,682:10,685:5,687:5,688:10,693:2,695:5,700:10,702:1,705:11,708:5,710:7,715:9,718:5,722:1,725:1,728:2,730:2,732:1,735:11,738:10,740:3,743:4,745:9,748:10,750:11,753:2,755:3,757:10,758:2,763:2,765:8,768:11,770:11,775:4,778:2,780:4,782:11,783:1,785:3,790:3,795:3,800:1,802:1,803:2,805:10,807:3,808:4,810:2,813:3,818:7,823:4,825:5,830:6,835:7,837:4,838:1,842:10,845:7,848:3,857:5,858:8,860:6,863:6,865:1,868:1,870:11,875:1,878:10,880:1,882:5,883:9,885:5,887:1,888:8,890:9,895:3,898:2,900:4,908:9,910:9,918:10,920:9,922:5,923:4,925:1,928:1,930:4,935:5,938:6,940:3,942:4,945:6,947:5,950:8,955:5,958:6,960:6,962:5,963:4,965:6,968:5,970:3,973:4,975:9,978:2,980:2,982:9,985:11,990:10,995:11,998:8}; // levels 40+: the rider plan picked so that sending whatever color has the most riders showing does not win by itself
+const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40};
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
  for(let at=0;at<120;at++){
