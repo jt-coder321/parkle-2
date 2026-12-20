@@ -792,10 +792,9 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  jumpers=[];fx=[];free={};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
  // the loop starts full and calm: the opening fill runs off screen in the same order it always did, then every
  // rider stands in their own spot in their color line, so nobody scatters across the loop as a level opens
- if(!globalThis.__noPresim){const st=state;state='presim';let t=0;let lastN=-1,quiet=0;const PD=+(globalThis.__presimDt||1/15);while(t<60&&(!pourDone||quiet<3)){updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}state=st;crowdGather(0);
-  for(const q of ring){if(!q)continue;const tg=q.ct??ring.indexOf(q);q.ent=0;q.ox=q.oy=0;q.gx=q.gy=0;
-   q.ds=((Math.floor(tg/NLR)*ROWR+phi)%RT+RT)%RT;q.dl=(tg%NLR-(NLR-1)/2)*LANE;[q.dx,q.dy]=arcXY(q.ds,q.dl);q.x=q.dx;q.y=q.dy;q.vs=q.vl=0}
-  crowdK=1;ringV=RSPD;lvT=0}
+ if(!globalThis.__noPresim){for(const F of feeders)for(const q of F.q)q.fF=F;
+  const st=state;state='presim';let t=0;let lastN=-1,quiet=0;const PD=+(globalThis.__presimDt||1/15);while(t<60&&(!pourDone||quiet<3)){updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}state=st;crowdGather(0);
+  marchIn();crowdK=1;ringV=RSPD;lvT=0}
  unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent=n;$('lvl').setAttribute('aria-label','Level '+n);
  const arcEl=$('arc');if(arcEl){arcEl.hidden=true;arcEl.textContent='';arcEl.setAttribute('aria-label',arcL?'Arc stop '+arcL.pos+' of 5. '+arcL.focus+'. Tap for details.':'');if(arcEl.dataset)arcEl.dataset.role=arcL?arcL.role:''}

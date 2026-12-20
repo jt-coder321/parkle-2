@@ -37,7 +37,7 @@ ok(L.gateY>L.ocy,'bottom gate is below loop centre gateY='+L.gateY.toFixed(1)+' 
 // across the island, no teleport step.
 let prev=new Map(),maxStep=0,offTrack=0,checked=0;
 for(let t=0;t<60*14;t++){G.updateCrowd(1/60);
- for(const q of G.ring){if(!q||q.ent||q.dx===undefined)continue;
+ for(const q of G.ring){if(!q||q.ent||q.iw||q.dx===undefined)continue; // q.iw: still marching down the road at the level start
   const[,dl]=G.arcProject(q.dx,q.dy);checked++;
   if(Math.abs(dl)>34)offTrack++;
   const p=prev.get(q);if(p)maxStep=Math.max(maxStep,Math.hypot(q.dx-p[0],q.dy-p[1]));prev.set(q,[q.dx,q.dy])}}
