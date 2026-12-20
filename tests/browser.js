@@ -627,7 +627,14 @@ async function runFrames(page, frames, stepMs = 16.666) {
       G.mastRun.taps = G.mastRun.par;
       G.win();
     });
-    await assertVisible(page, '.winwrap button[data-a="next"]', 'scenic win Next button');
+    // Level 45 is a coin-bonus level (45 % 10 === 5): TAP first, then Next.
+    await assertVisible(page, '.winwrap #bonusbar', 'coin bonus bar on level 45 win');
+    ok((await page.locator('#winh').innerText()) === 'Coin bonus multiplier',
+      'bonus heading is Coin bonus multiplier');
+    await page.evaluate(() => document.querySelector('.winwrap button[data-a="bonus"]').click());
+    await assertVisible(page, '.winwrap button[data-a="next"]', 'scenic win Next button after bonus tap');
+    ok(await page.evaluate(() => window.__p2.save.bonus.doneSeq === window.__p2.save.bonus.seq),
+      'bonus claimed once in browser');
     const scenicText = await page.locator('.winchips').innerText();
     ok(scenicText.includes('🌅') && (await page.locator('.mastwin').getAttribute('aria-label')).includes('Scenic'),
       `scenic win chip marked, detail in aria (${scenicText.replace(/\n/g, ' | ')})`);
