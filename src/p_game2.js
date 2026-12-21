@@ -2061,10 +2061,11 @@ function setMood(){let m;const f=freeCount();
 
 // ===== rewards: free supplies every 12 hours, a daily spin, District Route, and Momentum =====
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
+function spinNextText(){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return 'Next spin at midnight, in '+fmtLeft(mid-now)}
 let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  modal(`<h2>Rewards</h2><div class="rw">
  <div class="row"><span class="ic">🎁</span><span class="tx"><b>Free supplies</b><small>${sr?'5 coins, ready now':'Ready again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
- <div class="row"><span class="ic">🎡</span><span class="tx"><b>Daily spin</b><small>${pr?'One free spin a day':'Come back tomorrow for another spin'}</small></span><button data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
+ <div class="row"><span class="ic">🎡</span><span class="tx"><b>Daily spin</b><small>${pr?'One free spin a day':spinNextText()}</small></span><button data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
  <div class="row"><span class="ic">🚌</span><span class="tx"><b>Momentum ${M.count}${M.paused?' · Paused':''}</b><small>${M.paused?'Momentum paused — win a new level to resume.':'Frontier wins climb the ladder.'} Failing or restarting pauses it; it never resets. Next at ${next.at}: ${next.label}.</small>${momLadderHtml()}</span></div>
  <div class="row"><span class="ic">🗺️</span><span class="tx"><b>District Route</b><small>${rs.title.replace('🗺️ ','')} · ${rs.sub}</small></span><button data-a="route">Open</button></div>
  </div><div class="btns"><button class="big plain" data-a="close">Close</button></div>`,
