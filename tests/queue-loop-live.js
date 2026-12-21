@@ -4,10 +4,11 @@
 //     riders waiting (second-wave riders, who arrive later in a car, are left out). Counts the opening fill too.
 //  2. reaching their color (his rule, Dec 21: no fixed time, riders walk briskly; the speed cap is in loop-motion.js):
 //     every rider who steps onto the loop reaches its color group, meaning it stands within ADJ x the spot spacing of a
-//     rider of its own color, whenever 2+ of that color are on the loop. Fails on a rider who never gets there before it
+//     rider of its own queue color group (see BYGROUP below), whenever 2+ of that group are on the loop. Fails on a rider who never gets there before it
 //     boards (unless it boards while still stepping on, or within one 0.5 s check of finishing: straight to the car), or who is still not there when the run ends GRACE s after it stepped on. Once there, it is checked again
 //     every 0.5 s for as long as it stays on the loop (up to ISOLATE of those checks may find it alone mid-step).
-//  3. loop islands: among riders who have reached their group (riders still stepping on are left out), each color forms one connected block. Reports the worst
+//  3. loop islands: among riders who have reached their group (riders still stepping on are left out), each queue color
+//     group forms one connected block (two blocks of one color are fine when they came from different groups). Reports the worst
 //     number of extra blocks; fails above ISLANDS (default 1).
 //  4. his crowd rules: riders never shrink (the crowd is drawn at scale 1), stay inside the lane, never step backwards on the
 //     loop, and never pass the rider ahead in a road line.
@@ -34,8 +35,15 @@ const LV=(process.env.LV||'3,9,12,15,23,29,43,77,100,150,157').split(',').map(Nu
 const SECS=+(process.env.SECS||30),GRACE=+(process.env.GRACE||6),ADJ=+(process.env.ADJ||1.6),ISL=+(process.env.ISLANDS||1),ISO=+(process.env.ISOLATE||.02);
 const key=q=>q.lug&&!(G.lv&&G.lv.feats&&q.__shown)?'grey:'+(q.lug?1:0)+':'+q.c:q.c; // hidden luggage looks grey; grouping by its shown look
 const look=q=>q.lug?'grey':q.c;
+// his pick (Dec 21, 12:31 AM): a color that came far apart in the line may briefly sit in two loop blocks rather than walk
+// across the crowd. So riders are grouped by their queue color group: a run of one color in the line-up order (lv.queue).
+// A newcomer has reached its group when it stands next to riders of that same run; a block only counts as extra when one
+// run is split. GROUPS=0 groups by plain color instead (stricter).
+const BYGROUP=process.env.GROUPS!=='0';let gidOf=[];
+const gkey=q=>BYGROUP&&q.seq!==undefined&&gidOf[q.seq]!==undefined?'g'+gidOf[q.seq]:'c'+look(q);
 let bad=0;
 for(const n of LV){G.g3=null;G.startLevel(n);
+ gidOf=[];{let g=-1,prev=null;G.lv.queue.forEach((q,i)=>{const k=q.lug?'grey':q.c;if(k!==prev){g++;prev=k}gidOf[i]=g})}
  const F=G.feeders,two=F.length===2,left=two?F[0]:null,right=two?F[1]:null;
  const waitingLeft=()=>left.q.some(q=>q.fi===undefined); // second-wave riders carry fi
  // opening fill: riders already on the loop that came down the right road while the left road still has riders
@@ -61,7 +69,7 @@ for(const n of LV){G.g3=null;G.startLevel(n);
   for(const Fd of F){const last={};for(const q of Fd.q){if(q.wk!==undefined||q.pd===undefined)continue;const l=q.lane;if(last[l]!==undefined&&q.pd<last[l]-1)pass++;last[l]=q.pd}}
   // 2 and 3. color grouping on the loop, every 0.5 s once the march-in is done
   if(introDone&&clock>=nextCheck){nextCheck=clock+CHECK_GAP;
-   const pts=ring.filter(q=>q.dx!==undefined).map(q=>({q,x:q.dx,y:q.dy,k:look(q),age:onAt.get(q)==null?-1:clock-onAt.get(q)}));
+   const pts=ring.filter(q=>q.dx!==undefined).map(q=>({q,x:q.dx,y:q.dy,k:gkey(q),age:onAt.get(q)==null?-1:clock-onAt.get(q)}));
    const cnt={};for(const p of pts)cnt[p.k]=(cnt[p.k]||0)+1;
    for(const p of pts){const near=pts.some(o=>o!==p&&o.k===p.k&&Math.hypot(o.x-p.x,o.y-p.y)<=R);
     p.q.__solo=cnt[p.k]<2&&!reached.has(p.q); // the only one of its color: nothing to reach
@@ -76,7 +84,7 @@ for(const n of LV){G.g3=null;G.startLevel(n);
  const fails=[];if(rightEarly||openViol)fails.push('right road went before the left road finished ('+openViol+' in the opening fill, '+rightEarly+' during play)');
  if(never)fails.push(never+' new rider(s) never reached their color group');
  if(share>ISO)fails.push('riders alone again after reaching their color: '+alone+' of '+checks+' checks ('+(share*100).toFixed(1)+'%)');
- if(worstIsl>ISL)fails.push('loop split into '+worstIsl+' extra color blocks (at '+worstIslT.toFixed(1)+' s)');
+ if(worstIsl>ISL)fails.push('loop split into '+worstIsl+' extra blocks'+(BYGROUP?' of one queue color group':' of one color')+' (at '+worstIslT.toFixed(1)+' s)');
  if(back)fails.push('backward steps on the loop '+back);if(outLane)fails.push('outside the lane '+outLane);if(pass)fails.push('passes in a road line '+pass);if(shrinkMsg&&shrinkMsg.indexOf('not 1')>0)fails.push(shrinkMsg);
  if(fails.length)bad++;
  console.log((fails.length?'FAIL ':'ok   ')+'L'+n+(two?'':' (one road)')+': '+(fails.length?fails.join('; '):'left first, color-grouped ('+alone+'/'+checks+' alone, extra blocks '+worstIsl+')')+(reachT.length?' | reached their color in '+reachT[reachT.length>>1].toFixed(2)+' s typical, '+reachT[reachT.length-1].toFixed(2)+' s slowest':'')+' ['+(frames*.016).toFixed(0)+' s played]')}
