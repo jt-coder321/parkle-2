@@ -11,7 +11,7 @@
 //     number of extra blocks; fails above ISLANDS (default 1).
 //  4. his crowd rules: riders never shrink (the crowd is drawn at scale 1), stay inside the lane, never step backwards on the
 //     loop, and never pass the rider ahead in a road line.
-// Usage: node tests/queue-loop-live.js   (LV=3,9,15,29,43,77,100,150,201,250,300 SECS=30 GRACE=6 ADJ=1.6 ISLANDS=1 ISOLATE=0.02)
+// Usage: node tests/queue-loop-live.js   (LV=3,9,12,15,23,29,43,77,100,150,157 SECS=30 GRACE=6 ADJ=1.6 ISLANDS=1 ISOLATE=0.02)
 // ISOLATE is the share of rider checks (2. above) allowed to find a rider alone, for riders caught mid-step.
 const noop=()=>{};
 const ctxP=new Proxy({},{get:(t,k)=>k==='measureText'?(()=>({width:100})):(k in t?t[k]:noop),set:(t,k,v)=>{t[k]=v;return true}});
@@ -29,7 +29,7 @@ function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;if(f)f(T);f
 // riders never shrink: the crowd draw call must still draw every rider at full size (scale 1)
 const SRC=require('fs').readFileSync(require('path').join(__dirname,'game.js'),'utf8'),drawCall=SRC.match(/drawRider\(x\+sw,y\+3\+swy,[^;]*?,(\w+|[\d.]+),bob/);
 const shrinkMsg=!drawCall?'crowd draw call not found (check by eye that riders are drawn at full size)':drawCall[1]!=='1'?'crowd riders drawn at scale '+drawCall[1]+', not 1':'';
-const LV=(process.env.LV||'3,9,15,29,43,77,100,150,201,250,300').split(',').map(Number);
+const LV=(process.env.LV||'3,9,12,15,23,29,43,77,100,150,157').split(',').map(Number);
 const SECS=+(process.env.SECS||30),GRACE=+(process.env.GRACE||6),ADJ=+(process.env.ADJ||1.6),ISL=+(process.env.ISLANDS||1),ISO=+(process.env.ISOLATE||.02);
 const key=q=>q.lug&&!(G.lv&&G.lv.feats&&q.__shown)?'grey:'+(q.lug?1:0)+':'+q.c:q.c; // hidden luggage looks grey; grouping by its shown look
 const look=q=>q.lug?'grey':q.c;

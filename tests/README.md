@@ -94,8 +94,8 @@ stands in color groups (a short stray run only where one rider didn't fit); ever
 its own color group, never faster than a brisk walk (1.5x the 150 px/s road pace = 225 px/s), so the loop stays color-grouped. Not in `run.js` yet: they fail on the build before the fix.
 
 ```sh
-node tests/queue-groups.js                         # generated queue of levels 1-300, about 3 minutes
-node tests/queue-loop-live.js                      # plays 11 levels for 30 s each, about 1 minute
+node tests/queue-groups.js                         # line-up of levels 1-200, about 2 minutes
+node tests/queue-loop-live.js                      # plays 11 levels (1-200) for 30 s each, about 1 minute
 node tests/loop-motion.js                          # speed cap, riders frozen while the loop turns, bunching (SQ=6 SP=24)
 node tests/winrate-compare.js origin/main .        # random-tap win rates per tier, old vs new, levels 11-200
 ```

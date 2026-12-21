@@ -3,7 +3,7 @@
 // only allowed where one rider of a color didn't fit (a short stray run).
 // Checks the line-up of each level without playing it: the build's lineUp() if window.__p2 exports it, else lv.queue
 // (tests/research.js solves with the same order).
-// Usage: node tests/queue-groups.js                (levels 1-300)
+// Usage: node tests/queue-groups.js                (levels 1-200, where the grouped line-up is on)
 //        A=1 B=1000 MINRUN=3 STRAYMAX=1 node tests/queue-groups.js
 //        VERBOSE=1 prints every level
 // A stray run is a color run shorter than MINRUN riders that is not the last run in that road's line. Second-wave
@@ -18,7 +18,7 @@ global.innerWidth=412;global.innerHeight=915;global.devicePixelRatio=2.6;global.
 global.navigator={};global.setTimeout=noop;global.clearTimeout=noop;global.setInterval=noop;global.clearInterval=noop;
 eval(require('fs').readFileSync(require('path').join(__dirname,'game.js'),'utf8'));
 const G=window.__p2;
-const A=+(process.env.A||1),B=+(process.env.B||300),MINRUN=+(process.env.MINRUN||3),STRAYMAX=+(process.env.STRAYMAX||1),V=!!process.env.VERBOSE;
+const A=+(process.env.A||1),B=+(process.env.B||200),MINRUN=+(process.env.MINRUN||3),STRAYMAX=+(process.env.STRAYMAX||1),V=!!process.env.VERBOSE;
 let badOrder=0,badGroup=0,two=0,worst={n:0,s:0};const tot={runs:0,riders:0,strays:0};
 for(let n=A;n<=B;n++){const lv=G.genLevel(n),nf=lv.nf===1?1:2;
  // the order riders really stand in: the build's lineUp (color groups, left road first) when it has one, else lv.queue
