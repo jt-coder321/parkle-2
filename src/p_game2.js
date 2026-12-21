@@ -220,17 +220,31 @@ function introStep(q,dt){const w=q.iw;const rem=w.tot-w.s;let vt=w.V;if(rem<26)v
 // the near end of their own color's block, and the riders in between each step one spot toward where they came in.
 // Riders already in place never move otherwise, so the loop stays in color blocks with no reshuffling. Walking back
 // against the loop is slow (at most standing still while it turns), so going back is only for a block a few rows behind.
-const joiners=[],JOIN_BACK_ROWS=3;
-function joinColor(q){const N=ring.length,X=ring.indexOf(q);if(X<0||!N)return;const c=crowdKey(q);
- const near=k=>{const o=ring[((k%N)+N)%N];return o&&o!==q&&crowdKey(o)===c};
- // already next to its color (same row or the rows either side): stay
- for(let d=-NLR*2+1;d<NLR*2;d++)if(d&&near(X+d))return;
- let fw=-1,bw=-1;for(let k=1;k<N;k++)if(near(X+k)){fw=k;break}
- for(let k=1;k<=NLR*JOIN_BACK_ROWS;k++)if(near(X-k)){bw=k;break}
- if(fw<0&&bw<0)return; // first of its color on the loop: it starts a new block here
- if(bw>0&&(fw<0||bw<=fw)){ // block just behind: the rider steps back to the block's front, the riders between step forward one spot
-  const T=X-bw+1;for(let k=X;k>T;k--)ring[((k%N)+N)%N]=ring[(((k-1)%N)+N)%N];ring[((T%N)+N)%N]=q}
- else{const T=X+fw-1;for(let k=X;k<T;k++)ring[k%N]=ring[(k+1)%N];ring[T%N]=q}}
+const joiners=[],JOIN_BACK_ROWS=3;let healT=0;
+// color runs round the loop, in spot order (empty spots skipped): [{k,cells:[...]}]
+function loopRuns(){const occ=[];for(let i=0;i<ring.length;i++)if(ring[i])occ.push(i);const runs=[];
+ for(const i of occ){const k=crowdKey(ring[i]),r=runs[runs.length-1];if(r&&r.k===k)r.cells.push(i);else runs.push({k,cells:[i]})}
+ if(runs.length>1&&runs[0].k===runs[runs.length-1].k){const l=runs.pop();runs[0].cells=l.cells.concat(runs[0].cells)}
+ return runs}
+// move rider q to spot T: the riders (and gaps) in between each step one spot toward where q stood
+// a rider still stepping onto the loop is never shifted (their step would jump): the move waits a moment instead
+function segBusy(X,T,fwd){const N=ring.length,m=k=>((k%N)+N)%N;for(let k=X;m(k)!==m(T);k+=fwd?1:-1){const o=ring[m(fwd?k+1:k-1)];if(o&&o.ent)return true}return false}
+function shiftTo(X,T,fwd){const N=ring.length,m=k=>((k%N)+N)%N,q=ring[X];
+ if(fwd){for(let k=X;m(k)!==m(T);k++)ring[m(k)]=ring[m(k+1)]}else{for(let k=X;m(k)!==m(T);k--)ring[m(k)]=ring[m(k-1)]}ring[m(T)]=q}
+// Dec 20 (his rule, levels 1-200 first): a rider who is not with their color walks along the lane to the near end of
+// their color's biggest block (a new color goes to the nearest edge between two blocks), and the riders in between each
+// step one spot. Riders already with their color never move. Going back against the loop is slow (at most standing
+// still while it turns), so a rider only goes back to a block a few rows behind.
+function joinColor(q){const N=ring.length,X=ring.indexOf(q);if(X<0||!N)return false;const c=crowdKey(q),runs=loopRuns();
+ const fd=i=>((i-X)%N+N)%N,bd=i=>((X-i)%N+N)%N;const mine=runs.find(r=>r.cells.includes(X));
+ const same=runs.filter(r=>r.k===c&&r!==mine),big=same.reduce((m,r)=>!m||r.cells.length>m.cells.length?r:m,null);
+ if(big&&mine&&mine.k===c&&mine.cells.length>=big.cells.length)return false; // already in its color's biggest block
+ if(big){const first=big.cells[0],last=big.cells[big.cells.length-1],f=fd(first),bk=bd(last);
+  if(bk<=NLR*JOIN_BACK_ROWS&&bk<=f){const T=(last+1)%N;if(segBusy(X,T,false))return null;shiftTo(X,T,false);return true}
+  {const T=(first-1+N)%N;if(segBusy(X,T,true))return null;shiftTo(X,T,true);return true}}
+ // first of its color: if it stands inside another color's block, it walks forward to that block's end
+ if(mine&&mine.k!==c){const last=mine.cells[mine.cells.length-1];if(last!==X){if(segBusy(X,last,true))return null;shiftTo(X,last,true);return true}}
+ return false}
 function updateCrowd(dt){
  if(introT>0){introT-=dt;for(const q of ring)if(q&&q.iw)introStep(q,dt);if(ring.some(q=>q&&q.iw))return updateLinesOnly(dt);introT=0}
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
@@ -277,8 +291,8 @@ function updateCrowd(dt){
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
-  if(q.ent){q.et+=dt;const u=Math.max(0,Math.min(1,q.et/(.95/Math.min(1.25,Math.sqrt(crowdK))))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;
-   if(u>=1){q.ent=0;q.ox=q.oy=0;[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0;if(grouped())joiners.push(q)}continue}
+  if(q.ent){q.et+=dt;if(q.ed===undefined){const[cx0,cy0]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ed=Math.max(.95/Math.min(1.25,Math.sqrt(crowdK)),grouped()?1.6*Math.hypot(q.sx-cx0,q.sy-cy0)/WALK_V:0)}const u=Math.max(0,Math.min(1,q.et/q.ed)),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;
+   if(u>=1){q.ent=0;q.ed=undefined;q.ox=q.oy=0;[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0;if(grouped())joiners.push(q)}continue}
   if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=d*kRing;q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
   // Parkle 1 gather, on the track: the loop carries the rider forward with
   // phi, and gathering walks the arc (short way round the oval) toward the
@@ -302,7 +316,10 @@ function updateCrowd(dt){
   let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?Math.max(40,WALK_V-Math.max(0,ringV)):90;q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
   let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
- for(const q of joiners)joinColor(q);joiners.length=0;
+ {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
+ // every so often, the smallest stray patch of a color walks over to its color's block, one rider at a time
+ if(grouped()&&state==='play'&&(healT-=dt)<=0){healT=.15;const runs=loopRuns(),small={};for(const r of runs){const o=small[r.k];if(!o)small[r.k]={r,n:1};else{o.n++;if(r.cells.length<o.r.cells.length)o.r=r}}
+  for(const k in small){if(small[k].n<2)continue;const cells=small[k].r.cells;const q=ring[cells[cells.length-1]];if(q&&!q.ent&&!q.walk&&!joiners.includes(q))joinColor(q)}}
  updateLinesOnly(dt)}
 function updateLinesOnly(dt){
  // waiting lines: each rider walks down its road to its place in line
