@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     void readBuiltInSave(boolean goHome) {
         web.evaluateJavascript(READ_OLD, val -> {
             prefs.edit().putString("old", val == null ? "null" : val)
-                .putBoolean("exported", true).putBoolean("imported", false).apply();
+                .putBoolean("exported", true).putBoolean("imported", false).commit();
             if (goHome) { homeRetries = 0; web.loadUrl(HOME); }
         });
     }
@@ -110,7 +110,11 @@ public class MainActivity extends Activity {
             handler.post(() -> {
                 probing = false;
                 String u = web.getUrl();
-                if (reachable && u != null && u.startsWith(BUILT_IN) && !exporting) readBuiltInSave(true);
+                if (reachable && u != null && u.startsWith(BUILT_IN) && !exporting) {
+                    // never yank a player mid-level: escape only at title/win safe points
+                    web.evaluateJavascript("(function(){try{var s=window.__p2&&window.__p2.state;return s==='title'||s==='won'||!document.getElementById('title').hidden}catch(e){return true}})()",
+                        r -> { if ("true".equals(r)) readBuiltInSave(true); });
+                }
             });
         }).start();
     }
@@ -131,9 +135,9 @@ public class MainActivity extends Activity {
         // so switching between them, or a browser-data clear, never loses progress (the game merges, never replaces)
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public String getSave() { return prefs.getString("save", ""); }
-            @JavascriptInterface public void putSave(String s) { if (s != null && s.length() < 500000 && s.startsWith("{")) prefs.edit().putString("save", s).apply(); }
+            @JavascriptInterface public boolean putSave(String s) { return s != null && s.length() < 500000 && s.startsWith("{") && prefs.edit().putString("save", s).commit(); }
             @JavascriptInterface public String getSb() { return prefs.getString("sb", ""); }
-            @JavascriptInterface public void putSb(String s) { if (s != null && s.length() < 20000) prefs.edit().putString("sb", s).apply(); }
+            @JavascriptInterface public boolean putSb(String s) { return s != null && s.length() < 20000 && prefs.edit().putString("sb", s).commit(); }
             // this phone's id for this app (no permission needed; it survives reinstalling the app). The game only ever
             // sends a one-way hash of it, to find this phone's own progress again after a reinstall or a data clear.
             @JavascriptInterface public String getDeviceId() { try { String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID); return id == null ? "" : id; } catch (Exception e) { return ""; } }
@@ -151,7 +155,7 @@ public class MainActivity extends Activity {
                         String old = prefs.getString("old", "null");
                         v.evaluateJavascript(GIVE_OLD.replace("%s", old), r -> {
                             if ("\"wait\"".equals(r) || r == null) return;
-                            prefs.edit().putBoolean("imported", true).apply();
+                            prefs.edit().putBoolean("imported", true).commit();
                             if ("\"reload\"".equals(r)) v.reload();
                         });
                     }

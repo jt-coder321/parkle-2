@@ -216,7 +216,7 @@ function writeSave(){
  // clobber the spare, which may be the only good copy left
  if(curOk&&cur!==j){try{localStorage.setItem('parkle2.prev',cur);r.prev=true}catch(e){r.prev=false}}
  try{localStorage.setItem('parkle2',j);r.main=true}catch(e){}
- try{if(NATIVE&&NATIVE.putSave){NATIVE.putSave(j);r.native=true}}catch(e){r.native=false}
+ try{if(NATIVE&&NATIVE.putSave){const ack=NATIVE.putSave(j);r.native=ack!==false}}catch(e){r.native=false}
  if(!r.main){
   // Progress first: if the main write ran out of room, free the spare copy and retry once.
   // Only when the current main value is a readable save, so the spare is truly redundant;
