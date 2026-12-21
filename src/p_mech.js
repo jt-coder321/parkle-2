@@ -346,6 +346,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.30',date:'Dec 20',category:'levels',title:'Levels 201 to 300 are tougher',items:['A smaller middle loop, more colors and more blocked cars','Every level checked to be winnable']},
  {version:'5.29',date:'Dec 20',category:'fix',title:'Three levels fixed',items:['Levels 325, 328 and 368 can be won again']},
  {version:'5.28',date:'Dec 20',category:'levels',title:'Levels 11 to 100 are tougher',items:['A smaller middle loop, more colors and more blocked cars','Every level checked to be winnable']},
  {version:'5.26',date:'Dec 20',category:'fix',title:'Replays pay no coins',items:['Replaying a level you already beat pays no coins','The bonus multiplier only shows on new levels']},
