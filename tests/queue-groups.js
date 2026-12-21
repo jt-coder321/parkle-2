@@ -1,7 +1,8 @@
 // Queue order (Jonathan, Dec 21): with two roads, the LEFT road's line finishes before the right road sends anyone,
 // and each road's line stands in color groups so the player can see which color is coming next. Mixed colors are
 // only allowed where one rider of a color didn't fit (a short stray run).
-// Checks the generated queue of each level (lv.queue, the same order the solver and tests/research.js use), so it is fast.
+// Checks the line-up of each level without playing it: the build's lineUp() if window.__p2 exports it, else lv.queue
+// (tests/research.js solves with the same order).
 // Usage: node tests/queue-groups.js                (levels 1-300)
 //        A=1 B=1000 MINRUN=3 STRAYMAX=1 node tests/queue-groups.js
 //        VERBOSE=1 prints every level
@@ -20,7 +21,9 @@ const G=window.__p2;
 const A=+(process.env.A||1),B=+(process.env.B||300),MINRUN=+(process.env.MINRUN||3),STRAYMAX=+(process.env.STRAYMAX||1),V=!!process.env.VERBOSE;
 let badOrder=0,badGroup=0,two=0,worst={n:0,s:0};const tot={runs:0,riders:0,strays:0};
 for(let n=A;n<=B;n++){const lv=G.genLevel(n),nf=lv.nf===1?1:2;
- const roads=[[],[]];lv.queue.forEach((q,i)=>{if(q.wv!==undefined)return;roads[nf===1?0:q.f].push({k:q.lug?'grey':q.c,g:q.g||0,i})});
+ // the order riders really stand in: the build's lineUp (color groups, left road first) when it has one, else lv.queue
+ const L=G.lineUp?G.lineUp(lv.queue,nf,n).slice().sort((a,b)=>a.s-b.s).map(e=>({q:e.q,f:e.f})):lv.queue.map(q=>({q,f:q.f}));
+ const roads=[[],[]];L.forEach(({q,f},i)=>{if(q.wv!==undefined)return;roads[nf===1?0:f].push({k:q.lug?'grey':q.c,g:q.g||0,i})});
  // 1. left road first: every left-road rider is listed before every right-road rider
  let early=0;if(nf===2){two++;const lastL=roads[0].length?roads[0][roads[0].length-1].i:-1;early=roads[1].filter(r=>r.i<lastL).length}
  // 2. color groups in each road's line
