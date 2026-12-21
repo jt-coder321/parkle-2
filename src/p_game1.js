@@ -358,24 +358,24 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
 // hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
 // open spots: from level 40 each level gets only what it needs, so one wasted spot can cost the level
 // open spots (his call, Dec 19: fewer spots is not a fun way to make levels hard): hard and super hard 3, everything else 4
-const openSpots=l=>4; // Dec 20: open spots are never the difficulty lever, on any level
+const openSpots=l=>!l||l.n<=100?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4; // Dec 20 phase 1 (levels 1-100 only): open spots are never the difficulty lever
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
 const NOP2=new Set([362,392]); // these levels keep their older layout: the phase 2 changes left them unwinnable
 function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=400&&(tier==='e'||tier==='m')&&!NOP2.has(n); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
  const P1=n>10&&n<=100,nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(P1?(tier==='m'?1:tier==='h'||tier==='x'?2:0):0)+(tier==='h'&&n>300&&n<=400?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
- const K=4; // rider plan uses the real open-spot count
+ const K=n<=100?4:arc?arc.K:tier==='e'?3:(tier==='h'||tier==='x')?3:(n%3===0?4:3); // rider plan uses the real open-spot count; phase 1 scope is levels 1-100
  const dens=Math.min(.95,(P1?-.03:0)+(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0)+(tier==='h'&&n>300&&n<=400?.05:0));
- const minB=(P1?(tier==='m'?.10:tier==='h'||tier==='x'?.16:0):0)+(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0)+(P2?.14:0);
+ const minB=(P1?(tier==='m'?.14:tier==='h'||tier==='x'?.20:0):0)+(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0)+(P2?.14:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'&&!eU?-1:0; // harder levels get a bigger lot with more vehicles
  const more=n>=40&&tier!=='e'?2:eU?1:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
  const gs=tilt||tier==='x'?0:Math.round(g*6); // the lot grows with the rise, up to what fits a phone screen
  const grow=P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):0;return{n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
-  rmin:P1?1:2,rmax:P1?(tier==='e'?3:2):tier==='x'?3:n<=6?6:4,
+  rmin:P1?1:2,rmax:P1?1:tier==='x'?3:n<=6?6:4,
   minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+(P1?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):0)+Math.round(g*(tilt||tier==='x'?4:12)),
-  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:P1?2:(arc?arc.beach:isBeach(n))?6:4,arc};
+  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:P1?1:(arc?arc.beach:isBeach(n))?6:4,arc};
 }
 const VW=3,isBus=b=>b.len>5;
 // tilted vehicles in open layouts: a free center (cx,cy) and heading in half-cells; TB is the vehicle list the checks read
@@ -567,7 +567,7 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  // decoys (medium and harder levels): a few vehicles that are free from the start and block nobody, whose riders come
  // last. Sending one out early ties up a spot for most of the level, so on hard levels an early slip costs the level.
  const fs={};let fsN=0;const pL=P.n<=10?0:P.tier==='x'?1:P.tier==='h'?1:P.tier==='m'?.92:.55;
- const decoys=new Set();{const nd=P.n<=100?(P.tier==='e'?1:P.tier==='m'?4:P.tier==='h'?8:P.tier==='x'?10:0):P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;if(nd&&P.n>10){
+ const decoys=new Set();{const nd=P.n<=100?(P.tier==='e'?4:P.tier==='m'?10:P.tier==='h'?18:P.tier==='x'?22:0):P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;if(nd&&P.n>10){
   const free=[...D.on].filter(id=>{const b=buses[id];return can(b)&&!b.belt&&b.gar===undefined&&b.tan===undefined&&!b.heavy&&!b.lt&&!b.hid&&b.color!==LIMO&&!b.lock&&b.pc===undefined});
   const others=[...D.on].map(id=>buses[id]).filter(b=>!b.belt);
   for(const id of shuffle(r,free)){if(decoys.size>=nd)break;const b=buses[id],o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);
@@ -720,7 +720,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>10&&lv.n<=100?(lv.tier==='e'?.24:lv.tier==='m'?.20:lv.tier==='h'?.17:.17):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
+function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>10&&lv.n<=100?(lv.tier==='e'?.34:lv.tier==='m'?.31:lv.tier==='h'?.30:.30):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
