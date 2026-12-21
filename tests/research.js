@@ -26,7 +26,8 @@ const C0=0;
 function solve(n,limit0){let limit=limit0;
  const lv0=G.genLevel(n),P=G.params(n),bs=lv0.buses,N=bs.length;
  // Dec 21: when the build lines riders up at level start (lineUp: color groups, left road first), solve with that order
- const lv=G.lineUp?{...lv0,queue:G.lineUp(lv0.queue,lv0.nf===1?1:2,n).slice().sort((a,b)=>a.s-b.s).map(e=>e.q)}:lv0;
+ // (only for a build whose lineUp returns {q,s} entries; a build that lines up inside genLevel already has lv.queue in order)
+ const LU=G.lineUp?G.lineUp(lv0.queue,lv0.nf===1?1:2,n):null,lv=LU&&LU[0]&&LU[0].q&&LU[0].s!==undefined?{...lv0,queue:LU.slice().sort((a,b)=>a.s-b.s).map(e=>e.q)}:lv0;
  const LF=+(process.env.LOOPFR||0),RC0=REALC(n),RC=LF?0:RC0,FR=LF||+(process.env.FRAC||0),C=RC?RC:FR?Math.max(16,Math.round(lv.queue.length*FR)):(C0||(lv.beach?200:lv.nf>1?100:140));
  const Q=lv.queue.map(q=>q.c),LG=lv.queue.map(q=>q.lug?1:0),GP=lv.queue.map(q=>q.g||0);
  const gsz={};GP.forEach(g=>{if(g)gsz[g]=(gsz[g]||0)+1});

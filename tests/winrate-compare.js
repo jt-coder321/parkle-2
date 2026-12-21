@@ -29,7 +29,7 @@ function measure(ref,label){
  try{
   sh('python3 build.py',{cwd:dir});
   // the solver must see the order riders really line up in: expose the build's lineUp (if it has one) to the tests' copy of the game
-  {const gj=path.join(dir,'tests','game.js');let g=fs.readFileSync(gj,'utf8');if(/function lineUp\(/.test(g)&&!/__p2=\{lineUp/.test(g)){g=g.replace('window.__p2={','window.__p2={lineUp,');fs.writeFileSync(gj,g)}}const runner=path.join(dir,'tests','research-wr.js');if(path.resolve(runner)!==research)fs.copyFileSync(research,runner);
+  {const gj=path.join(dir,'tests','game.js');let g=fs.readFileSync(gj,'utf8');if(/function lineUp\(/.test(g)&&!/[{,]lineUp[,}]/.test(g.slice(g.indexOf('window.__p2={')))){g=g.replace('window.__p2={','window.__p2={lineUp,');fs.writeFileSync(gj,g)}}const runner=path.join(dir,'tests','research-wr.js');if(path.resolve(runner)!==research)fs.copyFileSync(research,runner);
   const out=path.join(CACHE,sha+tag+'-'+A+'-'+B+'-'+TR+'.json');console.log(label+' '+ref+(qoff?' with __qOff':'')+' ('+sha+'): measuring levels '+A+'-'+B+', '+TR+' random games each...');const t0=Date.now();
   const pre=path.join(CACHE,'qoff-preload.js');if(qoff)fs.writeFileSync(pre,'globalThis.__qOff=true;\n');
   const r=spawnSync(process.execPath,[runner],{cwd:dir,env:{...process.env,...(qoff?{NODE_OPTIONS:((process.env.NODE_OPTIONS||'')+' --require '+pre).trim()}:{}),STRAT:'1',NOPLAY:'1',NOHITS:'1',A:String(A),B:String(B),TRIALS:String(TR),OUT:out},encoding:'utf8',maxBuffer:1<<26});

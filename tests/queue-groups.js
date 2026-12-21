@@ -22,7 +22,8 @@ const A=+(process.env.A||1),B=+(process.env.B||300),MINRUN=+(process.env.MINRUN|
 let badOrder=0,badGroup=0,two=0,worst={n:0,s:0};const tot={runs:0,riders:0,strays:0};
 for(let n=A;n<=B;n++){const lv=G.genLevel(n),nf=lv.nf===1?1:2;
  // the order riders really stand in: the build's lineUp (color groups, left road first) when it has one, else lv.queue
- const L=G.lineUp?G.lineUp(lv.queue,nf,n).slice().sort((a,b)=>a.s-b.s).map(e=>({q:e.q,f:e.f})):lv.queue.map(q=>({q,f:q.f}));
+ const LU=G.lineUp?G.lineUp(lv.queue,nf,n):null; // older builds: lineUp returns {q,f,s}; newer builds line up inside genLevel
+ const L=LU&&LU[0]&&LU[0].q&&LU[0].s!==undefined?LU.slice().sort((a,b)=>a.s-b.s).map(e=>({q:e.q,f:e.f})):lv.queue.map(q=>({q,f:q.f}));
  const roads=[[],[]];L.forEach(({q,f},i)=>{if(q.wv!==undefined)return;roads[nf===1?0:f].push({k:q.lug?'grey':q.c,g:q.g||0,i})});
  // 1. left road first: every left-road rider is listed before every right-road rider
  let early=0;if(nf===2){two++;const lastL=roads[0].length?roads[0][roads[0].length-1].i:-1;early=roads[1].filter(r=>r.i<lastL).length}
