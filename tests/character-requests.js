@@ -182,8 +182,9 @@ ok(card.includes('at the') && card.includes('Request 0/2') &&
    card.includes('never expires'),
   'route request card shows character, progress, exact level, sticker shelf');
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'p_mech.js'), 'utf8');
-ok(src.includes("version:'3.9'") && src.includes('Character Requests'),
-  "What's New v3.9 entry present");
+const archive = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
+ok(archive.includes('## v3.9 ') && archive.includes('Character Requests'),
+  "What's New v3.9 entry archived");
 
 console.log(fails ? `${fails} failed` : 'character requests all passed');
 process.exit(fails ? 1 : 0);

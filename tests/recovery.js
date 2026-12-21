@@ -70,8 +70,9 @@ ok(/unreadable\.'\+tag/.test(sound), 'unreadable save still set aside, never ove
 ok(/__p2frame/.test(g3) && /now-frameAt>6000/.test(mech), 'frozen frame loop detected while playing');
 ok(/invalid=!lv/.test(mech) && /Restart level/.test(mech) && /Go home/.test(mech), 'invalid board state offers restart level / home');
 ok(/document\.hidden/.test(mech.split('stuck watchdog')[1] || ''), 'watchdog ignores hidden tab');
-ok(/version:'3\.9\.2'/.test(mech), "What's New v3.9.2 entry present");
-ok(/version:'3\.9\.3'/.test(mech) && /Weather off by default/.test(mech), "What's New v3.9.3 weather entry present");
+const archive = fs.readFileSync(__dirname + '/../WHATS-NEW-ARCHIVE.md', 'utf8');
+ok(/## v3\.9\.2 /.test(archive), "What's New v3.9.2 entry archived");
+ok(/## v3\.9\.3 /.test(archive) && /Weather off by default/.test(archive), "What's New v3.9.3 weather entry archived");
 
 
 ok(/checkUpdate\('open'\);setTimeout\(\(\)=>checkUpdate\('open'\),2500\)/.test(mech), 'web update: checks immediately on open + early retry');
@@ -84,7 +85,7 @@ ok(!/askUpdate,1200/.test(g1), 'web update: no forced update at level start');
 ok(sw.includes('version') && sw.includes('network only, never cached') && sw.includes('parkle2-v3'),
   'web update: service worker never caches version.json, cache bumped');
 ok(/updateViaCache:'none'/.test(head), 'web update: service worker script itself bypasses HTTP cache');
-ok(/version:'4\.4'/.test(mech), "What's New v4.4 entry present");
+ok(/## v4\.4 /.test(archive), "What's New v4.4 entry archived");
 
 process.exitCode = fail ? 1 : 0;
 console.log(fail ? fail + ' failed' : 'all passed');

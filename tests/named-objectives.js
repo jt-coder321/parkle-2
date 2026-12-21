@@ -474,7 +474,8 @@ ok(G.objectiveSetState(41).stamps === 0, 'past levels are not auto-stamped retro
   ok(html.includes('Objective') && html.includes('Set 41-45'),
     'win html shows objective result and set progress');
   const mech = fs.readFileSync(path.join(__dirname, '..', 'src', 'p_mech.js'), 'utf8');
-  ok(/version:'3\.7'/.test(mech) && /Named Objectives/.test(mech), "What's New v3.7 present");
+  const archive = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
+  ok(/## v3\.7 /.test(archive) && /Named Objectives/.test(archive), "What's New v3.7 archived");
   const head = fs.readFileSync(path.join(__dirname, '..', 'src', 'p_head.html'), 'utf8');
   ok(head.includes('id="obj"') && head.includes('.objwin'), 'objective HUD + win card markup/CSS present');
 }
