@@ -8,7 +8,7 @@ const assert=(c,m)=>{if(!c)throw new Error(m)};
 const g1=read('src/p_game1.js'),veh=read('src/p_veh.js'),d3=read('src/p_3d.js');
 assert(g1.includes('b.len>=7?40:b.len===6?24:b.len===5?16:8'),'capacity must follow vehicle length 7/6/5/4 = 40/24/16/8');
 assert(!/capOf.*\[20,24\]|\[4,8,12,16/.test(g1),'random same-body capacities must be gone');
-assert(g1.includes('l.n<=200?4'),'levels 1-200 must keep 4 open spots on every tier');
+assert(g1.includes('l.n<=300?4'),'levels 1-300 must keep 4 open spots on every tier');
 assert(veh.includes('12 black dots')&&d3.includes('12 black dots'),'double bus keeps its 12 black roof dots in 2D and 3D');
 assert(veh.includes('Math.min(len*.22,wid*.5)'),'arrow stays small so roof designs show');
 // generated boards: capacity always matches length, riders match seats
