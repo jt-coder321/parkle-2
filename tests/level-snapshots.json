@@ -202,18 +202,18 @@
     },
     {
       "level": 18,
-      "hash": "93273c3b64c0339e18d331ffb78f592a0179d324db7ffcc49dd1cf817beab92d",
+      "hash": "f0b213a0ef5efd03f2c73f6149bed122b420bcb29603d40231f25c63c006561e",
       "tier": "e",
       "hard": false,
       "super": false,
       "shape": "diamond",
       "cols": 20,
       "rows": 25,
-      "colors": 6,
+      "colors": 7,
       "openSpots": 4,
       "params": {
         "density": 0.86,
-        "minBlocked": 0.68,
+        "minBlocked": 0.78,
         "minBus": 26,
         "riderMin": 1,
         "riderMax": 1,
@@ -223,32 +223,34 @@
         "tilt": false,
         "beach": false
       },
-      "vehicles": 21,
-      "riders": 304,
-      "capacity": 304,
+      "vehicles": 23,
+      "riders": 320,
+      "capacity": 320,
       "vehicleColors": {
-        "3": 4,
+        "3": 3,
         "4": 3,
         "5": 4,
         "6": 3,
         "7": 3,
-        "8": 4
+        "8": 4,
+        "9": 3
       },
       "vehicleLengths": {
-        "4": 14,
+        "4": 16,
         "5": 3,
         "6": 1,
         "7": 3
       },
       "riderColors": {
         "3": 40,
-        "4": 56,
-        "5": 64,
-        "6": 48,
-        "7": 56,
-        "8": 40
+        "4": 40,
+        "5": 96,
+        "6": 24,
+        "7": 64,
+        "8": 32,
+        "9": 24
       },
-      "queueRuns": 304,
+      "queueRuns": 320,
       "garages": 0,
       "barriers": 0,
       "split": false,
@@ -274,7 +276,7 @@
     },
     {
       "level": 29,
-      "hash": "b4c7844b979e61a563ab4a8fe7ed2d8ec5dd2da8eadeaedd98f01d96506d7a27",
+      "hash": "2c9d4776e108b36d4a9ac23bd6328c5bd46aac4621a50505068471e272cb8d6e",
       "tier": "h",
       "hard": true,
       "super": false,
@@ -285,7 +287,7 @@
       "openSpots": 4,
       "params": {
         "density": 0.86,
-        "minBlocked": 0.88,
+        "minBlocked": 0.9,
         "minBus": 40,
         "riderMin": 1,
         "riderMax": 1,
@@ -352,7 +354,7 @@
     },
     {
       "level": 60,
-      "hash": "873a561a26193ca5e0d3f69da1129a14e8d30e2159be56c9f9a585e08950acb6",
+      "hash": "018f0289ac085727aaabd961d312ed9c5a94781a2003b1ba445cb27fc5c2ad9b",
       "tier": "x",
       "hard": true,
       "super": true,

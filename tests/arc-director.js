@@ -90,7 +90,7 @@ const boardHash = n => {
   const {arc, ...params} = p; const {arc: la, ...level} = lv;
   return crypto.createHash('sha256').update(JSON.stringify(canonical({level, params}))).digest('hex').slice(0, 16);
 };
-const handHashes = {41:'9a6e1daf3a79a756',42:'3282ff658ed4c8e8',43:'3a7af92fd3052094',44:'dd11cc1878ec7651',45:'76ef92994168b369',46:'ac793f79acb66887',47:'a461e204be826551',48:'7cc602c560988c71',49:'121cd59647dbe2b6',50:'ab8db1dd62e90ce0',51:'dcdd19486b38102f',52:'32883993dd27a1b9',53:'8e576d3bb4ad77f9',54:'f601d05db1b6a350',55:'93cd1a1626e4e502',56:'c592c1c6654c89b4',57:'b361c974087b2871',58:'aedf07a25ca025e4',59:'5f651a881dc72c20',60:'c8f74e70b2306fd8'}; // Dec 20 phase 1: capacities 8/16/24/40, loop 30-50%, levels 1-100 retuned
+const handHashes = {41:'012351577dfc42c3',42:'bca2a05cb5a91444',43:'ef04e590c80d709d',44:'98386be012798500',45:'54973dce693bdc3d',46:'cfb1fff31509704f',47:'cce9c3cd5bc87c1d',48:'21270ad30f1b60a1',49:'bdc298f8f5bbcb44',50:'e0682d641bf3dd7c',51:'2837cb59cdaa77f0',52:'170269f6ee9193a8',53:'e26f94c35beb4400',54:'b16ec35d600fa2ac',55:'84ffe2f3eaf75229',56:'033cbaccc3f1faca',57:'e2b48d41d3be1e2d',58:'ff03f9fa1d74f257',59:'2ad687809c302364',60:'6f4a7f4684759392'}; // Dec 20 phase 1: capacities 8/16/24/40, loop 30-50%, levels 1-100 retuned
 if (process.env.PRINT_HASHES) { const o = {}; for (let n = 41; n <= 60; n++) o[n] = boardHash(n); console.log(JSON.stringify(o)); }
 for (let n = 41; n <= 60; n++) {
   ok(boardHash(n) === handHashes[n], `level ${n} hand board/params unchanged by labels`);
