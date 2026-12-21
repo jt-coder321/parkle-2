@@ -335,9 +335,9 @@ setInterval(()=>{
     ['Go home',()=>{state='title';$('title').hidden=false}]]);
  }catch(e){}
 },2000);
-function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='play')return;namePrompted=true;state='paused';
+function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;if(typeof recoverShown!=='undefined'&&recoverShown)return false;namePrompted=true;
  modal(`<h2>Join the leaderboard</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
-  a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();state='play'})}
+  a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();$('title').hidden=false});return true}
 
 // ===== what's new (Sunny Cards) =====
 // FUTURE UPDATES (Claude or Muse): add ONE entry at the top of NOTES. No HTML/CSS needed.
@@ -347,11 +347,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.33',date:'Dec 21',category:'fix',title:'Clearer board',items:['Name box only at home, never mid-level','Top chips no longer cover the roads']},
  {version:'5.32',date:'Dec 20',category:'news',title:'Shorter What\'s new',items:['What\'s new now shows only the last 5 updates','Older updates are archived on GitHub']},
  {version:'5.31',date:'Dec 20',category:'levels',title:'Levels 101 to 200 are tougher',items:['A smaller middle loop, more colors and more blocked cars','4 open spots on every level, every level checked to be winnable']},
  {version:'5.30',date:'Dec 20',category:'levels',title:'Levels 201 to 300 are tougher',items:['A smaller middle loop, more colors and more blocked cars','Every level checked to be winnable']},
  {version:'5.29',date:'Dec 20',category:'fix',title:'Three levels fixed',items:['Levels 325, 328 and 368 can be won again']},
- {version:'5.28',date:'Dec 20',category:'levels',title:'Levels 11 to 100 are tougher',items:['A smaller middle loop, more colors and more blocked cars','Every level checked to be winnable']},
 ];
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

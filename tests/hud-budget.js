@@ -17,6 +17,8 @@ ok(!/#obj\{[^}]*white-space:normal/.test(head) &&
    !/#req\{[^}]*white-space:normal/.test(head) &&
    !/#mast\{[^}]*white-space:normal/.test(head),
   'no gameplay pill may wrap into stacked sentences');
+ok(/\.chiprow\{[^}]*max-width:min\(204px,54vw\)/.test(head), 'chip row capped clear of both feeder roads');
+ok(/\.chiprow #reliefBtn\{order:-2\}/.test(head), 'relief chip never clipped by road-clear cap');
 ok(/#toast\{[^}]*max-height:44px/.test(head), 'toast height capped');
 ok(/#lvl\{[^}]*white-space:nowrap/.test(head), 'level/role never wraps to two lines');
 
@@ -53,7 +55,7 @@ function loadGame() {
 }
 const G = loadGame();
 const S = G.save;
-const labelled = t => /^(Goal|Task|Par) /.test(t || '');
+const labelled = t => !/^(Goal|Task|Par) /.test(t || '') && /\d/.test(t || '');
 
 for (const n of [41, 45, 50, 56, 60, 65, 70, 80]) {
   S.max = Math.max(S.max || 1, n); S.level = n;
@@ -65,7 +67,7 @@ for (const n of [41, 45, 50, 56, 60, 65, 70, 80]) {
   };
   for (const [k, t] of Object.entries(chips)) {
     ok(t.length > 0 && [...t].length <= 16 && labelled(t),
-      `Lv ${n} ${k} chip one-word label + icon/numbers (${JSON.stringify(t)})`);
+      `Lv ${n} ${k} chip icon/numbers only, no word (${JSON.stringify(t)})`);
   }
   // Full detail still exists for pause/win/aria.
   ok(G.objectiveHudText(G.objRun.obj).length > chips.obj.length,

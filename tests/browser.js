@@ -522,8 +522,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
       document.getElementById('obj').textContent.length > 0, null, {polling: 100});
     const hudText = await page.locator('#obj').innerText();
-    ok(hudText.startsWith('Goal ') && hudText.length <= 14,
-      `objective HUD Goal label chip (${hudText})`);
+    ok(!hudText.startsWith('Goal ') && hudText.length <= 14,
+      `objective HUD icon chip (${hudText})`);
     await assertNoHorizontalOverflow(page, 'objective HUD');
     await screenshot(page, 'objective-hud');
 
@@ -593,8 +593,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
       document.getElementById('mast').textContent.includes(String(window.__p2.mastRun.par)), null, {polling: 100}); // par follows the level's vehicle count
     const mastHud = await page.locator('#mast').innerText();
-    ok(mastHud.startsWith('Par ') && mastHud.length <= 12,
-      `mastery HUD Par label chip (${mastHud})`);
+    ok(mastHud.startsWith('⛳ ') && mastHud.length <= 12,
+      `mastery HUD icon chip (${mastHud})`);
     await assertVisible(page, '#reliefBtn', 'relief button after two fails');
     await assertNoHorizontalOverflow(page, 'mastery HUD');
     await screenshot(page, 'mastery-hud');
@@ -725,8 +725,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.lv.n === 41 &&
       document.getElementById('req').textContent.includes('0/2'), null, {polling: 100});
     const reqHud = await page.locator('#req').innerText();
-    ok(/^Task /.test(reqHud) && reqHud.length <= 14,
-      `request HUD Task label chip (${reqHud})`);
+    ok(!/^Task /.test(reqHud) && reqHud.length <= 14,
+      `request HUD icon chip (${reqHud})`);
     await page.evaluate(() => {
       const G = window.__p2;
       G.reqRun.boarded = G.reqRun.task.target;
@@ -784,8 +784,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok(hudBudget.lvlH <= 28 && hudBudget.lvl.length <= 16,
       `level/role is one short line (${hudBudget.lvl})`);
     ok(hudBudget.chips.every(c => c.hidden || (c.h <= 34 && c.text.length <= 16 &&
-      /^(Goal|Task|Par) /.test(c.text))),
-      `all gameplay chips one-word labels (${JSON.stringify(hudBudget.chips)})`);
+      !/^(Goal|Task|Par) /.test(c.text))),
+      `all gameplay chips icon/numbers only (${JSON.stringify(hudBudget.chips)})`);
     const chipTops = hudBudget.chips.filter(c => !c.hidden).map(c => Math.round(c.top));
     ok(new Set(chipTops).size <= 1, `chips share one row, never stacked (${chipTops})`);
     await assertNoHorizontalOverflow(page, 'Level 56 compact HUD');
