@@ -303,8 +303,10 @@ function render(){
    ctx.fillStyle='#fff';ctx.strokeStyle='#22283a';ctx.lineWidth=2.5;rr(-25,-15,50,30,13);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-5,14);ctx.lineTo(0,23);ctx.lineTo(6,14);ctx.closePath();ctx.fill();
    ctx.fillStyle='#ff6f4f';ctx.font='700 18px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('GO!',0,1);ctx.restore()}
   else if(f.k==='chain'){const t=f.t/f.life,sc=f.still?1:t<.16?.6+t/.16*.55:1.15-(t-.16)*.18,al=t>.72?(1-t)/.28:1;
-   ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-(f.still?0:t*16));ctx.scale(sc,sc);
    ctx.font='700 19px Fredoka,Nunito,sans-serif';const msg='Chain ×'+f.n,w=ctx.measureText(msg).width+30;
+   // inside the loop's grass island: shrink to fit so it never reaches the riders' lane
+   const fit=f.isl?Math.max(.35,Math.min(1,(2*(L.orx-HW)-10)/(w*1.15),(2*(L.ory-HW)-8)/(32*1.15))):1;
+   ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-(f.still||f.isl?0:t*16));ctx.scale(sc*fit,sc*fit);
    ctx.fillStyle='rgba(20,24,40,.28)';rr(-w/2,-15+3,w,32,16);ctx.fill();ctx.fillStyle=f.c;rr(-w/2,-16,w,32,16);ctx.fill();
    ctx.strokeStyle='#fff';ctx.lineWidth=2.6;rr(-w/2,-16,w,32,16);ctx.stroke();
    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,0,1);ctx.restore()}
