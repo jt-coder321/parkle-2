@@ -99,9 +99,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .rb{pointer-events:auto;width:46px;height:46px;border-radius:15px;border:2px solid #fff;background:linear-gradient(#5fa1ff,var(--blue) 55%,#2f6fd8);color:#fff;display:grid;place-items:center;box-shadow:0 4px 0 var(--blued),0 6px 8px rgba(20,30,60,.25);cursor:pointer;padding:0}
 .rb:active{transform:translateY(3px);box-shadow:0 1px 0 var(--blued)}
 .rb svg{width:24px;height:24px;filter:drop-shadow(0 1.5px 0 rgba(20,40,100,.45))}
-#face{font-size:27px;line-height:1;width:32px;text-align:center;filter:drop-shadow(0 2px 1px rgba(0,0,0,.2));transition:transform .15s}
-#face.pop{animation:fpop .35s ease-out}
-@keyframes fpop{40%{transform:scale(1.35) rotate(-8deg)}}
 .cchip{pointer-events:auto;display:flex;align-items:center;gap:5px;height:34px;box-shadow:0 3px 0 rgba(20,30,60,.35),inset 0 1px 0 rgba(255,255,255,.35);padding:0 10px 0 4px;border-radius:999px;background:rgba(34,40,58,.55);color:#fff;font:700 15px var(--display);border:0}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .coin{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe48a,#f5b82e 60%,#d18e0a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
@@ -247,7 +244,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .lvgrid button.cur{box-shadow:0 0 0 3px #ffcd3c,0 3px 0 rgba(0,0,0,.2)}
 .lvfade{position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:0 0 14px 14px;background:linear-gradient(rgba(255,255,255,0),var(--panel) 75%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font:700 13px var(--display);color:var(--accent)}.lvfade[hidden]{display:none}
 .reward{display:flex;align-items:center;justify-content:center;gap:8px;font:700 26px var(--display);margin:6px 0 16px}
-@media (prefers-reduced-motion:reduce){.card,#banner,#face.pop{animation:none}#toast{transition:none}}
+@media (prefers-reduced-motion:reduce){.card,#banner{animation:none}#toast{transition:none}}
 
 #hard{display:inline-flex;align-items:center;height:30px;padding:0 8px;border-radius:9px;background:linear-gradient(#ff6b5a,#e0322a);color:#fff;font:700 12px/18px var(--display);letter-spacing:1px;box-shadow:0 2px 0 #9a1c16}
 #hard[hidden]{display:none}
@@ -623,7 +620,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .winchip.near{background:linear-gradient(#e9f6ff,#d4ecff);border-color:#7cc0ff}
 .windetail{width:min(330px,100%);margin:0 auto 7px;padding:8px 12px;border-radius:14px;background:#fff;color:#39415f;box-shadow:0 2px 0 rgba(20,24,40,.12);font:700 13px/1.35 var(--display);text-align:center}
 button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:center;gap:8px;align-items:center}
-@media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:19px}.reliefchoice{font-size:15px}}
+@media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:20px;min-width:84px}.reliefchoice{font-size:15px}}
 .huddetail{margin:0 0 10px;padding:9px 12px;border-radius:16px;background:#fff;text-align:left;box-shadow:0 2px 0 rgba(20,24,40,.12)}
 .huddetail div{font:700 13px/1.35 var(--display);color:#39415f;margin:2px 0}
 .mechlist{max-height:30dvh;overflow:auto;overscroll-behavior:contain}
@@ -718,11 +715,40 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 .routecard.mb span{color:rgba(255,255,255,.92)}
 .routecard.mb b{font-size:16px;max-width:calc(100% - 70px)}.routecard.mb #routeHomeSub{max-width:calc(100% - 70px)}#routeHomeArt{width:64px}#routeHomeArt .landmarksvg{width:64px}
 #btnPause.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);box-shadow:0 4px 0 var(--mbd)}
-#shopBtn.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 3px 0 var(--mbd)}
 .bst.k-lift{background:linear-gradient(#93c5fd,#60a5fa 60%);box-shadow:0 5px 0 #2563eb,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
 .bst.k-spot{background:linear-gradient(#fde047,#facc15 60%);box-shadow:0 5px 0 #ca8a04,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
 .bst.k-sort{background:linear-gradient(#5eead4,#2dd4bf 60%);box-shadow:0 5px 0 #0f766e,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
 .bst.k-mix{background:linear-gradient(#e879f9,#d946ef 60%);box-shadow:0 5px 0 #a21caf,0 7px 10px rgba(20,30,60,.2)}
+/* Midnight Confetti HUD (v5.38): navy borderless pills in the center island
+   between the feeder roads; both queue corners stay fully clear. No coins,
+   mood face, goal or task chip during play (detail lives in Menu/win). */
+#hud{justify-content:center;align-content:flex-start;gap:5px 6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 4px}
+#hud .mid{flex:none;text-align:center}
+#lvl{display:grid;place-items:center;min-width:96px;height:40px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(#26336b,#141c42 60%);color:#fff;font:800 22px/1 var(--display);letter-spacing:.5px;text-shadow:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
+#hud #btnPause{width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:50%;background:linear-gradient(#26336b,#141c42 60%);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
+#hud #btnPause:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 1px 0 #0b1030}
+#hud #btnPause svg{width:20px;height:20px}
+#hud #btnPause .dot{border:0;top:-2px;right:-2px}
+#hard{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:linear-gradient(#26336b,#141c42 60%);font-size:19px;line-height:1;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
+#hard[hidden]{display:none}
+#hud .hchip{border:0;background:linear-gradient(#26336b,#141c42 60%);color:#fff;font:800 13px/1 var(--display);padding:0 11px;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 5px 10px rgba(11,16,48,.3)}
+#hud .hchip:after{content:none}
+#hud #reliefBtn{border:0;background:linear-gradient(#5ade82,#1d9a46 60%);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 3px 0 #11702f,0 5px 10px rgba(11,16,48,.3)}
+.confetti{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 2px);width:252px;height:96px;transform:translateX(-50%);pointer-events:none}
+.confetti i{position:absolute;width:6px;height:6px;border-radius:50%}
+.confetti i:nth-child(1){left:2px;top:44px;background:#ff5d8f}
+.confetti i:nth-child(2){left:16px;top:78px;background:#ffd21f;width:5px;height:5px}
+.confetti i:nth-child(3){left:44px;top:88px;background:#3fd94b}
+.confetti i:nth-child(4){left:82px;top:92px;background:#ff8a1f;width:5px;height:5px}
+.confetti i:nth-child(5){left:122px;top:90px;background:#37c8f0}
+.confetti i:nth-child(6){left:162px;top:92px;background:#ff5d8f;width:5px;height:5px}
+.confetti i:nth-child(7){left:200px;top:86px;background:#ffd21f}
+.confetti i:nth-child(8){left:230px;top:74px;background:#3fd94b;width:5px;height:5px}
+.confetti i:nth-child(9){left:244px;top:42px;background:#b07fe8}
+.confetti i:nth-child(10){left:58px;top:80px;background:#37c8f0;width:4px;height:4px}
+.confetti i:nth-child(11){left:186px;top:80px;background:#ff8a1f;width:4px;height:4px}
+.confetti i:nth-child(12){left:104px;top:84px;background:#b07fe8;width:4px;height:4px}
+
 .card.shopc .brow[data-k=lift]{border-left-color:#60a5fa}.card.shopc .brow[data-k=spot]{border-left-color:#facc15}
 .card.shopc .brow[data-k=sort]{border-left-color:#2dd4bf}.card.shopc .brow[data-k=mix]{border-left-color:#d946ef}
 @media(max-width:380px){.mbtns .big.mb{font-size:15px}.tbtns .big.mb{font-size:15px}}
@@ -740,10 +766,9 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <canvas id="cv"></canvas>
 <div id="col">
  <div id="hud">
-  <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
-  <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><span class="hchip" id="wave" role="status" hidden></span><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
-  <button class="cchip shopb" id="shopBtn" data-mb="coins" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
+  <span class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
+  <div class="mid"><div id="lvl">1</div></div><span id="hard" hidden aria-label="Hard level">🔥</span><div class="chiprow"><span class="hchip" id="wave" role="status" hidden></span><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   
  </div>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -779,7 +804,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='26bab6';window.__p2build=__P2_BUILD;
+const __P2_BUILD='b49910';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2370,7 +2395,7 @@ const BIMG={};if(typeof Image!=='undefined')for(const k in ART){const im=new Ima
 // the booster's picture pops over the board when it's used
 function boostFx(k){if(!lv)return;fx.push({k:'bst',b:k,x:200,y:L.boardTop+(L.boardBot-L.boardTop)*.42,t:0,life:1.05})}
 let barKey='';
-function updateBar(){const cs=coinShow??save.coins;$('coins').textContent=cs;$('ovCoinsN').textContent=cs;
+function updateBar(){const cs=coinShow??save.coins;const oc=$('ovCoinsN');if(oc)oc.textContent=cs; // coins live in shop/win/pause/home, not the gameplay HUD
  const n=lv?lv.n:1,key=[n,save.coins,JSON.stringify(free),JSON.stringify(save.ch),pick,slots[0]?.bus,state,slots.filter(x=>!x.open).length,typeof reliefFails==='function'?reliefFails(n):0,typeof reliefRun!=='undefined'?reliefRun.mode+reliefRun.hintUsed:''].join();if(key===barKey)return;barKey=key;
  BOOST.forEach((bo,i)=>{const el=$('b'+i);el.className='bst';el.disabled=false;
   if(n<bo.lv){el.classList.add('lock');el.innerHTML=`<span class="lki">${ICON.lock}</span><span class="ga">${ART[bo.k]}</span><span>${bo.name}</span><small class="lk">Lv ${bo.lv} · ${bo.short}</small>`;el.setAttribute('aria-label',bo.name+' booster, '+bo.why+', unlocks at level '+bo.lv);return}
@@ -2938,7 +2963,7 @@ function departureJuice(b,sx,sy){
 let waveChipTxt=null;
 function waveChip(){const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
  let txt='',lab='';if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
-  txt=left?'🚗+'+k+' · '+left:'🚗+'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
+  txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
 function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
   b.st='lot';b.drv=1;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');
@@ -3451,25 +3476,25 @@ function masteryHudText(){
  const best=masteryBest(mastRun.level),set=masterySetState(mastRun.level);
  const star=mastInit().star[mastRun.level]?'⭐ earned':'☆ at par';
  const mode=reliefRun.mode==='normal'?'':' · '+reliefModeLabel(reliefRun.mode);
- return '⛳ Par '+mastRun.par+' · '+(best?'Best '+best.taps:'No best')+' · '+star+' · Set '+set.stars+'/5'+mode;
+ return '⛳ Taps '+(mastRun.taps||0)+'/'+mastRun.par+' · '+(best?'Best '+best.taps:'No best')+' · '+star+' · Set '+set.stars+'/5'+mode;
 }
-function masteryChipText(){ // icon + numbers only during play; full text in pause/win
+function masteryChipText(){ // star + taps/par only during play; full text in pause/win
  if(!mastRun)return'';
- const star=mastInit().star[mastRun.level]?'⭐':'☆';
  const mode=reliefRun.mode==='scenic'?' 🌅':reliefRun.mode==='bay'?' 🛟':'';
- return '⛳ '+mastRun.par+' '+star+mode;
+ return '⭐ '+(mastRun.taps||0)+'/'+mastRun.par+mode;
 }
+function reliefShowing(){return !!lv&&state==='play'&&reliefEligible(lv.n)}
 function updateMasteryHud(){
  try{const el=$('mast');if(!el)return;
   if(!mastRun){el.hidden=true;el.textContent='';return}
-  el.hidden=false;el.textContent=masteryChipText();
+  el.hidden=reliefShowing();el.textContent=masteryChipText(); // Help replaces par; never clip or reach the roads
   el.setAttribute('aria-label','Personal mastery. '+masteryHudText()+'. Tap for details.');
  }catch(e){}
 }
 function updateReliefBtn(){
  try{const el=$('reliefBtn');if(!el)return;
-  const show=!!lv&&state==='play'&&reliefEligible(lv.n);
-  el.hidden=!show;
+  const show=reliefShowing();
+  el.hidden=!show;updateMasteryHud();
   if(show){el.textContent='Help 🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
  }catch(e){}
 }
@@ -3482,7 +3507,7 @@ function reliefStart(board,opt){
  if(mode==='scenic')setTimeout(()=>toast('🌅 Scenic +1 bay',2000),350);
  return reliefRun;
 }
-function mastTap(){if(mastRun)mastRun.taps=(mastRun.taps||0)+1}
+function mastTap(){if(mastRun){mastRun.taps=(mastRun.taps||0)+1;updateMasteryHud()}} // counted taps only: sends + turning flips; blocked taps never reach here
 function mastBlocked(){if(mastRun)mastRun.blocked=(mastRun.blocked||0)+1}
 function mastBooster(){if(mastRun)mastRun.boosters=(mastRun.boosters||0)+1}
 function reliefRecordFail(n){
@@ -4263,7 +4288,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
 // progress and HUD are untouched. decorateButtons tags known menu buttons
 // with data-mb (CSS paints the unique color) and the fixed icon.
 const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],sort:['🔀','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
-const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause',shopBtn:'coins'};
+const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause'};
 const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins'};
 function mbKeyFor(b){
  if(MB_ID[b.id])return MB_ID[b.id];
@@ -4283,10 +4308,10 @@ function mbKeyFor(b){
 function decorateButtons(root){
  const scope=root&&root.querySelectorAll?root:(typeof document!=='undefined'?document:null);
  if(!scope||!scope.querySelectorAll)return;
- scope.querySelectorAll('button.big,.sgrp.links button,.x.back,.newsx,.routenav button,.levelsearch button,.routecard,#btnPause,#shopBtn').forEach(b=>{
+ scope.querySelectorAll('button.big,.sgrp.links button,.x.back,.newsx,.routenav button,.levelsearch button,.routecard,#btnPause').forEach(b=>{
   const k=mbKeyFor(b);if(!k||!MB[k]||!b.classList||!b.dataset)return;
   b.classList.add('mb');b.dataset.mb=k;
-  if(b.id==='btnPlay'||b.id==='btnPause'||b.id==='shopBtn')return; // icon already in place
+  if(b.id==='btnPlay'||b.id==='btnPause')return; // icon already in place
   if(b.classList.contains('x')||b.classList.contains('newsx'))return; // back arrow svg/chevron
   if(b.classList.contains('routecard')){const h=b.querySelector('b');if(h)h.textContent=h.textContent.replace(/^[^A-Za-z]+/,MB[k][0]+' ');return}
   if(b.querySelector('.mbico'))return;
@@ -4303,7 +4328,7 @@ $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]')
 
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 $('reliefBtn').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');reliefMenu()};
-for(const id of['obj','req','mast']){const el=$(id);if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
+{const el=$('mast');if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
 
 
 // ===== Instructions rethink (v3.9.8) =====
@@ -4364,9 +4389,9 @@ function maybeSysSplash(n){
  if(n<41||state!=='play')return false;
  save.seenSys=save.seenSys&&typeof save.seenSys==='object'?save.seenSys:{};
  const rows=[];
- if(!save.seenSys.goal)rows.push(['goal','🚩 Goal','Optional. Tap chip.']);
- if(!save.seenSys.req)rows.push(['req','🧑 Task 0/2','Help them. Tap chip.']);
- if(!save.seenSys.par)rows.push(['par','⛳ Par','Few taps. Star.']);
+ if(!save.seenSys.goal)rows.push(['goal','🚩 Goal','Optional. In Menu.']);
+ if(!save.seenSys.req)rows.push(['req','🧑 Task 0/2','Help them. In Menu.']);
+ if(!save.seenSys.par)rows.push(['par','⭐ Taps/Par','Few taps. Star.']);
  if(!save.seenSys.route)rows.push(['route','🗺️ Route','Landmark every 2.']);
  if(!save.seenSys.mom)rows.push(['mom','🚌 Streak','Wins climb. Never resets.']);
  if(!rows.length)return false;
@@ -4382,9 +4407,9 @@ function goHome(){persist();closeModal();started=false;state='title';
 function howToMenu(back){
  modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
   +'<div class="huddetail">'
-  +'<div><b>🚩 Goal 0/5</b> · Optional stamp. Tap chip.</div>'
-  +'<div><b>🧑 Task 0/2</b> · Help a regular. Never expires.</div>'
-  +'<div><b>⛳ Par 18 ☆</b> · Few taps earns a star.</div>'
+  +'<div><b>🚩 Goal 0/5</b> · Optional stamp. In Menu.</div>'
+  +'<div><b>🧑 Task 0/2</b> · Help a regular. In Menu. Never expires.</div>'
+  +'<div><b>⭐ 12/44</b> · Taps/par. Few taps earns a star.</div>'
   +'<div><b>🗺️ Route 0/10</b> · Landmark every 2 wins.</div>'
   +'<div><b>🚌 Streak</b> · Wins climb. Never resets.</div></div>'
   +'<div class="huddetail mechlist">'+MECH_INTRO.map(m=>'<div><b>'+m.icon+' '+m.name+'</b> · '+m.line+'</div>').join('')+'</div>'
@@ -4540,11 +4565,7 @@ $('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Mat
 setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
-function setMood(){let m;const f=freeCount();
- if(state==='won')m='😄';else if(state==='lost')m='😵';else if(pick)m='🤔';else if(!lv)m='🙂';else if(time<moodUntil)m=moodTmp;
- else if(f===0)m='😰';else if(f===1)m='😟';else if(state==='play'&&lvT-lastAct>9&&buses.some(b=>b.st==='lot'||b.st==='belt')&&!jumpers.length)m='😴';else if(f===2)m='😐';else m='🙂';
- if(m!==mood){mood=m;const el=$('face');el.textContent=m;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
-  if(state==='play'&&/😟|😰|😮|😴/.test(m)&&FP[1]){const p=pathAt(FP[1],HW+30);fx.push({k:'emo',m,x:p.x-26,y:p.y+6,t:0,life:1.5})}}}
+// Mood face removed (v5.38 Midnight Confetti): no face in the gameplay HUD.
 
 // ===== rewards: free supplies every 12 hours, a daily spin, District Route, and Momentum =====
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
@@ -4691,7 +4712,7 @@ function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} 
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu()}
 function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
 function openShop(from,tab){shopFrom=from||'hud';shopMenu(tab||shopTab)}
-$('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')};
+{const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} // no coin chip in the gameplay HUD; shop opens from Menu/home
 
 // ===== settings: sound, vibration, 3D, effects, your name, and links =====
 let setFrom='hud';
@@ -4704,7 +4725,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 26bab6</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build b49910</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5016,7 +5037,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='26bab6';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='b49910';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5148,11 +5169,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.38',date:'Dec 21',category:'layout',title:'Cleaner top bar',items:['Menu, level and chips sit in the middle, clear of both roads','Coins, goal and task moved into Menu','Star chip now counts your taps against par']},
  {version:'5.37',date:'Dec 21',category:'home',title:'Next spin time',items:['Free Rewards now shows when your next spin is ready']},
  {version:'5.36',date:'Dec 21',category:'home',title:'Free Rewards on home',items:['Free Rewards on the home screen, Ready when your spin is back','How to Play lives in Settings','Menus no longer show duplicate Back buttons']},
  {version:'5.35',date:'Dec 21',category:'polish',title:'Calmer parking, safer walking',items:['Cars ease into their spot more slowly','Riders step out the side and walk the sidewalk to the line','Settings has one Back button']},
  {version:'5.34',date:'Dec 21',category:'fix',title:'Play picks up where you left off',items:['Play always opens your furthest level','Updates no longer show an old home screen']},
- {version:'5.33',date:'Dec 21',category:'fix',title:'Clearer board',items:['Name box only at home, never mid-level','Top chips no longer cover the roads']},
 ];
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -5763,13 +5784,13 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false,bootFramed=false;
 function frame(now){window.__p2frame=now;if(!bootFramed){bootFramed=true;try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
- const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();setMood();if(lv)updateBar();pregenTick(state==='trans'?2:4);if(state==='won'&&!preGen)prepNextBg()}
+ const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?2:4);if(state==='won'&&!preGen)prepNextBg()}
 addEventListener('resize',layout);
 layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestAnimationFrame(frame);
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,rescue,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));

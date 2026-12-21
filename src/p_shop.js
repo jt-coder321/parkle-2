@@ -102,7 +102,7 @@ function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} 
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu()}
 function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
 function openShop(from,tab){shopFrom=from||'hud';shopMenu(tab||shopTab)}
-$('shopBtn').onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')};
+{const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} // no coin chip in the gameplay HUD; shop opens from Menu/home
 
 // ===== settings: sound, vibration, 3D, effects, your name, and links =====
 let setFrom='hud';

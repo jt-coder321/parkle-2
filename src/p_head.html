@@ -92,9 +92,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .rb{pointer-events:auto;width:46px;height:46px;border-radius:15px;border:2px solid #fff;background:linear-gradient(#5fa1ff,var(--blue) 55%,#2f6fd8);color:#fff;display:grid;place-items:center;box-shadow:0 4px 0 var(--blued),0 6px 8px rgba(20,30,60,.25);cursor:pointer;padding:0}
 .rb:active{transform:translateY(3px);box-shadow:0 1px 0 var(--blued)}
 .rb svg{width:24px;height:24px;filter:drop-shadow(0 1.5px 0 rgba(20,40,100,.45))}
-#face{font-size:27px;line-height:1;width:32px;text-align:center;filter:drop-shadow(0 2px 1px rgba(0,0,0,.2));transition:transform .15s}
-#face.pop{animation:fpop .35s ease-out}
-@keyframes fpop{40%{transform:scale(1.35) rotate(-8deg)}}
 .cchip{pointer-events:auto;display:flex;align-items:center;gap:5px;height:34px;box-shadow:0 3px 0 rgba(20,30,60,.35),inset 0 1px 0 rgba(255,255,255,.35);padding:0 10px 0 4px;border-radius:999px;background:rgba(34,40,58,.55);color:#fff;font:700 15px var(--display);border:0}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .coin{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe48a,#f5b82e 60%,#d18e0a);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
@@ -240,7 +237,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .lvgrid button.cur{box-shadow:0 0 0 3px #ffcd3c,0 3px 0 rgba(0,0,0,.2)}
 .lvfade{position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:0 0 14px 14px;background:linear-gradient(rgba(255,255,255,0),var(--panel) 75%);pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font:700 13px var(--display);color:var(--accent)}.lvfade[hidden]{display:none}
 .reward{display:flex;align-items:center;justify-content:center;gap:8px;font:700 26px var(--display);margin:6px 0 16px}
-@media (prefers-reduced-motion:reduce){.card,#banner,#face.pop{animation:none}#toast{transition:none}}
+@media (prefers-reduced-motion:reduce){.card,#banner{animation:none}#toast{transition:none}}
 
 #hard{display:inline-flex;align-items:center;height:30px;padding:0 8px;border-radius:9px;background:linear-gradient(#ff6b5a,#e0322a);color:#fff;font:700 12px/18px var(--display);letter-spacing:1px;box-shadow:0 2px 0 #9a1c16}
 #hard[hidden]{display:none}
@@ -616,7 +613,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .winchip.near{background:linear-gradient(#e9f6ff,#d4ecff);border-color:#7cc0ff}
 .windetail{width:min(330px,100%);margin:0 auto 7px;padding:8px 12px;border-radius:14px;background:#fff;color:#39415f;box-shadow:0 2px 0 rgba(20,24,40,.12);font:700 13px/1.35 var(--display);text-align:center}
 button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:center;gap:8px;align-items:center}
-@media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:19px}.reliefchoice{font-size:15px}}
+@media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:20px;min-width:84px}.reliefchoice{font-size:15px}}
 .huddetail{margin:0 0 10px;padding:9px 12px;border-radius:16px;background:#fff;text-align:left;box-shadow:0 2px 0 rgba(20,24,40,.12)}
 .huddetail div{font:700 13px/1.35 var(--display);color:#39415f;margin:2px 0}
 .mechlist{max-height:30dvh;overflow:auto;overscroll-behavior:contain}
@@ -711,11 +708,40 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 .routecard.mb span{color:rgba(255,255,255,.92)}
 .routecard.mb b{font-size:16px;max-width:calc(100% - 70px)}.routecard.mb #routeHomeSub{max-width:calc(100% - 70px)}#routeHomeArt{width:64px}#routeHomeArt .landmarksvg{width:64px}
 #btnPause.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);box-shadow:0 4px 0 var(--mbd)}
-#shopBtn.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);box-shadow:0 3px 0 var(--mbd)}
 .bst.k-lift{background:linear-gradient(#93c5fd,#60a5fa 60%);box-shadow:0 5px 0 #2563eb,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
 .bst.k-spot{background:linear-gradient(#fde047,#facc15 60%);box-shadow:0 5px 0 #ca8a04,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
 .bst.k-sort{background:linear-gradient(#5eead4,#2dd4bf 60%);box-shadow:0 5px 0 #0f766e,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
 .bst.k-mix{background:linear-gradient(#e879f9,#d946ef 60%);box-shadow:0 5px 0 #a21caf,0 7px 10px rgba(20,30,60,.2)}
+/* Midnight Confetti HUD (v5.38): navy borderless pills in the center island
+   between the feeder roads; both queue corners stay fully clear. No coins,
+   mood face, goal or task chip during play (detail lives in Menu/win). */
+#hud{justify-content:center;align-content:flex-start;gap:5px 6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 4px}
+#hud .mid{flex:none;text-align:center}
+#lvl{display:grid;place-items:center;min-width:96px;height:40px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(#26336b,#141c42 60%);color:#fff;font:800 22px/1 var(--display);letter-spacing:.5px;text-shadow:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
+#hud #btnPause{width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:50%;background:linear-gradient(#26336b,#141c42 60%);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
+#hud #btnPause:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 1px 0 #0b1030}
+#hud #btnPause svg{width:20px;height:20px}
+#hud #btnPause .dot{border:0;top:-2px;right:-2px}
+#hard{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:linear-gradient(#26336b,#141c42 60%);font-size:19px;line-height:1;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
+#hard[hidden]{display:none}
+#hud .hchip{border:0;background:linear-gradient(#26336b,#141c42 60%);color:#fff;font:800 13px/1 var(--display);padding:0 11px;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 5px 10px rgba(11,16,48,.3)}
+#hud .hchip:after{content:none}
+#hud #reliefBtn{border:0;background:linear-gradient(#5ade82,#1d9a46 60%);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 3px 0 #11702f,0 5px 10px rgba(11,16,48,.3)}
+.confetti{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 2px);width:252px;height:96px;transform:translateX(-50%);pointer-events:none}
+.confetti i{position:absolute;width:6px;height:6px;border-radius:50%}
+.confetti i:nth-child(1){left:2px;top:44px;background:#ff5d8f}
+.confetti i:nth-child(2){left:16px;top:78px;background:#ffd21f;width:5px;height:5px}
+.confetti i:nth-child(3){left:44px;top:88px;background:#3fd94b}
+.confetti i:nth-child(4){left:82px;top:92px;background:#ff8a1f;width:5px;height:5px}
+.confetti i:nth-child(5){left:122px;top:90px;background:#37c8f0}
+.confetti i:nth-child(6){left:162px;top:92px;background:#ff5d8f;width:5px;height:5px}
+.confetti i:nth-child(7){left:200px;top:86px;background:#ffd21f}
+.confetti i:nth-child(8){left:230px;top:74px;background:#3fd94b;width:5px;height:5px}
+.confetti i:nth-child(9){left:244px;top:42px;background:#b07fe8}
+.confetti i:nth-child(10){left:58px;top:80px;background:#37c8f0;width:4px;height:4px}
+.confetti i:nth-child(11){left:186px;top:80px;background:#ff8a1f;width:4px;height:4px}
+.confetti i:nth-child(12){left:104px;top:84px;background:#b07fe8;width:4px;height:4px}
+
 .card.shopc .brow[data-k=lift]{border-left-color:#60a5fa}.card.shopc .brow[data-k=spot]{border-left-color:#facc15}
 .card.shopc .brow[data-k=sort]{border-left-color:#2dd4bf}.card.shopc .brow[data-k=mix]{border-left-color:#d946ef}
 @media(max-width:380px){.mbtns .big.mb{font-size:15px}.tbtns .big.mb{font-size:15px}}
@@ -733,10 +759,9 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <canvas id="cv"></canvas>
 <div id="col">
  <div id="hud">
-  <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><span class="menulab">Menu</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
-  <span id="face" aria-hidden="true">🙂</span>
-  <div class="mid"><div id="lvl">Level 1</div></div><div class="chiprow"><span id="hard" hidden>🔥</span><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><span class="hchip" id="wave" role="status" hidden></span><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
-  <button class="cchip shopb" id="shopBtn" data-mb="coins" aria-label="Coins. Open the shop"><span class="coin"></span><span id="coins">0</span><span class="plus">+</span></button>
+  <span class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
+  <div class="mid"><div id="lvl">1</div></div><span id="hard" hidden aria-label="Hard level">🔥</span><div class="chiprow"><span class="hchip" id="wave" role="status" hidden></span><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   
  </div>
  <div id="toast" role="status" aria-live="polite"></div>

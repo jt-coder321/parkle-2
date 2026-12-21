@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.33 — Dec 21 — Clearer board
+
+- Name box only at home, never mid-level
+- Top chips no longer cover the roads
+
 ## v5.32 — Dec 20 — Shorter What's new
 
 - What's new now shows only the last 5 updates
