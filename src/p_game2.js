@@ -1878,7 +1878,7 @@ function maybeSysSplash(n){
  return true}
 
 function goHome(){persist();closeModal();started=false;state='title';
- $('title').hidden=false;$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';
+ $('title').hidden=false;$('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Math.max(save.level||1,save.max||1):'Play';
  updateHomeProgress();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
  modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
@@ -2021,8 +2021,8 @@ function levelBrowserMenu(back,focus){
 let started=false;function begin(){if(started)return;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
- if(pending&&(save.level||1)===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}});return}
- started=true;$('title').hidden=true;closeModal();startLevel(save.level||1);try{ensureAudio();sfx('ui')}catch(e){}}
+ if(pending&&Math.max(save.level||1,save.max||1)===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(Math.max(save.level||1,save.max||1));try{ensureAudio();sfx('ui')}catch(e){}});return}
+ started=true;$('title').hidden=true;closeModal();startLevel(Math.max(save.level||1,save.max||1));try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
 $('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnHow'))return;begin()});
@@ -2033,7 +2033,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
-$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';decorateButtons(document);updateHomeProgress();bootSet(82,'Loading town…');
+$('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Math.max(save.level||1,save.max||1):'Play';decorateButtons(document);updateHomeProgress();bootSet(82,'Loading town…');
 setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
