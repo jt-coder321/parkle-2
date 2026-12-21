@@ -5,7 +5,7 @@
 //  2. reaching their color (his rule, Dec 21: no fixed time, riders walk briskly; the speed cap is in loop-motion.js):
 //     every rider who steps onto the loop reaches its color group, meaning it stands within ADJ x the spot spacing of a
 //     rider of its own color, whenever 2+ of that color are on the loop. Fails on a rider who never gets there before it
-//     boards (unless it boards while still stepping on: straight from the road to the car), or who is still not there when the run ends GRACE s after it stepped on. Once there, it is checked again
+//     boards (unless it boards while still stepping on, or within one 0.5 s check of finishing: straight to the car), or who is still not there when the run ends GRACE s after it stepped on. Once there, it is checked again
 //     every 0.5 s for as long as it stays on the loop (up to ISOLATE of those checks may find it alone mid-step).
 //  3. loop islands: among riders who have reached their group (riders still stepping on are left out), each color forms one connected block. Reports the worst
 //     number of extra blocks; fails above ISLANDS (default 1).
@@ -29,6 +29,7 @@ function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;if(f)f(T);f
 // riders never shrink: the crowd draw call must still draw every rider at full size (scale 1)
 const SRC=require('fs').readFileSync(require('path').join(__dirname,'game.js'),'utf8'),drawCall=SRC.match(/drawRider\(x\+sw,y\+3\+swy,[^;]*?,(\w+|[\d.]+),bob/);
 const shrinkMsg=!drawCall?'crowd draw call not found (check by eye that riders are drawn at full size)':drawCall[1]!=='1'?'crowd riders drawn at scale '+drawCall[1]+', not 1':'';
+const CHECK_GAP=.5; // the loop is checked every 0.5 s
 const LV=(process.env.LV||'3,9,12,15,23,29,43,77,100,150,157').split(',').map(Number);
 const SECS=+(process.env.SECS||30),GRACE=+(process.env.GRACE||6),ADJ=+(process.env.ADJ||1.6),ISL=+(process.env.ISLANDS||1),ISO=+(process.env.ISOLATE||.02);
 const key=q=>q.lug&&!(G.lv&&G.lv.feats&&q.__shown)?'grey:'+(q.lug?1:0)+':'+q.c:q.c; // hidden luggage looks grey; grouping by its shown look
@@ -44,7 +45,7 @@ for(const n of LV){G.g3=null;G.startLevel(n);
  const NLR=G.NLR,p0=G.cellPos(0),pl=NLR>1?G.cellPos(1):null,pr=G.cellPos(NLR);
  const sp=Math.max(pl?Math.hypot(pl[0]-p0[0],pl[1]-p0[1]):0,Math.hypot(pr[0]-p0[0],pr[1]-p0[1])),R=sp*ADJ;
  let rightEarly=0,checks=0,alone=0,worstIsl=0,worstIslT=0,back=0,outLane=0,pass=0,frames=0,tap=0,clock=0,nextCheck=0;
- const seen=new Set(G.ring.filter(Boolean)),onAt=new Map(),lastDs=new Map(),reached=new Map(),newR=new Set(),wasEnt=new Map();let never=0,reachT=[];let introDone=false;
+ const seen=new Set(G.ring.filter(Boolean)),onAt=new Map(),lastDs=new Map(),reached=new Map(),newR=new Set(),wasEnt=new Map(),settledAt=new Map();let quick=0;let never=0,reachT=[];let introDone=false;
  for(const q of seen)onAt.set(q,null); // opening riders: timed from the moment the march-in ends
  for(let f=0;f<SECS*60&&G.state==='play';f++){step(16);clock+=.016;frames++;
   if((tap+=16)>=1500){tap=0;const b=G.buses.find(x=>x.st==='lot'&&G.canTap(x)&&G.pathCheck(x).ok);if(b&&G.freeSlot()>=0)G.busTap(b.id)}
@@ -52,14 +53,14 @@ for(const n of LV){G.g3=null;G.startLevel(n);
   if(!introDone&&!ring.some(q=>q.iw)){introDone=true;for(const[q,v]of onAt)if(v===null)onAt.set(q,clock)}
   // 1. newcomers to the loop, and which road they came from
   for(const q of ring)if(!seen.has(q)){seen.add(q);newR.add(q);onAt.set(q,clock);if(two&&q.fF===right&&waitingLeft())rightEarly++}
-  for(const q of ring)wasEnt.set(q,!!q.ent); // a rider who boards while still stepping on went straight from the road to the car
-  for(const q of [...onAt.keys()])if(!inR.has(q)){if(newR.has(q)&&!reached.has(q)&&!q.__solo&&!wasEnt.get(q))never++;onAt.delete(q);lastDs.delete(q)}
+  for(const q of ring){wasEnt.set(q,!!q.ent);if(!q.ent&&!settledAt.has(q))settledAt.set(q,clock)} // a rider who boards while still stepping on went straight from the road to the car
+  for(const q of [...onAt.keys()])if(!inR.has(q)){if(newR.has(q)&&!reached.has(q)&&!q.__solo&&!wasEnt.get(q)){const sett=settledAt.get(q);if(sett!==undefined&&clock-sett<CHECK_GAP+.02)quick++;else{never++;if(process.env.DBG)console.log('  never: L'+n+' color '+look(q)+' on at '+onAt.get(q).toFixed(2)+' settled '+(sett===undefined?'-':sett.toFixed(2))+' left loop '+clock.toFixed(2))}}onAt.delete(q);lastDs.delete(q)}
   // 4. crowd rules
   {const m=G.laneMax()+.5;for(const q of ring){if(q.ent||q.iw||q.dx===undefined)continue;if(Math.abs(G.arcProject(q.dx,q.dy)[1])>m)outLane++;
     if(q.ds!==undefined){const p=lastDs.get(q);if(p!==undefined&&q.ds<p-.3)back++;lastDs.set(q,q.ds)}}}
   for(const Fd of F){const last={};for(const q of Fd.q){if(q.wk!==undefined||q.pd===undefined)continue;const l=q.lane;if(last[l]!==undefined&&q.pd<last[l]-1)pass++;last[l]=q.pd}}
   // 2 and 3. color grouping on the loop, every 0.5 s once the march-in is done
-  if(introDone&&clock>=nextCheck){nextCheck=clock+.5;
+  if(introDone&&clock>=nextCheck){nextCheck=clock+CHECK_GAP;
    const pts=ring.filter(q=>q.dx!==undefined).map(q=>({q,x:q.dx,y:q.dy,k:look(q),age:onAt.get(q)==null?-1:clock-onAt.get(q)}));
    const cnt={};for(const p of pts)cnt[p.k]=(cnt[p.k]||0)+1;
    for(const p of pts){const near=pts.some(o=>o!==p&&o.k===p.k&&Math.hypot(o.x-p.x,o.y-p.y)<=R);
