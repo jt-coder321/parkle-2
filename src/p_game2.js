@@ -220,7 +220,7 @@ function introStep(q,dt){const w=q.iw;const rem=w.tot-w.s;let vt=w.V;if(rem<26)v
 // the near end of their own color's block, and the riders in between each step one spot toward where they came in.
 // Riders already in place never move otherwise, so the loop stays in color blocks with no reshuffling. Walking back
 // against the loop is slow (at most standing still while it turns), so going back is only for a block a few rows behind.
-const joiners=[],JOIN_BACK_ROWS=3,HEAL=globalThis.__heal===true;let healT=0;
+let crowdShift={};const joiners=[],JOIN_BACK_ROWS=3,HEAL=globalThis.__heal===true;let healT=0;
 // Dec 21 (levels 1-200): the loop is one line in the order people arrived. When someone boards, the people behind them
 // step up one spot to close the gap, so the empty spots are always at the back of the line and newcomers join right
 // behind the last arrival. The lines arrive in color groups, so the loop stays in color blocks with nobody walking across.
@@ -297,7 +297,10 @@ function updateCrowd(dt){
  crowdGather(dt);
  // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
  // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
- crowdClock+=dt;const walkDs=[];if(!grouped())for(const w of ring)if(w&&w.walk&&w.ds!==undefined)walkDs.push(w.ds);
+ crowdClock+=dt;const walkDs=[];{const tw={},tn={};for(const w of ring){if(!w)continue;const k=crowdKey(w);tn[k]=(tn[k]||0)+1;if(w.walk)tw[k]=(tw[k]||0)+1}crowdShift={};for(const k in tn)crowdShift[k]=(tw[k]||0)/tn[k]}
+ // a rider walking past others uses the inside edge and the nearest people half-step aside; when most of a color moves
+ // together (stepping up after boardings) the block keeps its shape instead
+ for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(grouped()&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
@@ -323,7 +326,7 @@ function updateCrowd(dt){
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
   const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=wrapArc(ts-q.ds),far=grouped()&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
   const dlm=laneMax();q.walk=Math.abs(delta)>ROWR*1.6;
-  if(q.walk&&!grouped())tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
+  if(q.walk&&!(grouped()&&(crowdShift[crowdKey(q)]||0)>=.5))tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
   else if(ins*tdl>0){ // only the one or two people on the inside near a passer-by half-step aside, then step back
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
