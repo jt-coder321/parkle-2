@@ -34,11 +34,21 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
  ctx.fillStyle='rgba(255,255,255,.42)';rr(-L2+2,-W2+1.5,len-4,wid*.36,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.65)';rr(-L2+4,-W2+2.5,len*.45,3.2,1.6);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.18)';ctx.lineWidth=1.2;rr(-L2+.6,-W2+.6,len-1.2,wid-1.2,r);ctx.stroke();
- const glass='#2b3556';
- if(isBus(b)){ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();if(!hid&&!lk){const hs=Math.min(wid*.5,10);ctx.fillStyle='rgba(255,255,255,.45)';rr(-L2+6,-hs/2,hs,hs,2.5);ctx.fill()}ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-17,wid-8,4);ctx.fill();
-  ctx.fillStyle='rgba(43,53,86,.35)';for(let i=0;i<4;i++){rr(-L2+8+i*(len-24)/4,-W2+5.5,(len-24)/4-3,wid-11,2);ctx.fill()}
-  ctx.strokeStyle=d;ctx.lineWidth=1.4;const q=Math.min(8,wid*.3);rr(-L2+6,-q/2,q,q,1.5);ctx.stroke()}
- else{ctx.fillStyle=glass;rr(L2-14,-W2+3.2,6,wid-6.4,2.5);ctx.fill();rr(-L2+4,-W2+4,3.6,wid-8,1.8);ctx.fill();ctx.fillStyle=lt;rr(-L2+9.5,-W2+3.6,len-25,wid-7.2,3.5);ctx.fill()}
+ const glass='#2b3556',cap=b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
+ // one top design per capacity, readable at eagle view: wagon 8 bubble+rails, shuttle 16 white pod,
+ // coach 24 glass canopy+cross spine, double bus 40 two decks with 12 black dots, limo 6 long and low
+ if(cap>=40){ctx.fillStyle='#ffcd3c';rr(-L2+2,-2,len-4,4,2);ctx.fill();ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();
+  ctx.fillStyle=lt;rr(-L2+5,-W2+3.5,len-16,wid-7,4);ctx.fill();ctx.fillStyle='#141824';
+  for(let i=0;i<6;i++)for(const sy of[-1,1]){ctx.beginPath();ctx.arc(-L2+10+i*(len-24)/5,sy*wid*.22,Math.min(2.6,wid*.1),0,7);ctx.fill()}}
+ else if(cap>=24){ctx.fillStyle=glass;rr(-L2+6,-W2+3.5,len-15,wid-7,5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-L2+9,-W2+5,len-22,wid*.3,3);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-L2+7,0);ctx.lineTo(L2-10,0);ctx.moveTo(0,-W2+4);ctx.lineTo(0,W2-4);ctx.stroke();
+  ctx.fillStyle=d;rr(-L2+2,-W2+3,4,wid-6,2);ctx.fill()}
+ else if(cap>=16){ctx.fillStyle=glass;rr(L2-10,-W2+3,6,wid-6,2.4);ctx.fill();ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-19,wid-8,3.5);ctx.fill();
+  ctx.fillStyle='#fff';rr(-len*.18,-wid*.24,len*.36,wid*.48,4);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.25)';ctx.lineWidth=1.2;rr(-len*.18,-wid*.24,len*.36,wid*.48,4);ctx.stroke();
+  ctx.fillStyle=d;rr(-L2+6,W2-5,len-18,2.4,1.2);ctx.fill()}
+ else if(cap===6){ctx.fillStyle=glass;rr(-len*.22,-W2+4,len*.4,wid-8,4);ctx.fill();ctx.strokeStyle='#ffcd3c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-L2+4,0);ctx.lineTo(L2-5,0);ctx.stroke()}
+ else{ctx.fillStyle=glass;rr(-len*.28,-W2+3.6,len*.52,wid-7.2,6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-len*.24,-W2+5,len*.4,wid*.28,3);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;for(const sy of[-1,1]){ctx.beginPath();ctx.moveTo(-len*.3,sy*(W2-3.4));ctx.lineTo(len*.26,sy*(W2-3.4));ctx.stroke()}}
  }
  if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
  if(symOn()&&!hid&&!lk){const ci=b.pc!==undefined?b.pc:b.color;if(ci<SYM.length){const sr=Math.min(6.2,wid*.27);ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,0,-W2-1,sr*.64)}}
@@ -48,8 +58,8 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(lk){ctx.rotate(-a);const R=Math.min(wid*.44,9.5);ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R+1.6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R-1.8,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(R*1.25)}px Fredoka,Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(b.lock-dep),0,1);ctx.rotate(a)}
  if(o.turn&&!hid&&!lk){const rx_=-L2+Math.min(9,len*.2),rr_=Math.min(4.6,wid*.2);ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(rx_,0,rr_,.4,5.4);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(rx_+rr_*Math.cos(5.4)+2.4,rx_*0+rr_*Math.sin(5.4));ctx.lineTo(rx_+rr_*Math.cos(5.4)-1.6,rr_*Math.sin(5.4)-2.2);ctx.lineTo(rx_+rr_*Math.cos(5.4)-.4,rr_*Math.sin(5.4)+2.6);ctx.fill()}
- if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.40,wid*.78);ctx.lineCap=ctx.lineJoin='round';
-  for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.315,1.4],['#fff',s_*.255,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-s_*.8,dy);ctx.lineTo(s_*.7,dy);ctx.moveTo(s_*.2,-s_*.5+dy);ctx.lineTo(s_*.75,dy);ctx.lineTo(s_*.2,s_*.5+dy);ctx.stroke()}}
+ if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.22,wid*.5),ax=L2-s_*1.15;ctx.lineCap=ctx.lineJoin='round';
+  for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.315,1.2],['#fff',s_*.255,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(ax-s_*.8,dy);ctx.lineTo(ax+s_*.7,dy);ctx.moveTo(ax+s_*.2,-s_*.5+dy);ctx.lineTo(ax+s_*.75,dy);ctx.lineTo(ax+s_*.2,s_*.5+dy);ctx.stroke()}}
  if(o.seats){const n=b.cap,per=n/2,x0=-L2+(isBus(b)?8:11),x1=L2-(isBus(b)?11:16),sp=(x1-x0)/(per-1||1),rad=Math.min(2.4,sp*.42);
   for(let i=0;i<n;i++){const row=i%2,ci=Math.floor(i/2),px=x1-ci*sp,py=row?W2-6:-W2+6,full=i<b.load;
    ctx.fillStyle=full?d:'rgba(20,24,40,.16)';ctx.beginPath();ctx.arc(px,py,rad,0,7);ctx.fill();

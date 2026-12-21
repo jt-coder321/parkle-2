@@ -41,7 +41,7 @@ function drawStyle(g,k,L2,W2,len,wid,r,d){if(!k||k==='classic')return;g.save();g
  if(k==='gold'){g.strokeStyle='#f5b82e';g.lineWidth=2.2;g.beginPath();g.roundRect(-L2+1.4,-W2+1.4,len-2.8,wid-2.8,Math.max(0,r-1));g.stroke()}}
 // little pictures for the shop and the collection
 function previewVehicle(k){const c=document.createElement('canvas'),S=2;c.width=96*S;c.height=48*S;const g=c.getContext('2d');g.scale(S,S);
- drawVehicleOn(g,{color:1,len:6,cap:16,load:0,st:'park'},48,20,0,74,26,{style:k,h:6});return c.toDataURL()}
+ drawVehicleOn(g,{color:1,len:5,cap:16,load:0,st:'park'},48,20,0,74,26,{style:k,h:6});return c.toDataURL()}
 function previewRiders(k){const R=6,c=document.createElement('canvas'),S=2;c.width=96*S;c.height=48*S;const g=c.getContext('2d');g.scale(S,S);
  [[26,0],[48,3],[70,6]].forEach(([x,ci])=>{const kc=COL[ci];g.save();g.translate(x,36);
   g.fillStyle=kc.d;g.beginPath();g.roundRect(-R*.98,-R*1.25,R*1.96,R*2.2,R*.85);g.fill();g.fillStyle=kc.c;g.beginPath();g.roundRect(-R*.9,-R*1.35,R*1.8,R*1.95,R*.8);g.fill();
