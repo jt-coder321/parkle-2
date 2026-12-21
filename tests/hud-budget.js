@@ -1,8 +1,9 @@
 'use strict';
-// HUD words budget (emergency hotfix, Dec 19): words almost never appear
-// during gameplay. Objective/request/mastery/arc are icon/number chips in
-// one row; full text lives in pause/win and aria-labels. This suite fails
-// if stacked sentence pills come back.
+// HUD words budget + Midnight Confetti (v5.38): words almost never appear
+// during gameplay. Navy borderless pills (menu, level, hard flame, wave,
+// star taps/par, relief Help) sit in the center island between the feeder
+// roads; both queue corners stay clear. No coins, mood face, goal or task
+// chip during play: those systems keep running, detail lives in Menu/win.
 const fs = require('fs');
 const path = require('path');
 let fails = 0;
@@ -13,10 +14,23 @@ ok(head.includes('class="chiprow"'), 'HUD chips share one chip row');
 ok(/\.chiprow\{[^}]*max-height:34px/.test(head), 'chip row height capped at 34px');
 ok(/\.hchip\{[^}]*height:30px[^}]*white-space:nowrap/.test(head),
   'chips are single-line 30px icon/number pills');
-ok(!/#obj\{[^}]*white-space:normal/.test(head) &&
-   !/#req\{[^}]*white-space:normal/.test(head) &&
-   !/#mast\{[^}]*white-space:normal/.test(head),
+ok(!/#mast\{[^}]*white-space:normal/.test(head) &&
+   !/#wave\{[^}]*white-space:normal/.test(head),
   'no gameplay pill may wrap into stacked sentences');
+const hudMarkup = head.slice(head.indexOf('id="hud"'), head.indexOf('id="toast"'));
+for (const gone of ['id="face"', 'id="shopBtn"', 'id="coins"', 'id="obj"', 'id="req"', 'menulab']) {
+  ok(!hudMarkup.includes(gone), `gameplay HUD has no ${gone} (Midnight Confetti)`);
+}
+for (const kept of ['id="btnPause"', 'id="lvl"', 'id="hard"', 'id="wave"', 'id="mast"', 'id="reliefBtn"', 'class="dot"']) {
+  ok(hudMarkup.includes(kept), `gameplay HUD keeps ${kept}`);
+}
+ok(hudMarkup.includes('class="confetti" aria-hidden="true"'), 'confetti dots are decorative (aria-hidden)');
+ok(/\.confetti\{[^}]*pointer-events:none/.test(head), 'confetti dots never block taps');
+ok(/#hud #btnPause\{[^}]*width:44px;height:44px[^}]*border:0[^}]*border-radius:50%/.test(head),
+  'menu is a borderless navy circle with a 44px tap target');
+ok(/#lvl\{[^}]*border:0[^}]*border-radius:999px/.test(head) &&
+   /#hud \.hchip\{[^}]*border:0/.test(head),
+  'level and chips are borderless navy pills, no outlines or rings');
 ok(/\.chiprow\{[^}]*max-width:min\(204px,54vw\)/.test(head), 'chip row capped clear of both feeder roads');
 ok(/\.chiprow #reliefBtn\{order:-2\}/.test(head), 'relief chip never clipped by road-clear cap');
 ok(/#toast\{[^}]*max-height:44px/.test(head), 'toast height capped');
@@ -51,6 +65,7 @@ function loadGame() {
   Object.defineProperty(global, 'navigator', {value: {}, configurable: true});
   global.setTimeout = () => 0; global.clearTimeout = noop;
   eval(fs.readFileSync(path.join(__dirname, 'game.js'), 'utf8'));
+  window.__p2.__els = els;
   return window.__p2;
 }
 const G = loadGame();
@@ -62,17 +77,14 @@ for (const n of [41, 45, 50, 56, 60, 65, 70, 80]) {
   S.req = {parts: {}, done: {}, seen: {}, cur: null, seq: 0};
   S.seenSys = {goal:1,req:1,par:1,route:1,mom:1};
   G.startLevel(n);
-  const chips = {
-    obj: G.objectiveChipText(), req: G.reqChipText(), mast: G.masteryChipText(),
-  };
-  for (const [k, t] of Object.entries(chips)) {
-    ok(t.length > 0 && [...t].length <= 16 && labelled(t),
-      `Lv ${n} ${k} chip icon/numbers only, no word (${JSON.stringify(t)})`);
-  }
-  // Full detail still exists for pause/win/aria.
-  ok(G.objectiveHudText(G.objRun.obj).length > chips.obj.length,
+  const mast = G.masteryChipText();
+  ok(/^⭐ \d+\/\d+$/.test(mast),
+    `Lv ${n} par chip is star taps/par only (${JSON.stringify(mast)})`);
+  // Goal/task systems keep running with no chip; full detail in Menu/win.
+  ok(!!G.objRun && !!G.reqRun, `Lv ${n} goal/task systems still run without chips`);
+  ok(G.objectiveHudText(G.objRun.obj).length > 16,
     `Lv ${n} objective full text retained for pause/win`);
-  ok(G.reqHudText().length > chips.req.length,
+  ok(G.reqHudText().length > 16,
     `Lv ${n} request full text retained for pause/win`);
 }
 
@@ -84,6 +96,38 @@ ok(S.seenSys.goal && S.seenSys.req && S.seenSys.par && S.seenSys.route && S.seen
   'first 41+ level marks Goal/Task/Par/Route/Streak splash seen');
 ok(G.maybeSysSplash(41) === false, 'chip splash never repeats');
 
+// Par chip counts counted taps only (sends + turning flips via mastTap);
+// blocked taps never move it. Relief Help replaces par so wave+relief+par
+// can never exceed the 204px road-clear chip-row cap.
+S.max = 110; S.level = 110;
+S.req = {parts: {}, done: {}, seen: {}, cur: null, seq: 0};
+S.seenSys = {goal:1,req:1,par:1,route:1,mom:1};
+S.rel = {lv: {}, scenic: {}, bay: {}};
+G.startLevel(110);
+const par0 = G.mastRun.par;
+ok(G.masteryChipText() === `⭐ 0/${par0}`, 'par chip starts at 0 taps');
+G.mastTap(); G.mastTap();
+ok(G.masteryChipText() === `⭐ 2/${par0}` &&
+   G.__els.mast.textContent === `⭐ 2/${par0}`,
+  'counted taps increment the par chip live');
+G.mastBlocked(); G.objBlocked();
+ok(G.masteryChipText() === `⭐ 2/${par0}`, 'blocked taps do not count toward par');
+ok(G.__els.mast.hidden === false && G.__els.reliefBtn.hidden === true,
+  'par chip shows when relief is not offered');
+S.rel = {lv: {110: {f: 2, seq: 2, dseq: 0, oseq: 0}}, scenic: {}, bay: {}};
+G.startLevel(110);
+ok(G.reliefShowing() === true && G.__els.reliefBtn.hidden === false,
+  'relief Help shows after two fails');
+ok(G.__els.mast.hidden === true,
+  'relief replaces par in the island (wave+relief fit the 204px cap, never clipped)');
+G.mastTap();
+ok(G.__els.mast.hidden === true && G.masteryChipText() === `⭐ 1/${G.mastRun.par}`,
+  'taps still count while par is replaced by Help');
+// Levels under 41: no par chip, HUD collapses to menu+level(+flame).
+S.rel = {lv: {}, scenic: {}, bay: {}};
+G.startLevel(20);
+ok(G.mastRun === null && G.__els.mast.hidden === true, 'no par chip under level 41');
+
 // Toast strings during play stay short: scan gameplay sources.
 const src = ['p_game1.js', 'p_game2.js', 'p_game3.js', 'p_mech.js', 'p_3d.js', 'p_shop.js', 'p_route.js']
   .map(f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8')).join('\n');
@@ -94,6 +138,8 @@ ok(!src.includes("'FINALE')+' · '+a.focus") && !src.includes('DISTRICT GATE\')'
   'finale/gate banner is a short label, no focus sentence');
 
 ok(src.includes("$('lvl').textContent=n;"), 'HUD level title is number only, no Twist/Hard/role word');
+ok(!src.includes("$('face')") && !src.includes('setMood') && !src.includes("$('coins')"),
+  'no mood-face or coin-chip writes remain in gameplay code');
 ok(!src.includes('GATE') && !src.includes('FINALE'), 'finale/gate banner is icon only, no words');
 ok(src.includes('<b>Next ${next.n}</b>'), 'win Next is number only, no role word');
 console.log(fails ? `${fails} failed` : 'hud-budget all passed');

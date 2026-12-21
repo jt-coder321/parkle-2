@@ -477,7 +477,8 @@ ok(G.objectiveSetState(41).stamps === 0, 'past levels are not auto-stamped retro
   const archive = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
   ok(/## v3\.7 /.test(archive) && /Named Objectives/.test(archive), "What's New v3.7 archived");
   const head = fs.readFileSync(path.join(__dirname, '..', 'src', 'p_head.html'), 'utf8');
-  ok(head.includes('id="obj"') && head.includes('.objwin'), 'objective HUD + win card markup/CSS present');
+  ok(!head.includes('id="obj"') && head.includes('.objwin'),
+    'no goal chip in gameplay HUD (Midnight Confetti); win card markup/CSS present');
 }
 
 console.log(fails ? fails + ' failed' : 'named objectives all passed');

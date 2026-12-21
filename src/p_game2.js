@@ -451,7 +451,7 @@ function departureJuice(b,sx,sy){
 let waveChipTxt=null;
 function waveChip(){const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
  let txt='',lab='';if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
-  txt=left?'🚗+'+k+' · '+left:'🚗+'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
+  txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
 function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
   b.st='lot';b.drv=1;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');
@@ -964,25 +964,25 @@ function masteryHudText(){
  const best=masteryBest(mastRun.level),set=masterySetState(mastRun.level);
  const star=mastInit().star[mastRun.level]?'⭐ earned':'☆ at par';
  const mode=reliefRun.mode==='normal'?'':' · '+reliefModeLabel(reliefRun.mode);
- return '⛳ Par '+mastRun.par+' · '+(best?'Best '+best.taps:'No best')+' · '+star+' · Set '+set.stars+'/5'+mode;
+ return '⛳ Taps '+(mastRun.taps||0)+'/'+mastRun.par+' · '+(best?'Best '+best.taps:'No best')+' · '+star+' · Set '+set.stars+'/5'+mode;
 }
-function masteryChipText(){ // icon + numbers only during play; full text in pause/win
+function masteryChipText(){ // star + taps/par only during play; full text in pause/win
  if(!mastRun)return'';
- const star=mastInit().star[mastRun.level]?'⭐':'☆';
  const mode=reliefRun.mode==='scenic'?' 🌅':reliefRun.mode==='bay'?' 🛟':'';
- return '⛳ '+mastRun.par+' '+star+mode;
+ return '⭐ '+(mastRun.taps||0)+'/'+mastRun.par+mode;
 }
+function reliefShowing(){return !!lv&&state==='play'&&reliefEligible(lv.n)}
 function updateMasteryHud(){
  try{const el=$('mast');if(!el)return;
   if(!mastRun){el.hidden=true;el.textContent='';return}
-  el.hidden=false;el.textContent=masteryChipText();
+  el.hidden=reliefShowing();el.textContent=masteryChipText(); // Help replaces par; never clip or reach the roads
   el.setAttribute('aria-label','Personal mastery. '+masteryHudText()+'. Tap for details.');
  }catch(e){}
 }
 function updateReliefBtn(){
  try{const el=$('reliefBtn');if(!el)return;
-  const show=!!lv&&state==='play'&&reliefEligible(lv.n);
-  el.hidden=!show;
+  const show=reliefShowing();
+  el.hidden=!show;updateMasteryHud();
   if(show){el.textContent='Help 🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
  }catch(e){}
 }
@@ -995,7 +995,7 @@ function reliefStart(board,opt){
  if(mode==='scenic')setTimeout(()=>toast('🌅 Scenic +1 bay',2000),350);
  return reliefRun;
 }
-function mastTap(){if(mastRun)mastRun.taps=(mastRun.taps||0)+1}
+function mastTap(){if(mastRun){mastRun.taps=(mastRun.taps||0)+1;updateMasteryHud()}} // counted taps only: sends + turning flips; blocked taps never reach here
 function mastBlocked(){if(mastRun)mastRun.blocked=(mastRun.blocked||0)+1}
 function mastBooster(){if(mastRun)mastRun.boosters=(mastRun.boosters||0)+1}
 function reliefRecordFail(n){
@@ -1776,7 +1776,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
 // progress and HUD are untouched. decorateButtons tags known menu buttons
 // with data-mb (CSS paints the unique color) and the fixed icon.
 const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],sort:['🔀','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
-const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause',shopBtn:'coins'};
+const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause'};
 const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins'};
 function mbKeyFor(b){
  if(MB_ID[b.id])return MB_ID[b.id];
@@ -1796,10 +1796,10 @@ function mbKeyFor(b){
 function decorateButtons(root){
  const scope=root&&root.querySelectorAll?root:(typeof document!=='undefined'?document:null);
  if(!scope||!scope.querySelectorAll)return;
- scope.querySelectorAll('button.big,.sgrp.links button,.x.back,.newsx,.routenav button,.levelsearch button,.routecard,#btnPause,#shopBtn').forEach(b=>{
+ scope.querySelectorAll('button.big,.sgrp.links button,.x.back,.newsx,.routenav button,.levelsearch button,.routecard,#btnPause').forEach(b=>{
   const k=mbKeyFor(b);if(!k||!MB[k]||!b.classList||!b.dataset)return;
   b.classList.add('mb');b.dataset.mb=k;
-  if(b.id==='btnPlay'||b.id==='btnPause'||b.id==='shopBtn')return; // icon already in place
+  if(b.id==='btnPlay'||b.id==='btnPause')return; // icon already in place
   if(b.classList.contains('x')||b.classList.contains('newsx'))return; // back arrow svg/chevron
   if(b.classList.contains('routecard')){const h=b.querySelector('b');if(h)h.textContent=h.textContent.replace(/^[^A-Za-z]+/,MB[k][0]+' ');return}
   if(b.querySelector('.mbico'))return;
@@ -1816,7 +1816,7 @@ $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]')
 
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 $('reliefBtn').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');reliefMenu()};
-for(const id of['obj','req','mast']){const el=$(id);if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
+{const el=$('mast');if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
 
 
 // ===== Instructions rethink (v3.9.8) =====
@@ -1877,9 +1877,9 @@ function maybeSysSplash(n){
  if(n<41||state!=='play')return false;
  save.seenSys=save.seenSys&&typeof save.seenSys==='object'?save.seenSys:{};
  const rows=[];
- if(!save.seenSys.goal)rows.push(['goal','🚩 Goal','Optional. Tap chip.']);
- if(!save.seenSys.req)rows.push(['req','🧑 Task 0/2','Help them. Tap chip.']);
- if(!save.seenSys.par)rows.push(['par','⛳ Par','Few taps. Star.']);
+ if(!save.seenSys.goal)rows.push(['goal','🚩 Goal','Optional. In Menu.']);
+ if(!save.seenSys.req)rows.push(['req','🧑 Task 0/2','Help them. In Menu.']);
+ if(!save.seenSys.par)rows.push(['par','⭐ Taps/Par','Few taps. Star.']);
  if(!save.seenSys.route)rows.push(['route','🗺️ Route','Landmark every 2.']);
  if(!save.seenSys.mom)rows.push(['mom','🚌 Streak','Wins climb. Never resets.']);
  if(!rows.length)return false;
@@ -1895,9 +1895,9 @@ function goHome(){persist();closeModal();started=false;state='title';
 function howToMenu(back){
  modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
   +'<div class="huddetail">'
-  +'<div><b>🚩 Goal 0/5</b> · Optional stamp. Tap chip.</div>'
-  +'<div><b>🧑 Task 0/2</b> · Help a regular. Never expires.</div>'
-  +'<div><b>⛳ Par 18 ☆</b> · Few taps earns a star.</div>'
+  +'<div><b>🚩 Goal 0/5</b> · Optional stamp. In Menu.</div>'
+  +'<div><b>🧑 Task 0/2</b> · Help a regular. In Menu. Never expires.</div>'
+  +'<div><b>⭐ 12/44</b> · Taps/par. Few taps earns a star.</div>'
   +'<div><b>🗺️ Route 0/10</b> · Landmark every 2 wins.</div>'
   +'<div><b>🚌 Streak</b> · Wins climb. Never resets.</div></div>'
   +'<div class="huddetail mechlist">'+MECH_INTRO.map(m=>'<div><b>'+m.icon+' '+m.name+'</b> · '+m.line+'</div>').join('')+'</div>'
@@ -2053,11 +2053,7 @@ $('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Mat
 setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
-function setMood(){let m;const f=freeCount();
- if(state==='won')m='😄';else if(state==='lost')m='😵';else if(pick)m='🤔';else if(!lv)m='🙂';else if(time<moodUntil)m=moodTmp;
- else if(f===0)m='😰';else if(f===1)m='😟';else if(state==='play'&&lvT-lastAct>9&&buses.some(b=>b.st==='lot'||b.st==='belt')&&!jumpers.length)m='😴';else if(f===2)m='😐';else m='🙂';
- if(m!==mood){mood=m;const el=$('face');el.textContent=m;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
-  if(state==='play'&&/😟|😰|😮|😴/.test(m)&&FP[1]){const p=pathAt(FP[1],HW+30);fx.push({k:'emo',m,x:p.x-26,y:p.y+6,t:0,life:1.5})}}}
+// Mood face removed (v5.38 Midnight Confetti): no face in the gameplay HUD.
 
 // ===== rewards: free supplies every 12 hours, a daily spin, District Route, and Momentum =====
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}

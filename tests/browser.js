@@ -349,7 +349,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.locator('#mcard button[data-a="show"]').click();
     await assertVisible(page, '#mcard h2', 'How to Play heading from Settings');
     const howText = await page.locator('#mcard').innerText();
-    ok(['Goal 0/5','Task 0/2','Par 18','Route 0/10','Streak'].every(t => howText.includes(t)),
+    ok(['Goal 0/5','Task 0/2','12/44','Route 0/10','Streak'].every(t => howText.includes(t)),
       `How to Play explains chips (${howText.replace(/\n/g, ' | ')})`);
     await assertNoHorizontalOverflow(page, 'how to play');
     await screenshot(page, 'how-to-play');
@@ -451,8 +451,16 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
     await runFrames(page, 10);
     ok(true, 'restart returns to level 29 play state');
-    ok((await page.locator('#btnPause').innerText()).includes('Menu'),
-      'in-game menu button labelled Menu');
+    ok((await page.locator('#btnPause').innerText()).trim() === '' &&
+      (await page.locator('#btnPause').getAttribute('aria-label')) === 'Menu',
+      'in-game menu is icon-only with Menu aria label (Midnight Confetti)');
+    ok(await page.evaluate(() => {
+      const r = document.getElementById('btnPause').getBoundingClientRect();
+      return r.width >= 44 && r.height >= 44;
+    }), 'menu tap target at least 44px');
+    ok(await page.evaluate(() =>
+      !document.querySelector('#face,#shopBtn,#coins,#obj,#req')),
+      'no coins/face/goal/task in gameplay HUD');
     await page.locator('#btnPause').click();
     await assertVisible(page, '#mcard button[data-a="home"]', 'pause Home button');
     ok(await page.locator('#mcard button[data-a="how"]').count() === 0, 'no How to Play in pause menu');
@@ -524,13 +532,15 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok(await page.evaluate(() => window.__p2.save.loop.next >= 1 && !window.__p2.save.loop.pendingLevel),
       'Next tap records win-to-next conversion');
 
-    // Named Objectives: HUD, complete/near-miss win sheets, route set progress.
+    // Named Objectives: no goal chip in HUD (detail in Menu/win), complete/
+    // near-miss win sheets, route set progress.
     await page.evaluate(() => { window.__p2.startLevel(43); window.__runFrames(30, 16.666); });
-    await page.waitForFunction(() => window.__p2.lv.n === 43 &&
-      document.getElementById('obj').textContent.length > 0, null, {polling: 100});
-    const hudText = await page.locator('#obj').innerText();
-    ok(!hudText.startsWith('Goal ') && hudText.length <= 14,
-      `objective HUD icon chip (${hudText})`);
+    await page.waitForFunction(() => window.__p2.lv.n === 43 && !!window.__p2.objRun,
+      null, {polling: 100});
+    ok(await page.evaluate(() =>
+      !document.querySelector('#obj,#req,#face,#shopBtn,#coins') &&
+      /^⭐ \d+\/\d+$/.test(document.getElementById('mast').textContent)),
+      'goal/task/coins/face absent from HUD, par chip shows taps/par');
     await assertNoHorizontalOverflow(page, 'objective HUD');
     await screenshot(page, 'objective-hud');
 
@@ -600,8 +610,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
       document.getElementById('mast').textContent.includes(String(window.__p2.mastRun.par)), null, {polling: 100}); // par follows the level's vehicle count
     const mastHud = await page.locator('#mast').innerText();
-    ok(mastHud.startsWith('⛳ ') && mastHud.length <= 12,
-      `mastery HUD icon chip (${mastHud})`);
+    ok(/^⭐ \d+\/\d+$/.test(mastHud),
+      `mastery HUD star taps/par chip (${mastHud})`);
     await assertVisible(page, '#reliefBtn', 'relief button after two fails');
     await assertNoHorizontalOverflow(page, 'mastery HUD');
     await screenshot(page, 'mastery-hud');
@@ -729,11 +739,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
       G.startLevel(41);
       window.__runFrames(30, 16.666);
     });
-    await page.waitForFunction(() => window.__p2.lv.n === 41 &&
-      document.getElementById('req').textContent.includes('0/2'), null, {polling: 100});
-    const reqHud = await page.locator('#req').innerText();
-    ok(!/^Task /.test(reqHud) && reqHud.length <= 14,
-      `request HUD icon chip (${reqHud})`);
+    await page.waitForFunction(() => window.__p2.lv.n === 41 && !!window.__p2.reqRun,
+      null, {polling: 100});
+    ok(await page.evaluate(() => !document.getElementById('req')),
+      'request system runs with no task chip in HUD (detail in Menu/win)');
     await page.evaluate(() => {
       const G = window.__p2;
       G.reqRun.boarded = G.reqRun.task.target;
@@ -776,10 +785,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
       window.__runFrames(30, 16.666);
     });
     await page.waitForFunction(() => window.__p2.lv.n === 56 &&
-      document.getElementById('obj').textContent.length > 0, null, {polling: 100});
+      document.getElementById('mast').textContent.length > 0, null, {polling: 100});
     const hudBudget = await page.evaluate(() => {
       const hud = document.getElementById('hud').getBoundingClientRect();
-      const chips = ['obj', 'req', 'mast'].map(id => {
+      const chips = ['mast', 'wave', 'reliefBtn'].map(id => {
         const el = document.getElementById(id), r = el.getBoundingClientRect();
         return {id, text: el.textContent, hidden: el.hidden, h: r.height, top: r.top, bottom: r.bottom};
       });
@@ -797,7 +806,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok(new Set(chipTops).size <= 1, `chips share one row, never stacked (${chipTops})`);
     await assertNoHorizontalOverflow(page, 'Level 56 compact HUD');
     await screenshot(page, 'hud-56');
-    await page.locator('#obj').click();
+    await page.locator('#mast').click();
     await assertVisible(page, '.huddetail', 'pause shows full objective/request/mastery detail');
     const detailText = await page.locator('.huddetail').innerText();
     ok(detailText.length > 40, `full detail moved to pause (${detailText.replace(/\n/g, ' | ')})`);
@@ -901,6 +910,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
       `second-wave cars drove in (${JSON.stringify(wave)})`);
     ok(wave.chipShown && (() => { const m = wave.chips.find(c => c.startsWith('wave:')); if (!m) return false; const [l, r] = m.split(':')[1].split('-').map(Number); return l >= wave.row[0] - 1 && r <= wave.row[1] + 1; })(),
       `wave chip fully on screen in the top row (${wave.chips.join(' ')} row ${wave.row})`);
+    ok(wave.chips.every(c => { const [l, r] = c.split(':')[1].split('-').map(Number); return l >= wave.row[0] - 1 && r <= wave.row[1] + 1; }) &&
+      wave.row[1] - wave.row[0] <= 205,
+      `wave+par (+relief replaces par) stay inside the center cap (${wave.chips.join(' ')} row ${wave.row})`);
     ok(Math.abs(wave.hud - hud0) <= 1, `wave chip keeps the HUD height (${hud0} -> ${wave.hud}, chip ${wave.chipText || 'hidden'})`);
     await assertNoHorizontalOverflow(page, 'second wave');
     await screenshot(page, 'second-wave');
