@@ -1,5 +1,9 @@
 // ===== save =====
 let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; // no symSeq/wxSeq here: absence marks a pre-hotfix save for the migrations below
+// Frontier = furthest level reached. save.level is only a replay/resume pointer and can sit far
+// below save.max after replaying an early level; Play must always open the frontier, never the pointer.
+function frontierLevel(){return Math.max(save.level||1,save.max||1)}
+function refreshPlayLabel(){try{if(typeof document==='undefined')return;const b=document.getElementById('btnPlay');if(b)b.textContent=frontierLevel()>1?'Play level '+frontierLevel():'Play'}catch(e){}}
 // ---- keeping progress safe ----
 // Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
 // or removed), and saves from different places are merged, never replaced: the further level, the most coins,
@@ -212,7 +216,7 @@ function writeSave(){
  // clobber the spare, which may be the only good copy left
  if(curOk&&cur!==j){try{localStorage.setItem('parkle2.prev',cur);r.prev=true}catch(e){r.prev=false}}
  try{localStorage.setItem('parkle2',j);r.main=true}catch(e){}
- try{if(NATIVE&&NATIVE.putSave){NATIVE.putSave(j);r.native=true}}catch(e){r.native=false}
+ try{if(NATIVE&&NATIVE.putSave){const ack=NATIVE.putSave(j);r.native=ack!==false}}catch(e){r.native=false}
  if(!r.main){
   // Progress first: if the main write ran out of room, free the spare copy and retry once.
   // Only when the current main value is a readable save, so the spare is truly redundant;
@@ -223,13 +227,14 @@ function writeSave(){
  if(r.native)saveLastNative=j;
  if((r.main||r.native)&&saveImportPending){saveImportPending=false;
   try{localStorage.removeItem('parkle2.import')}catch(e){}}
+ refreshPlayLabel(); // merge-on-write may have raised the frontier
  return r}
 // Another tab saved: merge it in live (never overwrite), refresh the bar.
 // Merge-on-write above is the backstop for the same-instant race.
 try{window.addEventListener('storage',e=>{
  if(!e||e.key!=='parkle2'||!e.newValue||e.newValue===saveLastJSON)return;
  const o=readJSON(e.newValue,'main');if(!o)return;
- save=mergeSave(save,o);saveLastJSON=e.newValue;
+ save=mergeSave(save,o);saveLastJSON=e.newValue;refreshPlayLabel();
  try{if(typeof updateBar==='function')updateBar()}catch(err){}
  try{if(typeof updateNewsBadge==='function')updateNewsBadge()}catch(err){}
 })}catch(e){}

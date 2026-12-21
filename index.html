@@ -804,7 +804,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='b49910';window.__p2build=__P2_BUILD;
+const __P2_BUILD='fe4685';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -837,6 +837,10 @@ function mix(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const
 
 // ===== save =====
 let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; // no symSeq/wxSeq here: absence marks a pre-hotfix save for the migrations below
+// Frontier = furthest level reached. save.level is only a replay/resume pointer and can sit far
+// below save.max after replaying an early level; Play must always open the frontier, never the pointer.
+function frontierLevel(){return Math.max(save.level||1,save.max||1)}
+function refreshPlayLabel(){try{if(typeof document==='undefined')return;const b=document.getElementById('btnPlay');if(b)b.textContent=frontierLevel()>1?'Play level '+frontierLevel():'Play'}catch(e){}}
 // ---- keeping progress safe ----
 // Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
 // or removed), and saves from different places are merged, never replaced: the further level, the most coins,
@@ -1049,7 +1053,7 @@ function writeSave(){
  // clobber the spare, which may be the only good copy left
  if(curOk&&cur!==j){try{localStorage.setItem('parkle2.prev',cur);r.prev=true}catch(e){r.prev=false}}
  try{localStorage.setItem('parkle2',j);r.main=true}catch(e){}
- try{if(NATIVE&&NATIVE.putSave){NATIVE.putSave(j);r.native=true}}catch(e){r.native=false}
+ try{if(NATIVE&&NATIVE.putSave){const ack=NATIVE.putSave(j);r.native=ack!==false}}catch(e){r.native=false}
  if(!r.main){
   // Progress first: if the main write ran out of room, free the spare copy and retry once.
   // Only when the current main value is a readable save, so the spare is truly redundant;
@@ -1060,13 +1064,14 @@ function writeSave(){
  if(r.native)saveLastNative=j;
  if((r.main||r.native)&&saveImportPending){saveImportPending=false;
   try{localStorage.removeItem('parkle2.import')}catch(e){}}
+ refreshPlayLabel(); // merge-on-write may have raised the frontier
  return r}
 // Another tab saved: merge it in live (never overwrite), refresh the bar.
 // Merge-on-write above is the backstop for the same-instant race.
 try{window.addEventListener('storage',e=>{
  if(!e||e.key!=='parkle2'||!e.newValue||e.newValue===saveLastJSON)return;
  const o=readJSON(e.newValue,'main');if(!o)return;
- save=mergeSave(save,o);saveLastJSON=e.newValue;
+ save=mergeSave(save,o);saveLastJSON=e.newValue;refreshPlayLabel();
  try{if(typeof updateBar==='function')updateBar()}catch(err){}
  try{if(typeof updateNewsBadge==='function')updateNewsBadge()}catch(err){}
 })}catch(e){}
@@ -4057,7 +4062,7 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
   ${objCard}${mastCard}${claims}${choice}
   <div class="routestops">${stops}</div>
  </div>
- <div class="routenav"><button data-a="rprev" ${routeStart<=41?'disabled':''}>‹ District</button><button data-a="rplay">${routeBack==='pause'||routeBack==='menu'?'Resume':'Play Level '+Math.max(save.level||1,save.max||1)}</button><button data-a="rnext" ${routeStart>=cur?'disabled':''}>District ›</button></div>`,
+ <div class="routenav"><button data-a="rprev" ${routeStart<=41?'disabled':''}>‹ District</button><button data-a="rplay">${routeBack==='pause'||routeBack==='menu'?'Resume':'Play Level '+frontierLevel()}</button><button data-a="rnext" ${routeStart>=cur?'disabled':''}>District ›</button></div>`,
  a=>{if(a.startsWith('claim:')){const got=claimRouteReward(+a.slice(6));if(got)toast(got.text,2400);routeMenu(routeBack,routeStart);return}
   if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);if(got)toast('+10 coins',2000);routeMenu(routeBack,routeStart);return}
   if(a==='rprev'){routeMenu(routeBack,routeStart-10);return}
@@ -4402,7 +4407,7 @@ function maybeSysSplash(n){
  return true}
 
 function goHome(){persist();closeModal();started=false;state='title';
- $('title').hidden=false;$('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Math.max(save.level||1,save.max||1):'Play';
+ $('title').hidden=false;refreshPlayLabel();
  updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
  modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
@@ -4429,7 +4434,7 @@ function pauseMenu(){
 // as 100 collapsed district cards and only the open group renders its 10
 // level rows, so browsing all 1,000 levels stays light on a phone.
 const LEVEL_MAX=1000;
-function levelCurrent(){return clamp(Math.floor((lv&&lv.n)||save.level||save.max||1),1,LEVEL_MAX)}
+function levelCurrent(){return clamp(Math.floor((lv&&lv.n)||frontierLevel()),1,LEVEL_MAX)}
 function levelStateFor(n){
  n=clamp(Math.floor(+n||1),1,LEVEL_MAX);
  const won=save.won||{},done=!!won[n],current=n===levelCurrent();
@@ -4549,8 +4554,8 @@ function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');
 let started=false;function begin(){if(started)return;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
- if(pending&&Math.max(save.level||1,save.max||1)===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(Math.max(save.level||1,save.max||1));try{ensureAudio();sfx('ui')}catch(e){}});return}
- started=true;$('title').hidden=true;closeModal();startLevel(Math.max(save.level||1,save.max||1));try{ensureAudio();sfx('ui')}catch(e){}}
+ if(pending&&frontierLevel()===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}});return}
+ started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
 $('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift'))return;begin()});
@@ -4561,7 +4566,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
-$('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Math.max(save.level||1,save.max||1):'Play';decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
+refreshPlayLabel();decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
 setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
@@ -4725,7 +4730,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build b49910</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build fe4685</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4925,7 +4930,7 @@ function cloudPush(){leaderSoon();try{playerCloudSoon()}catch(e){}if(!cloudReady
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
 async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
   if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
-   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();if(typeof updateNewsBadge==='function')updateNewsBadge();toast('Save loaded',1800);if(!started)$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play'}}}
+   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();if(typeof updateNewsBadge==='function')updateNewsBadge();toast('Save loaded',1800);if(!started)refreshPlayLabel()}}}
   cloudReady=true;if(!snap.exists||(save.updatedAt||0)>((snap.data()||{}).updatedAt||0))cloudPush()}catch(e){cloudReady=true}
  // the board keeps the name too, so a cleared phone gets it back
  try{if(!save.lbName){const id=await USR.id();const ls=id&&await DB.doc('leaders/'+id).get();const v=ls&&ls.exists&&ls.data();if(v&&v.name){save.lbName=cleanName(v.name);persistLocal()}}}catch(e){}
@@ -5037,7 +5042,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='b49910';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='fe4685';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5102,6 +5107,13 @@ function checkUpdate(reason){
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
  fetch(url,{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.build)return;
+  // Built-in app copy (file:): a successful version fetch proves the web copy is reachable, so
+  // escape to it at a safe point even when builds match. Staying on file: is how an old home
+  // screen (instructions card, stale Play label) used to stick forever. Progress is persisted
+  // first and merged on the web side via the native mirror/import, never replaced.
+  if(location.protocol==='file:'){if(!updateSafePoint())return;
+   try{const g=+sessionStorage.getItem('parkle2.fileEscape')||0;if(Date.now()-g<10*60*1000)return;sessionStorage.setItem('parkle2.fileEscape',String(Date.now()))}catch(e){}
+   try{persist()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
   if(d==='none'){if(j.build===BUILD)newBuild=null;return}
   newBuild=j.build; // queued if mid-level; forced below only at safe points
@@ -5114,9 +5126,9 @@ function askUpdate(){checkUpdate('win')}
 // then every minute. Also on return to the tab/app and when back online.
 checkUpdate('open');setTimeout(()=>checkUpdate('open'),2500);setTimeout(()=>checkUpdate('open'),10000);
 setInterval(()=>checkUpdate('tick'),60*1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate('return')});
-addEventListener('pageshow',()=>checkUpdate('open'));
-addEventListener('focus',()=>checkUpdate('return'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshPlayLabel();checkUpdate('return')}});
+addEventListener('pageshow',()=>{refreshPlayLabel();checkUpdate('open')});
+addEventListener('focus',()=>{refreshPlayLabel();checkUpdate('return')});
 addEventListener('online',()=>checkUpdate('return'));
 // crash during play: first crash offers a restart, a repeat crash on the same
 // level/build restarts automatically once (loop-guarded), then manual only
@@ -5169,11 +5181,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.39',date:'Dec 21',category:'fix',title:'No more old home screen',items:['The app always opens the newest home screen','Play always shows your furthest level']},
  {version:'5.38',date:'Dec 21',category:'layout',title:'Cleaner top bar',items:['Menu, level and chips sit in the middle, clear of both roads','Coins, goal and task moved into Menu','Star chip now counts your taps against par']},
  {version:'5.37',date:'Dec 21',category:'home',title:'Next spin time',items:['Free Rewards now shows when your next spin is ready']},
  {version:'5.36',date:'Dec 21',category:'home',title:'Free Rewards on home',items:['Free Rewards on the home screen, Ready when your spin is back','How to Play lives in Settings','Menus no longer show duplicate Back buttons']},
  {version:'5.35',date:'Dec 21',category:'polish',title:'Calmer parking, safer walking',items:['Cars ease into their spot more slowly','Riders step out the side and walk the sidewalk to the line','Settings has one Back button']},
- {version:'5.34',date:'Dec 21',category:'fix',title:'Play picks up where you left off',items:['Play always opens your furthest level','Updates no longer show an old home screen']},
 ];
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

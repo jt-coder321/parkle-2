@@ -1,7 +1,13 @@
 'use strict';
 const fs=require('fs');let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
-const g=fs.readFileSync('src/p_game2.js','utf8'),sw=fs.readFileSync('sw.js','utf8');
-ok((g.match(/Math\.max\(save\.level\|\|1,save\.max\|\|1\)/g)||[]).length>=4,'Play label and start use frontier max(level,max)');
-ok(!/btnPlay'\)\.textContent=save\.level/.test(g),'Play label never uses replay pointer alone');
-ok(sw.includes("parkle2-v4")&&sw.includes("r.mode==='navigate'")&&sw.includes("'no-store'"),'SW navigation no-store, cache bumped');
+const src=fs.readdirSync('src').filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n');
+const sw=fs.readFileSync('sw.js','utf8');
+const nat=fs.readFileSync('android/app/src/main/java/com/jtcoder/parkle2/MainActivity.java','utf8');
+ok(/function frontierLevel\(\)\{return Math\.max\(save\.level\|\|1,save\.max\|\|1\)\}/.test(src),'frontierLevel is max(level,max)');
+ok(!/btnPlay'\)\.textContent=save\.level/.test(src),'no Play label from replay pointer alone in any src file');
+ok((src.match(/refreshPlayLabel\(\)/g)||[]).length>=6,'Play label refreshed at boot/home/cloud/storage/return');
+ok(src.includes("parkle2.fileEscape")&&src.includes("location.protocol==='file:'"),'built-in copy escapes to web when online, loop-guarded');
+ok(sw.includes("parkle2-v5")&&sw.includes("nav?'./index.html':r")&&sw.includes("'no-store'"),'SW navigation canonical no-store, cache v5');
+ok(nat.includes('probeEscape')&&nat.includes('homeFailed')&&nat.includes('onResume')&&nat.includes('registerNetworkCallback'),'native retries HOME and probes escape from built-in');
+ok(nat.includes('putBoolean("imported", false)'),'built-in save re-imported (merged) on every escape');
 process.exit(fail?1:0);
