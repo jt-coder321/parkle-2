@@ -303,7 +303,7 @@ function updateCrowd(dt){
   // (it eases straight to its color-block spot, so there is no second move once it is on)
   if(q.ent&&grouped()){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
    const[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);if(q.ev===undefined){q.ev=0;q.dx=q.dx??q.sx;q.dy=q.dy??q.sy}
-   const ddx=cx-q.dx,ddy=cy-q.dy,d=Math.hypot(ddx,ddy),A=420;q.ev=Math.min(walkCap()-1,q.ev+A*dt,Math.sqrt(2*A*d)+Math.max(0,ringV));const st=Math.min(d,q.ev*dt);
+   const ddx=cx-q.dx,ddy=cy-q.dy,d=Math.hypot(ddx,ddy),A=420;q.ev=Math.min(walkCap()+Math.max(0,ringV),q.ev+A*dt,Math.sqrt(2*A*d)+Math.max(0,ringV));const st=Math.min(d,q.ev*dt);
    if(d>1e-6){q.dx+=ddx/d*st;q.dy+=ddy/d*st}q.ox=q.dx-cx;q.oy=q.dy-cy;
    if(d-st<.4){q.ent=0;q.ev=undefined;q.ox=q.oy=0;q.dx=cx;q.dy=cy;[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0;if(HEAL)joiners.push(q)}continue}
   if(q.ent){q.et+=dt;const u=Math.max(0,Math.min(1,q.et/(.95/Math.min(1.25,Math.sqrt(crowdK))))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;
@@ -328,7 +328,7 @@ function updateCrowd(dt){
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
   tdl=Math.max(-dlm,Math.min(dlm,tdl));
-  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?Math.max(12,Math.min(far?1e9:90,walkCap()*.8-Math.max(0,ringV))):90;q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
+  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
   let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  if(grouped()&&state==='play')packLine();
