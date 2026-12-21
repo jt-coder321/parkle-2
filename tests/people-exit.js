@@ -73,7 +73,8 @@ const gd=Math.min(...j.rt.pts.map(p=>Math.hypot(p[0]-L.gateX,p[1]-L.gateY)));ok(
 // Rush exception: no car left to select may cut straight to the vehicle.
 G.rush=true;
 const ptsR=G.exitRoutePts({c:0,j:.5,ds:L.sG+RT/2,dl:0},x0,y0,bus);
-ok(!ptsR.some(p=>Math.hypot(p[0]-L.gateX,p[1]-L.gateY)<1.5),'rush exception may skip gate');
+const skips=!ptsR.some(p=>Math.hypot(p[0]-L.gateX,p[1]-L.gateY)<1.5);
+if(G.lv.n<=200)ok(!skips,'levels 1-200 keep the gate even in a rush (no cut across the island)');else ok(skips,'rush exception may skip gate');
 G.rush=false;
 ok(G.save.level===56,'progress/save untouched');
 console.log(fails?fails+' FAILURES':'all people-exit tests passed');

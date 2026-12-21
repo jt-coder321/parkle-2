@@ -124,12 +124,13 @@ function crowdAdjacency(){let same=0,tot=0;for(let i=0;i<ring.length;i++){const 
  return{same,tot}}
 // levels 1-200: people step onto the loop only at the back of the line (the tail row or the free row right behind it),
 // so nobody has to walk round the loop to their place
-function tailOk(r){if(!grouped()||state!=='play')return true;let n=0,best=-1,bd=1e9;for(let i=0;i<ring.length;i++)if(ring[i]){n++;}
- if(n<1)return true;const occ=new Array(NR).fill(0);for(let i=0;i<ring.length;i++)if(ring[i])occ[Math.floor(i/NLR)]++;
+function tailOk(r){if(!grouped()||state!=='play'||globalThis.__kf===undefined)return true; // his rule (Dec 21): no delay, a rider steps on as soon as there is room
+let n=0,best=-1,bd=1e9;for(let i=0;i<ring.length;i++)if(ring[i]){n++;}
+ if(n<1)return true;const occ=new Array(NR).fill(0);for(let i=0;i<ring.length;i++)if(ring[i]&&!ring[i].ent)occ[Math.floor(i/NLR)]++; // someone still stepping on is not the back of the line
  // the tail row: an occupied row whose row behind is empty (the line runs head-first toward higher rows)
  for(let rr=0;rr<NR;rr++)if(occ[rr]&&!occ[(rr-1+NR)%NR]){const d=((rr-r)%NR+NR)%NR;if(d<bd){bd=d;best=rr}}
- if(best<0)return true;return r===best||r===(best-1+NR)%NR}
-function entryLane(r,q){if(!tailOk(r))return -1;let best=-1,bs=-1;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;
+ if(best<0)return true;const K=Math.max(1,Math.floor(NR*(globalThis.__kf??.45))),d=((best-r)%NR+NR)%NR;return d<=K}
+function entryLane(r,q){if(!tailOk(r)){if(globalThis.__entryRefuse)globalThis.__entryRefuse++;return -1}let best=-1,bs=-1;const cl=grouped()?new Set(ring.filter(o=>o&&o.ent&&o.ec!==undefined).map(o=>o.ec)):null;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i]||(cl&&cl.has(i)))continue; // levels 1-200: a spot someone is still stepping onto is taken
   const sc=crowdScore(i,crowdKey(q));if(sc>bs){bs=sc;best=l}}return best}
 function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
  if(crowdOrdLv!==lv){crowdOrdLv=lv;crowdOrd={};crowdOrdSeq=0}
@@ -163,7 +164,7 @@ const regroupCrowd=()=>crowdGather(1/60);
 const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;const cs0=g=>g>ROWT*2.4;
 // the furthest a rider's centre may sit from the middle of the lane: their whole body always stays between the
 // lane's edges, never over the island or the grass outside
-const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??225,walkCap=()=>WALK_V/(PPL_K*holdSpeed()); // his pick (Dec 20): a brisk walk, about 1.5x the 150 px/s riders walk down the road, the fastest a rider ever moves while joining their color
+const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??218,walkCap=()=>WALK_V/(PPL_K*holdSpeed()); // his pick (Dec 20): a brisk walk, about 1.5x the 150 px/s riders walk down the road, the fastest a rider ever moves while joining their color
 // +1 when a positive lane offset points toward the island at this spot on the loop, -1 when it points outward
 function inSide(ds){const p=ringAt(ds);return(-Math.sin(p.a)*(L.ocx-p.x)+Math.cos(p.a)*(L.ocy-p.y))>0?1:-1}
 function arcXY(ds,dl){const p=ringAt(ds);return[p.x-Math.sin(p.a)*dl,p.y+Math.cos(p.a)*dl]}
@@ -231,12 +232,27 @@ let crowdShift={};const joiners=[],JOIN_BACK_ROWS=3,HEAL=globalThis.__heal===tru
 // Dec 21 (levels 1-200): the loop is one line in the order people arrived. When someone boards, the people behind them
 // step up one spot to close the gap, so the empty spots are always at the back of the line and newcomers join right
 // behind the last arrival. The lines arrive in color groups, so the loop stays in color blocks with nobody walking across.
-function packLine(){const N=ring.length;if(!N)return;const rs=[];for(let i=0;i<N;i++)if(ring[i])rs.push(ring[i]);if(rs.length<2)return;
+function packLine(first){const N=ring.length;if(!N)return;const rs=[];for(let i=0;i<N;i++)if(ring[i])rs.push(ring[i]);if(rs.length<2)return;
  // the line keeps the order people arrived in: the first arrival stays put at the front, everyone else stands right
  // behind the person who arrived before them, so newcomers join the back and a gap closes by the riders behind stepping up
  // a newcomer whose color is already on the loop walks up to that color's block (the people behind step back one spot)
  const f0={};for(const q of rs){const k=crowdKey(q);if(f0[k]===undefined||q.seq<f0[k])f0[k]=q.seq}
- rs.sort((a,b)=>f0[crowdKey(a)]-f0[crowdKey(b)]||a.seq-b.seq);const head=ring.indexOf(rs[0]),was=new Map();for(let i=0;i<N;i++)if(ring[i])was.set(ring[i],i);for(let i=0;i<N;i++)ring[i]=null;
+ // his pick (Dec 21): nobody steps back to let a newcomer in; a newcomer joins the back of the line (the queue already
+ // comes in color groups), so a color that came far apart in the line may briefly stand in two blocks
+ if(globalThis.__f0===true)rs.sort((a,b)=>f0[crowdKey(a)]-f0[crowdKey(b)]||a.seq-b.seq);else rs.sort((a,b)=>a.seq-b.seq);const head=ring.indexOf(rs[0]),was=new Map();for(let i=0;i<N;i++)if(ring[i])was.set(ring[i],i);for(let i=0;i<N;i++)ring[i]=null;
+ // everyone keeps the lane they stand in: the next person in line stands beside the one ahead if that side is free,
+ // otherwise one row further back in their own lane (a step up is always straight forward, never across)
+ if(globalThis.__laneKeep!==false){const pos=[];let r=Math.floor(head/NLR),taken=new Set(),ok=true,rows=1,spare=N-rs.length;
+  for(let k=0;k<rs.length;k++){const q=rs[k];let w=k===0?head%NLR:was.get(q)%NLR;
+   if(k>0&&taken.has(w)){ // their side of this row is taken: leave a gap there if the loop has room, else step beside
+    if(spare>0||taken.size>=NLR){if(taken.size<NLR)spare-=NLR-taken.size;r=(r-1+NR)%NR;taken=new Set();rows++;if(rows>NR){ok=false;break}}
+    else if(!first&&globalThis.__spareSwitch===false){ok=false;break}else{for(let l=0;l<NLR;l++)if(!taken.has(l)){w=l;break}}}
+   taken.add(w);pos.push(r*NLR+w)}
+  if(ok){rs.forEach((q,k)=>{ring[pos[k]]=q});return}
+  if(!first&&globalThis.__spareSwitch===false){ // the people standing stay put; anyone still stepping on heads for the first free spot behind the back of the line
+   let back=-1;for(const q of rs)if(!q.ent){ring[was.get(q)]=q;back=was.get(q)}
+   let c=back<0?head:back;for(const q of rs){if(!q.ent)continue;let k=0;do{c=((c-1)%N+N)%N;k++}while(ring[c]&&k<=N);if(k>N){ring[was.get(q)]=q;continue}ring[c]=q}
+   for(const q of rs)if(!ring.includes(q))ring[was.get(q)]=q;return}} // no room to close up without someone changing lanes: everyone stays where they stand
  // within each row people keep the lane they stand in where they can, so a step up moves them forward, not across
  const byRow=new Map();rs.forEach((q,k)=>{const t=((head-k)%N+N)%N,r=Math.floor(t/NLR);if(!byRow.has(r))byRow.set(r,{cells:[],qs:[]});const o=byRow.get(r);o.cells.push(t);o.qs.push(q)});
  for(const{cells,qs}of byRow.values()){const free=new Set(cells),left=[];for(const q of qs){const want=Math.floor(cells[0]/NLR)*NLR+was.get(q)%NLR;if(free.has(want)){ring[want]=q;free.delete(want)}else left.push(q)}
@@ -335,15 +351,15 @@ function updateCrowd(dt){
   // the line steps up like real people: when the spot ahead opens, each person moves a beat after the one in front
   if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||grouped()?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
-  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=wrapArc(ts-q.ds),far=grouped()&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(grouped()?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
+  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>grouped()&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=grouped()&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(grouped()?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
   const dlm=laneMax();q.walk=Math.abs(delta)>ROWR*1.6;
-  q.edge=!!(q.walk&&!(grouped()&&(crowdShift[crowdKey(q)]||0)>=.5));if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
-  else if(ins*tdl>0){ // only the one or two people on the inside near a passer-by half-step aside, then step back
+  q.edge=!!(q.walk&&!grouped()&&globalThis.__edgeG!==true||q.walk&&grouped()&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
+  else if(ins*tdl>0&&!(grouped()&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
   tdl=Math.max(-dlm,Math.min(dlm,tdl));
   let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
-  let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
+  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=grouped()?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  if(grouped()&&state==='play')packLine();
  {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
@@ -365,7 +381,7 @@ function updateLinesOnly(dt){
   const beat=front?0:.05+q.j*.04,held=gap>.05&&(q.v||0)<2&&(q.st||0)<beat;
   if(q.wk===undefined)aheadGo[q.lane]=(q.v||0)>8&&!held;
   if(held){mvd=0}
-  else if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
+  else if(gap>.05){const wk=grouped()?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(grouped()?walkCap()*.85:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
   else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
   else{q.pd=tpd;q.v=0}
   // single file: nobody walks past the person ahead of them in their lane (Parkle 1 keeps the line in order)
@@ -377,7 +393,10 @@ function updateLinesOnly(dt){
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
 // the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
-function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);
+function frontPick(F){if(globalThis.__noLeft)return frontPick0(F);
+ return frontPick0b(F)}
+function frontPick0(F){const g=globalThis.__qOff;globalThis.__qOff=true;try{return frontPick0b(F)}finally{globalThis.__qOff=g}}
+function frontPick0b(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);
  // Dec 20 (his rule, levels 1-200 first): with two roads the left line empties first; the right line waits until no earlier rider is left on it
  if(grouped()&&feeders.length>1&&F!==feeders[0]&&feeders[0].q.some(q=>q.seq<(F.q[0]?F.q[0].seq:1e9)))return null;let best=null;const seen=new Array(NLR).fill(0);let n=0;
  for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}

@@ -834,7 +834,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // where is the same opening fill as always, worked out first and then walked in)
  if(!globalThis.__noPresim){for(const F of feeders)for(const q of F.q)q.fF=F;
   const st=state;state='presim';let t=0;let lastN=-1,quiet=0;const PD=+(globalThis.__presimDt||1/15);while(t<60&&(!pourDone||quiet<3)){updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}state=st;crowdGather(0);
-  if(grouped()){packLine();ring.forEach((q,i)=>{if(q)q.ct=i})}else startBlocks();marchIn(); // levels 1-200: the loop starts as one line in arrival order
+  if(grouped()){packLine(true);ring.forEach((q,i)=>{if(q)q.ct=i})}else startBlocks();marchIn(); // levels 1-200: the loop starts as one line in arrival order
  crowdK=1;crowdKt=undefined;ringV=RSPD;lvT=0}
  unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent=n;$('lvl').setAttribute('aria-label','Level '+n);
