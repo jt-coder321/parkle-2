@@ -778,7 +778,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='4d4532';window.__p2build=__P2_BUILD;
+const __P2_BUILD='0f7699';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -3054,7 +3054,7 @@ function objectiveEvaluate(run){
   headline:complete?'⭐ Objective complete!':near?'🌟 So close!':'🎯 Objective missed',
   detail:complete?o.name+' stamp earned':near?'Near miss · '+progress:'Replay anytime to earn the stamp · '+progress};
 }
-function awardObjective(n){
+function awardObjective(n,frontier=true){
  let result=objectiveEvaluate();if(!result||result.obj.level!==n)return null;
  if(reliefRun.mode!=='normal'&&result.obj.family==='noboost'){
   result={...result,complete:false,near:false,reliefPaused:true,
@@ -3068,7 +3068,7 @@ function awardObjective(n){
  let newly=false,setGrant=null,setReward=null;
  if(result.complete&&!already){O.stamps[n]=1;newly=true}
  const set=objectiveSetState(n);
- if(set.complete&&!O.sets[set.start]){
+ if(frontier&&set.complete&&!O.sets[set.start]){ // replays pay no coins (his rule, Dec 20)
   O.sets[set.start]=1;setReward=objectiveSetReward(set.start);
   setGrant=grantReward(setReward);loopObjective(result.obj,'set');
  }
@@ -3217,7 +3217,8 @@ function requestEvaluate(run){
   :'No '+t.colorName+' vehicle sent';
  return{complete,progress};
 }
-function awardRequest(n){
+function awardRequest(n,frontier=true){
+ if(!frontier)return null; // replays pay no coins (his rule, Dec 20): an open request stays open for the next new level
  if(n<41||!reqRun||reqRun.level!==n||!reqRun.eligible)return null;
  const R=reqInit(),st=reqRun.state;
  if(!R.cur||R.cur.start!==st.start||R.cur.part!==st.part||R.done[st.start])return null;
@@ -3374,7 +3375,7 @@ function reliefCountOffer(n){
  const r=relRecord(n,true);
  if(r.oseq!==r.seq){r.oseq=r.seq;loopRelief('offer',n,r.seq);persist()}
 }
-function awardMastery(n){
+function awardMastery(n,frontier=true){
  if(n<41||!mastRun||mastRun.level!==n)return null;
  const taps=mastRun.taps||0,blocked=mastRun.blocked||0,boosters=mastRun.boosters||0;
  const before=masteryBest(n),setBefore=masterySetState(n);
@@ -3388,7 +3389,7 @@ function awardMastery(n){
  }
  if(star&&!alreadyStar){M.star[n]=1;newStar=true;loopMastery(n,'stars')}
  const set=masterySetState(n);
- if(set.complete&&!M.sets[set.start]){
+ if(frontier&&set.complete&&!M.sets[set.start]){ // replays pay no coins (his rule, Dec 20)
   M.sets[set.start]=1;setReward=masterySetReward(set.start);
   setGrant=grantReward(setReward);loopMastery(n,'set');
  }
@@ -3973,7 +3974,7 @@ function bonusMultAt(p){p=Math.max(0,Math.min(1,p));return p<.22||p>=.78?3:(p<.4
 function bonusPending(){const b=save.bonus;return b&&b.amt>0&&(b.seq||0)>(b.doneSeq||0)?b:null}
 function bonusOffer(n,frontier,amt){if(frontier&&n%10===5&&amt>0){const p=bonusPending();
   if(p)p.amt+=amt;else save.bonus={lv:n,amt,seq:((save.bonus&&save.bonus.seq)||0)+1,doneSeq:(save.bonus&&save.bonus.doneSeq)||0}}
- return bonusPending()}
+ return frontier?bonusPending():null} // replays never show the multiplier (his rule, Dec 20); a saved one waits for the next new level
 function claimBonus(m){const p=bonusPending();if(!p)return 0;const extra=p.amt*(m-1);
  save.coins+=extra;save.bonus.doneSeq=save.bonus.seq;persist();return extra}
 let bonusPos=0,bonusRaf=0;
@@ -4000,9 +4001,9 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  const mom=awardMomentum(frontier);
  save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
  let routeClaim=null;if(frontier&&n>=41&&(n%10===5||n%10===0))routeClaim=claimRouteReward(n);
- const objAward=n>=41?awardObjective(n):null;
- const mastAward=n>=41?awardMastery(n):null;
- const reqAward=n>=41?awardRequest(n):null;
+ const objAward=n>=41?awardObjective(n,frontier):null;
+ const mastAward=n>=41?awardMastery(n,frontier):null;
+ const reqAward=n>=41?awardRequest(n,frontier):null;
  reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
  const forkPending=forkPendingForWin(n,frontier);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
@@ -4570,7 +4571,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 4d4532</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0f7699</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4883,7 +4884,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='4d4532';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='0f7699';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5014,7 +5015,8 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.26',date:'Dec 20',category:'vehicles',title:'Bigger car, more seats',body:['Every vehicle size now means one seat count: wagon 8, shuttle 16, coach 24, double bus 40','The double bus has two decks and 12 black dots on top','Levels 1 to 100 retuned so each difficulty plays at its target, with 4 open spots on every level']},
+ {version:'5.26',date:'Dec 20',category:'fix',title:'Replays pay no coins',items:['Replaying a level you already beat pays no coins','The bonus multiplier only shows on new levels']},
+ {version:'5.27',date:'Dec 20',category:'vehicles',title:'Bigger car, more seats',body:['Every vehicle size now means one seat count: wagon 8, shuttle 16, coach 24, double bus 40','The double bus has two decks and 12 black dots on top','Levels 1 to 100 retuned so each difficulty plays at its target, with 4 open spots on every level']},
  {version:'5.25',date:'Dec 20',category:'levels',title:'Levels 301 to 400 retuned',items:['Each difficulty now plays the way it should','Every level checked to be winnable']},
  {version:'5.24',date:'Dec 20',category:'levels',title:'Levels 201 to 300 retuned',items:['Each difficulty now plays the way it should','Every level checked to be winnable']},
  {version:'5.23',date:'Dec 20',category:'levels',title:'Levels 101 to 200 retuned',items:['Easy, medium, hard and super hard levels now play at the difficulty you asked for','Every level checked to be winnable']},
