@@ -7,7 +7,7 @@
 //     rider of its own color, whenever 2+ of that color are on the loop. Fails on a rider who never gets there before it
 //     boards (unless it boards while still stepping on: straight from the road to the car), or who is still not there when the run ends GRACE s after it stepped on. Once there, it is checked again
 //     every 0.5 s for as long as it stays on the loop (up to ISOLATE of those checks may find it alone mid-step).
-//  3. loop islands: among riders who have reached their group, each color forms one connected block. Reports the worst
+//  3. loop islands: among riders who have reached their group (riders still stepping on are left out), each color forms one connected block. Reports the worst
 //     number of extra blocks; fails above ISLANDS (default 1).
 //  4. his crowd rules: riders never shrink (the crowd is drawn at scale 1), stay inside the lane, never step backwards on the
 //     loop, and never pass the rider ahead in a road line.
@@ -64,9 +64,10 @@ for(const n of LV){G.g3=null;G.startLevel(n);
    const cnt={};for(const p of pts)cnt[p.k]=(cnt[p.k]||0)+1;
    for(const p of pts){const near=pts.some(o=>o!==p&&o.k===p.k&&Math.hypot(o.x-p.x,o.y-p.y)<=R);
     p.q.__solo=cnt[p.k]<2&&!reached.has(p.q); // the only one of its color: nothing to reach
+    if(p.q.ent)continue; // still stepping onto the loop: neither reached nor counted until it has finished stepping on
     if(!reached.has(p.q)){if(near||cnt[p.k]<2){reached.set(p.q,clock);if(newR.has(p.q)&&near)reachT.push(clock-onAt.get(p.q))}continue}
     if(cnt[p.k]<2)continue;checks++;if(!near)alone++}
-   const st=pts.filter(p=>reached.has(p.q)),par=st.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i]));
+   const st=pts.filter(p=>reached.has(p.q)&&!p.q.ent),par=st.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i]));
    for(let i=0;i<st.length;i++)for(let j=i+1;j<st.length;j++)if(st[i].k===st[j].k&&Math.hypot(st[i].x-st[j].x,st[i].y-st[j].y)<=R)par[fd(i)]=fd(j);
    const comps=new Set(st.map((_,i)=>fd(i))).size,cols=new Set(st.map(p=>p.k)).size,extra=comps-cols;if(extra>worstIsl){worstIsl=extra;worstIslT=clock}}}
  for(const q of newR)if(onAt.has(q)&&!reached.has(q)&&clock-onAt.get(q)>=GRACE)never++;
