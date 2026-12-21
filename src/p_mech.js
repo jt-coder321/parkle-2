@@ -103,7 +103,7 @@ function cloudPush(){leaderSoon();try{playerCloudSoon()}catch(e){}if(!cloudReady
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
 async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
   if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
-   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();if(typeof updateNewsBadge==='function')updateNewsBadge();toast('Save loaded',1800);if(!started)$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play'}}}
+   if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();if(typeof updateNewsBadge==='function')updateNewsBadge();toast('Save loaded',1800);if(!started)refreshPlayLabel()}}}
   cloudReady=true;if(!snap.exists||(save.updatedAt||0)>((snap.data()||{}).updatedAt||0))cloudPush()}catch(e){cloudReady=true}
  // the board keeps the name too, so a cleared phone gets it back
  try{if(!save.lbName){const id=await USR.id();const ls=id&&await DB.doc('leaders/'+id).get();const v=ls&&ls.exists&&ls.data();if(v&&v.name){save.lbName=cleanName(v.name);persistLocal()}}}catch(e){}
@@ -280,6 +280,13 @@ function checkUpdate(reason){
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
  fetch(url,{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.build)return;
+  // Built-in app copy (file:): a successful version fetch proves the web copy is reachable, so
+  // escape to it at a safe point even when builds match. Staying on file: is how an old home
+  // screen (instructions card, stale Play label) used to stick forever. Progress is persisted
+  // first and merged on the web side via the native mirror/import, never replaced.
+  if(location.protocol==='file:'){if(!updateSafePoint())return;
+   try{const g=+sessionStorage.getItem('parkle2.fileEscape')||0;if(Date.now()-g<10*60*1000)return;sessionStorage.setItem('parkle2.fileEscape',String(Date.now()))}catch(e){}
+   try{persist()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
   if(d==='none'){if(j.build===BUILD)newBuild=null;return}
   newBuild=j.build; // queued if mid-level; forced below only at safe points
@@ -292,9 +299,9 @@ function askUpdate(){checkUpdate('win')}
 // then every minute. Also on return to the tab/app and when back online.
 checkUpdate('open');setTimeout(()=>checkUpdate('open'),2500);setTimeout(()=>checkUpdate('open'),10000);
 setInterval(()=>checkUpdate('tick'),60*1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate('return')});
-addEventListener('pageshow',()=>checkUpdate('open'));
-addEventListener('focus',()=>checkUpdate('return'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshPlayLabel();checkUpdate('return')}});
+addEventListener('pageshow',()=>{refreshPlayLabel();checkUpdate('open')});
+addEventListener('focus',()=>{refreshPlayLabel();checkUpdate('return')});
 addEventListener('online',()=>checkUpdate('return'));
 // crash during play: first crash offers a restart, a repeat crash on the same
 // level/build restarts automatically once (loop-guarded), then manual only
@@ -347,11 +354,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.39',date:'Dec 21',category:'fix',title:'No more old home screen',items:['The app always opens the newest home screen','Play always shows your furthest level']},
  {version:'5.38',date:'Dec 21',category:'layout',title:'Cleaner top bar',items:['Menu, level and chips sit in the middle, clear of both roads','Coins, goal and task moved into Menu','Star chip now counts your taps against par']},
  {version:'5.37',date:'Dec 21',category:'home',title:'Next spin time',items:['Free Rewards now shows when your next spin is ready']},
  {version:'5.36',date:'Dec 21',category:'home',title:'Free Rewards on home',items:['Free Rewards on the home screen, Ready when your spin is back','How to Play lives in Settings','Menus no longer show duplicate Back buttons']},
  {version:'5.35',date:'Dec 21',category:'polish',title:'Calmer parking, safer walking',items:['Cars ease into their spot more slowly','Riders step out the side and walk the sidewalk to the line','Settings has one Back button']},
- {version:'5.34',date:'Dec 21',category:'fix',title:'Play picks up where you left off',items:['Play always opens your furthest level','Updates no longer show an old home screen']},
 ];
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
