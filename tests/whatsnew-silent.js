@@ -10,9 +10,14 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
 const mech = read('p_mech.js'), game2 = read('p_game2.js'), shop = read('p_shop.js'),
   head = read('p_head.html'), sound = read('p_sound.js');
 
-// newer entries may sit above 3.9.8; it only has to stay in the list
-ok(/\{version:'3\.9\.8'/.test(mech) && /Quiet updates, simple wins/.test(mech),
-  "What's New v3.9.8 kept, v3.9.5 silent entry retained");
+// In-game What's New shows only the last 5 updates; older entries live in
+// WHATS-NEW-ARCHIVE.md in the repo root.
+const notesBlock = (mech.match(/const NOTES=\[([\s\S]*?)\n\];/) || [])[1] || '';
+const noteCount = (notesBlock.match(/\{version:'/g) || []).length;
+ok(noteCount === 5, `What's New shows only the last 5 updates (${noteCount})`);
+const archive = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
+ok(/## v3\.9\.8/.test(archive) && /Quiet updates, simple wins/.test(archive),
+  "older What's New entries archived in WHATS-NEW-ARCHIVE.md");
 ok(!/maybeShowNews/.test(mech + game2 + shop), 'no maybeShowNews auto-open function remains');
 ok(!/setTimeout\([^)]*whatsNew/.test(mech + game2 + shop),
   'no timer auto-opens What\'s new');
