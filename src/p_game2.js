@@ -563,7 +563,7 @@ function objectiveHudText(obj){
 function objectiveChipText(){ // icon + numbers only during play; full text in pause/win
  if(!objRun||!objRun.obj)return'';
  const set=objectiveSetState(objRun.obj.level),stamped=!!objInit().stamps[objRun.obj.level];
- return 'Goal '+objRun.obj.icon+' '+(stamped?'⭐':set.stamps+'/5');
+ return objRun.obj.icon+' '+(stamped?'⭐':set.stamps+'/5');
 }
 function updateObjectiveHud(){
  try{const el=$('obj');if(!el)return;
@@ -813,8 +813,8 @@ function reqHudText(){
 function reqChipText(){ // icon + numbers only during play; full text in pause/win
  if(!reqRun)return'';
  const st=reqRun.state,task=reqRun.task;
- if(!reqRun.eligible)return 'Task Lv'+st.nextLevel;
- return 'Task '+st.char.icon+' '+st.progress+'/2';
+ if(!reqRun.eligible)return st.char.icon+' Lv'+st.nextLevel;
+ return st.char.icon+' '+st.progress+'/2';
 }
 function updateReqHud(){
  try{const el=$('req');if(!el)return;
@@ -958,7 +958,7 @@ function masteryChipText(){ // icon + numbers only during play; full text in pau
  if(!mastRun)return'';
  const star=mastInit().star[mastRun.level]?'⭐':'☆';
  const mode=reliefRun.mode==='scenic'?' 🌅':reliefRun.mode==='bay'?' 🛟':'';
- return 'Par '+mastRun.par+' '+star+mode;
+ return '⛳ '+mastRun.par+' '+star+mode;
 }
 function updateMasteryHud(){
  try{const el=$('mast');if(!el)return;
@@ -1879,7 +1879,7 @@ function maybeSysSplash(n){
 
 function goHome(){persist();closeModal();started=false;state='title';
  $('title').hidden=false;$('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';
- updateHomeProgress();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{maybeBackupPrompt()}catch(e){}},600)}
+ updateHomeProgress();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
  modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
   +'<div class="huddetail">'
@@ -2034,7 +2034,7 @@ $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx(
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 $('btnPlay').textContent=save.level>1?'Play level '+save.level:'Play';decorateButtons(document);updateHomeProgress();bootSet(82,'Loading town…');
-setTimeout(()=>{try{maybeBackupPrompt()}catch(e){}},1200);
+setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 function setMood(){let m;const f=freeCount();

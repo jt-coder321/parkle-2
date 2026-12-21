@@ -545,7 +545,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* Named Objectives: compact HUD pill + win-sheet stamp card */
 /* HUD words budget: one compact icon/number chip row during play. Full
    objective/request/mastery text lives in pause/win, never stacked pills. */
-.chiprow{flex:1 1 100%;order:4;display:flex;justify-content:center;align-items:center;gap:4px;margin-top:0;max-height:34px;overflow:hidden}
+.chiprow{flex:1 1 100%;order:4;display:flex;justify-content:center;align-items:center;gap:4px;margin:0 auto;max-width:min(204px,54vw);max-height:34px;overflow:hidden}
+.chiprow #reliefBtn{order:-2}.chiprow #wave{order:-1}
 .hchip{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:30px;padding:0 7px;border-radius:999px;font:800 12px/1 var(--display);white-space:nowrap;cursor:pointer;touch-action:manipulation}
 #obj{background:rgba(34,40,58,.82);color:#fff;border:2px solid var(--role,#ffd25a);box-shadow:0 2px 0 rgba(20,24,40,.3)}
 #obj[hidden]{display:none}
