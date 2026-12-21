@@ -156,7 +156,7 @@ const regroupCrowd=()=>crowdGather(1/60);
 const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;const cs0=g=>g>ROWT*2.4;
 // the furthest a rider's centre may sit from the middle of the lane: their whole body always stays between the
 // lane's edges, never over the island or the grass outside
-const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??240; // fastest a rider ever moves on the ground while joining their color (px/s)
+const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??225; // his pick (Dec 20): a brisk walk, about 1.5x the 150 px/s riders walk down the road, the fastest a rider ever moves while joining their color
 // +1 when a positive lane offset points toward the island at this spot on the loop, -1 when it points outward
 function inSide(ds){const p=ringAt(ds);return(-Math.sin(p.a)*(L.ocx-p.x)+Math.cos(p.a)*(L.ocy-p.y))>0?1:-1}
 function arcXY(ds,dl){const p=ringAt(ds);return[p.x-Math.sin(p.a)*dl,p.y+Math.cos(p.a)*dl]}
