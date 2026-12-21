@@ -90,7 +90,8 @@ const boardHash = n => {
   const {arc, ...params} = p; const {arc: la, ...level} = lv;
   return crypto.createHash('sha256').update(JSON.stringify(canonical({level, params}))).digest('hex').slice(0, 16);
 };
-const handHashes = {41:'012351577dfc42c3',42:'bca2a05cb5a91444',43:'ef04e590c80d709d',44:'98386be012798500',45:'54973dce693bdc3d',46:'cfb1fff31509704f',47:'cce9c3cd5bc87c1d',48:'21270ad30f1b60a1',49:'bdc298f8f5bbcb44',50:'e0682d641bf3dd7c',51:'2837cb59cdaa77f0',52:'170269f6ee9193a8',53:'e26f94c35beb4400',54:'b16ec35d600fa2ac',55:'84ffe2f3eaf75229',56:'033cbaccc3f1faca',57:'e2b48d41d3be1e2d',58:'ff03f9fa1d74f257',59:'2ad687809c302364',60:'6f4a7f4684759392'}; // Dec 20 phase 1: capacities 8/16/24/40, loop 30-50%, levels 1-100 retuned
+// Dec 21: rehashed after the waiting lines were regrouped by color for levels 1-200 (rider order only; boards unchanged)
+const handHashes = {41:'0fcaa58498b82c54',42:'7fb2ecec63ff2232',43:'0761c942dd9211e0',44:'669b785ee68566d6',45:'221f2d6ef90780ce',46:'75ae29bcaff13adb',47:'4db6003f52ce86f2',48:'9aca5464ad2efff6',49:'b570cabe19b83f36',50:'1b904a291787c46e',51:'5158cb6fed00d4c7',52:'29fa6d532b22e542',53:'1cd731519d4a3aea',54:'58a1ae7d92581446',55:'513f9dbc27d90696',56:'c5580cbe788eef72',57:'2de3bf5a7e3b4a48',58:'f57ff68c6f458a81',59:'98a3af8562334b3f',60:'ebc2aa175cbecdaa'}; // Dec 20 phase 1: capacities 8/16/24/40, loop 30-50%, levels 1-100 retuned
 if (process.env.PRINT_HASHES) { const o = {}; for (let n = 41; n <= 60; n++) o[n] = boardHash(n); console.log(JSON.stringify(o)); }
 for (let n = 41; n <= 60; n++) {
   ok(boardHash(n) === handHashes[n], `level ${n} hand board/params unchanged by labels`);

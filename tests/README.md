@@ -86,3 +86,18 @@ with every 10th level as a district Gate. `tests/arc-director.js` checks the
 41-60 label/preview matching with board-hash proof of no generation change,
 61-80 prototype roles/combos, preview matching, anti-repeat rotation, and local win-to-next telemetry counting/merge
 safety. Telemetry is aggregate and local-only; it is not sent to Supabase.
+
+## Queue and loop color groups (Dec 21)
+
+Jonathan's rules: with two roads the left line finishes before the right road sends anyone; each road's line
+stands in color groups (a short stray run only where one rider didn't fit); every rider stepping onto the loop walks to
+its own color group, never faster than a brisk walk (1.5x the 150 px/s road pace = 225 px/s), so the loop stays color-grouped. Not in `run.js` yet: they fail on the build before the fix.
+
+```sh
+node tests/queue-groups.js                         # line-up of levels 1-200, about 2 minutes
+node tests/queue-loop-live.js                      # plays 11 levels (1-200) for 30 s each, about 1 minute
+node tests/loop-motion.js                          # speed cap, riders frozen while the loop turns, bunching (SQ=6 SP=24)
+node tests/winrate-compare.js origin/main .        # random-tap win rates per tier, old vs new, levels 11-200
+```
+
+His older crowd rules still apply: run `line-order.js`, `motion.js` and `first-pass.js` too.

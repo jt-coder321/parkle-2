@@ -115,14 +115,22 @@ let crowdK=1,crowdKt,pourDone=false;
 // consecutive seq, so it stays together). Hidden luggage gathers as its own
 // grey block, never by its secret color.
 const crowdKey=q=>!q?-1:(q.lug&&fulls<1)?99:q.c;
-const CONVEYOR=true;let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
+const CONVEYOR=true;const GROUP_MAX=200,grouped=()=>!!(lv&&lv.n<=GROUP_MAX)&&globalThis.__qOff!==true;let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
 function crowdScore(i,c){if(c<0||!NR)return 0;const r=Math.floor(i/NLR),l=i%NLR;let n=0;
  for(const[rr,ll,w]of[[r,l-1,3],[r,l+1,3],[(r+NR-1)%NR,l,1],[(r+1)%NR,l,1]]){if(ll<0||ll>=NLR)continue;const q=ring[rr*NLR+ll];if(q&&crowdKey(q)===c)n+=w}
  return n}
 function crowdAdjacency(){let same=0,tot=0;for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const r=Math.floor(i/NLR),l=i%NLR;
   for(const j of[l+1<NLR?i+1:-1,((r+1)%NR)*NLR+l]){if(j<0)continue;const o=ring[j];if(!o)continue;tot++;if(crowdKey(q)>=0&&crowdKey(q)===crowdKey(o))same++}}
  return{same,tot}}
-function entryLane(r,q){let best=-1,bs=-1;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i])continue;
+// levels 1-200: people step onto the loop only at the back of the line (the tail row or the free row right behind it),
+// so nobody has to walk round the loop to their place
+function tailOk(r){if(!grouped()||state!=='play'||globalThis.__kf===undefined)return true; // his rule (Dec 21): no delay, a rider steps on as soon as there is room
+let n=0,best=-1,bd=1e9;for(let i=0;i<ring.length;i++)if(ring[i]){n++;}
+ if(n<1)return true;const occ=new Array(NR).fill(0);for(let i=0;i<ring.length;i++)if(ring[i]&&!ring[i].ent)occ[Math.floor(i/NLR)]++; // someone still stepping on is not the back of the line
+ // the tail row: an occupied row whose row behind is empty (the line runs head-first toward higher rows)
+ for(let rr=0;rr<NR;rr++)if(occ[rr]&&!occ[(rr-1+NR)%NR]){const d=((rr-r)%NR+NR)%NR;if(d<bd){bd=d;best=rr}}
+ if(best<0)return true;const K=Math.max(1,Math.floor(NR*(globalThis.__kf??.45))),d=((best-r)%NR+NR)%NR;return d<=K}
+function entryLane(r,q){if(!tailOk(r)){if(globalThis.__entryRefuse)globalThis.__entryRefuse++;return -1}let best=-1,bs=-1;const cl=grouped()?new Set(ring.filter(o=>o&&o.ent&&o.ec!==undefined).map(o=>o.ec)):null;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i]||(cl&&cl.has(i)))continue; // levels 1-200: a spot someone is still stepping onto is taken
   const sc=crowdScore(i,crowdKey(q));if(sc>bs){bs=sc;best=l}}return best}
 function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
  if(crowdOrdLv!==lv){crowdOrdLv=lv;crowdOrd={};crowdOrdSeq=0}
@@ -156,7 +164,7 @@ const regroupCrowd=()=>crowdGather(1/60);
 const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;const cs0=g=>g>ROWT*2.4;
 // the furthest a rider's centre may sit from the middle of the lane: their whole body always stays between the
 // lane's edges, never over the island or the grass outside
-const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;
+const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??218,walkCap=()=>WALK_V/(PPL_K*holdSpeed()); // his pick (Dec 20): a brisk walk, about 1.5x the 150 px/s riders walk down the road, the fastest a rider ever moves while joining their color
 // +1 when a positive lane offset points toward the island at this spot on the loop, -1 when it points outward
 function inSide(ds){const p=ringAt(ds);return(-Math.sin(p.a)*(L.ocx-p.x)+Math.cos(p.a)*(L.ocy-p.y))>0?1:-1}
 function arcXY(ds,dl){const p=ringAt(ds);return[p.x-Math.sin(p.a)*dl,p.y+Math.cos(p.a)*dl]}
@@ -165,7 +173,7 @@ function arcProject(x,y){let bi=0,bd=1e18;for(let i=0;i<RG.pts.length;i+=2){cons
  const ds=RG.len[bi],p=ringAt(ds);return[ds,(x-p.x)*-Math.sin(p.a)+(y-p.y)*Math.cos(p.a)]}
 function exitRoutePts(q,x,y,b){
  const sx=parkCenter(b)[0];
- if(rush){const top=y<L.ocy;
+ if(rush&&!grouped()){const top=y<L.ocy; // levels 1-200: even when every car is parked, riders follow the loop to the opening
   return(top?[[x,y],[L.ocx,L.ocy-L.ory*.45],[L.ocx,L.ocy+L.ory*.55],[lerp(L.ocx,sx,.5),lerp(L.ocy+L.ory,T+6,.6)],[sx,T+6],[sx,L.slotY-4]]:[[x,y],[lerp(x,sx,.55),lerp(y,T+6,.7)],[sx,T+6],[sx,L.slotY-4]])}
  const[ds0,dl0]=(q&&q.ds!==undefined&&q.dl!==undefined)?[q.ds,q.dl]:arcProject(x,y);
  const delta=wrapArc(L.sG-ds0),dlG=-laneMax(),n=Math.max(1,Math.ceil(Math.abs(delta)/9)),pts=[[x,y]];
@@ -176,6 +184,8 @@ function exitRoutePts(q,x,y,b){
 function crowdRuns(){const list=ring.filter(Boolean).slice()
   .sort((a,b)=>(a.ct??0)-(b.ct??0)||a.seq-b.seq);const runs={};let prev=null;
  for(const q of list){const c=crowdKey(q);if(c!==prev){runs[c]=(runs[c]||0)+1;prev=c}}
+ // the loop is a circle: a block that runs past the last spot into the first is still one block
+ if(list.length>1){const a=crowdKey(list[0]);if(a===crowdKey(list[list.length-1])&&runs[a]>1)runs[a]--}
  return runs}
 // March in: the riders who start on the loop walk down their road in a calm column and along the inside edge of the
 // loop to their own spot in their color line. The loop stays still until the parade is done. Which riders are on
@@ -214,6 +224,63 @@ function introStep(q,dt){const w=q.iw;const rem=w.tot-w.s;let vt=w.V;if(rem<26)v
  let lo=0,hi=w.len.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(w.len[m]<=w.s)lo=m;else hi=m}
  const a=w.pts[lo],b=w.pts[hi],u=(w.s-w.len[lo])/Math.max(1e-6,w.len[hi]-w.len[lo]);q.dx=q.x=a[0]+(b[0]-a[0])*u;q.dy=q.y=a[1]+(b[1]-a[1])*u;
  if(w.s>=w.tot-.05){q.iw=null;[q.dx,q.dy]=arcXY(q.ds,q.dl);q.x=q.dx;q.y=q.dy}}
+// Dec 20 (his rule, levels 1-200 first): a rider who steps onto the loop beside another color walks along the lane to
+// the near end of their own color's block, and the riders in between each step one spot toward where they came in.
+// Riders already in place never move otherwise, so the loop stays in color blocks with no reshuffling. Walking back
+// against the loop is slow (at most standing still while it turns), so going back is only for a block a few rows behind.
+let crowdShift={};const joiners=[],JOIN_BACK_ROWS=3,HEAL=globalThis.__heal===true;let healT=0;
+// Dec 21 (levels 1-200): the loop is one line in the order people arrived. When someone boards, the people behind them
+// step up one spot to close the gap, so the empty spots are always at the back of the line and newcomers join right
+// behind the last arrival. The lines arrive in color groups, so the loop stays in color blocks with nobody walking across.
+function packLine(first){const N=ring.length;if(!N)return;const rs=[];for(let i=0;i<N;i++)if(ring[i])rs.push(ring[i]);if(rs.length<2)return;
+ // the line keeps the order people arrived in: the first arrival stays put at the front, everyone else stands right
+ // behind the person who arrived before them, so newcomers join the back and a gap closes by the riders behind stepping up
+ // a newcomer whose color is already on the loop walks up to that color's block (the people behind step back one spot)
+ const f0={};for(const q of rs){const k=crowdKey(q);if(f0[k]===undefined||q.seq<f0[k])f0[k]=q.seq}
+ // his pick (Dec 21): nobody steps back to let a newcomer in; a newcomer joins the back of the line (the queue already
+ // comes in color groups), so a color that came far apart in the line may briefly stand in two blocks
+ if(globalThis.__f0===true)rs.sort((a,b)=>f0[crowdKey(a)]-f0[crowdKey(b)]||a.seq-b.seq);else rs.sort((a,b)=>a.seq-b.seq);const head=ring.indexOf(rs[0]),was=new Map();for(let i=0;i<N;i++)if(ring[i])was.set(ring[i],i);for(let i=0;i<N;i++)ring[i]=null;
+ // everyone keeps the lane they stand in: the next person in line stands beside the one ahead if that side is free,
+ // otherwise one row further back in their own lane (a step up is always straight forward, never across)
+ if(globalThis.__laneKeep!==false){const pos=[];let r=Math.floor(head/NLR),taken=new Set(),ok=true,rows=1,spare=N-rs.length;
+  for(let k=0;k<rs.length;k++){const q=rs[k];let w=k===0?head%NLR:was.get(q)%NLR;
+   if(k>0&&taken.has(w)){ // their side of this row is taken: leave a gap there if the loop has room, else step beside
+    if(spare>0||taken.size>=NLR){if(taken.size<NLR)spare-=NLR-taken.size;r=(r-1+NR)%NR;taken=new Set();rows++;if(rows>NR){ok=false;break}}
+    else if(!first&&globalThis.__spareSwitch===false){ok=false;break}else{for(let l=0;l<NLR;l++)if(!taken.has(l)){w=l;break}}}
+   taken.add(w);pos.push(r*NLR+w)}
+  if(ok){rs.forEach((q,k)=>{ring[pos[k]]=q});return}
+  if(!first&&globalThis.__spareSwitch===false){ // the people standing stay put; anyone still stepping on heads for the first free spot behind the back of the line
+   let back=-1;for(const q of rs)if(!q.ent){ring[was.get(q)]=q;back=was.get(q)}
+   let c=back<0?head:back;for(const q of rs){if(!q.ent)continue;let k=0;do{c=((c-1)%N+N)%N;k++}while(ring[c]&&k<=N);if(k>N){ring[was.get(q)]=q;continue}ring[c]=q}
+   for(const q of rs)if(!ring.includes(q))ring[was.get(q)]=q;return}} // no room to close up without someone changing lanes: everyone stays where they stand
+ // within each row people keep the lane they stand in where they can, so a step up moves them forward, not across
+ const byRow=new Map();rs.forEach((q,k)=>{const t=((head-k)%N+N)%N,r=Math.floor(t/NLR);if(!byRow.has(r))byRow.set(r,{cells:[],qs:[]});const o=byRow.get(r);o.cells.push(t);o.qs.push(q)});
+ for(const{cells,qs}of byRow.values()){const free=new Set(cells),left=[];for(const q of qs){const want=Math.floor(cells[0]/NLR)*NLR+was.get(q)%NLR;if(free.has(want)){ring[want]=q;free.delete(want)}else left.push(q)}
+  const rest=[...free];left.forEach((q,k)=>{ring[rest[k]]=q})}}
+// color runs round the loop, in spot order (empty spots skipped): [{k,cells:[...]}]
+function loopRuns(){const occ=[];for(let i=0;i<ring.length;i++)if(ring[i])occ.push(i);const runs=[];
+ for(const i of occ){const k=crowdKey(ring[i]),r=runs[runs.length-1];if(r&&r.k===k)r.cells.push(i);else runs.push({k,cells:[i]})}
+ if(runs.length>1&&runs[0].k===runs[runs.length-1].k){const l=runs.pop();runs[0].cells=l.cells.concat(runs[0].cells)}
+ return runs}
+// move rider q to spot T: the riders (and gaps) in between each step one spot toward where q stood
+// a rider still stepping onto the loop is never shifted (their step would jump): the move waits a moment instead
+function segBusy(X,T,fwd){const N=ring.length,m=k=>((k%N)+N)%N;for(let k=X;m(k)!==m(T);k+=fwd?1:-1){const o=ring[m(fwd?k+1:k-1)];if(o&&o.ent)return true}return false}
+function shiftTo(X,T,fwd){const N=ring.length,m=k=>((k%N)+N)%N,q=ring[X];
+ if(fwd){for(let k=X;m(k)!==m(T);k++)ring[m(k)]=ring[m(k+1)]}else{for(let k=X;m(k)!==m(T);k--)ring[m(k)]=ring[m(k-1)]}ring[m(T)]=q}
+// Dec 20 (his rule, levels 1-200 first): a rider who is not with their color walks along the lane to the near end of
+// their color's biggest block (a new color goes to the nearest edge between two blocks), and the riders in between each
+// step one spot. Riders already with their color never move. Going back against the loop is slow (at most standing
+// still while it turns), so a rider only goes back to a block a few rows behind.
+function joinColor(q){const N=ring.length,X=ring.indexOf(q);if(X<0||!N)return false;const c=crowdKey(q),runs=loopRuns();
+ const fd=i=>((i-X)%N+N)%N,bd=i=>((X-i)%N+N)%N;const mine=runs.find(r=>r.cells.includes(X));
+ const same=runs.filter(r=>r.k===c&&r!==mine),big=same.reduce((m,r)=>!m||r.cells.length>m.cells.length?r:m,null);
+ if(big&&mine&&mine.k===c&&mine.cells.length>=big.cells.length)return false; // already in its color's biggest block
+ if(big){const first=big.cells[0],last=big.cells[big.cells.length-1],f=fd(first),bk=bd(last);
+  if(bk<=NLR*JOIN_BACK_ROWS&&bk<=f){const T=(last+1)%N;if(segBusy(X,T,false))return null;shiftTo(X,T,false);return true}
+  {const T=(first-1+N)%N;if(segBusy(X,T,true))return null;shiftTo(X,T,true);return true}}
+ // first of its color: if it stands inside another color's block, it walks forward to that block's end
+ if(mine&&mine.k!==c){const last=mine.cells[mine.cells.length-1];if(last!==X){if(segBusy(X,last,true))return null;shiftTo(X,last,true);return true}}
+ return false}
 function updateCrowd(dt){
  if(introT>0){introT-=dt;for(const q of ring)if(q&&q.iw)introStep(q,dt);if(ring.some(q=>q&&q.iw))return updateLinesOnly(dt);introT=0}
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
@@ -223,13 +290,13 @@ function updateCrowd(dt){
  const boarding=state==='play'&&slots.some(sl=>{const b=sl.bus>=0&&buses[sl.bus];return b&&b.st==='park'&&wantsMore(b)&&(ring.some(q=>q&&canBoard(q,b))||(ringN<ring.length&&feeders.some(F=>F.q.slice(0,NLR).some(q=>canBoard(q,b)))))});/* Dec 20: also full pace while its riders wait at the front of a road line, so empty spots reach the roads fast and they step straight in *//* Dec 20 (his rule): 3x only while a parked car has matching riders on the loop; otherwise the loop strolls 30% slower so he sees there's nothing to wait for */
  // no parked car matches anyone yet: the loop strolls 30% slower; a matching car parks: everyone walks 3x until it fills.
  // Every change in pace eases in and out (smoothed twice, so there is no sudden start or stop of the slow-down).
- const tgtK=rush?3:boarding?+(globalThis.__boostK||3):(!waiting?1:!pourDone?1.85:fill<.85?1.4:1)*(pourDone?.7:1);
+ const tgtK=rush?3:boarding?+(globalThis.__boostK||(grouped()?2:3)):/* levels 1-200 (his pick, Dec 21): 2x while matching riders wait, calmer */(!waiting?1:!pourDone?1.85:fill<.85?1.4:1)*(pourDone?.7:1);
  crowdKt=(crowdKt??crowdK)+(tgtK-(crowdKt??crowdK))*Math.min(1,dt*2.4);crowdK+=(crowdKt-crowdK)*Math.min(1,dt*2.4);
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi,phiDelta=ringV*dt;phi+=phiDelta;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
    for(let n=0;n<NLR;n++){const q=frontPick(F);if(!q)break;const l=entryLane(r,q);if(l<0)break;const i=r*NLR+l;
-    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.dx=q.x;q.dy=q.y;q.ds=q.dl=undefined;q.ent=1;q.sx=q.x;q.sy=q.y;q.et=-q.j*.18;q.fF=F;ring[i]=q;ringN++}}
+    F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.dx=q.x;q.dy=q.y;q.ds=q.dl=undefined;q.ent=1;q.ec=i;q.sx=q.x;q.sy=q.y;q.et=-q.j*.18;q.fF=F;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
  // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 25 a second, in its own file
@@ -256,10 +323,19 @@ function updateCrowd(dt){
  crowdGather(dt);
  // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
  // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
- crowdClock+=dt;const walkDs=[];for(const w of ring)if(w&&w.walk&&w.ds!==undefined)walkDs.push(w.ds);
+ crowdClock+=dt;const walkDs=[];{const tw={},tn={};for(const w of ring){if(!w)continue;const k=crowdKey(w);tn[k]=(tn[k]||0)+1;if(w.walk)tw[k]=(tw[k]||0)+1}crowdShift={};for(const k in tn)crowdShift[k]=(tw[k]||0)/tn[k]}
+ // a rider walking past others uses the inside edge and the nearest people half-step aside; when most of a color moves
+ // together (stepping up after boardings) the block keeps its shape instead
+ for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(grouped()&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
+  if(q.ent&&grouped()){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
+   /* it steps onto the spot it came to at the road's end (never straight across the loop); the line then carries it along the lane to its place */
+   const e0=q.ec??i,[cx,cy]=cellXY(RP,Math.floor(e0/NLR),e0%NLR);if(q.ev===undefined){q.ev=0;q.dx=q.dx??q.sx;q.dy=q.dy??q.sy}
+   const ddx=cx-q.dx,ddy=cy-q.dy,d=Math.hypot(ddx,ddy),A=420;q.ev=Math.min(walkCap()+Math.max(0,ringV),q.ev+A*dt,Math.sqrt(2*A*d)+Math.max(0,ringV));const st=Math.min(d,q.ev*dt);
+   if(d>1e-6){q.dx+=ddx/d*st;q.dy+=ddy/d*st}q.ox=q.dx-cx;q.oy=q.dy-cy;
+   if(d-st<.4){q.ent=0;q.ev=undefined;q.ox=q.oy=0;q.dx=cx;q.dy=cy;[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0;if(HEAL)joiners.push(q)}continue}
   if(q.ent){q.et+=dt;const u=Math.max(0,Math.min(1,q.et/(.95/Math.min(1.25,Math.sqrt(crowdK))))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;
    if(u>=1){q.ent=0;q.ox=q.oy=0;[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0}continue}
   if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=d*kRing;q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
@@ -273,18 +349,23 @@ function updateCrowd(dt){
   // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
   // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
   // the line steps up like real people: when the spot ahead opens, each person moves a beat after the one in front
-  if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)}
+  if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||grouped()?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
-  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=wrapArc(ts-q.ds),W=2.4*(.88+.24*q.j),AM=300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
+  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>grouped()&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=grouped()&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(grouped()?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
   const dlm=laneMax();q.walk=Math.abs(delta)>ROWR*1.6;
-  if(q.walk)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane
-  else if(ins*tdl>0){ // only the one or two people on the inside near a passer-by half-step aside, then step back
+  q.edge=!!(q.walk&&!grouped()&&globalThis.__edgeG!==true||q.walk&&grouped()&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
+  else if(ins*tdl>0&&!(grouped()&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
   tdl=Math.max(-dlm,Math.min(dlm,tdl));
-  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));q.vs=Math.max(-90,Math.min(90,(q.vs||0)+as*dt));if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
-  let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
+  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
+  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=grouped()?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
+ if(grouped()&&state==='play'&&globalThis.__pack===true)packLine(); /* his pick (Dec 21, "No waiting"): riders stay where they step onto the loop, like live; __pack=true lines them up by color instead */
+ {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
+ // every so often, the smallest stray patch of a color walks over to its color's block, one rider at a time
+ if(grouped()&&HEAL&&state==='play'&&(healT-=dt)<=0){healT=.15;const runs=loopRuns(),small={};for(const r of runs){const o=small[r.k];if(!o)small[r.k]={r,n:1};else{o.n++;if(r.cells.length<o.r.cells.length)o.r=r}}
+  for(const k in small){if(small[k].n<2)continue;const cells=small[k].r.cells;const q=ring[cells[cells.length-1]];if(q&&!q.ent&&!q.walk&&!joiners.includes(q))joinColor(q)}}
  updateLinesOnly(dt)}
 function updateLinesOnly(dt){
  // waiting lines: each rider walks down its road to its place in line
@@ -300,7 +381,7 @@ function updateLinesOnly(dt){
   const beat=front?0:.05+q.j*.04,held=gap>.05&&(q.v||0)<2&&(q.st||0)<beat;
   if(q.wk===undefined)aheadGo[q.lane]=(q.v||0)>8&&!held;
   if(held){mvd=0}
-  else if(gap>.05){const wk=Math.min(crowdK,1.3),top=Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk;q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
+  else if(gap>.05){const wk=grouped()?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(grouped()?walkCap()*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
   else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
   else{q.pd=tpd;q.v=0}
   // single file: nobody walks past the person ahead of them in their lane (Parkle 1 keeps the line in order)
@@ -312,7 +393,12 @@ function updateLinesOnly(dt){
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
 // the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
-function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);let best=null;const seen=new Array(NLR).fill(0);let n=0;
+function frontPick(F){if(globalThis.__noLeft)return frontPick0(F);
+ return frontPick0b(F)}
+function frontPick0(F){const g=globalThis.__qOff;globalThis.__qOff=true;try{return frontPick0b(F)}finally{globalThis.__qOff=g}}
+function frontPick0b(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);
+ // Dec 20 (his rule, levels 1-200 first): with two roads the left line empties first; the right line waits until no earlier rider is left on it
+ if(grouped()&&feeders.length>1&&F!==feeders[0]&&feeders[0].q.some(q=>q.seq<(F.q[0]?F.q[0].seq:1e9)))return null;let best=null;const seen=new Array(NLR).fill(0);let n=0;
  for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
  return best&&best.seq<=other+NLR*3?best:null}
 function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;
@@ -335,7 +421,10 @@ function departureJuice(b,sx,sy){
  chainN=chainNext(chainN,chainLast,time);chainLast=time;objFullDeparture(b);
  const still=motionStill(),dst=lv?districtStyleFor(lv.n):null;
  if(chainN>=2){
-  fx.push({k:'chain',n:chainN,x:sx,y:sy-52,t:0,life:1.15,still,c:dst?dst.accent:'#e8572a'});
+  // Dec 21 (his pick): the Chain label sits in the grass island inside the loop, so it covers no riders, lines, cars or
+  // spots, and a new one replaces the last so two never stack
+  for(let k=fx.length-1;k>=0;k--)if(fx[k].k==='chain')fx.splice(k,1);
+  fx.push({k:'chain',n:chainN,x:L.ocx,y:L.ocy,isl:1,t:0,life:1.15,still,c:dst?dst.accent:'#e8572a'});
   if(!still){
    const cols=dst?[dst.accent,dst.accent2,'#ffd02b','#ffffff']:['#ffd02b','#ffffff','#ff7aa8'];
    for(let k=0;k<14+chainN*6;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*22,y:sy-14,vx:(Math.random()-.5)*300,vy:-140-Math.random()*240,g:560,t:0,life:.8+Math.random()*.5,c:cols[k%cols.length],r:Math.random()*6});
@@ -408,7 +497,7 @@ function updateStep(dt,realDt){time+=dt;
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
- for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=250*BOARD_K*dt*pk*(rush?1.8:1);if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
+ for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play')checkEnd(dt);

@@ -46,12 +46,13 @@ const ent=G.ring[2*NLR];ent.ent=1;const entCell=G.ring.indexOf(ent);
 const counts=()=>{const c={};for(const q of G.ring)if(q)c[q.c]=(c[q.c]||0)+1;return c};
 const before=counts(),cellsBefore=G.ring.slice();
 let moved=0;for(let t=0;t<40;t++)moved+=G.regroupCrowd();
-// conveyor (Dec 20, matching the reference clip): nobody is re-sorted on the loop, so every rider's target is their own spot
+// Dec 21 (levels 1-200): the loop is one line in arrival order (tests/queue-loop-live.js checks the blocks while playing);
+// the display gather itself never re-sorts anyone
 ok(G.ring.every((q,i)=>!q||q.ct===undefined||q.ct===i),'conveyor: every rider targets their own spot (moved '+moved+')');
 ok(JSON.stringify(counts())===JSON.stringify(before),'rider color counts unchanged');
 ok(G.ring.every((q,i)=>q===cellsBefore[i]),'logical ring cells never move (mechanics untouched)');
 const runs=G.crowdRuns();
-/* Dec 19: riders keep their own place (no gathering walks), so color runs are not required */
+
 ok(G.ring.indexOf(lug)===lugCell&&lug.ct!==undefined,'hidden luggage gathers as grey, not by secret color');
 ok(G.ring.indexOf(grp)===grpCell,'tourist group logical cell untouched');
 ok(G.ring.indexOf(ent)===entCell,'entering rider logical cell untouched');
@@ -60,8 +61,12 @@ G.startLevel(56);
 let prev=new Map(),maxStep=0;
 for(let t=0;t<60*14;t++){G.updateCrowd(1/60);
  for(const[q,x,y]of G.pos()){const p=prev.get(q);if(p)maxStep=Math.max(maxStep,Math.hypot(x-p[0],y-p[1]));prev.set(q,[x,y])}}
+// riders far from their color walk briskly (his 1.5 s rule), still never a jump
 ok(maxStep<6,'no teleport: max display step/frame '+maxStep.toFixed(2)+'px');
 const runs56=G.crowdRuns();
+// levels 201+ keep today's conveyor loop until their phase: every rider keeps their own spot
+G.startLevel(250);for(let t=0;t<60*4;t++)G.updateCrowd(1/60);
+ok(G.ring.every((q,i)=>!q||q.ct===undefined||q.ct===i),'levels 201+: conveyor unchanged, every rider targets their own spot');
 /* Dec 19: riders keep their own place (no gathering walks), so color runs are not required */
 // Entry lane: empty row next to a solid color block picks a lane by that color.
 G.ring.fill(null);

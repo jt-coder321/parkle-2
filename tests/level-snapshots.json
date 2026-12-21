@@ -4,7 +4,7 @@
   "levels": [
     {
       "level": 1,
-      "hash": "34f51abb670f8e171301646dd1443834502424387a1a19e160456fdc38fbe5f7",
+      "hash": "f5bec26bfc67280c26b643e7d42518c5a8635544ae2334eee64f9399a7084ce9",
       "tier": "e",
       "hard": false,
       "super": false,
@@ -42,7 +42,7 @@
         "4": 120,
         "7": 144
       },
-      "queueRuns": 10,
+      "queueRuns": 8,
       "garages": 0,
       "barriers": 0,
       "split": false,
@@ -68,7 +68,7 @@
     },
     {
       "level": 4,
-      "hash": "50f5e48a72579c9ae85ffff20b56f1f7a7709e88a10a809a67e66d7230b9e65a",
+      "hash": "e89f35134892d8039e0f68775ddf13ee8f596931c8dc43a2f36b5e3ead337db3",
       "tier": "m",
       "hard": false,
       "super": false,
@@ -108,7 +108,7 @@
         "2": 104,
         "6": 96
       },
-      "queueRuns": 24,
+      "queueRuns": 16,
       "garages": 0,
       "barriers": 0,
       "split": false,
@@ -134,7 +134,7 @@
     },
     {
       "level": 9,
-      "hash": "fc3b6cd306616ff1a9d3f7a8d8f7b7f6f65034e0a4e8c47dc11210719fcfdb72",
+      "hash": "53eb8e5559b0030a6a86ca27669ceef3613056c3e5a8a16334bf06096bcc1aee",
       "tier": "m",
       "hard": false,
       "super": false,
@@ -176,7 +176,7 @@
         "6": 48,
         "8": 40
       },
-      "queueRuns": 23,
+      "queueRuns": 18,
       "garages": 0,
       "barriers": 1,
       "split": false,
@@ -202,7 +202,7 @@
     },
     {
       "level": 18,
-      "hash": "f0b213a0ef5efd03f2c73f6149bed122b420bcb29603d40231f25c63c006561e",
+      "hash": "93da53e25ae385d834018648b991534f77c78e530ca4274cde9e6350b27afc8f",
       "tier": "e",
       "hard": false,
       "super": false,
@@ -250,7 +250,7 @@
         "8": 32,
         "9": 24
       },
-      "queueRuns": 320,
+      "queueRuns": 21,
       "garages": 0,
       "barriers": 0,
       "split": false,
@@ -276,7 +276,7 @@
     },
     {
       "level": 29,
-      "hash": "2c9d4776e108b36d4a9ac23bd6328c5bd46aac4621a50505068471e272cb8d6e",
+      "hash": "eb6cc550e1639b8e87ca3ae74b69565c9c80eb6fc7b023a9444d038bc34f3002",
       "tier": "h",
       "hard": true,
       "super": false,
@@ -328,7 +328,7 @@
         "9": 32,
         "10": 6
       },
-      "queueRuns": 390,
+      "queueRuns": 21,
       "garages": 0,
       "barriers": 0,
       "split": false,
@@ -354,7 +354,7 @@
     },
     {
       "level": 60,
-      "hash": "018f0289ac085727aaabd961d312ed9c5a94781a2003b1ba445cb27fc5c2ad9b",
+      "hash": "27e52f89231fe006956c50c8bf22bf93fba76f8fcd7e686b403203f7cf5d9a6f",
       "tier": "x",
       "hard": true,
       "super": true,
@@ -403,7 +403,7 @@
         "8": 48,
         "9": 64
       },
-      "queueRuns": 432,
+      "queueRuns": 23,
       "garages": 2,
       "barriers": 0,
       "split": false,
@@ -429,7 +429,7 @@
     },
     {
       "level": 130,
-      "hash": "0c8cd993b8d0a32519b9a7dcb6b80204461ff092d1e17353e6b67f455de18a05",
+      "hash": "1796547bf8a1057ad92a817b67aa67fdf7860d2594a63400b8d4d12b3d323936",
       "tier": "x",
       "hard": true,
       "super": true,
@@ -479,7 +479,7 @@
         "8": 48,
         "9": 72
       },
-      "queueRuns": 448,
+      "queueRuns": 29,
       "garages": 1,
       "barriers": 1,
       "split": false,
