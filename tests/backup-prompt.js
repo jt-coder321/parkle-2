@@ -22,7 +22,7 @@ S.max=29;S.level=29;S.won={1:1,2:1};
 ok(G.backupPromptDue(),'existing player due');
 document.getElementById('title').hidden=false;document.getElementById('modal').hidden=true;
 ok(G.maybeBackupPrompt(),'prompt shows on home');
-ok(/Save progress/.test(G.mcard)&&/Copy code/.test(G.mcard),'prompt copy CTA');
+ok(/Save progress/.test(G.mcard)&&/Show code/.test(G.mcard),'prompt show-code CTA');
 ok(!G.maybeBackupPrompt(),'prompt once per session');
 press('copy');ok(/Back up progress/.test(G.mcard)&&/Copy code/.test(G.mcard),'prompt opens backup code');
 press('copy');

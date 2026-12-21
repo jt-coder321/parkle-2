@@ -335,22 +335,28 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.locator('.levelsc button[data-a="lvback"]').click();
     await assertVisible(page, '#btnPlay', 'home after levels back');
 
-    // Discoverability: How to Play from home, Home from Settings.
-    await page.locator('#btnHow').click();
-    await assertVisible(page, '#mcard h2', 'How to Play heading');
+    // Home: Free Rewards (not How to Play); How to Play lives in Settings.
+    ok(await page.locator('#btnHow').count() === 0, 'no How to Play button on home');
+    await page.locator('#btnGift').click();
+    await assertVisible(page, '#mcard h2', 'Rewards heading from home');
+    await page.locator('#mcard button[data-a="close"]').click();
+    await assertVisible(page, '#btnPlay', 'home after Rewards close');
+    await page.locator('#btnSet2').click();
+    ok(await page.locator('#mcard button[data-a="sback"]').count() === 0,
+      'Settings has no redundant Back row');
+    ok(await page.locator('#mcard button[data-a="shome"]').count() === 0,
+      'Settings from home has no redundant Home row');
+    await page.locator('#mcard button[data-a="show"]').click();
+    await assertVisible(page, '#mcard h2', 'How to Play heading from Settings');
     const howText = await page.locator('#mcard').innerText();
     ok(['Goal 0/5','Task 0/2','Par 18','Route 0/10','Streak'].every(t => howText.includes(t)),
       `How to Play explains chips (${howText.replace(/\n/g, ' | ')})`);
     await assertNoHorizontalOverflow(page, 'how to play');
     await screenshot(page, 'how-to-play');
     await page.locator('#mcard button[data-a="hback"]').click();
-    await assertVisible(page, '#btnPlay', 'home after How to Play back');
-    await page.locator('#btnSet2').click();
-    await assertVisible(page, '#mcard button[data-a="shome"]', 'Settings Home button');
-    ok((await page.locator('#mcard').innerText()).includes('Back'),
-      'Settings shows clear Back label');
-    await page.locator('#mcard button[data-a="shome"]').click();
-    await assertVisible(page, '#btnPlay', 'home after Settings Home');
+    await assertVisible(page, '#mcard button[data-a="show"]', 'back to Settings after How to Play');
+    await page.locator('#mcard button[data-a="sdone"]').click();
+    await assertVisible(page, '#btnPlay', 'home after Settings back');
     ok((await page.locator('#btnRoute').innerText()).includes('District Route opens at Level 41'),
       'home route card shows district and momentum');
     ok(await page.evaluate(() => !!document.querySelector('#routeHomeArt .landmarksvg')),
@@ -449,7 +455,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
       'in-game menu button labelled Menu');
     await page.locator('#btnPause').click();
     await assertVisible(page, '#mcard button[data-a="home"]', 'pause Home button');
-    await assertVisible(page, '#mcard button[data-a="how"]', 'pause How to Play button');
+    ok(await page.locator('#mcard button[data-a="how"]').count() === 0, 'no How to Play in pause menu');
+    ok(await page.locator('#lvgrid').count() === 0, 'no embedded level grid in pause menu');
     await page.locator('#mcard button[data-a="home"]').click();
     await assertVisible(page, '#btnPlay', 'home after pause Home');
     await page.locator('#btnPlay').click();
@@ -772,7 +779,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
       document.getElementById('obj').textContent.length > 0, null, {polling: 100});
     const hudBudget = await page.evaluate(() => {
       const hud = document.getElementById('hud').getBoundingClientRect();
-      const chips = ['arc', 'obj', 'req', 'mast'].map(id => {
+      const chips = ['obj', 'req', 'mast'].map(id => {
         const el = document.getElementById(id), r = el.getBoundingClientRect();
         return {id, text: el.textContent, hidden: el.hidden, h: r.height, top: r.top, bottom: r.bottom};
       });

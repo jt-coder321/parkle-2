@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.31 — Dec 20 — Levels 101 to 200 are tougher
+
+- A smaller middle loop, more colors and more blocked cars
+- 4 open spots on every level, every level checked to be winnable
+
 ## v5.30 — Dec 20 — Levels 201 to 300 are tougher
 
 - A smaller middle loop, more colors and more blocked cars

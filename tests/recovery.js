@@ -82,7 +82,7 @@ ok(/updateSafePoint\(\)\{return state==='title'\|\|state==='won'\}/.test(mech) &
 ok(/persist\(\);try\{checkUpdate\('win'\)\}/.test(g2), 'web update: checks again on level complete, after progress persisted');
 ok(/newBuild\)\{persist\(\);try\{checkUpdate\('win'\)\}/.test(g2), 'web update: known stale build blocks Next into another level');
 ok(!/askUpdate,1200/.test(g1), 'web update: no forced update at level start');
-ok(sw.includes('version') && sw.includes('network only, never cached') && sw.includes('parkle2-v3'),
+ok(sw.includes('version') && sw.includes('network only, never cached') && sw.includes('parkle2-v4'),
   'web update: service worker never caches version.json, cache bumped');
 ok(/updateViaCache:'none'/.test(head), 'web update: service worker script itself bypasses HTTP cache');
 ok(/## v4\.4 /.test(archive), "What's New v4.4 entry archived");
