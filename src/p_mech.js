@@ -348,6 +348,7 @@ const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color
 const NOTES=[
  {version:'5.28',date:'Dec 20',category:'levels',title:'Levels 11 to 100 are tougher',items:['A smaller middle loop, more colors and more blocked cars','Every level checked to be winnable']},
  {version:'5.26',date:'Dec 20',category:'fix',title:'Replays pay no coins',items:['Replaying a level you already beat pays no coins','The bonus multiplier only shows on new levels']},
+ {version:'5.29',date:'Dec 20',category:'levels',title:'Levels 101 to 200 retuned',body:['More colors, decoys, heavy and tandem vehicles','4 open spots on every level, middle loop holds over 30% of riders']},
  {version:'5.27',date:'Dec 20',category:'vehicles',title:'Bigger car, more seats',body:['Every vehicle size now means one seat count: wagon 8, shuttle 16, coach 24, double bus 40','The double bus has two decks and 12 black dots on top','Levels 1 to 100 retuned so each difficulty plays at its target, with 4 open spots on every level']},
  {version:'5.25',date:'Dec 20',category:'levels',title:'Levels 301 to 400 retuned',items:['Each difficulty now plays the way it should','Every level checked to be winnable']},
  {version:'5.24',date:'Dec 20',category:'levels',title:'Levels 201 to 300 retuned',items:['Each difficulty now plays the way it should','Every level checked to be winnable']},
