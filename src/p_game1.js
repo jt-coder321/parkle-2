@@ -592,6 +592,29 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  }
  if(D.gone.length!==buses.length)return null;return queue;
 }
+// Dec 20 (his rules): the waiting lines stand in color groups so the player can see which color comes next, and with
+// two roads the left line goes first and empties before the right one starts. The planned arrival order is kept as
+// closely as possible: a block of riders is only pulled forward to join the same color standing within the next
+// QGROUP_W riders, so nobody arrives far earlier than planned. Tourist groups and hidden-luggage riders stay whole,
+// luggage groups by its grey look (never by its secret color). Wave-car riders keep their own block and join the line
+// between two color groups when their car arrives. Returns [{q,i,f,s}]: rider, original index, road, new order.
+const QGROUP_W=globalThis.__qW??12;
+function lineUp(queue,nf,n){const key=q=>q.lug?'L':q.c;const out=[];
+ if(globalThis.__qOff===true||n>200){queue.forEach((q,i)=>out.push({q,i,f:nf===1?0:q.f,s:i}));return out}
+ // atomic blocks: consecutive riders with the same look and tourist group
+ const blocks=[];queue.forEach((q,i)=>{if(q.wv!==undefined)return;const b=blocks[blocks.length-1];
+  if(b&&b.k===key(q)&&b.g===(q.g||0)&&b.last===i-1){b.r.push(i);b.last=i}else blocks.push({k:key(q),g:q.g||0,r:[i],last:i,pos:i})});
+ const order=[],used=new Array(blocks.length).fill(false);
+ for(let a=0;a<blocks.length;a++){if(used[a])continue;used[a]=true;const grp=[blocks[a]];let lim=blocks[a].last+QGROUP_W;
+  for(let b=a+1;b<blocks.length&&blocks[b].pos<=lim;b++){if(used[b]||blocks[b].k!==blocks[a].k)continue;used[b]=true;grp.push(blocks[b]);lim=blocks[b].last+QGROUP_W}
+  order.push(grp.flatMap(b=>b.r))}
+ // the left road takes the first half of the groups (whole groups only), the right road the rest
+ const tot=order.reduce((a,g)=>a+g.length,0);let acc=0,s=0;const fOf={},sOf={},gStart={};
+ order.forEach(g=>{const f=nf===1?0:acc<tot/2?0:1;acc+=g.length;const s0=s;g.forEach(i=>{fOf[i]=f;sOf[i]=s;gStart[i]=s0;out.push({q:queue[i],i,f,s:s++})})});
+ // wave riders: placed just before the group of the rider who originally followed them, on that rider's road
+ const waves={};queue.forEach((q,i)=>{if(q.wv===undefined)return;let j=i+1;while(j<queue.length&&queue[j].wv!==undefined)j++;
+  const at=j<queue.length?gStart[j]:s;const f=j<queue.length?fOf[j]:(nf===1?0:1);(waves[q.wv]=waves[q.wv]||{at,f,n:0});const w=waves[q.wv];out.push({q,i,f:w.f,s:w.at-.5+(w.n++)*1e-4})});
+ return out}
 // ===== second wave: from level 100, after a set number of vehicles leave, 1-5 new cars drive into the free space =====
 function waveSpec(n,tier){if(n<100)return null;const W=tier==='e'?(n>=300?1:0):tier==='m'?(n>=375?2:1):(n>=375?3:2);if(!W)return null;
  const fr=W===1?[.4]:W===2?[.3,.6]:[.25,.45,.65],lo=n>=250?2:1,hi=Math.min(5,2+Math.floor((n-100)/100));return{W,fr,lo,hi}}
@@ -793,7 +816,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
  ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;crowdKt=undefined;pourDone=false;lvT=0;seqMin=0;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
- waveRid={};waveChipTxt=null;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
+ waveRid={};waveChipTxt=null;lineUp(lv.queue,feeders.length,lv.n).forEach(({q,i,f,s})=>{const F=feeders[f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:s,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt

@@ -115,7 +115,9 @@ let crowdK=1,crowdKt,pourDone=false;
 // consecutive seq, so it stays together). Hidden luggage gathers as its own
 // grey block, never by its secret color.
 const crowdKey=q=>!q?-1:(q.lug&&fulls<1)?99:q.c;
-const CONVEYOR=true;let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
+// Dec 20 (his rule): riders walk to their own color on the loop, so the gather path is on
+// released in phases: levels 1-200 first (his pick, Dec 20); 201+ keep the conveyor loop until a later phase
+const GROUP_MAX=200,grouped=()=>!!(lv&&lv.n<=GROUP_MAX)&&globalThis.__qOff!==true,CONV=()=>globalThis.__conv===true||!grouped();let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
 function crowdScore(i,c){if(c<0||!NR)return 0;const r=Math.floor(i/NLR),l=i%NLR;let n=0;
  for(const[rr,ll,w]of[[r,l-1,3],[r,l+1,3],[(r+NR-1)%NR,l,1],[(r+1)%NR,l,1]]){if(ll<0||ll>=NLR)continue;const q=ring[rr*NLR+ll];if(q&&crowdKey(q)===c)n+=w}
  return n}
@@ -139,7 +141,7 @@ function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
  // conveyor (how the reference bus game moves its crowd): every rider keeps the spot they stepped into and the whole
  // loop turns as one piece. Color blocks come from the order people stand in on the road; nobody re-sorts on the loop,
  // so nobody walks across the crowd. Riders of a parked car's color peel off as they pass the opening.
- if(CONVEYOR){for(const e of list){e.q.ct=e.i;e.q.rk=0;const[tx,ty]=cellXY(rp,Math.floor(e.i/NLR),e.i%NLR);e.q.tx=tx;e.q.ty=ty}return 0}
+ if(CONV()){for(const e of list){e.q.ct=e.i;e.q.rk=0;const[tx,ty]=cellXY(rp,Math.floor(e.i/NLR),e.i%NLR);e.q.tx=tx;e.q.ty=ty}return 0}
  const last={};list.forEach((e,k)=>{last[e.c]=k});
  list.forEach((e,k)=>{const tgt=k;e.q.ct=tgt;e.q.rk=last[e.c]-k; // rk: place in its color line counted from the front
   const[cx,cy]=cellXY(rp,Math.floor(e.i/NLR),e.i%NLR),[tx,ty]=cellXY(rp,Math.floor(tgt/NLR),tgt%NLR);
@@ -156,7 +158,7 @@ const regroupCrowd=()=>crowdGather(1/60);
 const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;const cs0=g=>g>ROWT*2.4;
 // the furthest a rider's centre may sit from the middle of the lane: their whole body always stays between the
 // lane's edges, never over the island or the grass outside
-const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;
+const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const GW=globalThis.__gw??6,GA=globalThis.__ga??1500,GV=globalThis.__gv??380;
 // +1 when a positive lane offset points toward the island at this spot on the loop, -1 when it points outward
 function inSide(ds){const p=ringAt(ds);return(-Math.sin(p.a)*(L.ocx-p.x)+Math.cos(p.a)*(L.ocy-p.y))>0?1:-1}
 function arcXY(ds,dl){const p=ringAt(ds);return[p.x-Math.sin(p.a)*dl,p.y+Math.cos(p.a)*dl]}
@@ -184,7 +186,7 @@ let introT=0;
 function walkPath(q,F,pd0,lane){const pa=feedPath(F),o=(lane-(NLR-1)/2)*LANE,pts=[];
  for(let d=pd0;d>HW;d-=4){const p=pathAt(pa,d);pts.push([p.x-Math.sin(p.a)*o,p.y+Math.cos(p.a)*o])}
  const pe=pathAt(pa,HW);const e0=[pe.x-Math.sin(pe.a)*o,pe.y+Math.cos(pe.a)*o];pts.push(e0);
- const[ds0,dl0]=arcProject(e0[0],e0[1]),delta=wrapArc(q.ds-ds0),n=Math.max(2,Math.ceil(Math.abs(delta)/5)),walk=CONVEYOR?q.dl:inSide(ds0)*laneMax();
+ const[ds0,dl0]=arcProject(e0[0],e0[1]),delta=wrapArc(q.ds-ds0),n=Math.max(2,Math.ceil(Math.abs(delta)/5)),walk=CONV()?q.dl:inSide(ds0)*laneMax();
  for(let k=1;k<=n;k++){const u=k/n,s=ds0+delta*u,rem=Math.abs(delta)*(1-u),toW=Math.min(1,Math.abs(delta)*u/18),toS=rem<ROWR*1.4?1-rem/(ROWR*1.4):0;
   const dl=lerp(lerp(dl0,walk,toW),q.dl,toS*toS*(3-2*toS));pts.push(arcXY(s,dl))}
  const len=[0];for(let k=1;k<pts.length;k++)len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
@@ -260,7 +262,7 @@ function updateCrowd(dt){
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
-  if(q.ent){q.et+=dt;const u=Math.max(0,Math.min(1,q.et/(.95/Math.min(1.25,Math.sqrt(crowdK))))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;
+  if(q.ent){q.et+=dt;const farE=q.ct!==undefined&&Math.abs(Math.floor(q.ct/NLR)-Math.floor(i/NLR))>1,u=Math.max(0,Math.min(1,q.et/((farE?.6:.95)/Math.min(1.25,Math.sqrt(crowdK))))),e=u*u*(3-2*u),[cx,cy]=cellXY(RP,Math.floor(i/NLR),i%NLR);q.ox=(q.sx-cx)*(1-e);q.oy=(q.sy-cy)*(1-e);q.dx=cx+q.ox;q.dy=cy+q.oy;
    if(u>=1){q.ent=0;q.ox=q.oy=0;[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0}continue}
   if(q.ox||q.oy){const d=Math.hypot(q.ox,q.oy),st=d*kRing;q.ox-=q.ox/d*st;q.oy-=q.oy/d*st;if(Math.abs(q.ox)+Math.abs(q.oy)<.05)q.ox=q.oy=0}
   // Parkle 1 gather, on the track: the loop carries the rider forward with
@@ -275,14 +277,14 @@ function updateCrowd(dt){
   // the line steps up like real people: when the spot ahead opens, each person moves a beat after the one in front
   if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)}
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
-  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=wrapArc(ts-q.ds),W=2.4*(.88+.24*q.j),AM=300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
+  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=wrapArc(ts-q.ds),far=Math.abs(delta)>ROWR*1.6,W=(far?GW:2.4)*(.88+.24*q.j),AM=far?GA:300,VM=far?GV:90,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE; // Dec 20 (his rule): a rider far from their color walks briskly so they reach it within 1.5 s
   const dlm=laneMax();q.walk=Math.abs(delta)>ROWR*1.6;
   if(q.walk)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane
   else if(ins*tdl>0){ // only the one or two people on the inside near a passer-by half-step aside, then step back
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
   tdl=Math.max(-dlm,Math.min(dlm,tdl));
-  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));q.vs=Math.max(-90,Math.min(90,(q.vs||0)+as*dt));if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
+  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt));if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
   let al=W*W*(tdl-q.dl)-2*W*(q.vl||0);al=Math.max(-AM,Math.min(AM,al));q.vl=Math.max(-60,Math.min(60,(q.vl||0)+al*dt));q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  updateLinesOnly(dt)}
@@ -312,7 +314,9 @@ function updateLinesOnly(dt){
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
 // the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
-function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);let best=null;const seen=new Array(NLR).fill(0);let n=0;
+function frontPick(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);
+ // Dec 20 (his rule): with two roads the left line empties first; the right line waits until no earlier rider is left on it
+ if(grouped()&&feeders.length>1&&F!==feeders[0]&&feeders[0].q.some(q=>q.seq<(F.q[0]?F.q[0].seq:1e9)))return null;let best=null;const seen=new Array(NLR).fill(0);let n=0;
  for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
  return best&&best.seq<=other+NLR*3?best:null}
 function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;
