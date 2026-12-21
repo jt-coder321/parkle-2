@@ -361,7 +361,7 @@ function updateCrowd(dt){
   let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
   const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=grouped()?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
- if(grouped()&&state==='play')packLine();
+ if(grouped()&&state==='play'&&globalThis.__pack===true)packLine(); /* his pick (Dec 21, "No waiting"): riders stay where they step onto the loop, like live; __pack=true lines them up by color instead */
  {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
  // every so often, the smallest stray patch of a color walks over to its color's block, one rider at a time
  if(grouped()&&HEAL&&state==='play'&&(healT-=dt)<=0){healT=.15;const runs=loopRuns(),small={};for(const r of runs){const o=small[r.k];if(!o)small[r.k]={r,n:1};else{o.n++;if(r.cells.length<o.r.cells.length)o.r=r}}
@@ -381,7 +381,7 @@ function updateLinesOnly(dt){
   const beat=front?0:.05+q.j*.04,held=gap>.05&&(q.v||0)<2&&(q.st||0)<beat;
   if(q.wk===undefined)aheadGo[q.lane]=(q.v||0)>8&&!held;
   if(held){mvd=0}
-  else if(gap>.05){const wk=grouped()?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(grouped()?walkCap()*.85:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
+  else if(gap>.05){const wk=grouped()?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(grouped()?walkCap()*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
   else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
   else{q.pd=tpd;q.v=0}
   // single file: nobody walks past the person ahead of them in their lane (Parkle 1 keeps the line in order)

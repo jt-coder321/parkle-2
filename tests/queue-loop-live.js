@@ -32,6 +32,7 @@ const SRC=require('fs').readFileSync(require('path').join(__dirname,'game.js'),'
 const shrinkMsg=!drawCall?'crowd draw call not found (check by eye that riders are drawn at full size)':drawCall[1]!=='1'?'crowd riders drawn at scale '+drawCall[1]+', not 1':'';
 const CHECK_GAP=.5; // the loop is checked every 0.5 s
 const LV=(process.env.LV||'3,9,12,15,23,29,43,77,100,150,157').split(',').map(Number);
+const LOOPGROUP=process.env.LOOPGROUP==='1'; // his pick (Dec 21, "No waiting"): riders stay where they step on, so color blocks on the loop are reported, not required (LOOPGROUP=1 requires them)
 const QUICKT=+(process.env.QUICKT||1); // a rider that boards within this many seconds of settling on the loop needs no group
 const ORDER=process.env.ORDER!=='0'; // count color blocks by line order (default) or by distance (ORDER=0)
 const WALKOK=process.env.WALKOK==='1'; // riders walking up to their spot (a gap closing ahead) are in transit, like riders stepping on
@@ -91,9 +92,9 @@ for(const n of LV){G.g3=null;G.startLevel(n);
  for(const q of newR)if(onAt.has(q)&&!reached.has(q)&&clock-onAt.get(q)>=GRACE)never++;
  reachT.sort((a,b)=>a-b);const share=checks?alone/checks:0;
  const fails=[];if(rightEarly||openViol)fails.push('right road went before the left road finished ('+openViol+' in the opening fill, '+rightEarly+' during play)');
- if(never)fails.push(never+' new rider(s) never reached their color group');
- if(share>ISO)fails.push('riders alone again after reaching their color: '+alone+' of '+checks+' checks ('+(share*100).toFixed(1)+'%)');
- if(worstIsl>ISL)fails.push('loop split into '+worstIsl+' extra blocks'+(BYGROUP?' of one queue color group':' of one color')+' (at '+worstIslT.toFixed(1)+' s)');
+ if(never&&LOOPGROUP)fails.push(never+' new rider(s) never reached their color group');
+ if(share>ISO&&LOOPGROUP)fails.push('riders alone again after reaching their color: '+alone+' of '+checks+' checks ('+(share*100).toFixed(1)+'%)');
+ if(worstIsl>ISL&&LOOPGROUP)fails.push('loop split into '+worstIsl+' extra blocks'+(BYGROUP?' of one queue color group':' of one color')+' (at '+worstIslT.toFixed(1)+' s)');
  if(back)fails.push('backward steps on the loop '+back);if(outLane)fails.push('outside the lane '+outLane);if(pass)fails.push('passes in a road line '+pass);if(shrinkMsg&&shrinkMsg.indexOf('not 1')>0)fails.push(shrinkMsg);
  if(fails.length)bad++;
  console.log((fails.length?'FAIL ':'ok   ')+'L'+n+(two?'':' (one road)')+': '+(fails.length?fails.join('; '):'left first, color-grouped ('+alone+'/'+checks+' alone, extra blocks '+worstIsl+')')+(reachT.length?' | reached their color in '+reachT[reachT.length>>1].toFixed(2)+' s typical, '+reachT[reachT.length-1].toFixed(2)+' s slowest':'')+' ['+(frames*.016).toFixed(0)+' s played]')}
