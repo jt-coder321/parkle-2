@@ -720,7 +720,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>10&&lv.n<=100?(lv.tier==='e'?.34:lv.tier==='m'?.31:lv.tier==='h'?.30:.30):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
+function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>10&&lv.n<=100?(lv.tier==='e'?.27:lv.tier==='m'?.20:lv.tier==='h'?.18:.14):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
