@@ -49,32 +49,54 @@ function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.06*Math.max(wx,lz),h*.32,2.6
  const sh=new T.Shape();sh.moveTo(-W_+rr,-L_);sh.lineTo(W_-rr,-L_);sh.quadraticCurveTo(W_,-L_,W_,-L_+rr);sh.lineTo(W_,L_-rr);sh.quadraticCurveTo(W_,L_,W_-rr,L_);sh.lineTo(-W_+rr,L_);sh.quadraticCurveTo(-W_,L_,-W_,L_-rr);sh.lineTo(-W_,-L_+rr);sh.quadraticCurveTo(-W_,-L_,-W_+rr,-L_);
  const g=new T.ExtrudeGeometry(sh,{depth:Math.max(.01,h-2*bv),bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2,curveSegments:4});g.rotateX(-Math.PI/2);g.translate(0,bv,0);g.computeVertexNormals();return g}
 function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
-// a toy vehicle built along +x, nominal size: car 32x18, bus 56x18 (logical units); scaled to fit each call
-function buildVeh3(bus){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);const L_=bus?56:32,W_=18,parts={paint:[],light:[],hub:[]};
- const glass=mat3('#1f2a48',.1,.5),rub=mat3('#1b1e27',.85,0),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0);
- const mk=(geo,m,x,y,z,kind)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind)parts[kind].push(o);return o};
- const lift=3.2;let roof;
- if(bus){const bh=15;
-  // a chunky rounded body, a dark window band down both sides split by pillars, a roof hatch near the back
-  mk(geo3('bb2',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
-  mk(geo3('bw2',()=>rbox3(L_-9,W_+.7,5.6,1.6)),glass,-1,lift+bh-8.6,0);
-  const pg=geo3('bp2',()=>new T.BoxGeometry(1.6,5.8,W_+1.1));for(let i=0;i<5;i++)mk(pg,null,-L_/2+9.5+i*(L_-21)/4,lift+bh-5.8,0,'paint');
-  mk(geo3('bf3',()=>rbox3(1.6,W_-3,7.4,.6)),glass,L_/2-.2,lift+bh-10.4,0);mk(geo3('br3',()=>rbox3(1.4,W_-5,4.4,.6)),glass,-L_/2+.2,lift+bh-8.6,0);
-  mk(geo3('bk2',()=>rbox3(L_-4,W_+.3,2.2,2)),null,0,lift+1.2,0,'light');
-  mk(geo3('bh2',()=>rbox3(9,9,1.4,2.4)),null,-L_/2+12,lift+bh-.4,0,'light');roof=lift+bh+1;
- }else{const bh=8,ch=6.6,cf=L_*.14,cb=-L_*.3;
-  // a rounded body with a raised bubble cabin and a dark windshield
-  mk(geo3('cb2',()=>rbox3(L_,W_,bh,6.5)),null,0,lift,0,'paint');
-  mk(geo3('cc2',()=>rbox3(cf-cb,W_-3.2,ch,5)),glass,(cf+cb)/2,lift+bh-.8,0);
-  mk(geo3('cr2',()=>rbox3(cf-cb-4,W_-6,1.8,4)),null,(cf+cb)/2-.6,lift+bh-.8+ch-1,0,'paint');
-  mk(geo3('ck2',()=>rbox3(L_-3,W_+.3,2,2)),null,0,lift+1,0,'light');roof=lift+bh+ch;
+// a toy vehicle built along +x, one design per capacity (wagon 8, shuttle 16, coach 24,
+// double bus 40 with 12 black roof dots, limo 6 long and low); scaled to fit each call
+const vehKind=b=>b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
+function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);
+ const L_={8:32,16:40,24:48,40:58,6:52}[kind]||32,W_=kind>=40?20:18,parts={paint:[],light:[],hub:[]};
+ const glass=mat3('#1f2a48',.1,.5),rub=mat3('#1b1e27',.85,0),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0),
+  white=mat3('#ffffff',.35,0),gold=mat3('#ffcd3c',.3,.35),black=mat3('#141824',.5,0);
+ const mk=(geo,m,x,y,z,kind2)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind2)parts[kind2].push(o);return o};
+ const lift=3.2;let roof,bh;
+ if(kind>=40){bh=19; // double-stacked: two window decks, gold waist, 12 black dots on top
+  mk(geo3('d40b',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
+  mk(geo3('d40w1',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-13.5,0);
+  mk(geo3('d40w2',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-6.2,0);
+  mk(geo3('d40g',()=>rbox3(L_-3,W_+.8,2,1)),gold,0,lift+bh-10,0);
+  const dg=geo3('d40dot',()=>new T.CylinderGeometry(1.7,1.7,1.2,12));
+  for(let i=0;i<6;i++)for(const sz of[-1,1])mk(dg,black,-L_/2+10+i*(L_-22)/5,lift+bh+.4,sz*W_*.22);
+  mk(geo3('d40f',()=>rbox3(1.6,W_-3,8,.6)),glass,L_/2-.2,lift+bh-11,0);roof=lift+bh+1;
+ }else if(kind>=24){bh=14; // coach: panoramic glass canopy with a white cross spine and rear spoiler
+  mk(geo3('c24b',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
+  mk(geo3('c24g',()=>rbox3(L_-13,W_-2.5,4.6,4)),glass,-2,lift+bh-3.4,0);
+  mk(geo3('c24s1',()=>rbox3(L_-14,2.4,1.6,1)),white,-2,lift+bh+1.2,0);
+  mk(geo3('c24s2',()=>rbox3(2.4,W_-3,1.6,1)),white,-2,lift+bh+1.2,0);
+  mk(geo3('c24sp',()=>rbox3(3,W_-2,2.2,1)),null,-L_/2+2,lift+bh-1,0,'paint');
+  mk(geo3('c24k',()=>rbox3(L_-4,W_+.3,2.2,2)),null,0,lift+1.2,0,'light');roof=lift+bh+2;
+ }else if(kind>=16){bh=15; // shuttle: boxy and tall, white roof pod, door stripe
+  mk(geo3('s16b',()=>rbox3(L_,W_,bh,5)),null,0,lift,0,'paint');
+  mk(geo3('s16w',()=>rbox3(L_-10,W_+.7,5,1.6)),glass,-1,lift+bh-7.5,0);
+  mk(geo3('s16p',()=>rbox3(15,10,3,3)),white,-2,lift+bh-.6,0);
+  mk(geo3('s16d',()=>rbox3(L_-8,1.4,2.4,.8)),null,-1,lift+4.5,W_/2+.2,'light');
+  mk(geo3('s16f',()=>rbox3(1.6,W_-3,7,.6)),glass,L_/2-.2,lift+bh-9,0);roof=lift+bh+2.4;
+ }else if(kind===6){bh=7.5; // limo: long, low, gold stripe
+  mk(geo3('l6b',()=>rbox3(L_,W_-1,bh,6)),null,0,lift,0,'paint');
+  mk(geo3('l6g',()=>rbox3(20,W_-4.5,4.6,4)),glass,-2,lift+bh-.6,0);
+  mk(geo3('l6s',()=>rbox3(L_-6,W_-.2,1.4,1)),gold,0,lift+3.4,0);roof=lift+bh+4;
+ }else{bh=8;const ch=6.6,cf=L_*.14,cb=-L_*.3; // wagon: low bubble cabin with roof rails
+  mk(geo3('w8b',()=>rbox3(L_,W_,bh,6.5)),null,0,lift,0,'paint');
+  mk(geo3('w8c',()=>rbox3(cf-cb,W_-3.2,ch,5)),glass,(cf+cb)/2,lift+bh-.8,0);
+  mk(geo3('w8r',()=>rbox3(cf-cb-4,W_-6,1.8,4)),null,(cf+cb)/2-.6,lift+bh-.8+ch-1,0,'paint');
+  const rg=geo3('w8rail',()=>rbox3(cf-cb-3,1.3,1.3,.6));
+  for(const sz of[-1,1])mk(rg,white,(cf+cb)/2-.6,lift+bh+ch+.4,sz*(W_/2-4.2));
+  mk(geo3('w8k',()=>rbox3(L_-3,W_+.3,2,2)),null,0,lift+1,0,'light');roof=lift+bh+ch;
  }
  const hl=geo3('hl3',()=>new T.BoxGeometry(1,2.4,3.4)),tl=geo3('tl3',()=>new T.BoxGeometry(1,3.2,2.6));
- for(const sz of[-1,1]){mk(hl,head,L_/2-.05,lift+4.6,sz*(W_/2-3.4));mk(tl,tail,-L_/2+.05,lift+(bus?6:4.8),sz*(W_/2-2.8))}
+ for(const sz of[-1,1]){mk(hl,head,L_/2-.05,lift+4.6,sz*(W_/2-3.4));mk(tl,tail,-L_/2+.05,lift+(kind>=16?6:4.8),sz*(W_/2-2.8))}
  const wg=geo3('wh2',()=>{const q=new T.CylinderGeometry(3.9,3.9,3,16);q.rotateX(Math.PI/2);return q}),hg=geo3('hb2',()=>{const q=new T.CylinderGeometry(2.1,2.1,3.2,12);q.rotateX(Math.PI/2);return q});
- const ax=bus?[-L_/2+9,L_/2-10]:[-L_/2+7,L_/2-7];
+ const ax=kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
  for(const x of ax)for(const sz of[-1,1]){mk(wg,rub,x,3.9,sz*(W_/2-1.2));const h=new T.Mesh(hg,rub);h.position.set(x,3.9,sz*(W_/2-1));body.add(h);parts.hub.push(h)}
- return{g,body,parts,L:L_,W:W_,roof}}
+ return{g,body,parts,L:L_,W:W_,roof,kind}}
 function paintVeh3(V,hex,lt,dk){if(V.hex===hex)return;V.hex=hex;const pm=mat3(hex,.28,.1);for(const m of V.parts.paint)m.material=pm;const lm=mat3(lt,.4,0);for(const m of V.parts.light)m.material=lm;const hm=mat3(dk||'#c9ced6',.35,.2);for(const m of V.parts.hub)m.material=hm}
 // ---- riders: one instanced body and one instanced head ----
 const SKIN3=['#fbe0c6','#f3c7a1','#e0a87e','#c08458','#97623d','#6b4428'];
@@ -110,10 +132,10 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  // vehicles
  const seen=new Set(),want=new Set(G3.vq.map(q=>q[0]));
  // vehicle models are kept and reused from level to level, so a new level doesn't build dozens of models in one frame
- const pool=G3.pool||(G3.pool=[[],[]]),park=V=>{G3.scene.remove(V.g);if(!V.dim&&pool[V.bus?1:0].length<60){V.hex=null;pool[V.bus?1:0].push(V)}};
+ const pool=G3.pool||(G3.pool={}),park=V=>{G3.scene.remove(V.g);const q=pool[V.kind]||(pool[V.kind]=[]);if(!V.dim&&q.length<60){V.hex=null;q.push(V)}};
  for(const[key,V]of G3.meshes)if(!want.has(key)){park(V);G3.meshes.delete(key)}
- for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const bus=isBus(b),key=b;let V=G3.meshes.get(key);
-  if(!V||V.bus!==bus){if(V)park(V);V=pool[bus?1:0].pop()||buildVeh3(bus);V.bus=bus;G3.meshes.set(key,V);G3.scene.add(V.g)}
+ for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const kind=vehKind(b),key=b;let V=G3.meshes.get(key);
+  if(!V||V.kind!==kind){if(V)park(V);V=(pool[kind]||(pool[kind]=[])).pop()||buildVeh3(kind);G3.meshes.set(key,V);G3.scene.add(V.g)}
   seen.add(key);V.g.visible=true;
   const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',ci=b.pc!==undefined?b.pc:b.color;
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d);

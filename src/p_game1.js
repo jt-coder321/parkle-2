@@ -358,24 +358,24 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
 // hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
 // open spots: from level 40 each level gets only what it needs, so one wasted spot can cost the level
 // open spots (his call, Dec 19: fewer spots is not a fun way to make levels hard): hard and super hard 3, everything else 4
-const openSpots=l=>!l?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
+const openSpots=l=>!l||l.n<=100?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4; // Dec 20 phase 1 (levels 1-100 only): open spots are never the difficulty lever
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
 const NOP2=new Set([362,392]); // these levels keep their older layout: the phase 2 changes left them unwinnable
 function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=400&&(tier==='e'||tier==='m')&&!NOP2.has(n); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
- const nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(tier==='h'&&n>300&&n<=400?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
- const K=arc?arc.K:n<=2?2:tier==='e'?3:(tier==='h'||tier==='x')&&n>10?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
- const dens=Math.min(.95,(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0)+(tier==='h'&&n>300&&n<=400?.05:0));
- const minB=(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0)+(P2?.14:0);
+ const P1=n>10&&n<=100,nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(P1?(tier==='m'?1:tier==='h'||tier==='x'?2:0):0)+(tier==='h'&&n>300&&n<=400?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
+ const K=n<=100?4:arc?arc.K:tier==='e'?3:(tier==='h'||tier==='x')?3:(n%3===0?4:3); // rider plan uses the real open-spot count; phase 1 scope is levels 1-100
+ const dens=Math.min(.95,(P1?-.03:0)+(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0)+(tier==='h'&&n>300&&n<=400?.05:0));
+ const minB=(P1?(tier==='m'?.14:tier==='h'||tier==='x'?.20:0):0)+(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0)+(P2?.14:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'&&!eU?-1:0; // harder levels get a bigger lot with more vehicles
  const more=n>=40&&tier!=='e'?2:eU?1:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
  const gs=tilt||tier==='x'?0:Math.round(g*6); // the lot grows with the rise, up to what fits a phone screen
- return{n,hard,tier,cols:Math.min(34,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs),rows:Math.min(40,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs),nc,
+ const grow=P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):0;return{n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
-  rmin:2,rmax:tier==='x'?3:n<=6?6:4,
-  minBlocked:Math.min(.85,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+Math.round(g*(tilt||tier==='x'?4:12)),
-  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:(arc?arc.beach:isBeach(n))?6:4,arc};
+  rmin:P1?1:2,rmax:P1?1:tier==='x'?3:n<=6?6:4,
+  minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+(P1?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):0)+Math.round(g*(tilt||tier==='x'?4:12)),
+  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:P1?1:(arc?arc.beach:isBeach(n))?6:4,arc};
 }
 const VW=3,isBus=b=>b.len>5;
 // tilted vehicles in open layouts: a free center (cx,cy) and heading in half-cells; TB is the vehicle list the checks read
@@ -408,7 +408,7 @@ function placeTilt(r,P,F){const it=placeTiltG(r,P,F);let x;do x=it.next();while(
 function* placeTiltG(r,P,F){let ops=0;
  const{cols,rows}=P,bs=[],ks=Object.keys(LETTERS),key=ks[Math.floor(r()*ks.length)],cell=new Set();P.letter=key;
  const X=u=>lerp(1.8,cols-1.8,u),Y=v=>lerp(1.8,rows-1.8,v),bucket=new Map();
- const lenPick=()=>r()<P.long*.8?7:r()<.3?5:4;
+ const lenPick=()=>{const q=r();return q<.30?7:q<.55?6:q<.82?5:4}; // capacities 40/24/16/8, footprint mix keeps boards spaced
  const tryPut=(cx,cy,ang,len,gap=.32)=>{const b={cx,cy,ang,len,tilt:true};if(obbC(obbOf(b)).some(([x,y])=>x<.2||y<.2||x>cols-.2||y>rows-.2))return false;
   const big=obbOf(b,-gap),R=Math.hypot(big.hl,big.hw)+3.9,bx0=Math.floor((cx-R)/4),bx1=Math.floor((cx+R)/4),by0=Math.floor((cy-R)/4),by1=Math.floor((cy+R)/4);
   for(let gx=bx0;gx<=bx1;gx++)for(let gy=by0;gy<=by1;gy++){const bk=bucket.get(gx*1000+gy);if(bk)for(const q of bk)if(obbHit(big,obbOf(q)))return false}const x=clamp(Math.floor(cx),0,cols-1),y=clamp(Math.floor(cy),0,rows-1);if(cell.has(y*cols+x))return false;
@@ -489,7 +489,7 @@ function* placeLotG(r,P,F){let ops=0;
  const freeC=(x,y)=>inb(x,y)&&M[at(x,y)]&&occ[at(x,y)]<0;
  const fits=b=>cellsOf(b).every(([x,y])=>freeC(x,y));
  const put=b=>{b.id=bs.length;cellsOf(b).forEach(([x,y])=>occ[at(x,y)]=b.id);bs.push(b);const[w,h]=dims(b);used+=w*h};
- const lenPick=()=>r()<P.long?7:r()<P.van?5:4;
+ const lenPick=()=>{const q=r();return P.n<=2?4:q<.35?7:q<.60?6:q<.85?5:4}; // capacities 40/24/16/8
  const cb=(lo,hi)=>Math.round(lerp(lo,hi,(r()+r()+r())/3));
  // garages and belts: a box with a lane in front; its vehicles roll out one at a time
  for(let gi=0,tries=0;gi<F.gar&&tries<400;tries++){
@@ -540,7 +540,7 @@ function* placeLotG(r,P,F){let ops=0;
  TB=nb;const nBlk=lotB.filter(b=>canGo(b,o3,cols,rows)<0).length,blocked=nBlk/Math.max(1,lotB.length);
  return{buses:nb,gars:gNew,bars:barNew,split,blocked,o3,free:lotB.length-nBlk};
 }
-const capOf=(b,n,r)=>b.color===LIMO?6:b.len>=7?40:b.len===5?[20,24][Math.floor(r()*2)]:n<=3?16:(n>=20?[4,8,12,16,16]:[8,12,16,16])[Math.floor(r()*(n>=20?5:4))];
+const capOf=b=>b.color===LIMO?6:b.len>=7?40:b.len===6?24:b.len===5?16:8; // one design per capacity: wagon 8, shuttle 16, coach 24, double bus 40, limo 6
 const plainV=b=>!b.wt&&b.gar===undefined&&!b.belt&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&!b.lock&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined&&!b.part;
 const bays=b=>b.heavy?2:1;
 // the new ideas that change the lot: traffic lights, linked pairs, heavy rigs, paint arches
@@ -566,8 +566,8 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  const can=b=>!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0;
  // decoys (medium and harder levels): a few vehicles that are free from the start and block nobody, whose riders come
  // last. Sending one out early ties up a spot for most of the level, so on hard levels an early slip costs the level.
- const fs={};let fsN=0;const pL=P.n<=10?0:P.tier==='x'?1:P.tier==='h'?.95:P.tier==='m'?.7:.15;
- const decoys=new Set();{const nd=P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;if(nd&&P.n>10){
+ const fs={};let fsN=0;const pL=P.n<=10?0:P.tier==='x'?1:P.tier==='h'?1:P.tier==='m'?.92:.55;
+ const decoys=new Set();{const nd=P.n<=100?(P.tier==='e'?4:P.tier==='m'?10:P.tier==='h'?18:P.tier==='x'?22:0):P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;if(nd&&P.n>10){
   const free=[...D.on].filter(id=>{const b=buses[id];return can(b)&&!b.belt&&b.gar===undefined&&b.tan===undefined&&!b.heavy&&!b.lt&&!b.hid&&b.color!==LIMO&&!b.lock&&b.pc===undefined});
   const others=[...D.on].map(id=>buses[id]).filter(b=>!b.belt);
   for(const id of shuffle(r,free)){if(decoys.size>=nd)break;const b=buses[id],o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);
@@ -603,7 +603,7 @@ function addWaves(P,F,best,r){const S=waveSpec(P.n,P.tier);if(!S||P.tilt)return;
   for(let k=0;k<S.W;k++){const wt=Math.max(2,Math.round(N*S.fr[k]));const D=drain(P,bs,gars,bars,split,true);for(let i=0;i<wt&&i<ord.length;i++)if(D.on.has(ord[i]))D.go(bs[ord[i]]);
    const o=D.o.slice();for(const w of added)cellsOf(w).forEach(([x,y])=>o[at(x,y)]=w.id);
    const want=ri(r,S.lo,S.hi);let put=0;
-   for(let a=0;a<300&&put<want;a++){const len=r()<.15?7:r()<.35?5:4,h=r()<.5,[w,hh]=dims({len,h});
+   for(let a=0;a<300&&put<want;a++){const len=(()=>{const q=r();return q<.15?7:q<.40?6:q<.70?5:4})(),h=r()<.5,[w,hh]=dims({len,h});
     const b={x:Math.floor(r()*(P.cols-w+1)),y:Math.floor(r()*(P.rows-hh+1)),len,h,dir:h?(r()<.5?1:3):(r()<.7||F.belt?0:2),wt,wv:k+1};
     if(!cellsOf(b).every(([x,y])=>x>=0&&y>=0&&x<P.cols&&y<P.rows&&M[at(x,y)]&&o[at(x,y)]===-1&&!lane.has(at(x,y))))continue;
     if(canGo(b,o,P.cols,P.rows)<0&&r()<.6)continue; // most wave cars can leave at once; some park in behind others
@@ -624,7 +624,7 @@ function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.ga
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
 // levels whose first pick of layout left only one vehicle free at the start: these need at least 3 free, so there is a real choice
 const OPEN3=new Set([96,193,287,336,453,512,515,532,588,647,773,830,837,863,932,940,980]);
-const LSALT={159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2}; // a different set of layouts to pick from, for levels that need one
+const LSALT={125:2,440:1,480:1,580:1,630:1,950:2,159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2}; // a different set of layouts to pick from, for levels that need one
 const SALT40={40:8,45:7,46:4,47:8,49:8,50:3,55:3,59:2,60:7,63:9,65:4,68:9,70:4,73:1,75:7,82:2,83:8,85:3,87:3,88:3,90:8,93:7,95:2,98:1,100:1,102:9,105:2,108:2,115:3,117:2,120:1,122:9,125:7,130:4,135:4,137:2,138:7,140:7,142:1,145:9,147:9,148:4,150:3,153:1,155:4,157:3,160:3,163:1,165:2,167:1,170:8,173:1,175:1,177:1,178:6,180:7,182:5,185:1,187:1,190:4,195:5,197:4,198:7,200:4,202:2,203:9,205:2,208:9,220:6,225:4,227:1,228:1,230:8,235:5,237:2,238:2,242:8,245:3,250:2,252:4,255:8,257:1,260:5,262:4,263:2,268:4,270:9,273:2,275:6,277:7,278:2,280:5,282:6,283:2,288:6,290:5,292:5,293:6,295:2,300:7,302:8,308:7,310:6,313:4,315:2,317:5,320:1,322:1,327:2,328:8,330:4,333:1,335:6,338:2,340:1,345:3,347:1,350:7,355:1,357:6,358:7,360:1,362:7,365:2,367:1,368:1,370:9,375:5,377:2,378:2,380:4,382:3,385:4,387:1,388:1,390:9,395:8,397:1,398:7,400:3,402:5,405:3,408:6,410:7,415:6,417:1,418:5,420:9,422:7,425:2,427:1,428:2,430:1,435:7,437:2,438:5,440:4,442:9,447:1,448:2,450:4,455:5,457:1,458:4,460:3,465:8,467:2,468:3,470:7,473:1,475:1,477:7,478:5,480:9,482:1,485:2,488:5,490:4,493:3,495:7,497:8,498:8,500:5,502:7,505:6,508:6,510:6,517:4,518:6,522:9,525:8,527:8,528:6,530:1,533:7,535:3,537:6,538:7,540:3,542:1,545:5,548:8,550:5,553:5,555:1,557:1,558:8,560:4,568:1,573:2,575:1,577:1,578:2,580:7,582:3,585:5,588:8,590:2,593:1,595:4,597:2,598:3,600:3,602:1,607:1,608:7,610:9,612:1,613:4,615:9,617:6,618:5,620:1,622:1,623:4,625:7,628:8,630:3,635:6,637:4,638:6,642:4,645:1,647:3,648:1,650:2,653:1,655:2,658:6,660:9,662:5,663:4,665:2,668:3,670:2,673:1,675:9,677:4,678:4,680:2,682:1,685:1,690:2,695:7,697:6,698:4,700:5,702:9,703:9,705:2,708:2,715:8,717:5,718:9,720:7,722:1,725:1,728:1,735:2,738:5,740:1,742:2,745:2,747:3,748:8,750:7,753:1,755:4,758:2,760:2,762:3,763:1,767:1,770:3,773:6,775:3,777:3,780:6,785:1,787:5,788:6,790:2,795:9,797:1,798:4,800:2,802:2,803:1,807:4,808:2,810:6,813:1,815:8,817:6,818:3,820:2,827:1,832:1,833:6,837:6,838:5,840:7,847:6,850:1,852:6,853:3,855:1,857:8,858:7,860:2,862:6,865:2,868:2,870:3,873:9,875:1,877:1,880:1,882:2,885:5,887:7,890:9,893:9,895:4,897:2,898:1,905:7,910:7,913:3,915:1,917:1,918:7,920:1,922:8,925:2,928:5,930:4,937:2,938:6,940:4,942:5,945:5,947:5,950:3,955:7,957:4,958:8,960:1,962:9,965:2,967:6,970:6,973:8,977:3,978:4,980:7,982:8,985:1,990:6,995:2,997:1,998:1}; // levels 40+: the rider plan picked so that sending whatever color has the most riders showing does not win by itself
 // levels whose plan stopped being winnable once second-wave cars were added (found by tests/checkall.js FIX)
 const SALTW={105:1,168:23,225:3,285:1,295:1,325:1,402:7,408:1,420:1,425:1,442:1,445:4,605:1,615:4,642:1,742:1,765:4,899:2,935:1,982:1,56:1,839:1,869:2,865:1};
@@ -648,7 +648,7 @@ function* genSteps(n){
  addWaves(P,F,best,r);
  const plain=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.len>=7&&!b.turn);shuffle(r,plain).slice(0,F.limo).forEach(b=>b.color=LIMO);
  const cols_=shuffle(r,[0,1,2,3,4,5,6,7,8,9]).slice(0,P.nc);const order=shuffle(r,buses.filter(b=>b.color!==LIMO).map(b=>b.id));
- order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b,n,r));
+ order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b));
  const blockedNow=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.turn&&canGo(b,best.o3,P.cols,P.rows)<0);
  shuffle(r,blockedNow).slice(0,F.hid).forEach(b=>b.hid=true);
  yield;TB=buses; // (the game may have used the shared list while this paused)
@@ -720,7 +720,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
+function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>10&&lv.n<=100?(lv.tier==='e'?.27:lv.tier==='m'?.20:lv.tier==='h'?.18:.14):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
@@ -885,7 +885,7 @@ function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);i
 const dirAng=d=>[-Math.PI/2,0,Math.PI/2,Math.PI][d],hAng=b=>b.tilt?b.ang:dirAng(b.dir);
 // a vehicle looks the same size in the lot as in its parking bay, so nothing grows or shrinks on the way
 function boardSize(b){if(b.heavy)return[b.len*L.u-3,VW*L.u-4];const[pl,pw]=parkSize(b),k=Math.min(1,L.u/9);return[pl*k,pw*k]}
-function parkSize(b){if(b.heavy)return[52,58];return[b.len>=7?48:b.len===5?41:35,24]}
+function parkSize(b){if(b.heavy)return[52,58];if(b.color===LIMO)return[50,21];return b.cap>=40?[56,27]:b.cap>=24?[46,25]:b.cap>=16?[38,23]:[30,21]}
 const slotOk=i=>slots[i].open&&slots[i].bus<0&&(slots[i].k!=='ferry'||(ferry&&ferry.dock));
 function freeSlot(){for(let i=1;i<slots.length;i++)if(slotOk(i))return i;return-1}
 function freeCount(){let n=0;for(let i=1;i<slots.length;i++)if(slotOk(i))n++;return n}

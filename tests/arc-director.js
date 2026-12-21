@@ -90,7 +90,7 @@ const boardHash = n => {
   const {arc, ...params} = p; const {arc: la, ...level} = lv;
   return crypto.createHash('sha256').update(JSON.stringify(canonical({level, params}))).digest('hex').slice(0, 16);
 };
-const handHashes = {41:'902fff26ca263b73',42:'9e60b75e8f520872',43:'61296362f284d355',44:'20f4d49d0e1a5134',45:'bb6d4e88eb8e94b1',46:'7f1768bf677cf886',47:'34a76a54f4bb90a1',48:'5d1c295c70d7e59b',49:'2d5a936549111682',50:'19e1b56794909b5e',51:'103098d2b74f35d4',52:'6e9c58da3c0ade61',53:'009ace797c7436f1',54:'ab1b32210b4fbac3',55:'c0427eb61a195802',56:'ef24931f44e3d580',57:'5706ac874c4f13a9',58:'ab84014db13bc707',59:'1e4e22737a70cdb7',60:'a2b2e5638e2019c6'}; // Dec 19: easy hand levels 41-60 regenerated (more vehicles, more blocking, one more color)
+const handHashes = {41:'9a6e1daf3a79a756',42:'3282ff658ed4c8e8',43:'3a7af92fd3052094',44:'dd11cc1878ec7651',45:'76ef92994168b369',46:'ac793f79acb66887',47:'a461e204be826551',48:'7cc602c560988c71',49:'121cd59647dbe2b6',50:'ab8db1dd62e90ce0',51:'dcdd19486b38102f',52:'32883993dd27a1b9',53:'8e576d3bb4ad77f9',54:'f601d05db1b6a350',55:'93cd1a1626e4e502',56:'c592c1c6654c89b4',57:'b361c974087b2871',58:'aedf07a25ca025e4',59:'5f651a881dc72c20',60:'c8f74e70b2306fd8'}; // Dec 20 phase 1: capacities 8/16/24/40, loop 30-50%, levels 1-100 retuned
 if (process.env.PRINT_HASHES) { const o = {}; for (let n = 41; n <= 60; n++) o[n] = boardHash(n); console.log(JSON.stringify(o)); }
 for (let n = 41; n <= 60; n++) {
   ok(boardHash(n) === handHashes[n], `level ${n} hand board/params unchanged by labels`);
@@ -121,8 +121,8 @@ for (const [n, role, focus] of expected) {
 // Difficulty sawtooth targets and generous relief/discover constraints.
 ok(G.arcFor(64).target > G.arcFor(63).target && G.arcFor(63).target > G.arcFor(65).target,
   'relief target easier than twist easier than finale');
-ok(G.params(64).minBus < G.params(65).minBus && G.params(64).K > G.params(65).K,
-  'relief is smaller with more planned bays than finale');
+ok(G.params(64).minBus < G.params(65).minBus && G.params(64).K === 4 && G.params(65).K === 4,
+  'relief is smaller; open spots are never the difficulty lever in levels 1-100');
 ok(G.arcFor(70).tier === 'x' && G.arcFor(75).tier === 'h' && G.arcFor(80).tier === 'x',
   'gates are super-hard, arc finale is hard');
 
