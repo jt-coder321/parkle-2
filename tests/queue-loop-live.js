@@ -2,14 +2,16 @@
 // every 1.5 s, and checks every 16 ms frame:
 //  1. left first: with two roads, no rider from the right road steps onto the loop while the left road still has
 //     riders waiting (second-wave riders, who arrive later in a car, are left out). Counts the opening fill too.
-//  2. regroup: REGROUP seconds (1.5) after stepping onto the loop, a rider stands next to at least one rider of its
-//     own color (within ADJ x the spot spacing), whenever 2+ of that color are on the loop. Checked again every
-//     0.5 s for as long as the rider stays on the loop, so the loop stays color-grouped, not just at the moment of entry.
-//  3. loop islands: among riders on the loop for REGROUP s or more, each color forms one connected block. Reports the
-//     worst number of extra blocks; fails above ISLANDS (default 1).
+//  2. reaching their color (his rule, Dec 21: no fixed time, riders walk briskly; the speed cap is in loop-motion.js):
+//     every rider who steps onto the loop reaches its color group, meaning it stands within ADJ x the spot spacing of a
+//     rider of its own color, whenever 2+ of that color are on the loop. Fails on a rider who never gets there before it
+//     boards, or who is still not there when the run ends GRACE s after it stepped on. Once there, it is checked again
+//     every 0.5 s for as long as it stays on the loop (up to ISOLATE of those checks may find it alone mid-step).
+//  3. loop islands: among riders who have reached their group, each color forms one connected block. Reports the worst
+//     number of extra blocks; fails above ISLANDS (default 1).
 //  4. his crowd rules: riders never shrink (the crowd is drawn at scale 1), stay inside the lane, never step backwards on the
 //     loop, and never pass the rider ahead in a road line.
-// Usage: node tests/queue-loop-live.js   (LV=3,9,15,29,43,77,100,150,201,250,300 SECS=30 REGROUP=1.5 ADJ=1.6 ISLANDS=1 ISOLATE=0.02)
+// Usage: node tests/queue-loop-live.js   (LV=3,9,15,29,43,77,100,150,201,250,300 SECS=30 GRACE=6 ADJ=1.6 ISLANDS=1 ISOLATE=0.02)
 // ISOLATE is the share of rider checks (2. above) allowed to find a rider alone, for riders caught mid-step.
 const noop=()=>{};
 const ctxP=new Proxy({},{get:(t,k)=>k==='measureText'?(()=>({width:100})):(k in t?t[k]:noop),set:(t,k,v)=>{t[k]=v;return true}});
@@ -28,7 +30,7 @@ function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;if(f)f(T);f
 const SRC=require('fs').readFileSync(require('path').join(__dirname,'game.js'),'utf8'),drawCall=SRC.match(/drawRider\(x\+sw,y\+3\+swy,[^;]*?,(\w+|[\d.]+),bob/);
 const shrinkMsg=!drawCall?'crowd draw call not found (check by eye that riders are drawn at full size)':drawCall[1]!=='1'?'crowd riders drawn at scale '+drawCall[1]+', not 1':'';
 const LV=(process.env.LV||'3,9,15,29,43,77,100,150,201,250,300').split(',').map(Number);
-const SECS=+(process.env.SECS||30),REG=+(process.env.REGROUP||1.5),ADJ=+(process.env.ADJ||1.6),ISL=+(process.env.ISLANDS||1),ISO=+(process.env.ISOLATE||.02);
+const SECS=+(process.env.SECS||30),GRACE=+(process.env.GRACE||6),ADJ=+(process.env.ADJ||1.6),ISL=+(process.env.ISLANDS||1),ISO=+(process.env.ISOLATE||.02);
 const key=q=>q.lug&&!(G.lv&&G.lv.feats&&q.__shown)?'grey:'+(q.lug?1:0)+':'+q.c:q.c; // hidden luggage looks grey; grouping by its shown look
 const look=q=>q.lug?'grey':q.c;
 let bad=0;
@@ -42,15 +44,15 @@ for(const n of LV){G.g3=null;G.startLevel(n);
  const NLR=G.NLR,p0=G.cellPos(0),pl=NLR>1?G.cellPos(1):null,pr=G.cellPos(NLR);
  const sp=Math.max(pl?Math.hypot(pl[0]-p0[0],pl[1]-p0[1]):0,Math.hypot(pr[0]-p0[0],pr[1]-p0[1])),R=sp*ADJ;
  let rightEarly=0,checks=0,alone=0,worstIsl=0,worstIslT=0,back=0,outLane=0,pass=0,frames=0,tap=0,clock=0,nextCheck=0;
- const seen=new Set(G.ring.filter(Boolean)),onAt=new Map(),lastDs=new Map();let introDone=false;
+ const seen=new Set(G.ring.filter(Boolean)),onAt=new Map(),lastDs=new Map(),reached=new Map(),newR=new Set();let never=0,reachT=[];let introDone=false;
  for(const q of seen)onAt.set(q,null); // opening riders: timed from the moment the march-in ends
  for(let f=0;f<SECS*60&&G.state==='play';f++){step(16);clock+=.016;frames++;
   if((tap+=16)>=1500){tap=0;const b=G.buses.find(x=>x.st==='lot'&&G.canTap(x)&&G.pathCheck(x).ok);if(b&&G.freeSlot()>=0)G.busTap(b.id)}
   const ring=G.ring.filter(Boolean),inR=new Set(ring);
   if(!introDone&&!ring.some(q=>q.iw)){introDone=true;for(const[q,v]of onAt)if(v===null)onAt.set(q,clock)}
   // 1. newcomers to the loop, and which road they came from
-  for(const q of ring)if(!seen.has(q)){seen.add(q);onAt.set(q,clock);if(two&&q.fF===right&&waitingLeft())rightEarly++}
-  for(const q of [...onAt.keys()])if(!inR.has(q)){onAt.delete(q);lastDs.delete(q)}
+  for(const q of ring)if(!seen.has(q)){seen.add(q);newR.add(q);onAt.set(q,clock);if(two&&q.fF===right&&waitingLeft())rightEarly++}
+  for(const q of [...onAt.keys()])if(!inR.has(q)){if(newR.has(q)&&!reached.has(q)&&!q.__solo)never++;onAt.delete(q);lastDs.delete(q)}
   // 4. crowd rules
   {const m=G.laneMax()+.5;for(const q of ring){if(q.ent||q.iw||q.dx===undefined)continue;if(Math.abs(G.arcProject(q.dx,q.dy)[1])>m)outLane++;
     if(q.ds!==undefined){const p=lastDs.get(q);if(p!==undefined&&q.ds<p-.3)back++;lastDs.set(q,q.ds)}}}
@@ -59,16 +61,21 @@ for(const n of LV){G.g3=null;G.startLevel(n);
   if(introDone&&clock>=nextCheck){nextCheck=clock+.5;
    const pts=ring.filter(q=>q.dx!==undefined).map(q=>({q,x:q.dx,y:q.dy,k:look(q),age:onAt.get(q)==null?-1:clock-onAt.get(q)}));
    const cnt={};for(const p of pts)cnt[p.k]=(cnt[p.k]||0)+1;
-   for(const p of pts){if(p.age<REG||cnt[p.k]<2)continue;checks++;if(!pts.some(o=>o!==p&&o.k===p.k&&Math.hypot(o.x-p.x,o.y-p.y)<=R))alone++}
-   const st=pts.filter(p=>p.age>=REG),par=st.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i]));
+   for(const p of pts){const near=pts.some(o=>o!==p&&o.k===p.k&&Math.hypot(o.x-p.x,o.y-p.y)<=R);
+    p.q.__solo=cnt[p.k]<2&&!reached.has(p.q); // the only one of its color: nothing to reach
+    if(!reached.has(p.q)){if(near||cnt[p.k]<2){reached.set(p.q,clock);if(newR.has(p.q)&&near)reachT.push(clock-onAt.get(p.q))}continue}
+    if(cnt[p.k]<2)continue;checks++;if(!near)alone++}
+   const st=pts.filter(p=>reached.has(p.q)),par=st.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i]));
    for(let i=0;i<st.length;i++)for(let j=i+1;j<st.length;j++)if(st[i].k===st[j].k&&Math.hypot(st[i].x-st[j].x,st[i].y-st[j].y)<=R)par[fd(i)]=fd(j);
    const comps=new Set(st.map((_,i)=>fd(i))).size,cols=new Set(st.map(p=>p.k)).size,extra=comps-cols;if(extra>worstIsl){worstIsl=extra;worstIslT=clock}}}
- const share=checks?alone/checks:0;
+ for(const q of newR)if(onAt.has(q)&&!reached.has(q)&&clock-onAt.get(q)>=GRACE)never++;
+ reachT.sort((a,b)=>a-b);const share=checks?alone/checks:0;
  const fails=[];if(rightEarly||openViol)fails.push('right road went before the left road finished ('+openViol+' in the opening fill, '+rightEarly+' during play)');
- if(share>ISO)fails.push('riders alone, away from their color, '+REG+' s after joining the loop: '+alone+' of '+checks+' checks ('+(share*100).toFixed(1)+'%)');
+ if(never)fails.push(never+' new rider(s) never reached their color group');
+ if(share>ISO)fails.push('riders alone again after reaching their color: '+alone+' of '+checks+' checks ('+(share*100).toFixed(1)+'%)');
  if(worstIsl>ISL)fails.push('loop split into '+worstIsl+' extra color blocks (at '+worstIslT.toFixed(1)+' s)');
  if(back)fails.push('backward steps on the loop '+back);if(outLane)fails.push('outside the lane '+outLane);if(pass)fails.push('passes in a road line '+pass);if(shrinkMsg&&shrinkMsg.indexOf('not 1')>0)fails.push(shrinkMsg);
  if(fails.length)bad++;
- console.log((fails.length?'FAIL ':'ok   ')+'L'+n+(two?'':' (one road)')+': '+(fails.length?fails.join('; '):'left first, color-grouped ('+alone+'/'+checks+' alone, extra blocks '+worstIsl+')')+' ['+(frames*.016).toFixed(0)+' s played]')}
+ console.log((fails.length?'FAIL ':'ok   ')+'L'+n+(two?'':' (one road)')+': '+(fails.length?fails.join('; '):'left first, color-grouped ('+alone+'/'+checks+' alone, extra blocks '+worstIsl+')')+(reachT.length?' | reached their color in '+reachT[reachT.length>>1].toFixed(2)+' s typical, '+reachT[reachT.length-1].toFixed(2)+' s slowest':'')+' ['+(frames*.016).toFixed(0)+' s played]')}
 if(shrinkMsg)console.log('note: '+shrinkMsg);
 console.log(bad?'FAIL: '+bad+' level(s) break the queue and loop rules':'queue and loop all passed');process.exit(bad?1:0);
