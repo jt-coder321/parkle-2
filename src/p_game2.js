@@ -1540,7 +1540,7 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
   if(a==='rnext'){routeMenu(routeBack,routeStart+10);return}
   closeModal();
   if(a==='rplay'){if(routeBack==='title'){begin()}else state='play';return}
-  if(routeBack==='pause')pauseMenu();else if(routeBack==='menu')rewardsMenu('menu');
+  if(routeBack==='pause')pauseMenu();else if(routeBack==='menu')rewardsMenu('menu');else if(routeBack==='rewards-title')rewardsMenu('title');
   else if(routeBack==='title'){$('title').hidden=false;updateHomeProgress()}
   else if(lv)state='play'},'routec')}
 // ===== Route Fork UI: win/home only, never gameplay HUD =====
@@ -1764,7 +1764,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
 // progress and HUD are untouched. decorateButtons tags known menu buttons
 // with data-mb (CSS paints the unique color) and the fixed icon.
 const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],sort:['🔀','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
-const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnHow:'how',btnSet2:'settings',btnRoute:'route',btnPause:'pause',shopBtn:'coins'};
+const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause',shopBtn:'coins'};
 const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins'};
 function mbKeyFor(b){
  if(MB_ID[b.id])return MB_ID[b.id];
@@ -1879,7 +1879,7 @@ function maybeSysSplash(n){
 
 function goHome(){persist();closeModal();started=false;state='title';
  $('title').hidden=false;$('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Math.max(save.level||1,save.max||1):'Play';
- updateHomeProgress();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
+ updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
  modal('<h2>How to Play</h2><ul class="how">'+$('title').querySelector('.how').innerHTML+'</ul>'
   +'<div class="huddetail">'
@@ -1890,17 +1890,16 @@ function howToMenu(back){
   +'<div><b>🚌 Streak</b> · Wins climb. Never resets.</div></div>'
   +'<div class="huddetail mechlist">'+MECH_INTRO.map(m=>'<div><b>'+m.icon+' '+m.name+'</b> · '+m.line+'</div>').join('')+'</div>'
   +'<div class="mbtns"><button class="big wide" data-a="hback">Back</button>'
-  +'<button class="big plain wide" data-a="hhome">🏠 Home</button></div>',
+  +(back==='pause'||back==='settings'?'<button class="big plain wide" data-a="hhome">🏠 Home</button>':'')+'</div>',
   a=>{if(a==='hhome'){goHome();return}
    if(back==='pause')pauseMenu();
    else if(back==='settings')settingsMenu();
    else goHome()})}
-function pauseMenu(){const lv_=[],top=Math.max(save.max||1,lv.n),beat=Object.keys(save.won||{}).length;for(let i=1;i<=Math.min(1000,Math.max(top+15,30));i++){const W_=save.won||{},done=!!W_[i],open=i===1||done||!!W_[i-1]||i===lv.n,cls=[i===lv.n?'cur':'',done?'done':open?'next':'lock'].join(' ');
-  lv_.push(open?`<button data-a="lv${i}" class="${cls}" aria-label="Level ${i}${done?', beaten':', not beaten yet'}${objInit().stamps[i]?', objective stamp earned':''}${mastInit().star[i]?', mastery star earned':''}${relInit().scenic[i]?', scenic clear':''}">${i}${done?'<i>'+(mastInit().star[i]?'⭐':relInit().scenic[i]?'🌅':'✓')+'</i>':''}</button>`:`<button class="${cls}" disabled aria-label="Level ${i}, locked"><span class="lk">🔒</span>${i}</button>`)}
+function pauseMenu(){
  const arcL=arcLabelFor(lv.n),detail=[arcL?'🗺️ '+arcL.focus+' · Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
- modal(`<h2>Menu</h2>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button><button class="big blue" data-a="levels">🚌 All Levels</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new${newsBadgeHtml()}</button><button class="big plain" data-a="how">❓ How to Play</button><button class="big plain" data-a="home">🏠 Home</button></div><div class="lvhead"><b>Levels</b><small>${beat} beaten</small></div><div class="lvlegend"><span><i class="sw done"></i>Beaten</span><span><i class="sw next"></i>Up next</span><span><i class="sw lock"></i>Locked</span></div><div class="lvwrap"><div class="lvgrid" id="lvgrid">${lv_.join('')}</div><div class="lvfade" id="lvfade">Scroll for more ▾</div></div>`,
- a=>{if(a==='levels'){levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('pause',lv.n);return}if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}if(a==='how'){howToMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}else if(a.startsWith('lv')){const n=+a.slice(2),W_=save.won||{};if(n>1&&!W_[n]&&!W_[n-1]){toast('Beat Lv '+(n-1)+' first');pauseMenu();return}breakTrip();startLevel(n)}});
- const g_=$('lvgrid'),f_=$('lvfade');if(g_&&g_.querySelector){const c=g_.querySelector('.cur')||g_.querySelector('.next');if(c&&c.offsetTop!==undefined)g_.scrollTop=Math.max(0,c.offsetTop-g_.offsetTop-60);const upd=()=>{if(f_)f_.hidden=g_.scrollTop+g_.clientHeight>=g_.scrollHeight-4};upd();g_.addEventListener('scroll',upd)}}
+ modal(`<h2>Menu</h2>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button><button class="big blue" data-a="levels">🚌 All Levels</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new${newsBadgeHtml()}</button><button class="big plain wide" data-a="home">🏠 Home</button></div>`,
+ a=>{if(a==='levels'){levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('pause',lv.n);return}if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}});
+}
 // ===== Level Browser: every level from home, grouped by district =====
 // Menu detail only; gameplay HUD stays compact icons/numbers. Groups render
 // as 100 collapsed district cards and only the open group renders its 10
@@ -2018,6 +2017,11 @@ function levelBrowserMenu(back,focus){
    scroll.scrollTop=Math.max(0,target.offsetTop-scroll.offsetTop-70);
  }
 }
+const SUP_MS=24*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
+const giftReady=()=>save.max>=3&&(supReady()||spinReady());
+function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Free rewards, ready':'Free rewards')}
 let started=false;function begin(){if(started)return;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
@@ -2025,15 +2029,15 @@ let started=false;function begin(){if(started)return;
  started=true;$('title').hidden=true;closeModal();startLevel(Math.max(save.level||1,save.max||1));try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnHow'))return;begin()});
+$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift'))return;begin()});
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('title',levelCurrent())});
-$('btnHow').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;howToMenu('title')});
+$('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
 $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
-$('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Math.max(save.level||1,save.max||1):'Play';decorateButtons(document);updateHomeProgress();bootSet(82,'Loading town…');
+$('btnPlay').textContent=Math.max(save.level||1,save.max||1)>1?'Play level '+Math.max(save.level||1,save.max||1):'Play';decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
 setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
@@ -2044,11 +2048,6 @@ function setMood(){let m;const f=freeCount();
   if(state==='play'&&/😟|😰|😮|😴/.test(m)&&FP[1]){const p=pathAt(FP[1],HW+30);fx.push({k:'emo',m,x:p.x-26,y:p.y+6,t:0,life:1.5})}}}
 
 // ===== rewards: free supplies every 12 hours, a daily spin, District Route, and Momentum =====
-const SUP_MS=24*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
-const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
-const giftReady=()=>save.max>=3&&(supReady()||spinReady());
-function updateGift(){const d=$('btnPause').querySelector('.dot');if(d)d.hidden=!giftReady()}
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
 let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  modal(`<h2>Rewards</h2><div class="rw">
@@ -2057,7 +2056,7 @@ let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const s
  <div class="row"><span class="ic">🚌</span><span class="tx"><b>Momentum ${M.count}${M.paused?' · Paused':''}</b><small>${M.paused?'Momentum paused — win a new level to resume.':'Frontier wins climb the ladder.'} Failing or restarting pauses it; it never resets. Next at ${next.at}: ${next.label}.</small>${momLadderHtml()}</span></div>
  <div class="row"><span class="ic">🗺️</span><span class="tx"><b>District Route</b><small>${rs.title.replace('🗺️ ','')} · ${rs.sub}</small></span><button data-a="route">Open</button></div>
  </div><div class="btns"><button class="big plain" data-a="close">Close</button></div>`,
- a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}if(a==='route'){routeMenu('menu');return}closeModal();if(rwBack==='menu')pauseMenu();else state=lv?'play':state})}
+ a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state})}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;
  save.sup=Date.now();save.coins+=5;persist();sfx('coin');barKey='';updateBar();toast('+5 coins',2200);rewardsMenu()}

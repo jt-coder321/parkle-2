@@ -347,17 +347,17 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.35',date:'Dec 21',category:'home',title:'Free Rewards on home',items:['Free Rewards on the home screen, Ready when your spin is back','How to Play lives in Settings','Menus no longer show duplicate Back buttons']},
  {version:'5.34',date:'Dec 21',category:'fix',title:'Play picks up where you left off',items:['Play always opens your furthest level','Updates no longer show an old home screen']},
  {version:'5.33',date:'Dec 21',category:'fix',title:'Clearer board',items:['Name box only at home, never mid-level','Top chips no longer cover the roads']},
  {version:'5.32',date:'Dec 20',category:'news',title:'Shorter What\'s new',items:['What\'s new now shows only the last 5 updates','Older updates are archived on GitHub']},
  {version:'5.31',date:'Dec 20',category:'levels',title:'Levels 101 to 200 are tougher',items:['A smaller middle loop, more colors and more blocked cars','4 open spots on every level, every level checked to be winnable']},
- {version:'5.30',date:'Dec 20',category:'levels',title:'Levels 201 to 300 are tougher',items:['A smaller middle loop, more colors and more blocked cars','Every level checked to be winnable']},
 ];
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
 function updateNewsBadge(){const b=$('btnNew');if(!b)return;let badge=b.querySelector?b.querySelector('.newsdot'):null;if(!badge){if(!b.appendChild)return;badge=document.createElement('span');badge.className='newsdot';badge.textContent='NEW';badge.setAttribute('aria-hidden','true');b.appendChild(badge)}badge.hidden=!newsUnread();b.setAttribute('aria-label',newsUnread()?"What's new, unread update":"What's new")}
 function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].version;persist();updateNewsBadge();
- modal(`<div class="newshead"><button class="newsx" data-a="nback" aria-label="Back">‹</button><div class="newstitle"><h2>What's new</h2><div class="newsbrand"><span>⭐</span> Parkle 2</div></div><div class="newscone" aria-hidden="true">🚧</div></div><div class="newsl"></div><div class="btns"><button class="big" data-a="nback">Got it</button></div>`,
+ modal(`<div class="newshead"><button class="newsx" data-a="nback" aria-label="Back">‹</button><div class="newstitle"><h2>What's new</h2><div class="newsbrand"><span>⭐</span> Parkle 2</div></div><div class="newscone" aria-hidden="true">🚧</div></div><div class="newsl"></div>`,
   ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'newsc');
  const box=$('mcard').querySelector('.newsl');
  NOTES.forEach((n,i)=>{const cat=NEWS_CATS[n.category]||NEWS_CATS.update,card=document.createElement('section');card.className='newscard'+(i?'':' latest');
