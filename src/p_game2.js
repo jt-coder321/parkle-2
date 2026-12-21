@@ -599,7 +599,7 @@ function objectiveEvaluate(run){
   headline:complete?'⭐ Objective complete!':near?'🌟 So close!':'🎯 Objective missed',
   detail:complete?o.name+' stamp earned':near?'Near miss · '+progress:'Replay anytime to earn the stamp · '+progress};
 }
-function awardObjective(n){
+function awardObjective(n,frontier=true){
  let result=objectiveEvaluate();if(!result||result.obj.level!==n)return null;
  if(reliefRun.mode!=='normal'&&result.obj.family==='noboost'){
   result={...result,complete:false,near:false,reliefPaused:true,
@@ -613,7 +613,7 @@ function awardObjective(n){
  let newly=false,setGrant=null,setReward=null;
  if(result.complete&&!already){O.stamps[n]=1;newly=true}
  const set=objectiveSetState(n);
- if(set.complete&&!O.sets[set.start]){
+ if(frontier&&set.complete&&!O.sets[set.start]){ // replays pay no coins (his rule, Dec 20)
   O.sets[set.start]=1;setReward=objectiveSetReward(set.start);
   setGrant=grantReward(setReward);loopObjective(result.obj,'set');
  }
@@ -762,7 +762,8 @@ function requestEvaluate(run){
   :'No '+t.colorName+' vehicle sent';
  return{complete,progress};
 }
-function awardRequest(n){
+function awardRequest(n,frontier=true){
+ if(!frontier)return null; // replays pay no coins (his rule, Dec 20): an open request stays open for the next new level
  if(n<41||!reqRun||reqRun.level!==n||!reqRun.eligible)return null;
  const R=reqInit(),st=reqRun.state;
  if(!R.cur||R.cur.start!==st.start||R.cur.part!==st.part||R.done[st.start])return null;
@@ -919,7 +920,7 @@ function reliefCountOffer(n){
  const r=relRecord(n,true);
  if(r.oseq!==r.seq){r.oseq=r.seq;loopRelief('offer',n,r.seq);persist()}
 }
-function awardMastery(n){
+function awardMastery(n,frontier=true){
  if(n<41||!mastRun||mastRun.level!==n)return null;
  const taps=mastRun.taps||0,blocked=mastRun.blocked||0,boosters=mastRun.boosters||0;
  const before=masteryBest(n),setBefore=masterySetState(n);
@@ -933,7 +934,7 @@ function awardMastery(n){
  }
  if(star&&!alreadyStar){M.star[n]=1;newStar=true;loopMastery(n,'stars')}
  const set=masterySetState(n);
- if(set.complete&&!M.sets[set.start]){
+ if(frontier&&set.complete&&!M.sets[set.start]){ // replays pay no coins (his rule, Dec 20)
   M.sets[set.start]=1;setReward=masterySetReward(set.start);
   setGrant=grantReward(setReward);loopMastery(n,'set');
  }
@@ -1518,7 +1519,7 @@ function bonusMultAt(p){p=Math.max(0,Math.min(1,p));return p<.22||p>=.78?3:(p<.4
 function bonusPending(){const b=save.bonus;return b&&b.amt>0&&(b.seq||0)>(b.doneSeq||0)?b:null}
 function bonusOffer(n,frontier,amt){if(frontier&&n%10===5&&amt>0){const p=bonusPending();
   if(p)p.amt+=amt;else save.bonus={lv:n,amt,seq:((save.bonus&&save.bonus.seq)||0)+1,doneSeq:(save.bonus&&save.bonus.doneSeq)||0}}
- return bonusPending()}
+ return frontier?bonusPending():null} // replays never show the multiplier (his rule, Dec 20); a saved one waits for the next new level
 function claimBonus(m){const p=bonusPending();if(!p)return 0;const extra=p.amt*(m-1);
  save.coins+=extra;save.bonus.doneSeq=save.bonus.seq;persist();return extra}
 let bonusPos=0,bonusRaf=0;
@@ -1545,9 +1546,9 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  const mom=awardMomentum(frontier);
  save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
  let routeClaim=null;if(frontier&&n>=41&&(n%10===5||n%10===0))routeClaim=claimRouteReward(n);
- const objAward=n>=41?awardObjective(n):null;
- const mastAward=n>=41?awardMastery(n):null;
- const reqAward=n>=41?awardRequest(n):null;
+ const objAward=n>=41?awardObjective(n,frontier):null;
+ const mastAward=n>=41?awardMastery(n,frontier):null;
+ const reqAward=n>=41?awardRequest(n,frontier):null;
  reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
  const forkPending=forkPendingForWin(n,frontier);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
