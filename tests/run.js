@@ -49,6 +49,7 @@ const SUITES = [
   {id: 'arrows', name: 'Arrows show the path each vehicle really drives', cmd: [node, ['tests/arrows.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
   {id: 'people-exit', name: 'People exit bottom gate (no flying)', cmd: [node, ['tests/people-exit.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'bonus-minigame', name: 'Coin bonus multiplier mini-game', cmd: [node, ['tests/bonus-minigame.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'replay-coins', name: 'Replays pay no coins and show no bonus', cmd: [node, ['tests/replay-coins.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'daily-spin', name: 'Daily spin redesign (wheel art/animation, prizes unchanged)', cmd: [node, ['tests/daily-spin.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'vehicle-capacity', name: 'Vehicle capacity designs (8/16/24/40 + limo 6)', cmd: [node, ['tests/vehicle-capacity.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'vehicle-arrows', name: 'Vehicle arrows 25% thinner', cmd: [node, ['tests/vehicle-arrows.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
