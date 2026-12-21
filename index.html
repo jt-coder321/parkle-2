@@ -778,7 +778,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='772a01';window.__p2build=__P2_BUILD;
+const __P2_BUILD='a63d14';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1853,24 +1853,24 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
 // hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
 // open spots: from level 40 each level gets only what it needs, so one wasted spot can cost the level
 // open spots (his call, Dec 19: fewer spots is not a fun way to make levels hard): hard and super hard 3, everything else 4
-const openSpots=l=>!l?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4;
+const openSpots=l=>!l||l.n<=100?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4; // Dec 20 phase 1 (levels 1-100): open spots are never the difficulty lever; later phases follow
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
 const NOP2=new Set([362,392]); // these levels keep their older layout: the phase 2 changes left them unwinnable
 function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=400&&(tier==='e'||tier==='m')&&!NOP2.has(n); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
- const nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(tier==='h'&&n>300&&n<=400?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
- const K=arc?arc.K:n<=2?2:tier==='e'?3:(tier==='h'||tier==='x')&&n>10?3:tier==='h'||tier==='x'?4:n<=9?3:(n%3===0?4:3);
- const dens=Math.min(.95,(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0)+(tier==='h'&&n>300&&n<=400?.05:0));
- const minB=(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0)+(P2?.14:0);
+ const P1=n>10&&n<=100,nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(P1?(tier==='m'?1:tier==='h'||tier==='x'?2:0):0)+(tier==='h'&&n>300&&n<=400?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
+ const K=n<=100?4:arc?arc.K:tier==='e'?3:(tier==='h'||tier==='x')?3:(n%3===0?4:3); // rider plan uses the real open-spot count in phase 1
+ const dens=Math.min(.95,(P1?-.03:0)+(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0)+(tier==='h'&&n>300&&n<=400?.05:0));
+ const minB=(P1?(tier==='m'?.10:tier==='h'||tier==='x'?.16:0):0)+(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0)+(P2?.14:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'&&!eU?-1:0; // harder levels get a bigger lot with more vehicles
  const more=n>=40&&tier!=='e'?2:eU?1:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
  const gs=tilt||tier==='x'?0:Math.round(g*6); // the lot grows with the rise, up to what fits a phone screen
- return{n,hard,tier,cols:Math.min(34,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs),rows:Math.min(40,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs),nc,
+ const grow=P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):0;return{n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
-  rmin:2,rmax:tier==='x'?3:n<=6?6:4,
-  minBlocked:Math.min(.85,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+Math.round(g*(tilt||tier==='x'?4:12)),
-  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:(arc?arc.beach:isBeach(n))?6:4,arc};
+  rmin:P1?1:2,rmax:P1?(tier==='e'?3:2):tier==='x'?3:n<=6?6:4,
+  minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+(P1?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):0)+Math.round(g*(tilt||tier==='x'?4:12)),
+  nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:P1?2:(arc?arc.beach:isBeach(n))?6:4,arc};
 }
 const VW=3,isBus=b=>b.len>5;
 // tilted vehicles in open layouts: a free center (cx,cy) and heading in half-cells; TB is the vehicle list the checks read
@@ -1903,7 +1903,7 @@ function placeTilt(r,P,F){const it=placeTiltG(r,P,F);let x;do x=it.next();while(
 function* placeTiltG(r,P,F){let ops=0;
  const{cols,rows}=P,bs=[],ks=Object.keys(LETTERS),key=ks[Math.floor(r()*ks.length)],cell=new Set();P.letter=key;
  const X=u=>lerp(1.8,cols-1.8,u),Y=v=>lerp(1.8,rows-1.8,v),bucket=new Map();
- const lenPick=()=>r()<P.long*.8?7:r()<.3?5:4;
+ const lenPick=()=>{const q=r();return q<.30?7:q<.55?6:q<.82?5:4}; // capacities 40/24/16/8, footprint mix keeps boards spaced
  const tryPut=(cx,cy,ang,len,gap=.32)=>{const b={cx,cy,ang,len,tilt:true};if(obbC(obbOf(b)).some(([x,y])=>x<.2||y<.2||x>cols-.2||y>rows-.2))return false;
   const big=obbOf(b,-gap),R=Math.hypot(big.hl,big.hw)+3.9,bx0=Math.floor((cx-R)/4),bx1=Math.floor((cx+R)/4),by0=Math.floor((cy-R)/4),by1=Math.floor((cy+R)/4);
   for(let gx=bx0;gx<=bx1;gx++)for(let gy=by0;gy<=by1;gy++){const bk=bucket.get(gx*1000+gy);if(bk)for(const q of bk)if(obbHit(big,obbOf(q)))return false}const x=clamp(Math.floor(cx),0,cols-1),y=clamp(Math.floor(cy),0,rows-1);if(cell.has(y*cols+x))return false;
@@ -1984,7 +1984,7 @@ function* placeLotG(r,P,F){let ops=0;
  const freeC=(x,y)=>inb(x,y)&&M[at(x,y)]&&occ[at(x,y)]<0;
  const fits=b=>cellsOf(b).every(([x,y])=>freeC(x,y));
  const put=b=>{b.id=bs.length;cellsOf(b).forEach(([x,y])=>occ[at(x,y)]=b.id);bs.push(b);const[w,h]=dims(b);used+=w*h};
- const lenPick=()=>r()<P.long?7:r()<P.van?5:4;
+ const lenPick=()=>{const q=r();return P.n<=2?4:q<.35?7:q<.60?6:q<.85?5:4}; // capacities 40/24/16/8
  const cb=(lo,hi)=>Math.round(lerp(lo,hi,(r()+r()+r())/3));
  // garages and belts: a box with a lane in front; its vehicles roll out one at a time
  for(let gi=0,tries=0;gi<F.gar&&tries<400;tries++){
@@ -2035,7 +2035,7 @@ function* placeLotG(r,P,F){let ops=0;
  TB=nb;const nBlk=lotB.filter(b=>canGo(b,o3,cols,rows)<0).length,blocked=nBlk/Math.max(1,lotB.length);
  return{buses:nb,gars:gNew,bars:barNew,split,blocked,o3,free:lotB.length-nBlk};
 }
-const capOf=(b,n,r)=>b.color===LIMO?6:b.len>=7?40:b.len===5?[20,24][Math.floor(r()*2)]:n<=3?16:(n>=20?[4,8,12,16,16]:[8,12,16,16])[Math.floor(r()*(n>=20?5:4))];
+const capOf=b=>b.color===LIMO?6:b.len>=7?40:b.len===6?24:b.len===5?16:8; // one design per capacity: wagon 8, shuttle 16, coach 24, double bus 40, limo 6
 const plainV=b=>!b.wt&&b.gar===undefined&&!b.belt&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&!b.lock&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined&&!b.part;
 const bays=b=>b.heavy?2:1;
 // the new ideas that change the lot: traffic lights, linked pairs, heavy rigs, paint arches
@@ -2061,8 +2061,8 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  const can=b=>!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0;
  // decoys (medium and harder levels): a few vehicles that are free from the start and block nobody, whose riders come
  // last. Sending one out early ties up a spot for most of the level, so on hard levels an early slip costs the level.
- const fs={};let fsN=0;const pL=P.n<=10?0:P.tier==='x'?1:P.tier==='h'?.95:P.tier==='m'?.7:.15;
- const decoys=new Set();{const nd=P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;if(nd&&P.n>10){
+ const fs={};let fsN=0;const pL=P.n<=10?0:P.tier==='x'?1:P.tier==='h'?1:P.tier==='m'?.92:.55;
+ const decoys=new Set();{const nd=P.n<=100?(P.tier==='e'?1:P.tier==='m'?4:P.tier==='h'?8:P.tier==='x'?10:0):P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;if(nd&&P.n>10){
   const free=[...D.on].filter(id=>{const b=buses[id];return can(b)&&!b.belt&&b.gar===undefined&&b.tan===undefined&&!b.heavy&&!b.lt&&!b.hid&&b.color!==LIMO&&!b.lock&&b.pc===undefined});
   const others=[...D.on].map(id=>buses[id]).filter(b=>!b.belt);
   for(const id of shuffle(r,free)){if(decoys.size>=nd)break;const b=buses[id],o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);
@@ -2098,7 +2098,7 @@ function addWaves(P,F,best,r){const S=waveSpec(P.n,P.tier);if(!S||P.tilt)return;
   for(let k=0;k<S.W;k++){const wt=Math.max(2,Math.round(N*S.fr[k]));const D=drain(P,bs,gars,bars,split,true);for(let i=0;i<wt&&i<ord.length;i++)if(D.on.has(ord[i]))D.go(bs[ord[i]]);
    const o=D.o.slice();for(const w of added)cellsOf(w).forEach(([x,y])=>o[at(x,y)]=w.id);
    const want=ri(r,S.lo,S.hi);let put=0;
-   for(let a=0;a<300&&put<want;a++){const len=r()<.15?7:r()<.35?5:4,h=r()<.5,[w,hh]=dims({len,h});
+   for(let a=0;a<300&&put<want;a++){const len=(()=>{const q=r();return q<.15?7:q<.40?6:q<.70?5:4})(),h=r()<.5,[w,hh]=dims({len,h});
     const b={x:Math.floor(r()*(P.cols-w+1)),y:Math.floor(r()*(P.rows-hh+1)),len,h,dir:h?(r()<.5?1:3):(r()<.7||F.belt?0:2),wt,wv:k+1};
     if(!cellsOf(b).every(([x,y])=>x>=0&&y>=0&&x<P.cols&&y<P.rows&&M[at(x,y)]&&o[at(x,y)]===-1&&!lane.has(at(x,y))))continue;
     if(canGo(b,o,P.cols,P.rows)<0&&r()<.6)continue; // most wave cars can leave at once; some park in behind others
@@ -2143,7 +2143,7 @@ function* genSteps(n){
  addWaves(P,F,best,r);
  const plain=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.len>=7&&!b.turn);shuffle(r,plain).slice(0,F.limo).forEach(b=>b.color=LIMO);
  const cols_=shuffle(r,[0,1,2,3,4,5,6,7,8,9]).slice(0,P.nc);const order=shuffle(r,buses.filter(b=>b.color!==LIMO).map(b=>b.id));
- order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b,n,r));
+ order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b));
  const blockedNow=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.turn&&canGo(b,best.o3,P.cols,P.rows)<0);
  shuffle(r,blockedNow).slice(0,F.hid).forEach(b=>b.hid=true);
  yield;TB=buses; // (the game may have used the shared list while this paused)
@@ -2215,7 +2215,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
+function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>10&&lv.n<=100?(lv.tier==='e'?.24:lv.tier==='m'?.20:lv.tier==='h'?.17:.17):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;/* Dec 20 phase 2: a smaller middle loop on easy and medium 11-100 makes careless taps cost more (still inside his 30-50% rule) */return lv.queue.length*fr} // harder levels: a smaller loop, so fewer riders can be reached at once
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
@@ -2380,7 +2380,7 @@ function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);i
 const dirAng=d=>[-Math.PI/2,0,Math.PI/2,Math.PI][d],hAng=b=>b.tilt?b.ang:dirAng(b.dir);
 // a vehicle looks the same size in the lot as in its parking bay, so nothing grows or shrinks on the way
 function boardSize(b){if(b.heavy)return[b.len*L.u-3,VW*L.u-4];const[pl,pw]=parkSize(b),k=Math.min(1,L.u/9);return[pl*k,pw*k]}
-function parkSize(b){if(b.heavy)return[52,58];return[b.len>=7?48:b.len===5?41:35,24]}
+function parkSize(b){if(b.heavy)return[52,58];if(b.color===LIMO)return[50,21];return b.cap>=40?[56,27]:b.cap>=24?[46,25]:b.cap>=16?[38,23]:[30,21]}
 const slotOk=i=>slots[i].open&&slots[i].bus<0&&(slots[i].k!=='ferry'||(ferry&&ferry.dock));
 function freeSlot(){for(let i=1;i<slots.length;i++)if(slotOk(i))return i;return-1}
 function freeCount(){let n=0;for(let i=1;i<slots.length;i++)if(slotOk(i))n++;return n}
@@ -4496,7 +4496,7 @@ function drawStyle(g,k,L2,W2,len,wid,r,d){if(!k||k==='classic')return;g.save();g
  if(k==='gold'){g.strokeStyle='#f5b82e';g.lineWidth=2.2;g.beginPath();g.roundRect(-L2+1.4,-W2+1.4,len-2.8,wid-2.8,Math.max(0,r-1));g.stroke()}}
 // little pictures for the shop and the collection
 function previewVehicle(k){const c=document.createElement('canvas'),S=2;c.width=96*S;c.height=48*S;const g=c.getContext('2d');g.scale(S,S);
- drawVehicleOn(g,{color:1,len:6,cap:16,load:0,st:'park'},48,20,0,74,26,{style:k,h:6});return c.toDataURL()}
+ drawVehicleOn(g,{color:1,len:5,cap:16,load:0,st:'park'},48,20,0,74,26,{style:k,h:6});return c.toDataURL()}
 function previewRiders(k){const R=6,c=document.createElement('canvas'),S=2;c.width=96*S;c.height=48*S;const g=c.getContext('2d');g.scale(S,S);
  [[26,0],[48,3],[70,6]].forEach(([x,ci])=>{const kc=COL[ci];g.save();g.translate(x,36);
   g.fillStyle=kc.d;g.beginPath();g.roundRect(-R*.98,-R*1.25,R*1.96,R*2.2,R*.85);g.fill();g.fillStyle=kc.c;g.beginPath();g.roundRect(-R*.9,-R*1.35,R*1.8,R*1.95,R*.8);g.fill();
@@ -4570,7 +4570,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 772a01</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build a63d14</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4883,7 +4883,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='772a01';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='a63d14';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5014,6 +5014,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.26',date:'Dec 20',category:'vehicles',title:'Bigger car, more seats',body:['Every vehicle size now means one seat count: wagon 8, shuttle 16, coach 24, double bus 40','The double bus has two decks and 12 black dots on top','Levels 1 to 100 retuned so each difficulty plays at its target, with 4 open spots on every level']},
  {version:'5.25',date:'Dec 20',category:'levels',title:'Levels 301 to 400 retuned',items:['Each difficulty now plays the way it should','Every level checked to be winnable']},
  {version:'5.24',date:'Dec 20',category:'levels',title:'Levels 201 to 300 retuned',items:['Each difficulty now plays the way it should','Every level checked to be winnable']},
  {version:'5.23',date:'Dec 20',category:'levels',title:'Levels 101 to 200 retuned',items:['Easy, medium, hard and super hard levels now play at the difficulty you asked for','Every level checked to be winnable']},
@@ -5275,11 +5276,21 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
  ctx.fillStyle='rgba(255,255,255,.42)';rr(-L2+2,-W2+1.5,len-4,wid*.36,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.65)';rr(-L2+4,-W2+2.5,len*.45,3.2,1.6);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.18)';ctx.lineWidth=1.2;rr(-L2+.6,-W2+.6,len-1.2,wid-1.2,r);ctx.stroke();
- const glass='#2b3556';
- if(isBus(b)){ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();if(!hid&&!lk){const hs=Math.min(wid*.5,10);ctx.fillStyle='rgba(255,255,255,.45)';rr(-L2+6,-hs/2,hs,hs,2.5);ctx.fill()}ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-17,wid-8,4);ctx.fill();
-  ctx.fillStyle='rgba(43,53,86,.35)';for(let i=0;i<4;i++){rr(-L2+8+i*(len-24)/4,-W2+5.5,(len-24)/4-3,wid-11,2);ctx.fill()}
-  ctx.strokeStyle=d;ctx.lineWidth=1.4;const q=Math.min(8,wid*.3);rr(-L2+6,-q/2,q,q,1.5);ctx.stroke()}
- else{ctx.fillStyle=glass;rr(L2-14,-W2+3.2,6,wid-6.4,2.5);ctx.fill();rr(-L2+4,-W2+4,3.6,wid-8,1.8);ctx.fill();ctx.fillStyle=lt;rr(-L2+9.5,-W2+3.6,len-25,wid-7.2,3.5);ctx.fill()}
+ const glass='#2b3556',cap=b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
+ // one top design per capacity, readable at eagle view: wagon 8 bubble+rails, shuttle 16 white pod,
+ // coach 24 glass canopy+cross spine, double bus 40 two decks with 12 black dots, limo 6 long and low
+ if(cap>=40){ctx.fillStyle='#ffcd3c';rr(-L2+2,-2,len-4,4,2);ctx.fill();ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();
+  ctx.fillStyle=lt;rr(-L2+5,-W2+3.5,len-16,wid-7,4);ctx.fill();ctx.fillStyle='#141824';
+  for(let i=0;i<6;i++)for(const sy of[-1,1]){ctx.beginPath();ctx.arc(-L2+10+i*(len-24)/5,sy*wid*.22,Math.min(2.6,wid*.1),0,7);ctx.fill()}}
+ else if(cap>=24){ctx.fillStyle=glass;rr(-L2+6,-W2+3.5,len-15,wid-7,5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-L2+9,-W2+5,len-22,wid*.3,3);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-L2+7,0);ctx.lineTo(L2-10,0);ctx.moveTo(0,-W2+4);ctx.lineTo(0,W2-4);ctx.stroke();
+  ctx.fillStyle=d;rr(-L2+2,-W2+3,4,wid-6,2);ctx.fill()}
+ else if(cap>=16){ctx.fillStyle=glass;rr(L2-10,-W2+3,6,wid-6,2.4);ctx.fill();ctx.fillStyle=lt;rr(-L2+5,-W2+4,len-19,wid-8,3.5);ctx.fill();
+  ctx.fillStyle='#fff';rr(-len*.18,-wid*.24,len*.36,wid*.48,4);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.25)';ctx.lineWidth=1.2;rr(-len*.18,-wid*.24,len*.36,wid*.48,4);ctx.stroke();
+  ctx.fillStyle=d;rr(-L2+6,W2-5,len-18,2.4,1.2);ctx.fill()}
+ else if(cap===6){ctx.fillStyle=glass;rr(-len*.22,-W2+4,len*.4,wid-8,4);ctx.fill();ctx.strokeStyle='#ffcd3c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-L2+4,0);ctx.lineTo(L2-5,0);ctx.stroke()}
+ else{ctx.fillStyle=glass;rr(-len*.28,-W2+3.6,len*.52,wid-7.2,6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-len*.24,-W2+5,len*.4,wid*.28,3);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;for(const sy of[-1,1]){ctx.beginPath();ctx.moveTo(-len*.3,sy*(W2-3.4));ctx.lineTo(len*.26,sy*(W2-3.4));ctx.stroke()}}
  }
  if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
  if(symOn()&&!hid&&!lk){const ci=b.pc!==undefined?b.pc:b.color;if(ci<SYM.length){const sr=Math.min(6.2,wid*.27);ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,0,-W2-1,sr*.64)}}
@@ -5289,8 +5300,8 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(lk){ctx.rotate(-a);const R=Math.min(wid*.44,9.5);ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R+1.6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R-1.8,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(R*1.25)}px Fredoka,Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(b.lock-dep),0,1);ctx.rotate(a)}
  if(o.turn&&!hid&&!lk){const rx_=-L2+Math.min(9,len*.2),rr_=Math.min(4.6,wid*.2);ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(rx_,0,rr_,.4,5.4);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(rx_+rr_*Math.cos(5.4)+2.4,rx_*0+rr_*Math.sin(5.4));ctx.lineTo(rx_+rr_*Math.cos(5.4)-1.6,rr_*Math.sin(5.4)-2.2);ctx.lineTo(rx_+rr_*Math.cos(5.4)-.4,rr_*Math.sin(5.4)+2.6);ctx.fill()}
- if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.40,wid*.78);ctx.lineCap=ctx.lineJoin='round';
-  for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.315,1.4],['#fff',s_*.255,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-s_*.8,dy);ctx.lineTo(s_*.7,dy);ctx.moveTo(s_*.2,-s_*.5+dy);ctx.lineTo(s_*.75,dy);ctx.lineTo(s_*.2,s_*.5+dy);ctx.stroke()}}
+ if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.22,wid*.5),ax=L2-s_*1.15;ctx.lineCap=ctx.lineJoin='round';
+  for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.315,1.2],['#fff',s_*.255,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(ax-s_*.8,dy);ctx.lineTo(ax+s_*.7,dy);ctx.moveTo(ax+s_*.2,-s_*.5+dy);ctx.lineTo(ax+s_*.75,dy);ctx.lineTo(ax+s_*.2,s_*.5+dy);ctx.stroke()}}
  if(o.seats){const n=b.cap,per=n/2,x0=-L2+(isBus(b)?8:11),x1=L2-(isBus(b)?11:16),sp=(x1-x0)/(per-1||1),rad=Math.min(2.4,sp*.42);
   for(let i=0;i<n;i++){const row=i%2,ci=Math.floor(i/2),px=x1-ci*sp,py=row?W2-6:-W2+6,full=i<b.load;
    ctx.fillStyle=full?d:'rgba(20,24,40,.16)';ctx.beginPath();ctx.arc(px,py,rad,0,7);ctx.fill();
@@ -5350,32 +5361,54 @@ function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.06*Math.max(wx,lz),h*.32,2.6
  const sh=new T.Shape();sh.moveTo(-W_+rr,-L_);sh.lineTo(W_-rr,-L_);sh.quadraticCurveTo(W_,-L_,W_,-L_+rr);sh.lineTo(W_,L_-rr);sh.quadraticCurveTo(W_,L_,W_-rr,L_);sh.lineTo(-W_+rr,L_);sh.quadraticCurveTo(-W_,L_,-W_,L_-rr);sh.lineTo(-W_,-L_+rr);sh.quadraticCurveTo(-W_,-L_,-W_+rr,-L_);
  const g=new T.ExtrudeGeometry(sh,{depth:Math.max(.01,h-2*bv),bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2,curveSegments:4});g.rotateX(-Math.PI/2);g.translate(0,bv,0);g.computeVertexNormals();return g}
 function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
-// a toy vehicle built along +x, nominal size: car 32x18, bus 56x18 (logical units); scaled to fit each call
-function buildVeh3(bus){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);const L_=bus?56:32,W_=18,parts={paint:[],light:[],hub:[]};
- const glass=mat3('#1f2a48',.1,.5),rub=mat3('#1b1e27',.85,0),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0);
- const mk=(geo,m,x,y,z,kind)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind)parts[kind].push(o);return o};
- const lift=3.2;let roof;
- if(bus){const bh=15;
-  // a chunky rounded body, a dark window band down both sides split by pillars, a roof hatch near the back
-  mk(geo3('bb2',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
-  mk(geo3('bw2',()=>rbox3(L_-9,W_+.7,5.6,1.6)),glass,-1,lift+bh-8.6,0);
-  const pg=geo3('bp2',()=>new T.BoxGeometry(1.6,5.8,W_+1.1));for(let i=0;i<5;i++)mk(pg,null,-L_/2+9.5+i*(L_-21)/4,lift+bh-5.8,0,'paint');
-  mk(geo3('bf3',()=>rbox3(1.6,W_-3,7.4,.6)),glass,L_/2-.2,lift+bh-10.4,0);mk(geo3('br3',()=>rbox3(1.4,W_-5,4.4,.6)),glass,-L_/2+.2,lift+bh-8.6,0);
-  mk(geo3('bk2',()=>rbox3(L_-4,W_+.3,2.2,2)),null,0,lift+1.2,0,'light');
-  mk(geo3('bh2',()=>rbox3(9,9,1.4,2.4)),null,-L_/2+12,lift+bh-.4,0,'light');roof=lift+bh+1;
- }else{const bh=8,ch=6.6,cf=L_*.14,cb=-L_*.3;
-  // a rounded body with a raised bubble cabin and a dark windshield
-  mk(geo3('cb2',()=>rbox3(L_,W_,bh,6.5)),null,0,lift,0,'paint');
-  mk(geo3('cc2',()=>rbox3(cf-cb,W_-3.2,ch,5)),glass,(cf+cb)/2,lift+bh-.8,0);
-  mk(geo3('cr2',()=>rbox3(cf-cb-4,W_-6,1.8,4)),null,(cf+cb)/2-.6,lift+bh-.8+ch-1,0,'paint');
-  mk(geo3('ck2',()=>rbox3(L_-3,W_+.3,2,2)),null,0,lift+1,0,'light');roof=lift+bh+ch;
+// a toy vehicle built along +x, one design per capacity (wagon 8, shuttle 16, coach 24,
+// double bus 40 with 12 black roof dots, limo 6 long and low); scaled to fit each call
+const vehKind=b=>b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
+function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);
+ const L_={8:32,16:40,24:48,40:58,6:52}[kind]||32,W_=kind>=40?20:18,parts={paint:[],light:[],hub:[]};
+ const glass=mat3('#1f2a48',.1,.5),rub=mat3('#1b1e27',.85,0),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0),
+  white=mat3('#ffffff',.35,0),gold=mat3('#ffcd3c',.3,.35),black=mat3('#141824',.5,0);
+ const mk=(geo,m,x,y,z,kind2)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind2)parts[kind2].push(o);return o};
+ const lift=3.2;let roof,bh;
+ if(kind>=40){bh=19; // double-stacked: two window decks, gold waist, 12 black dots on top
+  mk(geo3('d40b',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
+  mk(geo3('d40w1',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-13.5,0);
+  mk(geo3('d40w2',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-6.2,0);
+  mk(geo3('d40g',()=>rbox3(L_-3,W_+.8,2,1)),gold,0,lift+bh-10,0);
+  const dg=geo3('d40dot',()=>new T.CylinderGeometry(1.7,1.7,1.2,12));
+  for(let i=0;i<6;i++)for(const sz of[-1,1])mk(dg,black,-L_/2+10+i*(L_-22)/5,lift+bh+.4,sz*W_*.22);
+  mk(geo3('d40f',()=>rbox3(1.6,W_-3,8,.6)),glass,L_/2-.2,lift+bh-11,0);roof=lift+bh+1;
+ }else if(kind>=24){bh=14; // coach: panoramic glass canopy with a white cross spine and rear spoiler
+  mk(geo3('c24b',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
+  mk(geo3('c24g',()=>rbox3(L_-13,W_-2.5,4.6,4)),glass,-2,lift+bh-3.4,0);
+  mk(geo3('c24s1',()=>rbox3(L_-14,2.4,1.6,1)),white,-2,lift+bh+1.2,0);
+  mk(geo3('c24s2',()=>rbox3(2.4,W_-3,1.6,1)),white,-2,lift+bh+1.2,0);
+  mk(geo3('c24sp',()=>rbox3(3,W_-2,2.2,1)),null,-L_/2+2,lift+bh-1,0,'paint');
+  mk(geo3('c24k',()=>rbox3(L_-4,W_+.3,2.2,2)),null,0,lift+1.2,0,'light');roof=lift+bh+2;
+ }else if(kind>=16){bh=15; // shuttle: boxy and tall, white roof pod, door stripe
+  mk(geo3('s16b',()=>rbox3(L_,W_,bh,5)),null,0,lift,0,'paint');
+  mk(geo3('s16w',()=>rbox3(L_-10,W_+.7,5,1.6)),glass,-1,lift+bh-7.5,0);
+  mk(geo3('s16p',()=>rbox3(15,10,3,3)),white,-2,lift+bh-.6,0);
+  mk(geo3('s16d',()=>rbox3(L_-8,1.4,2.4,.8)),null,-1,lift+4.5,W_/2+.2,'light');
+  mk(geo3('s16f',()=>rbox3(1.6,W_-3,7,.6)),glass,L_/2-.2,lift+bh-9,0);roof=lift+bh+2.4;
+ }else if(kind===6){bh=7.5; // limo: long, low, gold stripe
+  mk(geo3('l6b',()=>rbox3(L_,W_-1,bh,6)),null,0,lift,0,'paint');
+  mk(geo3('l6g',()=>rbox3(20,W_-4.5,4.6,4)),glass,-2,lift+bh-.6,0);
+  mk(geo3('l6s',()=>rbox3(L_-6,W_-.2,1.4,1)),gold,0,lift+3.4,0);roof=lift+bh+4;
+ }else{bh=8;const ch=6.6,cf=L_*.14,cb=-L_*.3; // wagon: low bubble cabin with roof rails
+  mk(geo3('w8b',()=>rbox3(L_,W_,bh,6.5)),null,0,lift,0,'paint');
+  mk(geo3('w8c',()=>rbox3(cf-cb,W_-3.2,ch,5)),glass,(cf+cb)/2,lift+bh-.8,0);
+  mk(geo3('w8r',()=>rbox3(cf-cb-4,W_-6,1.8,4)),null,(cf+cb)/2-.6,lift+bh-.8+ch-1,0,'paint');
+  const rg=geo3('w8rail',()=>rbox3(cf-cb-3,1.3,1.3,.6));
+  for(const sz of[-1,1])mk(rg,white,(cf+cb)/2-.6,lift+bh+ch+.4,sz*(W_/2-4.2));
+  mk(geo3('w8k',()=>rbox3(L_-3,W_+.3,2,2)),null,0,lift+1,0,'light');roof=lift+bh+ch;
  }
  const hl=geo3('hl3',()=>new T.BoxGeometry(1,2.4,3.4)),tl=geo3('tl3',()=>new T.BoxGeometry(1,3.2,2.6));
- for(const sz of[-1,1]){mk(hl,head,L_/2-.05,lift+4.6,sz*(W_/2-3.4));mk(tl,tail,-L_/2+.05,lift+(bus?6:4.8),sz*(W_/2-2.8))}
+ for(const sz of[-1,1]){mk(hl,head,L_/2-.05,lift+4.6,sz*(W_/2-3.4));mk(tl,tail,-L_/2+.05,lift+(kind>=16?6:4.8),sz*(W_/2-2.8))}
  const wg=geo3('wh2',()=>{const q=new T.CylinderGeometry(3.9,3.9,3,16);q.rotateX(Math.PI/2);return q}),hg=geo3('hb2',()=>{const q=new T.CylinderGeometry(2.1,2.1,3.2,12);q.rotateX(Math.PI/2);return q});
- const ax=bus?[-L_/2+9,L_/2-10]:[-L_/2+7,L_/2-7];
+ const ax=kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
  for(const x of ax)for(const sz of[-1,1]){mk(wg,rub,x,3.9,sz*(W_/2-1.2));const h=new T.Mesh(hg,rub);h.position.set(x,3.9,sz*(W_/2-1));body.add(h);parts.hub.push(h)}
- return{g,body,parts,L:L_,W:W_,roof}}
+ return{g,body,parts,L:L_,W:W_,roof,kind}}
 function paintVeh3(V,hex,lt,dk){if(V.hex===hex)return;V.hex=hex;const pm=mat3(hex,.28,.1);for(const m of V.parts.paint)m.material=pm;const lm=mat3(lt,.4,0);for(const m of V.parts.light)m.material=lm;const hm=mat3(dk||'#c9ced6',.35,.2);for(const m of V.parts.hub)m.material=hm}
 // ---- riders: one instanced body and one instanced head ----
 const SKIN3=['#fbe0c6','#f3c7a1','#e0a87e','#c08458','#97623d','#6b4428'];
@@ -5411,10 +5444,10 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  // vehicles
  const seen=new Set(),want=new Set(G3.vq.map(q=>q[0]));
  // vehicle models are kept and reused from level to level, so a new level doesn't build dozens of models in one frame
- const pool=G3.pool||(G3.pool=[[],[]]),park=V=>{G3.scene.remove(V.g);if(!V.dim&&pool[V.bus?1:0].length<60){V.hex=null;pool[V.bus?1:0].push(V)}};
+ const pool=G3.pool||(G3.pool={}),park=V=>{G3.scene.remove(V.g);const q=pool[V.kind]||(pool[V.kind]=[]);if(!V.dim&&q.length<60){V.hex=null;q.push(V)}};
  for(const[key,V]of G3.meshes)if(!want.has(key)){park(V);G3.meshes.delete(key)}
- for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const bus=isBus(b),key=b;let V=G3.meshes.get(key);
-  if(!V||V.bus!==bus){if(V)park(V);V=pool[bus?1:0].pop()||buildVeh3(bus);V.bus=bus;G3.meshes.set(key,V);G3.scene.add(V.g)}
+ for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const kind=vehKind(b),key=b;let V=G3.meshes.get(key);
+  if(!V||V.kind!==kind){if(V)park(V);V=(pool[kind]||(pool[kind]=[])).pop()||buildVeh3(kind);G3.meshes.set(key,V);G3.scene.add(V.g)}
   seen.add(key);V.g.visible=true;
   const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',ci=b.pc!==undefined?b.pc:b.color;
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d);
