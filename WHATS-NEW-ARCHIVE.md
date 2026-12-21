@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.32 — Dec 20 — Shorter What's new
+
+- What's new now shows only the last 5 updates
+- Older updates are archived on GitHub
+
 ## v5.31 — Dec 20 — Levels 101 to 200 are tougher
 
 - A smaller middle loop, more colors and more blocked cars

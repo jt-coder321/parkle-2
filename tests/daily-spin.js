@@ -13,6 +13,8 @@ const g2 = src('p_game2.js'), head = src('p_head.html');
 ok(/const PRIZES=\[\{t:'2',c:2\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'5',c:5\},\{t:'10',c:10\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'15',c:15\}\];/.test(g2), 'prizes unchanged 2/5/2/5/10/5/2/15');
 ok(/const PCOL=\['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'\];/.test(g2), 'segment colors unchanged');
 ok(/spinReady=\(\)=>save\.spin!==dayKey\(\)/.test(g2), 'one free spin a day rule unchanged');
+ok(/function spinNextText\(\)\{const now=new Date\(\),mid=new Date\(now\.getFullYear\(\),now\.getMonth\(\),now\.getDate\(\)\+1\);return 'Next spin at midnight, in '\+fmtLeft\(mid-now\)\}/.test(g2), 'next spin shows midnight countdown');
+ok(/pr\?'One free spin a day':spinNextText\(\)/.test(g2) && !/Come back tomorrow/.test(g2), 'rewards row uses next-spin time, not come back tomorrow');
 ok(/save\.spin=dayKey\(\);save\.coins\+=p\.c;persist\(\);/.test(g2), 'coins credited at tap, persisted');
 const spinSrc = g2.slice(g2.indexOf('function spinMenu'), g2.indexOf('/*@SHOP@*/'));
 ok((spinSrc.match(/save\.\w+/g) || []).join(',') === 'save.spin,save.coins', 'spin touches no other save field');
