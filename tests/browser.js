@@ -416,8 +416,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.locator('#btnNew').click();
     await assertVisible(page, '#mcard h2', "What's new heading");
     ok((await page.locator('#mcard').innerText()).includes('NEW'), "What's new shows latest badge");
-    ok((await page.locator('#mcard').innerText()).includes('Quiet updates, simple wins'),
-      "What's new v3.9.5 silent-updates entry present");
+    ok((await page.locator('#mcard .newscard').count()) === 5,
+      "What's new shows only the last 5 updates");
     await assertNoHorizontalOverflow(page, "What's new");
     await page.locator('#mcard button[data-a="nback"]').last().click();
     await assertVisible(page, '#btnPlay', "home after What's new back");

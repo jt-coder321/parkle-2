@@ -58,7 +58,7 @@ ok(/sl\.k==='lock'/.test(g3) && /unlockCost\(\)/.test(g3.split("sl.k==='lock'")[
   'locked bay draws padlock + coin cost');
 ok(!/shadowColor='rgba\(63,217,107/.test(g3), 'locked bay no longer glows available-green');
 ok(/bo\.short/.test(g1) && /unlocks at level/.test(g1), 'locked booster shows name, purpose, unlock level');
-ok(/version:'3\.5'/.test(mech), "What's new entry present");
+ok(/## v3\.5 /.test(fs.readFileSync(__dirname + '/../WHATS-NEW-ARCHIVE.md', 'utf8')), "What's new v3.5 archived");
 
 // --- runtime: locked bar, blocked ghost, symbol toggle, save merge ---
 const noop = () => {};

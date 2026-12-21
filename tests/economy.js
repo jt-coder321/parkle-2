@@ -76,6 +76,7 @@ const newDecade = baseSum(61, 70, 5, 10, 15) + 25 + 40 + 75 + 30 + 30;
 console.log(`model per 10 (61-70): ${oldDecade} -> ${newDecade}`);
 ok(newDecade < oldDecade * 0.3, `per-10-level income cut over 70% (${oldDecade} -> ${newDecade})`);
 
-ok(/version:'3\.9\.7'/.test(mech) && /Leaner coins/.test(mech), "What's New v3.9.7 present (silent by existing rule)");
+const archive = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
+ok(/## v3\.9\.7 /.test(archive) && /Leaner coins/.test(archive), "What's New v3.9.7 archived (silent by existing rule)");
 console.log(fails ? fails + ' failed' : 'economy all passed');
 process.exit(fails ? 1 : 0);
