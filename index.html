@@ -778,7 +778,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='c0944e';window.__p2build=__P2_BUILD;
+const __P2_BUILD='60ef77';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2689,6 +2689,8 @@ function exitRoutePts(q,x,y,b){
 function crowdRuns(){const list=ring.filter(Boolean).slice()
   .sort((a,b)=>(a.ct??0)-(b.ct??0)||a.seq-b.seq);const runs={};let prev=null;
  for(const q of list){const c=crowdKey(q);if(c!==prev){runs[c]=(runs[c]||0)+1;prev=c}}
+ // the loop is a circle: a block that runs past the last spot into the first is still one block
+ if(list.length>1){const a=crowdKey(list[0]);if(a===crowdKey(list[list.length-1])&&runs[a]>1)runs[a]--}
  return runs}
 // March in: the riders who start on the loop walk down their road in a calm column and along the inside edge of the
 // loop to their own spot in their color line. The loop stays still until the parade is done. Which riders are on
@@ -4633,7 +4635,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build c0944e</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 60ef77</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4946,7 +4948,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='c0944e';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='60ef77';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}

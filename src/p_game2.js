@@ -202,6 +202,8 @@ function exitRoutePts(q,x,y,b){
 function crowdRuns(){const list=ring.filter(Boolean).slice()
   .sort((a,b)=>(a.ct??0)-(b.ct??0)||a.seq-b.seq);const runs={};let prev=null;
  for(const q of list){const c=crowdKey(q);if(c!==prev){runs[c]=(runs[c]||0)+1;prev=c}}
+ // the loop is a circle: a block that runs past the last spot into the first is still one block
+ if(list.length>1){const a=crowdKey(list[0]);if(a===crowdKey(list[list.length-1])&&runs[a]>1)runs[a]--}
  return runs}
 // March in: the riders who start on the loop walk down their road in a calm column and along the inside edge of the
 // loop to their own spot in their color line. The loop stays still until the parade is done. Which riders are on
