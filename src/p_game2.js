@@ -389,7 +389,13 @@ function updateLinesOnly(dt){
   if(Math.abs(q.ln-tl)>.01){q.ln+=(tl-q.ln)*Math.min(1,dt*8);mvd=1}else q.ln=tl;
   if(q.wk!==undefined&&q.lx!==undefined){q.x=q.lx;q.y=q.ly} // the line spot is kept apart from where a walker is drawn
   if(q.pd<600||mvd||q.wk!==undefined)fPlace(F,q);
-  if(q.wk!==undefined){q.lx=q.x;q.ly=q.y;q.wk+=dt/1.6;const e=Math.max(0,Math.min(1,q.wk)),e2=e*e*(3-2*e);q.x=q.sx+(q.lx-q.sx)*e2;q.y=q.sy+(q.ly-q.sy)*e2;mvd=1;if(q.wk>=1){delete q.wk;q.x=q.lx;q.y=q.ly;delete q.lx;delete q.ly}} // a wave rider walking from their car to the line
+  if(q.wk!==undefined){q.lx=q.x;q.ly=q.y;mvd=1; // a wave rider walking from their car to the line, at a calm walking pace
+   if(q.wdel>0)q.wdel-=dt;else{let tx,ty;
+    if(q.wstage===0){tx=q.wx;ty=q.wy}else if(q.wstage===1){tx=q.wx;ty=q.ly}else{tx=q.lx;ty=q.ly}
+    const dx=tx-q.wpx,dy=ty-q.wpy,d=Math.hypot(dx,dy);
+    if(d<2.5){if(q.wstage<2)q.wstage++;else{delete q.wk;delete q.wdel;delete q.wstage;delete q.wx;delete q.wy;delete q.wpx;delete q.wpy;q.x=q.lx;q.y=q.ly;delete q.lx;delete q.ly}}
+    else{const v=(100+q.j*20)*(q.wstage===2?clamp(d/30,.35,1):1),st=Math.min(d,v*dt);q.wpx+=dx/d*st;q.wpy+=dy/d*st}}
+   if(q.wk!==undefined){q.x=q.wpx;q.y=q.wpy}}
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
 // the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
@@ -450,7 +456,12 @@ function waveChip(){const el=$('wave');if(!el)return;let nx=null;for(const b of 
 function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
   b.st='lot';b.drv=1;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');
   const[cx,cy]=busCenter(b),rid=waveRid[b.id]||[];delete waveRid[b.id];
-  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0];q.wk=-k*.035;q.sx=cx+(Math.random()-.5)*16;q.sy=cy+(Math.random()-.5)*10;q.x=q.sx;q.y=q.sy;let i=F.q.findIndex(o=>o.seq>q.seq);if(i<0)i=F.q.length;F.q.splice(i,0,q)});
+  // riders step out of the side of their car facing their queue, file to the side
+  // sidewalk, walk up it clear of driving cars, then join the back of the line
+  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0],side=F.side<0?-1:1,[bw]=boardSize(b);
+   q.wk=0;q.wdel=k*.14;q.wstage=0;q.wx=side<0?16:384;q.wy=cy+20;
+   q.sx=cx+side*(bw/2+4);q.sy=cy+((k%3)-1)*7;q.wpx=q.sx;q.wpy=q.sy;q.x=q.sx;q.y=q.sy;
+   let i=F.q.findIndex(o=>o.seq>q.seq);if(i<0)i=F.q.length;F.q.splice(i,0,q)});
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
 function updateStep(dt,realDt){time+=dt;
@@ -470,10 +481,11 @@ function updateStep(dt,realDt){time+=dt;
   if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); // vehicles run a little quicker than real time, along exactly the same curves
    // driving feels like a real car: it brakes and eases into its spot, and a full vehicle backs out slowly,
    // turning toward the exit, stops for a moment, then pulls away along the lane
-   const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?540:rev?130:b.st==='back'?300:480;
+   const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?430:rev?130:b.st==='back'?300:480; // parking approach is calmer, so coming into the spot reads clearly
    // slow down for bends: look a little way ahead and ease off the more the road turns
-   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(wrapA(w-u));for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:1300;
-   if(b.st==='drive'||b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
+   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(wrapA(w-u));for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:b.st==='drive'?950:1300;
+   if(b.st==='drive')max=Math.min(max,Math.sqrt(2*380*Math.max(0,rem))+8); // ease right down as it reaches the spot
+   else if(b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
    if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dv;max=0}}
    b.v=b.v<max?Math.min(max,b.v+acc*dv):max===0?0:Math.max(max,b.v-2200*dv);
