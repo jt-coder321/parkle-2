@@ -229,8 +229,11 @@ function packLine(){const N=ring.length;if(!N)return;const rs=[];for(let i=0;i<N
  // behind the person who arrived before them, so newcomers join the back and a gap closes by the riders behind stepping up
  // a newcomer whose color is already on the loop walks up to that color's block (the people behind step back one spot)
  const f0={};for(const q of rs){const k=crowdKey(q);if(f0[k]===undefined||q.seq<f0[k])f0[k]=q.seq}
- rs.sort((a,b)=>f0[crowdKey(a)]-f0[crowdKey(b)]||a.seq-b.seq);const head=ring.indexOf(rs[0]);for(let i=0;i<N;i++)ring[i]=null;
- rs.forEach((q,k)=>{ring[((head-k)%N+N)%N]=q})}
+ rs.sort((a,b)=>f0[crowdKey(a)]-f0[crowdKey(b)]||a.seq-b.seq);const head=ring.indexOf(rs[0]),was=new Map();for(let i=0;i<N;i++)if(ring[i])was.set(ring[i],i);for(let i=0;i<N;i++)ring[i]=null;
+ // within each row people keep the lane they stand in where they can, so a step up moves them forward, not across
+ const byRow=new Map();rs.forEach((q,k)=>{const t=((head-k)%N+N)%N,r=Math.floor(t/NLR);if(!byRow.has(r))byRow.set(r,{cells:[],qs:[]});const o=byRow.get(r);o.cells.push(t);o.qs.push(q)});
+ for(const{cells,qs}of byRow.values()){const free=new Set(cells),left=[];for(const q of qs){const want=Math.floor(cells[0]/NLR)*NLR+was.get(q)%NLR;if(free.has(want)){ring[want]=q;free.delete(want)}else left.push(q)}
+  const rest=[...free];left.forEach((q,k)=>{ring[rest[k]]=q})}}
 // color runs round the loop, in spot order (empty spots skipped): [{k,cells:[...]}]
 function loopRuns(){const occ=[];for(let i=0;i<ring.length;i++)if(ring[i])occ.push(i);const runs=[];
  for(const i of occ){const k=crowdKey(ring[i]),r=runs[runs.length-1];if(r&&r.k===k)r.cells.push(i);else runs.push({k,cells:[i]})}
