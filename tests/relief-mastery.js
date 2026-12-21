@@ -206,8 +206,9 @@ ok(loop.relief && loop.relief.bay >= 1 && loop.relief.hint >= 1 &&
    loop.mastery && loop.mastery.roles,
   'local aggregate relief/mastery telemetry recorded');
 const mech = fs.readFileSync(path.join(__dirname, '..', 'src', 'p_mech.js'), 'utf8');
-ok(/version:'3\.8'/.test(mech) && /Relief and Mastery/.test(mech),
-  "What's New v3.8 present");
+const archive = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
+ok(/## v3\.8 /.test(archive) && /Relief and Mastery/.test(archive),
+  "What's New v3.8 archived");
 const head = fs.readFileSync(path.join(__dirname, '..', 'src', 'p_head.html'), 'utf8');
 ok(head.includes('id="mast"') && head.includes('id="reliefBtn"'),
   'HUD has mastery pill and relief button');

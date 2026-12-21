@@ -81,7 +81,8 @@ const g2=fs.readFileSync(path.join(__dirname,'..','src','p_game2.js'),'utf8');
 const mech=fs.readFileSync(path.join(__dirname,'..','src','p_mech.js'),'utf8');
 ok(/Momentum paused — win/.test(g2),'paused copy is positive');
 ok(!/starts over/.test(g2),'no Road Trip reset copy remains');
-ok(/version:'3\.5'/.test(mech),"What's New v3.5 present");
+const archive=fs.readFileSync(path.join(__dirname,'..','WHATS-NEW-ARCHIVE.md'),'utf8');
+ok(/## v3\.5 /.test(archive),"What's New v3.5 archived");
 
 console.log(fails?fails+' failed':'district momentum all passed');
 process.exit(fails?1:0);

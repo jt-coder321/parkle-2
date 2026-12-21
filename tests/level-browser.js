@@ -35,7 +35,8 @@ ok(game1.includes("bootSet(42") && sound.includes("bootSet(58") &&
   'progress advances at real boot stages and finishes on first frame');
 ok(mech.includes('__p2bootDone') && mech.includes('recovery always wins over loading'),
   'recovery/stale overlay dismisses loading immediately');
-ok(mech.includes("version:'3.9.6'"), "What's New v3.9.6 present");
+const archive = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
+ok(archive.includes('## v3.9.6 '), "What's New v3.9.6 archived");
 
 function loadGame() {
   const noop = () => {};
