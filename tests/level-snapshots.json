@@ -427,7 +427,7 @@
     },
     {
       "level": 130,
-      "hash": "ff6c0ee271406e86248bd9a58ad5a12fd9b640543c04d56550334475cf26bba7",
+      "hash": "2c0334789ecbb64a9b88b49b38b202e8f1f0f619d74236cbe6965c83c5fce3de",
       "tier": "x",
       "hard": true,
       "super": true,
@@ -435,7 +435,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 3,
+      "openSpots": 4,
       "params": {
         "density": 0.9137,
         "minBlocked": 0.7143,
@@ -477,7 +477,7 @@
         "8": 56,
         "9": 48
       },
-      "queueRuns": 49,
+      "queueRuns": 51,
       "garages": 1,
       "barriers": 1,
       "split": false,
@@ -503,7 +503,7 @@
     },
     {
       "level": 300,
-      "hash": "892cd2d00c734c527eaab8ad3142730cfe4a3974b883da4ed9dcfe1dbdd36cea",
+      "hash": "4648d57679ad08571634889984af2ab87a095007dfe3536d1cf1dbeceb2fa700",
       "tier": "x",
       "hard": true,
       "super": true,
@@ -511,7 +511,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 3,
+      "openSpots": 4,
       "params": {
         "density": 0.9429,
         "minBlocked": 0.7871,
@@ -553,7 +553,7 @@
         "7": 32,
         "9": 16
       },
-      "queueRuns": 39,
+      "queueRuns": 38,
       "garages": 1,
       "barriers": 0,
       "split": false,
@@ -579,7 +579,7 @@
     },
     {
       "level": 700,
-      "hash": "4c8841e80c24843d2a7928895273af6277d80b957813daf3197a4270830ae578",
+      "hash": "0774e0e9a8b9782c1f7de21e611f18d5af00aff4dc115a9684cfa1eb026df11b",
       "tier": "x",
       "hard": true,
       "super": true,
@@ -587,7 +587,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 3,
+      "openSpots": 4,
       "params": {
         "density": 0.95,
         "minBlocked": 0.83,
@@ -654,7 +654,7 @@
     },
     {
       "level": 1000,
-      "hash": "bb26b55d5c26608436801d29b6df08ccd0fbc68a5b5fafa17a7c2d79f379debc",
+      "hash": "a2f515568d0636dff0f59d57a1b1125d3005b4d0e2c77279fa7bb86725d907f8",
       "tier": "x",
       "hard": true,
       "super": true,
@@ -662,7 +662,7 @@
       "cols": 27,
       "rows": 36,
       "colors": 8,
-      "openSpots": 3,
+      "openSpots": 4,
       "params": {
         "density": 0.95,
         "minBlocked": 0.83,
@@ -704,7 +704,7 @@
         "8": 72,
         "9": 88
       },
-      "queueRuns": 72,
+      "queueRuns": 74,
       "garages": 1,
       "barriers": 0,
       "split": false,
