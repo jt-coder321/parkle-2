@@ -4,7 +4,7 @@
 // (STRAT=1: the no-booster solver plus TRIALS random-tapping games per level), so both sides use the same measure.
 // The measure plays the queue in the order riders line up: lineUp() when the build has it, otherwise lv.queue.
 // Usage (from the repo root):
-//   node tests/winrate-compare.js                         old = origin/main, new = this working tree, levels 1-300
+//   node tests/winrate-compare.js                         old = origin/main, new = this working tree, levels 11-200 (1-10 are teaching levels)
 //   node tests/winrate-compare.js origin/main my-branch   any two refs ('.' = this working tree, uncommitted edits included)
 //   A=1 B=100 TRIALS=100 node tests/winrate-compare.js    narrower range, more random games per level (less noise)
 //   OLDJSON=/tmp/x.json node tests/winrate-compare.js     reuse a saved result for the old side
@@ -14,7 +14,7 @@
 // that the old side could.
 const {execSync,spawnSync}=require('child_process'),fs=require('fs'),path=require('path'),os=require('os');
 const root=path.resolve(__dirname,'..'),sh=(c,o={})=>execSync(c,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe'],...o}).trim();
-const A=+(process.env.A||1),B=+(process.env.B||300),TR=+(process.env.TRIALS||40),CACHE='/tmp/parkle-winrate';fs.mkdirSync(CACHE,{recursive:true});
+const A=+(process.env.A||11),B=+(process.env.B||200),TR=+(process.env.TRIALS||40),CACHE='/tmp/parkle-winrate';fs.mkdirSync(CACHE,{recursive:true});
 const [oldRef,newRef]=[process.argv[2]||'origin/main',process.argv[3]||'.'];
 const TGT={e:[.5,.7],m:[.3,.5],h:[.15,.3],x:[.05,.15]},NAME={e:'easy',m:'medium',h:'hard',x:'super hard'};
 const research=path.join(__dirname,'research.js');
