@@ -16,7 +16,7 @@ const G=window.__p2;
 function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;f(T);for(const x of timers.slice())if(x[0]<=T){timers.splice(timers.indexOf(x),1);x[1]()}}}
 
 const LV=(process.env.LV||'9,43,100,150').split(',').map(Number);
-const SNAP=+(process.env.SNAP_PX||12),MAXV=+(process.env.MAX_LOOP_V||260),SECS=+(process.env.SECS||25),DT=16;
+const SNAP=+(process.env.SNAP_PX||12),MAXV=+(process.env.MAX_LOOP_V||260),MAXV_G=+(process.env.MAX_LOOP_V_GROUPED||700),SECS=+(process.env.SECS||25),DT=16;
 const pct=(a,p)=>{if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(s.length*p))]};
 let bad=0;
 for(const n of LV){
@@ -36,6 +36,7 @@ for(const n of LV){
  const fm=S=>`p99 ${Math.round(pct(S.v,.99))} max ${Math.round(S.v.length?S.v.reduce((m,x)=>x>m?x:m,0):0)} px/s, accel max ${Math.round(S.acc)}, snaps ${S.snaps}`;
  console.log(`L${n} loop ${fm(st.loop)} | line ${fm(st.line)}`);
  const lmax=st.loop.v.length?st.loop.v.reduce((m,x)=>x>m?x:m,0):0;
- if(st.loop.snaps+st.line.snaps>0||lmax>MAXV)bad++;
+ // Dec 20 (his rule, levels 1-200): a rider far from their color walks briskly so they reach it within 1.5 s
+ if(st.loop.snaps+st.line.snaps>0||lmax>(n<=200?MAXV_G:MAXV))bad++;
 }
 console.log(bad?bad+' level(s) not smooth':'all levels smooth');process.exit(bad?1:0);
