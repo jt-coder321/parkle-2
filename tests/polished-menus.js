@@ -63,6 +63,9 @@ ok(/save\.spin=dayKey\(\);save\.coins\+=p\.c;persist\(\)/.test(g2), 'spin prize 
 // Ranks: Levels tab + inert Endless SOON, real rows only, no fake players.
 ok(/pmtab on" data-a="ldlevels"/.test(mech) && /Endless<span class="pmsoon">SOON/.test(mech),
   'Ranks tabs Levels + Endless SOON');
+ok(/\.pmtabs\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);height:48px;box-sizing:border-box;[^}]*border-radius:16px;padding:4px;gap:4px/.test(head)
+  && /\.pmtab\{height:100%;min-height:0;min-width:0;[^}]*border-radius:12px/.test(head),
+  'Ranks toggle halves equal, selected segment stays inside 48px track');
 ok(!/Maya|Leo|Sam|Ava|Ben|Mia/.test(mech), 'no fake rank rows');
 ok(/pmrow you/.test(mech) && /myLevel\(\)/.test(mech), 'own row from save');
 ok(/bbFoot\('ldback','\\u2039 Back','ldplay'/.test(mech), 'Ranks Back exit + context Play/Resume primary');
