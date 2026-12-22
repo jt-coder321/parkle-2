@@ -38,7 +38,7 @@ ok(/t\.textContent='Where next\?'/.test(g2) && /dot\.textContent=pending\?'Choos
 for (const [id, label] of [['btnLevels', 'Levels'], ['btnShop2', 'Shop'], ['btnLead', 'Ranks'], ['btnGift', 'Rewards']])
   ok(new RegExp(`class="dockbtn" id="${id}"`).test(title) && title.includes(`<span>${label}</span>`),
     `dock ${label} keeps #${id}`);
-ok(/aria-label="Leaderboard"/.test(title), 'Ranks keeps Leaderboard aria-label');
+ok(/aria-label="Ranks"/.test(title), 'Ranks aria-label matches visible name (v5.51)');
 ok(/\.dock\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(head), 'dock four equal cells');
 ok(/\.dockbtn\{[^}]*font:800 16px/.test(head), 'dock labels one uniform size');
 ok(/id="giftReadyDot" hidden>Ready</.test(title), 'Rewards Ready badge on dock');

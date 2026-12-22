@@ -105,16 +105,20 @@ ok(G.levelSearch('zzzznope').length === 0, 'empty search is honest');
 
 G.levelBrowserMenu('title', 56);
 const html = els.mcard.innerHTML;
-ok(html.includes('Levels') && html.includes('Current Level 56'),
-  'browser page shows current level');
-ok((html.match(/class="levelgroup/g) || []).length === 100,
-  'all 100 district groups present, collapsed except current');
-ok((html.match(/class="levelrow/g) || []).length === 10,
-  'only the open group renders level rows (performance)');
-ok(html.includes('data-level="56"') && html.includes('levelrow') && html.includes('cur'),
-  'current level row highlighted in open group');
-ok(html.includes('id="levelSearch"') && html.includes('lvjump:1000'),
-  'search box and jump chips present');
+ok(html.includes('Levels') && html.includes('you are on 56'),
+  'polished Levels shows current level');
+ok((html.match(/class="pmtile[ "]/g) || []).length === 10,
+  'current district renders 10 equal tiles');
+ok(html.includes('data-level="56"') && html.includes('pmtile cur'),
+  'current tile highlighted, never scaled');
+ok(html.includes('5 of 10 beaten'),
+  'district beaten count derived from save');
+ok(html.includes('data-a="lvfind"') && html.includes('data-a="lvearlier"') && html.includes('data-a="lvlater"'),
+  'Find/Earlier/Later doors present');
+ok(game2.includes('levelShowAll||!!results') && game2.includes('id="levelSearch"') && game2.includes('lvjump:'),
+  'search box and jump chips behind Find');
+ok(/for\(let start=1;start<=LEVEL_MAX;start\+=10\)/.test(game2),
+  'all 100 district groups behind Find, collapsed except current');
 ok(!html.includes('data-level="57"') || html.includes('🔒'),
   'locked neighbour shows lock, not a play bypass');
 
