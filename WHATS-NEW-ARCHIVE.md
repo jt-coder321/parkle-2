@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.41 — Dec 21 — 30 new destination songs
+
+- Sunny Farms, Harbor Market, Moon Observatory and 27 more place themes
+- They replace the old songs: all 30 shuffle randomly, a new one each level
+
 ## v5.40 — Dec 21 — Levels 301 to 500 are tougher
 
 - A smaller middle loop, more colors and more blocked cars
