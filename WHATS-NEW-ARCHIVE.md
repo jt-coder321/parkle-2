@@ -2,6 +2,10 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.37 — Dec 21 — Next spin time
+
+- Free Rewards now shows when your next spin is ready
+
 ## v5.36 — Dec 21 — Free Rewards on home
 
 - Free Rewards on the home screen, Ready when your spin is back

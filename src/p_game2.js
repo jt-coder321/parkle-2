@@ -1,7 +1,7 @@
 // ===== input =====
 // tap and hold anywhere on the board: fast-forward ramps 2x -> 4x the longer
 // you hold; release (or win/fail/level change) returns to normal instantly.
-let hold3=false,holdTm=0,holdStart=0;const PPL_K=1.2,BOARD_K=1.25,CAR_K=1.5; // boarding +25%, driving +20% (was 1.25); belt speed unchanged
+let hold3=false,holdTm=0,holdStart=0;const PPL_K=1.2,BOARD_K=1.25,CAR_K=1.15; // boarding +25%; cars drive in calmly (Dec 21: coming in was way too fast)
 let rush=false;
 function holdSpeedFor(ms,reducedMotion){if(!(ms>=0))return 1;const cap=reducedMotion?2:4;return Math.min(cap,2+2*Math.min(1,ms/1600))}
 function holdSpeed(){return hold3&&state==='play'?holdSpeedFor(Date.now()-holdStart,typeof reduced!=='undefined'&&reduced):1}
@@ -405,7 +405,7 @@ function frontPick0(F){const g=globalThis.__qOff;globalThis.__qOff=true;try{retu
 function frontPick0b(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);
  // Dec 20 (his rule, levels 1-200 first): with two roads the left line empties first; the right line waits until no earlier rider is left on it
  if(grouped()&&feeders.length>1&&F!==feeders[0]&&feeders[0].q.some(q=>q.seq<(F.q[0]?F.q[0].seq:1e9)))return null;let best=null;const seen=new Array(NLR).fill(0);let n=0;
- for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
+ for(const q of F.q){if(q.wk!==undefined)continue;if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
  return best&&best.seq<=other+NLR*3?best:null}
 function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;
  (b.boarded=b.boarded||[]).push({c:q.c,g:q.g,lug:q.lug,j:q.j}); // Rescue returns these exact riders
@@ -455,13 +455,13 @@ function waveChip(){const el=$('wave');if(!el)return;let nx=null;for(const b of 
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
 function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
   b.st='lot';b.drv=1;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');
-  const[cx,cy]=busCenter(b),rid=waveRid[b.id]||[];delete waveRid[b.id];
+  const[cx,cy]=busCenter(b),rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id]; // never more people out than fit in the car
   // riders step out of the side of their car facing their queue, file to the side
   // sidewalk, walk up it clear of driving cars, then join the back of the line
   rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0],side=F.side<0?-1:1,[bw]=boardSize(b);
    q.wk=0;q.wdel=k*.14;q.wstage=0;q.wx=side<0?16:384;q.wy=cy+20;
    q.sx=cx+side*(bw/2+4);q.sy=cy+((k%3)-1)*7;q.wpx=q.sx;q.wpy=q.sy;q.x=q.sx;q.y=q.sy;
-   let i=F.q.findIndex(o=>o.seq>q.seq);if(i<0)i=F.q.length;F.q.splice(i,0,q)});
+   q.seq=++seqMax;F.q.push(q)}); // Dec 21: exiting riders join the very back of the queue, never straight to the loop
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
 function updateStep(dt,realDt){time+=dt;
@@ -475,15 +475,15 @@ function updateStep(dt,realDt){time+=dt;
  waveChip();if(state==='play')waveTick();
  for(const b of buses){
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
-  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drv)b.drv=Math.max(0,b.drv-dt/.7);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
+  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drv)b.drv=Math.max(0,b.drv-dt/1.6);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
   if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); // vehicles run a little quicker than real time, along exactly the same curves
    // driving feels like a real car: it brakes and eases into its spot, and a full vehicle backs out slowly,
    // turning toward the exit, stops for a moment, then pulls away along the lane
-   const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?520:b.st==='drive'?430:rev?130:b.st==='back'?300:480; // parking approach is calmer, so coming into the spot reads clearly
+   const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?380:b.st==='drive'?300:rev?110:b.st==='back'?240:380; // parking approach is calmer, so coming into the spot reads clearly
    // slow down for bends: look a little way ahead and ease off the more the road turns
-   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(wrapA(w-u));for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?520:b.st==='leave'?900:b.st==='drive'?950:1300;
+   if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(wrapA(w-u));for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?420:b.st==='leave'?700:b.st==='drive'?650:900;
    if(b.st==='drive')max=Math.min(max,Math.sqrt(2*380*Math.max(0,rem))+8); // ease right down as it reaches the spot
    else if(b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
@@ -526,23 +526,23 @@ function sendableExists(){
   if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){
    const r=tandemGo(b);if(r&&r.a)return true;continue}
   if(b.st==='belt'){if(beltCol(occ,lv.cols,lv.rows)>=0&&bayFree(b))return true;continue}
-  if((pathCheck(b,occ,lv.cols,lv.rows).ok||b.turn)&&bayFree(b))return true}
+  if((pathCheck(b,occ,lv.cols,lv.rows).ok||(b.turn&&pathCheck(b,occ,lv.cols,lv.rows,(b.dir+2)%4).ok))&&bayFree(b))return true}
  return false}
 function checkEnd(dt){
- const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0);
+ const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
  if(!crowdLeft()&&!busy&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave')){endT+=dt;if(endT>.5)win();return}
+ if(!crowdLeft()&&!busy&&buses.some(b=>b.st!=='gone'&&b.st!=='leave')){stuckT+=dt;if(stuckT>1)lose();return}
  if(busy||!crowdLeft()){stuckT=0;warnT=-1;return}
  if(anyBoardable()){stuckT=0;warnT=-1;return}
- const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR){stuckT=0;warnT=-1;return}
- if(buses.some(b=>b.st==='wave'&&dep>=b.wt&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1))){stuckT=0;warnT=-1;return}
+ const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR&&feeders.some(F=>frontPick(F))){stuckT=0;warnT=-1;return}
+ if(buses.some(b=>b.st==='wave'&&dep>=b.wt&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))){stuckT=0;warnT=-1;return}
  const sendable=sendableExists();
  if(sendable){stuckT=0;warnT=-1;return}
  if(ferry&&!ferry.dock){const v=slots[7].bus>=0?buses[slots[7].bus]:null;
   if(v&&v.st==='park'&&wantsMore(v)){stuckT=0;warnT=-1;return}}
  const lotBelt=buses.some(b=>(b.st==='lot'||b.st==='belt')&&!(b.lock>dep)&&!(lv.split&&!partOpen&&b.part===2));
  const grace=(slots[0].bus<0&&lv.n>=BOOST[0].lv&&lotBelt&&canPay('lift',BOOST[0].cost))||
-  (slots.some(sl=>sl.k==='lock'&&!sl.open)&&lv.n>=BOOST[1].lv&&lotBelt&&canPay('spot',unlockCost()))||
-  (typeof reliefOfferDue==='function'&&reliefOfferDue(lv.n));
+  (typeof reliefOfferDue==='function'&&reliefOfferDue(lv.n)); // no spot grace: no moves ends, then a late spot costs double
  if(grace){if(warnT<0){warnT=lvT;toast('Full!',1600)}if(lvT-warnT<5)return}
  stuckT+=dt;if(stuckT>1)lose();
 }
@@ -1726,9 +1726,17 @@ function losePanel(){
    },'reliefcard');
   return;
  }
- const c=unlockCost(),can=save.coins>=c,lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
- modal(`<h2>Out of Spots</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles${lockI>=0?' and <b>unlock</b> 1 extra spot!':' and send their riders back to the crowd!'}</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}<div class="btns"><button class="big gold" data-a="rescue" ${can?'':'disabled'}><span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
+ const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
+ if(lockI>=0){const c=unlockCost()*2,can=save.coins>=c; // late spot: double the planned price (20 -> 40)
+  modal(`<h2>No moves!</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer">+1 spot to keep going</p><p>Late price · ${unlockCost()} → ${c}${can?'':` · Need ${c}, have ${save.coins}`}</p><div class="btns"><button class="big gold" data-a="spot" ${can?'':'disabled'} aria-label="Buy one extra parking spot for ${c} coins and continue">🅿️ +1 Spot · <span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
+  a=>{closeModal();if(a==='spot')continueSpot();else{breakTrip();startLevel(lv.n)}},'oos');return}
+ const c=unlockCost(),can=save.coins>=c;
+ modal(`<h2>No moves!</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles and send their riders back to the crowd!</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}<div class="btns"><button class="big gold" data-a="rescue" ${can?'':'disabled'}><span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
  a=>{closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'oos')}
+function continueSpot(){const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),c=unlockCost()*2;
+ if(state!=='lost'||lockI<0||save.coins<c)return false; // no charge if it cannot happen
+ save.coins-=c;anaUnlock();if(anaRun)anaRun.done=false;objBooster();persist();
+ state='play';openSpot(lockI);stuckT=0;warnT=-1;updateBar();return true}
 function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
  // Plan first, charge last (audit fix): decide every parked vehicle's
  // return against a simulated occupancy grid, so Rescue never overwrites
@@ -1777,7 +1785,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
 // with data-mb (CSS paints the unique color) and the fixed icon.
 const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],sort:['🔀','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
 const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause'};
-const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins'};
+const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins',spot:'spot'};
 function mbKeyFor(b){
  if(MB_ID[b.id])return MB_ID[b.id];
  const a=b.dataset&&b.dataset.a;if(a&&MB_A[a])return MB_A[a];
