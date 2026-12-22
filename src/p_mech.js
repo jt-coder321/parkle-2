@@ -354,11 +354,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.43',date:'Dec 21',category:'riders',title:'Wave cars arrive one by one',body:['Wave cars drive in slowly, one at a time','Riders step out after the car stops and join the very back of the line']},
  {version:'5.42',date:'Dec 21',category:'fix',title:'No moves? Late spot',body:['Stuck levels now end. Buy a late spot for 40 coins to keep going','Cars drive in calmer, riders join the back of the line']},
  {version:'5.41',date:'Dec 21',category:'music',title:'30 new destination songs',body:['Sunny Farms, Harbor Market, Moon Observatory and 27 more place themes','They replace the old songs: all 30 shuffle randomly, a new one each level']},
  {version:'5.40',date:'Dec 21',category:'levels',title:'Levels 301 to 500 are tougher',body:['A smaller middle loop, more colors and more blocked cars','4 open spots on every level, every level checked to be winnable']},
  {version:'5.39',date:'Dec 21',category:'fix',title:'No more old home screen',items:['The app always opens the newest home screen','Play always shows your furthest level']},
- {version:'5.38',date:'Dec 21',category:'layout',title:'Cleaner top bar',items:['Menu, level and chips sit in the middle, clear of both roads','Coins, goal and task moved into Menu','Star chip now counts your taps against par']},
 ];
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

@@ -248,7 +248,7 @@ function render(){
  drawFootpath();
  // lot vehicles, top rows first
  drawBelt();drawSplit();if(g3)ctx=G3.ovx;
- const lot=buses.filter(b=>b.st==='lot').map(b=>{const[cx,cy]=busCenter(b);return[b,cx,cy]}).sort((a,b)=>a[2]-b[2]);
+ const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)).map(b=>{const[cx,cy]=busCenter(b);return[b,cx,cy]}).sort((a,b)=>a[2]-b[2]);
  for(let[b,cx,cy]of lot){const[bl,bw]=boardSize(b);
   if(b.bump){const t=b.bump.t,e=t<.45?Math.sin(t/.45*Math.PI/2):Math.cos((t-.45)/.55*Math.PI/2),ba=hAng(b)+(b.jit||0);cx+=Math.cos(ba)*b.bump.dist*e;cy+=Math.sin(ba)*b.bump.dist*e}
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}

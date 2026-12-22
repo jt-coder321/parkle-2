@@ -33,7 +33,7 @@ function pay(k,cost){const r=pay0(k,cost);if(r){if(reliefRun.hintId>=0)clearReli
 function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
- if((b.st!=='lot'&&b.st!=='belt')||b.bump)return;tapped=true;lastAct=lvT;
+ if((b.st!=='lot'&&b.st!=='belt')||b.bump||b.drv>0||b.drvT>0)return;tapped=true;lastAct=lvT; // a wave car still driving in can't be tapped until it stops
  if(reliefRun.hintId>=0&&b.id!==reliefRun.hintId)clearReliefHint();
  if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');toast('Clear front first');return}
  if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');const k=b.lock-dep;toast('🔒 '+k+' more');return}
@@ -405,7 +405,8 @@ function frontPick0(F){const g=globalThis.__qOff;globalThis.__qOff=true;try{retu
 function frontPick0b(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);
  // Dec 20 (his rule, levels 1-200 first): with two roads the left line empties first; the right line waits until no earlier rider is left on it
  if(grouped()&&feeders.length>1&&F!==feeders[0]&&feeders[0].q.some(q=>q.seq<(F.q[0]?F.q[0].seq:1e9)))return null;let best=null;const seen=new Array(NLR).fill(0);let n=0;
- for(const q of F.q){if(q.wk!==undefined)continue;if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
+ for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.wk!==undefined)continue; // a wave rider still walking to the back of the line never steps straight onto the loop
+  if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
  return best&&best.seq<=other+NLR*3?best:null}
 function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;
  (b.boarded=b.boarded||[]).push({c:q.c,g:q.g,lug:q.lug,j:q.j}); // Rescue returns these exact riders
@@ -453,15 +454,23 @@ function waveChip(){const el=$('wave');if(!el)return;let nx=null;for(const b of 
  let txt='',lab='';if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
   txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
+let waveNextAt=0;
 function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
-  b.st='lot';b.drv=1;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');
-  const[cx,cy]=busCenter(b),rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id]; // never more people out than fit in the car
-  // riders step out of the side of their car facing their queue, file to the side
-  // sidewalk, walk up it clear of driving cars, then join the back of the line
+  const[cx,cy]=busCenter(b);
+  // Dec 21 (his call): wave cars drive in slowly, one at a time, easing to a stop
+  // in their spot; the drive takes as long as the distance needs at a calm pace
+  const off=Math.max(0,waveNextAt-time);waveNextAt=Math.max(time,waveNextAt)+.9;
+  b.st='lot';b.drv=1;b.drvT=off;b.drvDur=clamp((L.ry1+40-cy)/190,1.15,2.4);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);if(!off)sfx('tap');
+  // never more people out of a car than actually fit in it
+  const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
+  // riders wait until their car has stopped, step out of the side facing their
+  // queue one by one, file to the side sidewalk, walk up it clear of driving
+  // cars, and join the very back of the line (never straight onto the loop)
+  for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
   rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0],side=F.side<0?-1:1,[bw]=boardSize(b);
-   q.wk=0;q.wdel=k*.14;q.wstage=0;q.wx=side<0?16:384;q.wy=cy+20;
+   q.seq=++seqMax;q.wk=0;q.wdel=(off+b.drvDur)*PPL_K+k*.16;q.wstage=0;q.wx=side<0?16:384;q.wy=cy+20;
    q.sx=cx+side*(bw/2+4);q.sy=cy+((k%3)-1)*7;q.wpx=q.sx;q.wpy=q.sy;q.x=q.sx;q.y=q.sy;
-   q.seq=++seqMax;F.q.push(q)}); // Dec 21: exiting riders join the very back of the queue, never straight to the loop
+   F.q.push(q)});
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
 function updateStep(dt,realDt){time+=dt;
@@ -475,7 +484,7 @@ function updateStep(dt,realDt){time+=dt;
  waveChip();if(state==='play')waveTick();
  for(const b of buses){
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
-  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drv)b.drv=Math.max(0,b.drv-dt/1.6);if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
+  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drvT>0){b.drvT-=dt;if(b.drvT<=0){b.drvT=0;sfx('tap')}}else if(b.drv)b.drv=Math.max(0,b.drv-dt/(b.drvDur||.7));if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
   if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); // vehicles run a little quicker than real time, along exactly the same curves
