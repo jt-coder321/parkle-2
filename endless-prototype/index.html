@@ -4508,7 +4508,7 @@ let started=false;function begin(){if(started)return;END.on=false;$('bar').style
 
 // ===== ENDLESS prototype: Tetris-style arrivals on the actual engine =====
 const END={on:false,score:0,gone:0,lv:1,timer:6,next:[],swapCd:0,grace:0,jam:0,palette:[],seen:new Set(),over:false};
-window.__end=END;const endBest=()=>{try{return JSON.parse(localStorage.getItem('parkle2proto.endless')||'null')}catch(e){return null}};
+window.__end=END;const endBest=()=>{try{const b=JSON.parse(localStorage.getItem('parkle2proto.endless')||'null');if(b&&b.v!==2){b.score=Math.max(0,Math.round((b.score-80*(b.cars||0))/10));b.v=2;try{localStorage.setItem('parkle2proto.endless',JSON.stringify(b))}catch(e){}}return b}catch(e){return null}};
 function endSpec(){const L=END.lv,r=Math.random;
  const lens=L<2?[4,4,5]:L<4?[4,5,5,6]:L<7?[4,5,6,6,7]:[5,6,6,7,7];
  const len=lens[Math.floor(r()*lens.length)];
@@ -4592,7 +4592,7 @@ function endArrive(){
 function endlessTick(dt){
  END.swapCd=Math.max(0,END.swapCd-dt);
  for(const b of buses){if((b.st==='leave'||b.st==='gone')&&b.load>=b.cap&&!END.seen.has(b.id)){
-  END.seen.add(b.id);END.gone++;END.score+=b.cap*10+80;END.timer+=.4;
+  END.seen.add(b.id);END.gone++;END.score+=b.cap;END.timer+=.4;
   const nl=1+Math.floor(END.gone/10);
   if(nl>END.lv){END.lv=nl;toast('∞ Lv '+nl,1200);sfx('full');END.timer=Math.max(END.timer,3)}}}
  END.timer-=dt;
@@ -4605,7 +4605,7 @@ function endlessCheck(dt){
  else END.jam=0}
 function endOver(why){END.over=true;state='lost';sfx('lose');buzz('lose');
  const prev=endBest(),best=!prev||END.score>prev.score?{score:END.score,cars:END.gone,lv:END.lv}:prev;
- try{localStorage.setItem('parkle2proto.endless',JSON.stringify(best))}catch(e){}
+ try{localStorage.setItem('parkle2proto.endless',JSON.stringify({...best,v:2}))}catch(e){}
  modal('<h2>∞ '+why+'</h2><div class="huddetail"><div><b>⭐ '+END.score.toLocaleString()+'</b> score</div><div><b>🚗 '+END.gone+'</b> cars · <b>Lv '+END.lv+'</b></div><div>Best ⭐ '+best.score.toLocaleString()+' · 🚗 '+best.cars+' · Lv '+best.lv+'</div></div><div class="mbtns"><button class="big wide" data-a="again">↻ Again</button><button class="big plain wide" data-a="home">🏠 Home</button></div>',
   a=>{closeModal();if(a==='again')startEndless();else goHome()})}
 // tap next-car chip to swap, 30s cooldown
