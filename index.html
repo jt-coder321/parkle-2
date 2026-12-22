@@ -906,6 +906,62 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc .levelgroup{background:#fff;box-shadow:0 3px 0 #eadfc6;border-radius:18px}
 .card.pmc .levelrow{background:#fff;border:0;box-shadow:0 3px 0 #eadfc6;border-radius:18px}
 .card.pmc .choiceRow button{min-height:48px;border:0;border-radius:16px;padding:0 18px;background:linear-gradient(180deg,#63e374,#22b84b);color:#fff;box-shadow:0 4px 0 #128a35;font:600 16px var(--display);cursor:pointer}
+
+/* Bottom-bar menus (v5.51, J-approved): one-handed placement system.
+   Every menu sheet anchors to the bottom; exit bottom-left and primary
+   bottom-right in the exact same spot/size on every screen (390x844:
+   exit x33 y752 104x60, primary x149 y752 208x60, 12px gap, 32px
+   bottom margin incl. safe area). Secondary/tabs sit directly above.
+   No top back, X, or Close anywhere. Content scrolls; bar never moves. */
+#modal.bb{padding:0;place-items:end center;background:linear-gradient(180deg,rgba(10,35,55,.18),rgba(10,35,55,.42) 64px,rgba(10,35,55,.18))}
+#modal.bb .card.pmc,#modal.bb .card.shopc,#modal.bb .card.newsc{width:min(430px,100%);height:calc(100dvh - 64px);max-height:none;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#fff8e8,#fff1d6);border:0;border-radius:28px 28px 0 0;box-shadow:0 -8px 28px rgba(20,45,70,.28),inset 0 2px 0 #fff;padding:22px clamp(16px,8.5vw,33px) calc(env(safe-area-inset-bottom,0px) + 32px);animation:slideup .22s ease-out}
+@keyframes slideup{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
+#modal.bb .card.shopc:before,#modal.bb .card.newsc:before{display:none}
+#modal.bb .card.shopc>*,#modal.bb .card.newsc>*{max-width:none}
+.pmbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
+.pmbody::-webkit-scrollbar{display:none}
+.pmhead{grid-template-columns:1fr;flex:none}
+.pmhead h2{font-size:min(30px,7.4vw)}
+.pmsub{flex:none}
+.pmfoot{flex:none;display:flex;gap:12px;margin-top:12px}
+.pmfoot .bbexit{flex:0 0 104px;height:60px;border:0;border-radius:16px;background:linear-gradient(180deg,#24507e,#173a5e);color:#fff;font:600 18px var(--display);box-shadow:0 4px 0 #0d2742,inset 0 2px 0 rgba(255,255,255,.35);cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:6px}
+.pmfoot .bbprim{flex:1;height:60px;border:0;border-radius:16px;background:linear-gradient(180deg,#35d07f,#12a85c);color:#fff;font:600 22px var(--display);box-shadow:0 4px 0 #0b7a40,inset 0 2px 0 rgba(255,255,255,.4);cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.pmfoot .bbprim.gold{background:linear-gradient(180deg,#ffd34d,#ffb52e);color:#173a5e;box-shadow:0 4px 0 #d98a00,inset 0 2px 0 rgba(255,255,255,.5)}
+.pmfoot .bbprim[disabled]{background:#eef1f6;color:#a7b2c2;box-shadow:0 4px 0 #dde3ec;cursor:default}
+.pmfoot button:active{transform:translateY(2px)}
+.pmsecond{flex:none;display:flex;gap:12px;margin-top:12px}
+.pmsecond>*{flex:1;height:48px}
+.pmsecond .pmbtn{margin-top:0;font-size:15px;padding:0 6px;white-space:nowrap}
+.pmsecond.pause2 .pmbtn:nth-child(1){flex:.82}.pmsecond.pause2 .pmbtn:nth-child(2){flex:.95}.pmsecond.pause2 .pmbtn:nth-child(3){flex:1.23}
+.pmsecond .pmtabs{margin-top:0;width:100%}
+#modal.bb .tabs{flex:none;margin:12px 0 0;background:#173a5e;border-radius:16px;padding:5px;gap:5px}
+#modal.bb .tabs button{min-height:38px;border-radius:12px;color:#dbeafe;font:600 16px var(--display)}
+#modal.bb .tabs button.on{background:linear-gradient(180deg,#ffd34d,#ffb52e);color:#173a5e;box-shadow:0 2px 0 #d98a00}
+#modal.bb .shead{flex:none;justify-content:center;margin:0}
+#modal.bb .shead h2{flex:none;text-align:center;font:600 min(30px,7.4vw)/1.05 var(--display);color:#173a5e;text-shadow:none}
+#modal.bb .shead .bal{position:absolute;right:0}
+#modal.bb .card.shopc .shop{padding:12px 0 4px}
+#modal.bb .newshead{flex:none;justify-content:center;text-align:center}
+#modal.bb .card.newsc .newsl{margin:12px 0 0;padding:2px 0 4px}
+#modal.bb .card.newsc .newshead h2{font-size:min(30px,7.4vw);color:#173a5e;text-shadow:none}
+#modal.bb .newsbrand{font-size:15px;color:#5f7189}
+#modal.bb .newscone{font-size:34px}
+.card.pmc .routescroll,.card.pmc .levelscroll{max-height:none;overflow:visible}
+.card.pmc .pmtabs{border-radius:16px}
+.card.pmc .pmtab.on{background:linear-gradient(180deg,#ffd34d,#ffb52e);color:#173a5e;box-shadow:0 2px 0 #d98a00}
+@media (max-height:680px){#modal.bb .card.pmc,#modal.bb .card.shopc,#modal.bb .card.newsc{height:calc(100dvh - 24px);padding-top:14px}}
+/* Victory: full-bleed art window, crop shifted lower so characters and
+   cars stay in frame (same scale, less sky); cream sheet below the art
+   with zero overlap; Replay secondary, Home + Next bottom bar. */
+#modal.winbb{padding:0;place-items:stretch;background:rgba(8,10,22,.72)}
+#modal.winbb .card.win{width:min(430px,100%);margin:0 auto;padding:0}
+.winwrap{height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;background-size:100% auto;background-position:center calc(-18.46vw)}
+.winpanel{flex:1;min-height:0;margin-top:min(360px,42dvh);border-radius:0;padding:14px clamp(16px,8.5vw,33px) calc(env(safe-area-inset-bottom,0px) + 32px);background:linear-gradient(180deg,#fff8e8,#fff1d6);overflow-y:auto;overscroll-behavior:contain}
+.winpanel .pmfoot{width:100%;margin-top:auto;padding-top:12px}
+.winpanel .pmsecond{width:100%;justify-content:center}
+.winpanel .pmsecond .replay{flex:0 0 160px;height:48px;border:0;border-radius:14px;background:#fff;color:#173a5e;font:600 16px var(--display);box-shadow:inset 0 0 0 2px #ffb52e,0 3px 0 #eadfc6;cursor:pointer;touch-action:manipulation}
+.winwrap .btns{width:100%}
+@media (max-height:680px){.winpanel{margin-top:min(280px,38dvh)}}
 </style>
 </head>
 <body>
@@ -960,7 +1016,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='90b625';window.__p2build=__P2_BUILD;
+const __P2_BUILD='8e9ae6';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2590,8 +2646,8 @@ function slotTap(i){const sl=slots[i];
  if(sl.k==='lock'&&!sl.open){if(lv.n>=BOOST[1].lv&&(free.spot||(save.ch.spot||0)>0)){pay('spot',0);openSpot(i)}else unlockAsk(i)}}
 function unlockCost(){return 20+unlockCount*10}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
- modal(`<h2>Open a spot</h2><p>${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p><div class="btns">${can?`<button class="big gold" data-a="buy"><span class="coin"></span>${c}</button>`:''}<button class="big plain" data-a="close">${can?'Not now':'OK'}</button></div>`,
- a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()})}
+ modal(`<div class="pmhead"><h2>Open a spot</h2></div><div class="pmbody"><p class="pmsub">${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p></div>${bbFoot('close',can?'Not now':'\u2039 Back','buy','Buy \u00b7 '+c,'gold',!can)}`,
+ a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()},'pmc')}
 function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();buzz('booster');openSpot(i)}
 function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
@@ -4141,15 +4197,15 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
    set.levels.map(level=>mastInit().star[level]?'⭐':'☆').join(' ')+
    (set.claimed?' · Set reward earned':' · Set reward: '+masterySetReward(set.start).label.replace('Mastery set: ',''))+'</p>').join('')+'</section>';
  const claims=st.claimable.map(s=>`<div class="momcard"><h3>${s.gate?'🏰 District gate reward':'⭐ Checkpoint reward'}</h3><p>Level ${s.level} complete · ${s.reward.label.replace(/^[^:]+: /,'')}</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="claim:${s.level}">Claim reward</button></div></div>`).join('');
- modal(`<div class="pmhead"><span></span><h2><span class="hi" aria-hidden="true">\u{1F5FA}\uFE0F</span>District Route</h2><button class="pmx" data-a="rback" aria-label="Close">\u2715</button></div><p class="pmsub">${st.district} \u00b7 ${st.start}\u2013${st.end}</p>
- <div class="routescroll">
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F5FA}\uFE0F</span>District Route</h2></div><p class="pmsub">${st.district} \u00b7 ${st.start}\u2013${st.end}</p>
+ <div class="pmbody routescroll">
   <section class="routescene"><h3>${st.first} landmark</h3>${landmarkHtml(st)}<p>${st.pieces} of 5 pieces built${st.winsToLandmark?' · Next piece in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):' · Landmark complete'} · Checkpoint at Level ${st.start+4} · Gate at Level ${st.end}</p></section>
   ${reqCardHtml()}
 
   ${objCard}${mastCard}${claims}${choice}
   <div class="routestops">${stops}</div>
  </div>
- <div class="pmpair"><button class="pmbtn ghost" style="margin-top:0" data-a="rprev" ${routeStart<=41?'disabled':''}>\u2039 District</button><button class="pmbtn ghost" style="margin-top:0" data-a="rnext" ${routeStart>=cur?'disabled':''}>District \u203A</button></div><button class="pmbtn big green" data-a="rplay">${routeBack==='pause'||routeBack==='menu'?'\u25B6 Resume':'\u25B6 Play level '+frontierLevel()}</button>`,
+ <div class="pmsecond"><button class="pmbtn ghost" data-a="rprev" ${routeStart<=41?'disabled':''}>\u2039 District</button><button class="pmbtn ghost" data-a="rnext" ${routeStart>=cur?'disabled':''}>District \u203A</button></div>${bbFoot('rback','\u2039 Back','rplay',routeBack==='pause'||routeBack==='menu'?'\u25B6 Resume':'\u25B6 Play level '+frontierLevel())}`,
  a=>{if(a.startsWith('claim:')){const got=claimRouteReward(+a.slice(6));if(got)toast(got.text,2400);routeMenu(routeBack,routeStart);return}
   if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);if(got)toast('+10 coins',2000);routeMenu(routeBack,routeStart);return}
   if(a==='rprev'){routeMenu(routeBack,routeStart-10);return}
@@ -4269,7 +4325,7 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  const nextBest=nextMast?masteryBest(n+1):null;
  const nextDetail=`Next · Level ${next.n} · ${next.focus} · ${next.district} · ${next.beat}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}`;
  const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n}</b>${nextObj?`<span>Goal ${nextObj.icon}</span>`:''}${nextMast?`<span>Par ${nextMast.par}</span>`:''}</button>`;
- setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;if(typeof newBuild!=='undefined'&&newBuild){try{checkUpdate('win')}catch(e){}return}winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj${bonus?' bonus-h':''}" id="winh">${bonus?'Coin bonus multiplier':wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b id="pileN">+${bonus?bonus.amt:rewNow}</b></div>${bonus?bonusBarHtml():''}${progressHtml}${choiceHtml}${nextHtml}<div class="btns">${bonus?'<button class="big gold bonustap" data-a="bonus">TAP!</button>':'<button class="big orange" data-a="next">Next</button>'}</div></div></div>`,
+ setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;if(typeof newBuild!=='undefined'&&newBuild){try{checkUpdate('win')}catch(e){}return}winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj${bonus?' bonus-h':''}" id="winh">${bonus?'Coin bonus multiplier':wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b id="pileN">+${bonus?bonus.amt:rewNow}</b></div>${bonus?bonusBarHtml():''}${progressHtml}${choiceHtml}${nextHtml}<div class="pmsecond"><button class="replay" data-a="replay">\u{1F501} Replay</button></div><div class="pmfoot"><button class="bbexit" data-a="winhome">\u2302 Home</button>${bonus?'<button class="bbprim gold bonustap" data-a="bonus">TAP!</button>':'<button class="bbprim" data-a="next">Next \u25B6</button>'}</div></div></div>`,
   (a,btn)=>{if(a==='windetail'){const d=document.getElementById('windetail');if(d){const show=d.hidden||d.textContent!==btn.dataset.detail;d.textContent=btn.dataset.detail;d.hidden=!show}return}
    if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 ✓':'Lift ✓';coinShow=null;updateBar()}return}
@@ -4282,8 +4338,10 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
       pn.textContent='+'+Math.round(amt+(amt*m-amt)*k);if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
     try{sfx('coin');buzz(m===5?[40,60,40,60,90]:35)}catch(e){}
     coinShow=old;updateBar();
-    setTimeout(()=>{btn.disabled=false;btn.dataset.a='next';btn.className='big orange';btn.textContent='Next'},650);
+    setTimeout(()=>{btn.disabled=false;btn.dataset.a='next';btn.className='bbprim';btn.textContent='Next \u25B6'},650);
     return}
+   if(a==='winhome'){coinShow=null;goHome();return}
+   if(a==='replay'){coinShow=null;closeModal();breakTrip();startLevel(n);return}
    if(a!=='next'||btn.disabled)return;if(typeof newBuild!=='undefined'&&newBuild){persist();try{checkUpdate('win')}catch(e){}return}btn.disabled=true;loopNext(Date.now()-(winShownAt||Date.now()));persist();collect(()=>{closeModal();
     if(forkPending&&forkInit().pending&&forkInit().pending.after===n)forkMenu('win',()=>transition(n+1));
     else transition(n+1)})},'win');if(bonus)bonusStart()},800)}
@@ -4332,11 +4390,11 @@ function losePanel(){
  }
  const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
  if(lockI>=0){const c=unlockCost()*2,can=save.coins>=c; // late spot: double the planned price (20 -> 40)
-  modal(`<h2>No moves!</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer">+1 spot to keep going</p><p>Late price · ${unlockCost()} → ${c}${can?'':` · Need ${c}, have ${save.coins}`}</p><div class="btns"><button class="big gold" data-a="spot" ${can?'':'disabled'} aria-label="Buy one extra parking spot for ${c} coins and continue">🅿️ +1 Spot · <span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
-  a=>{closeModal();if(a==='spot')continueSpot();else{breakTrip();startLevel(lv.n)}},'oos');return}
+  modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer">+1 spot to keep going</p><p>Late price · ${unlockCost()} → ${c}${can?'':` · Need ${c}, have ${save.coins}`}</p></div><div class="pmsecond"><button class="pmbtn gold" data-a="spot" ${can?'':'disabled'} aria-label="Buy one extra parking spot for ${c} coins and continue">🅿️ +1 Spot · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
+  a=>{if(a==='losehome'){goHome();return}closeModal();if(a==='spot')continueSpot();else{breakTrip();startLevel(lv.n)}},'pmc oos');return}
  const c=unlockCost(),can=save.coins>=c;
- modal(`<h2>No moves!</h2>${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles and send their riders back to the crowd!</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}<div class="btns"><button class="big gold" data-a="rescue" ${can?'':'disabled'}><span class="coin"></span>${c}</button><button class="lnk" data-a="restart">Restart</button></div>`,
- a=>{closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'oos')}
+ modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles and send their riders back to the crowd!</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}</div><div class="pmsecond"><button class="pmbtn gold" data-a="rescue" ${can?'':'disabled'} aria-label="Clear parked vehicles for ${c} coins and continue">Clear · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
+ a=>{if(a==='losehome'){goHome();return}closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'pmc oos')}
 function continueSpot(){const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),c=unlockCost()*2;
  if(state!=='lost'||lockI<0||save.coins<c)return false; // no charge if it cannot happen
  save.coins-=c;anaUnlock();if(anaRun)anaRun.done=false;objBooster();persist();
@@ -4419,8 +4477,12 @@ function decorateButtons(root){
   for(const n of b.childNodes){if(n.nodeType===3){n.textContent=n.textContent.replace(/^[^A-Za-z0-9+]+/,'');break}}
   const s=document.createElement('span');s.className='mbico';s.setAttribute('aria-hidden','true');s.textContent=MB[k][0];
   b.insertBefore(s,b.firstChild)})}
-let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();decorateButtons(c);c.querySelector('button')?.focus({preventScroll:true})}
-function closeModal(){$('modal').classList.remove('page');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
+// Bottom-bar footer: exit bottom-left, primary bottom-right, same spot and
+// size on every menu (one-handed system, J-approved). Labels stay truthful:
+// Back normally, Home on Pause/Win. No top back, X, or Close anywhere.
+function bbFoot(exitA,exitLabel,primA,primLabel,primCls,primDis){return '<div class="pmfoot"><button class="bbexit" data-a="'+exitA+'">'+exitLabel+'</button><button class="bbprim'+(primCls?' '+primCls:'')+'" data-a="'+primA+'"'+(primDis?' disabled':'')+'>'+primLabel+'</button></div>'}
+let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('modal').classList.toggle('bb',!!cls&&/(pmc|shopc|newsc)/.test(cls));$('modal').classList.toggle('winbb',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();decorateButtons(c)}
+function closeModal(){$('modal').classList.remove('page','bb','winbb');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]');
  if(!b){const row=e.target.closest&&e.target.closest('.setr');if(row)b=row.querySelector('button.sw[data-a]')} // a settings row toggles, not just its switch
  if(!b||b.disabled)return;sfx('ui');const cb=mcb;cb&&cb(b.dataset.a,b)});
@@ -4506,7 +4568,7 @@ function goHome(){persist();closeModal();started=false;state='title';
  $('title').hidden=false;refreshPlayLabel();
  updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
- modal('<div class="pmhead"><span></span><h2>How to Play</h2><button class="pmx" data-a="hback" aria-label="Close">\u2715</button></div><p class="pmsub">Tap \u00b7 Park \u00b7 Clear</p><div class="pmstack">'
+ modal('<div class="pmhead"><h2>How to Play</h2></div><p class="pmsub">Tap \u00b7 Park \u00b7 Clear</p><div class="pmbody"><div class="pmstack">'
   +'<div class="pmcard pmstep"><span class="pmic s1" aria-hidden="true">1</span><span class="pmgrow"><span class="pmt">Tap a vehicle</span><span class="pmd">It drives where its arrow points, if the road is clear.</span></span><span class="art" aria-hidden="true">\u{1F697}</span></div>'
   +'<div class="pmcard pmstep"><span class="pmic s2" aria-hidden="true">2</span><span class="pmgrow"><span class="pmt">It parks, they board</span><span class="pmd">Riders of its color hop off the circling crowd.</span></span><span class="art" aria-hidden="true">\u{1F9D1}\u200D\u{1F91D}\u200D\u{1F9D1}</span></div>'
   +'<div class="pmcard pmstep"><span class="pmic s3" aria-hidden="true">3</span><span class="pmgrow"><span class="pmt">Full? It drives away</span><span class="pmd">Board every rider before the spots run out.</span></span><span class="art" aria-hidden="true">\u{1F68C}</span></div></div>'
@@ -4523,15 +4585,14 @@ function howToMenu(back){
   +'<div><b>\u{1F5FA}\uFE0F Route 0/10</b> \u00b7 Landmark every 2 wins.</div>'
   +'<div><b>\u{1F68C} Momentum</b> \u00b7 Wins climb. Never resets.</div></div>'
   +'<div class="huddetail mechlist">'+MECH_INTRO.map(m=>'<div><b>'+m.icon+' '+m.name+'</b> \u00b7 '+m.line+'</div>').join('')+'</div></details>'
-  +'<button class="pmbtn big green" data-a="hback">Got it</button>'
-  +(back==='pause'||back==='settings'?'<button class="pmbtn ghost" data-a="hhome">\u{1F3E0} Home</button>':''),
+  +'</div>'+bbFoot(back==='pause'||back==='settings'?'hhome':'hback','\u2302 Home','hback','Got it'),
   a=>{if(a==='hhome'){goHome();return}
    if(back==='pause')pauseMenu();
    else if(back==='settings')settingsMenu();
    else goHome()},'pmc')}
 function pauseMenu(){
  const arcL=arcLabelFor(lv.n),detail=[arcL?'\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
- modal(`<div class="pmhead"><span></span><h2>Paused \u00b7 Level ${lv.n}</h2><button class="pmx" data-a="resume" aria-label="Resume">\u2715</button></div>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<button class="pmbtn big green" data-a="resume">\u25B6 Resume</button><div class="pmpair"><button class="pmbtn ghost" style="margin-top:0" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" style="margin-top:0" data-a="home">\u{1F3E0} Home</button></div><div class="pmlist"><button class="pmrow" data-a="how"><span class="pmic sort" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u2753</span><span class="pmname">How to Play</span><span class="pmchev" aria-hidden="true">\u203A</span></button><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button><button class="pmrow" data-a="set"><span class="pmic mom" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u2699\uFE0F</span><span class="pmname">Settings</span>${newsUnread()?'<span class="newsdot" style="position:static">NEW</span>':''}<span class="pmchev" aria-hidden="true">\u203A</span></button></div>`,
+ modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody">${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="pmlist"><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="how">\u2753 How to Play</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
  a=>{if(a==='how'){howToMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='shop'){openShop('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}},'pmc');
 }
 // ===== Level Browser: every level from home, grouped by district =====
@@ -4618,8 +4679,8 @@ function levelBrowserMenu(back,focus){
  const jumps=[['Current',cur],['1',1],['41',41],['101',101],['501',501],['1000',1000]].filter(([label,n],i)=>i===0||n!==cur)
   .map(([label,n])=>`<button type="button" data-a="lvjump:${n}" class="${levelFocus===n?'on':''}">${label}</button>`).join('');
  const showAll=levelShowAll||!!results;
- modal(`<div class="pmhead"><span></span><h2><span class="hi" aria-hidden="true">\u{1F4CD}</span>Levels</h2><button class="pmx" data-a="lvback" aria-label="Close">\u2715</button></div><p class="pmsub">${beat} beaten \u00b7 you are on ${cur}</p>
-  <div class="pmstack"><div class="pmcard flat"><div style="display:flex;align-items:center;gap:12px"><span class="pmt" style="flex:1;min-width:0">${g.district}</span><span class="pmpill" style="height:34px">${g.start}\u2013${g.end}</span></div><div class="pmbar"><i style="width:${g.done*10}%"></i></div><p class="pmd" style="margin-top:8px">${g.done} of 10 beaten${g.start>=41?' \u00b7 gate at '+g.end:''}</p></div></div>
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F4CD}</span>Levels</h2></div><p class="pmsub">${beat} beaten \u00b7 you are on ${cur}</p>
+  <div class="pmbody"><div class="pmstack"><div class="pmcard flat"><div style="display:flex;align-items:center;gap:12px"><span class="pmt" style="flex:1;min-width:0">${g.district}</span><span class="pmpill" style="height:34px">${g.start}\u2013${g.end}</span></div><div class="pmbar"><i style="width:${g.done*10}%"></i></div><p class="pmd" style="margin-top:8px">${g.done} of 10 beaten${g.start>=41?' \u00b7 gate at '+g.end:''}</p></div></div>
   <div class="pmtiles">${tiles}</div>
   ${previewHtml}
   <div class="pmlist" style="margin-top:14px"><button class="pmrow" data-a="lvfind" aria-expanded="${showAll}"><span style="font-size:24px;width:48px;text-align:center" aria-hidden="true">\u{1F50E}</span><span class="pmname" style="color:#68798f;font-size:17px">Find a level or district</span><span class="pmchev" aria-hidden="true">${showAll?'\u25BE':'\u203A'}</span></button>${earlier}${later}</div>
@@ -4630,13 +4691,14 @@ function levelBrowserMenu(back,focus){
    </form>
    <div class="leveljumps">${jumps}${levelQuery?'<button type="button" data-a="lvclear">Clear</button>':''}</div>
   </div>
-  <div class="levelscroll" id="levelScroll">${body}</div>`:''}
-  ${levelBack==='pause'?'<button class="pmbtn ghost" data-a="lvback">Back</button>':`<button class="pmbtn big green" data-a="lvplay">\u25B6 Play level ${frontierLevel()}</button>`}`,
+  <div class="levelscroll" id="levelScroll">${body}</div>`:''}</div>
+  ${bbFoot('lvback','\u2039 Back',levelBack==='pause'?'lvresume':'lvplay',levelBack==='pause'?'\u25B6 Resume':'\u25B6 Play level '+frontierLevel())}`,
  a=>{
   if(a==='lvfind'){levelShowAll=!levelShowAll;levelBrowserMenu(levelBack);return}
   if(a==='lvearlier'){levelShowAll=true;levelOpenStart=Math.max(1,curGroup-10);levelBrowserMenu(levelBack);return}
   if(a==='lvlater'){levelShowAll=true;levelOpenStart=Math.min(LEVEL_MAX-9,curGroup+10);levelBrowserMenu(levelBack);return}
   if(a==='lvplay'){closeModal();$('title').hidden=true;started=true;breakTrip();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}return}
+  if(a==='lvresume'){closeModal();state='play';return}
   if(a.startsWith('lvgroup:')){const start=+a.slice(8);
    levelOpenStart=levelOpenStart===start?0:start;levelPreview=null;levelBrowserMenu(levelBack);return}
   if(a.startsWith('lvjump:')){const n=+a.slice(7);levelQuery='';levelPreview=null;
@@ -4696,12 +4758,12 @@ function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000
 function spinNextText(){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return 'Next spin at midnight, in '+fmtLeft(mid-now)}
 let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  const routeSub=(save.max||1)<41?'Opens at Level 41':rs.chip+' \u00b7 '+rs.count+(rs.claim?' \u00b7 reward ready':'');
- modal(`<div class="pmhead"><span></span><h2><span class="hi" aria-hidden="true">\u{1F381}</span>Rewards</h2><button class="pmx" data-a="close" aria-label="Close">\u2715</button></div><p class="pmsub">Free stuff, every day \u00b7 \u{1FA99} ${save.coins}</p><div class="pmstack">
- <div class="pmcard${sr?' ring':''}"><span class="pmic coin" aria-hidden="true">\u{1FA99}</span><span class="pmgrow"><span class="pmt">15 free coins</span><span class="pmd nowrap">${sr?'Ready now \u00b7 6h':'Again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</span></span><button class="pmbtn sm green" data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F381}</span>Rewards</h2></div><p class="pmsub">Free stuff, every day \u00b7 \u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmstack">
+ <div class="pmcard${sr?' ring':''}"><span class="pmic coin" aria-hidden="true">\u{1FA99}</span><span class="pmgrow"><span class="pmt">15 free coins</span><span class="pmd nowrap">${sr?'Ready now \u00b7 6h':'Again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</span></span></div>
  <div class="pmcard${pr?' ring':''}"><span class="pmic spin" aria-hidden="true">\u{1F3A1}</span><span class="pmgrow"><span class="pmt">Daily spin</span><span class="pmd nowrap">${pr?'Free today':spinNextText()}</span></span><button class="pmbtn sm gold" data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
  <div class="pmcard flat"><div style="display:flex;align-items:center;gap:12px"><span class="pmic mom" aria-hidden="true">\u{1F68C}</span><span class="pmgrow"><span class="pmt">Momentum ${M.count}${M.paused?' \u00b7 Paused':''}</span><span class="pmd">${M.paused?'Win a new level to resume. It never resets.':'Win to climb \u00b7 next '+next.label} \u00b7 Failing pauses it, never resets.</span></span></div>${momLadderHtml()}</div>
  <button class="pmcard" data-a="route"><span class="pmic route" aria-hidden="true">\u{1F5FA}\uFE0F</span><span class="pmgrow"><span class="pmt">District Route</span><span class="pmd nowrap">${routeSub}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>
- </div><button class="pmbtn ghost" data-a="close">Close</button>`,
+ </div></div>${bbFoot('close','\u2039 Back','sup','Collect 15 \u2605','gold',!sr)}`,
  a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state},'pmc')}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;
@@ -4713,14 +4775,14 @@ function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
  const labels=PRIZES.map((p,i)=>`<span class="wlab" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===15?'<span class="jstar">★</span>':''}</span>`).join('');
  const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
  const bulbs=Array.from({length:16},(_,i)=>`<span class="bulb" style="--a:${i*22.5}deg;--i:${i}"></span>`).join('');
- modal(`<div class="pmhead"><span></span><h2><span class="hi" aria-hidden="true">\u{1F3A1}</span>Daily spin</h2><button class="pmx" data-a="back" aria-label="Close">\u2715</button></div><p class="pmsub">One free spin</p><div class="wheel" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div><div class="btns"><button class="big gold spinbtn" data-a="go">Spin!</button><button class="pmbtn ghost" data-a="back">Close</button></div>`,
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3A1}</span>Daily spin</h2></div><p class="pmsub">One free spin</p><div class="pmbody"><div class="wheel" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','\u2039 Back','go','Spin!','gold spinbtn')}`,
  (a,btn)=>{if(a==='back'){rewardsMenu();return}if(a!=='go'||btn.disabled||!spinReady())return;btn.disabled=true;const i=Math.floor(Math.random()*n),p=PRIZES[i];
   save.spin=dayKey();save.coins+=p.c;persist();
   const rot=360*6+(360-(i*seg+seg/2))+(Math.random()-.5)*seg*.6,d=$('disc'),w=$('wheel'),ptr=$('sptr');sfx('lift');
   let finished=false;
   const done=()=>{if(finished)return;finished=true;if(w)w.classList.remove('spinning');if(ptr&&!reduced){ptr.style.transform='';ptr.classList.add('settle')}
    sfx('coin');try{buzz(p.c===15?'win':35)}catch(e){}barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);
-   btn.innerHTML=`<span class="coin"></span>+${p.c} Nice!`;btn.classList.add('spinwin');btn.disabled=false;btn.dataset.a='back';
+   btn.innerHTML=`<span class="coin"></span>+${p.c} Nice!`;btn.disabled=false;btn.dataset.a='back';
    if(w&&!reduced){if(p.c===15){const j=document.createElement('div');j.className='jack';j.textContent='JACKPOT!';w.appendChild(j)}
     for(let k=0;k<70;k++){const c=document.createElement('span');c.className='sconf';c.style.left=(4+Math.random()*92)+'%';c.style.background=PCOL[k%PCOL.length];c.style.animationDuration=(1.1+Math.random()*.9)+'s';c.style.animationDelay=(Math.random()*.25)+'s';w.appendChild(c);setTimeout(()=>c.remove(),2400)}
     for(let k=0;k<10;k++){const c=document.createElement('span');c.className='coin scoin';const ang=k/10*Math.PI*2;c.style.setProperty('--dx',Math.cos(ang)*120+'px');c.style.setProperty('--dy',(Math.sin(ang)*120-30)+'px');w.appendChild(c);setTimeout(()=>c.remove(),1100)}}};
@@ -4814,9 +4876,10 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
  const tabs=[['boost','Boosters'],['looks','Looks'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
- modal(`<div class="shead"><button class="x back" data-a="close" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Shop</h2><span class="bal"><span class="coin"></span>${save.coins}</span></div><div class="tabs">${tabs}</div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div>`,shopAct,'shopc');
+ modal(`<div class="shead"><h2>Shop</h2><span class="bal"><span class="coin"></span>${save.coins}</span></div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div><div class="tabs">${tabs}</div>${bbFoot('close','\u2039 Back','splay',shopFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,shopAct,'shopc');
  const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep}
-function shopAct(a){if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
+function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title').hidden=true;begin()}else state='play';return}
+ if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
  if(a.startsWith('cat:')){lookCat=a.slice(4);shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
@@ -4826,8 +4889,8 @@ function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;con
  if(a==='starter')return save.starter?null:{a,name:'the starter bundle',cost:STARTER.price};
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
  if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}return null}
-function confirmBuy(it){modal(`<h2>Buy ${it.name}?</h2><p>It costs <b>${it.cost} coins</b>. You'll have ${save.coins-it.cost} left.</p><div class="btns"><button class="big gold" data-a="yes"><span class="coin"></span>Buy for ${it.cost}</button><button class="big plain" data-a="no">Back</button></div>`,
- a=>{if(a==='yes')doBuy(it);else shopMenu()},'shopc')}
+function confirmBuy(it){modal(`<div class="pmhead"><h2>Buy ${it.name}?</h2></div><div class="pmbody"><p class="pmsub">It costs <b>${it.cost} coins</b>. You'll have ${save.coins-it.cost} left.</p></div>${bbFoot('no','\u2039 Back','yes','Buy for '+it.cost,'gold')}`,
+ a=>{if(a==='yes')doBuy(it);else shopMenu()},'pmc')}
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';save.coins-=it.cost;
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
@@ -4845,12 +4908,12 @@ let setFrom='hud';
 const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; // menu-button system colors
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
- modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">${setFrom==='title'?'':'<div class="sgrp links"><button data-a="shome">🏠 Home</button></div>'}
+ modal(`<div class="shead"><h2>Settings</h2></div><div class="shop setl">
   <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 90b625</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8e9ae6</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4863,37 +4926,37 @@ function maybeBackupPrompt(){
  if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
  if(typeof recoverShown!=='undefined'&&recoverShown)return false;
  bakPromptShown=true;
- modal(`<h2>💾 Save progress</h2><p class="ldme">App update soon.<br>Copy your backup code now.<br>Keep it safe.</p><div class="btns"><button class="big blue" data-a="copy">Show code</button><button class="big plain" data-a="later">Later</button></div>`,a=>{
+ modal(`<div class="pmhead"><h2>💾 Save progress</h2></div><div class="pmbody"><p class="pmsub">App update soon.<br>Copy your backup code now.<br>Keep it safe.</p></div>${bbFoot('later','Later','copy','Show code')}`,a=>{
   if(a==='copy'){backupMenu('title');return}
-  closeModal()});
+  closeModal()},'pmc');
  return true}
-function backupMenu(back){modal(`<h2>Back up progress</h2><p class="ldme">Copy this code and keep it somewhere safe. Paste it into Restore from a code on any phone, browser or the app to get your progress back.</p><textarea id="bakCode" class="code" readonly rows="5"></textarea><div class="btns"><button class="big blue" data-a="copy">Copy code</button><button class="big" data-a="back">Back</button></div>`,a=>{
+function backupMenu(back){modal(`<div class="pmhead"><h2>Back up progress</h2></div><div class="pmbody"><p class="ldme">Copy this code and keep it somewhere safe. Paste it into Restore from a code on any phone, browser or the app to get your progress back.</p><textarea id="bakCode" class="code" readonly rows="5"></textarea></div>${bbFoot('back','\u2039 Back','copy','Copy code')}`,a=>{
  if(a==='copy'){const t=$('bakCode');const done=()=>{save.bakPrompt=1;persist()};
   try{navigator.clipboard.writeText(t.value).then(()=>{done();toast('Code copied')},()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}
  if(back==='title'){closeModal();$('title').hidden=false;return}
- settingsMenu()});$('bakCode').value=saveCode()}
+ settingsMenu()},'pmc');$('bakCode').value=saveCode()}
 // Dec 20: player code. Shows this copy's code and finds progress from another copy by its code (never by name).
 function playerCodeMenu(back,onDone){const mine=save.pcode?fmtCode(save.pcode):'';
  // no code yet but there is progress: save it online now, then show the code
  if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(()=>{if(save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
- modal(`<h2>Player code</h2><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Getting your code\u2026':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH"></div><div class="btns"><button class="big blue" data-a="find">Find my game</button><button class="big" data-a="back">${back==='fresh'?'I\u2019m new':'Back'}</button></div>`,a=>{
+ modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Getting your code\u2026':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH"></div></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
   if(a==='find'){const v=$('pcIn').value;toast('Looking\u2026',1200);playerCloudFind(v).then(f=>{
     if(f.bad){toast('Codes are 8 letters or numbers');return}if(f.none){toast('No game found for that code');return}
     if(f.pid===save.pid){toast('That code is this game\u2019s');return}
     foundMenu(f,back,onDone)}).catch(()=>toast('No connection, try again'));return}
   if(back==='fresh'){save.fsAsked=1;persist();closeModal();if(onDone)onDone();return}
-  if(back==='settings')settingsMenu();else closeModal()})}
+  if(back==='settings')settingsMenu();else closeModal()},'pmc')}
 function foundMenu(f,back,onDone){const here=save.max||1;
- modal(`<h2>We found your game</h2><p class="ldme">We found your progress at level ${f.max}. ${here>1?'This copy is at level '+here+'. ':''}Continue from there? You keep the furthest level, the most coins and everything owned in either.</p><div class="btns"><button class="big blue" data-a="yes">Continue</button><button class="big" data-a="no">Not now</button></div>`,a=>{
+ modal(`<div class="pmhead"><h2>We found your game</h2></div><div class="pmbody"><p class="ldme">We found your progress at level ${f.max}. ${here>1?'This copy is at level '+here+'. ':''}Continue from there? You keep the furthest level, the most coins and everything owned in either.</p></div>${bbFoot('no','Not now','yes','Continue')}`,a=>{
   if(a==='yes'){adoptFound(f);toast('Welcome back! Level '+save.max,2200);setTimeout(()=>location.reload(),900);return}
   if(back==='fresh'||back==='device'){save.fsAsked=1;persist();closeModal();if(onDone)onDone();return}
-  if(back==='settings')settingsMenu();else closeModal()})}
+  if(back==='settings')settingsMenu();else closeModal()},'pmc')}
 // before level 1 on a fresh copy: the app first looks for this phone's progress, then everyone gets the code prompt once
 function freshAsk(go){if(save.fsAsked||(save.max||1)>1||!boardOn()||!SB||(typeof navigator!=='undefined'&&navigator.webdriver))return false;
  $('title').hidden=true;let done=false;const ask=()=>{if(done)return;done=true;playerCodeMenu('fresh',go)};
  playerCloudByDevice().then(f=>{if(done)return;if(f&&f.max>1&&f.pid!==save.pid){done=true;foundMenu(f,'device',go)}else ask()}).catch(ask);setTimeout(ask,2500);return true}
-function restoreMenu(){modal(`<h2>Restore from a code</h2><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea><div class="btns"><button class="big blue" data-a="go">Restore</button><button class="big" data-a="back">Back</button></div>`,a=>{
- if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);save.bakPrompt=1;persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
+function restoreMenu(){modal(`<div class="pmhead"><h2>Restore from a code</h2></div><div class="pmbody"><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea></div>${bbFoot('back','\u2039 Back','go','Restore')}`,a=>{
+ if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);save.bakPrompt=1;persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()},'pmc')}
 let anaTaps=0,anaFilter='all';
 function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
  const tot=all.reduce((t,L)=>{t.starts+=L.starts;t.wins+=L.wins;t.dead+=L.deadEnds;t.boostWins+=L.winsAfterBooster;return t},{starts:0,wins:0,dead:0,boostWins:0});
@@ -4908,7 +4971,7 @@ function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n
   return `<div class="sgrp anac"><div class="setr"><span class="anarank r${Math.min(i+1,5)}">${i+1}</span><span class="st"><b>Level ${L.n} ${badge(L)}</b><small>▶ ${L.starts} starts · 🏆 ${L.wins} wins · ✕ ${L.fails} fails · ⚡ ${boostUsed(L)} boosters</small><small>Avg win ${L.avgSecPerWin}s · ${L.avgMovesPerWin} moves · clean ${L.winsNoBooster} · booster wins ${L.winsAfterBooster} (${bw}) · ${L.restarts} restarts · ${L.rescues} rescues</small></span><b class="anawr">${Math.round(L.winRate*100)}% win</b></div><div class="anafun"><span>Starts → Wins</span><div class="anabar"><i style="width:${Math.round(L.winRate*100)}%"></i></div><span class="anafail">${L.fails} fails</span></div></div>`}).join('')
   :'<div class="sgrp"><div class="setr"><span class="st"><b>No levels played yet</b><small>Play a level and the funnel will show up here.</small></span></div></div>';
  const tab=(k,label)=>`<button data-a="af:${k}" class="${anaFilter===k?'on':''}">${label}</button>`;
- modal(`<div class="shead"><button class="x back" data-a="aback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Difficulty analytics</h2></div><div class="shop setl">
+ modal(`<div class="shead"><h2>Difficulty analytics</h2></div><div class="shop setl">
   <div class="anagrid">
    <div class="anasum"><span class="si" style="--sc:#bfe0ff">▶️</span><span><small>STARTS</small><b>${tot.starts}</b></span></div>
    <div class="anasum"><span class="si" style="--sc:#c9f2c9">🏆</span><span><small>WIN RATE</small><b>${wr}%</b></span></div>
@@ -4920,8 +4983,8 @@ function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n
   <h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>
   ${rows}
   <div class="sgrp"><div class="setr"><span class="si">🌍</span><span class="st"><b>All players (anonymous)</b><small id="anaAgg">Checking shared analytics… ${save.anaQ?save.anaQ.length:0} events queued on this device. No name or device id is sent.</small></span></div></div>
-  <div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea><button class="big blue" data-a="acopy">Copy analytics JSON</button></div></div>
-  <p class="fine">Hidden: tap the version line in Settings 7 times</p></div>`,a=>{
+  <div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea></div></div>
+  <p class="fine">Hidden: tap the version line in Settings 7 times</p></div>${bbFoot('aback','\u2039 Back','acopy','Copy JSON')}`,a=>{
   if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
   if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
   settingsMenu()},'shopc setc');
@@ -4943,6 +5006,7 @@ function setAct(a){
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
  if(a==='show'){howToMenu('settings');return}
  if(a==='shome'){goHome();return}
+ if(a==='splay'){closeModal();if(setFrom==='title'){$('title').hidden=true;begin()}else state='play';return}
  closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play'}
 
 // ===== the eight new ideas from the design doc =====
@@ -5141,11 +5205,13 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
 function leaderMenu(back){clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
- modal(`<div class="pmhead"><span></span><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2><button class="pmx" data-a="ldback" aria-label="Close">\u2715</button></div><p class="pmsub ldme"></p><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless ranks, coming soon">\u221E Endless<span class="pmsoon">SOON</span></button></div><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div><button class="pmbtn ghost" data-a="ldback">Close</button>`,
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless ranks, coming soon">\u221E Endless<span class="pmsoon">SOON</span></button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
   a=>{if(a==='ldendless'){toast('Endless is coming soon',1800);return}
    if(a==='ldlevels'){return}
    if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
-   clearInterval(ldRefresh);ldRefresh=0;closeModal();if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'pmc');
+   clearInterval(ldRefresh);ldRefresh=0;closeModal();
+   if(a==='ldplay'){if(back==='title'||state==='title'){$('title').hidden=true;begin()}else state='play';return}
+   if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'pmc');
  const nm=$('ldName');if(nm)nm.value=save.lbName||'';
  $('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
@@ -5166,7 +5232,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='90b625';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='8e9ae6';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5305,7 +5371,7 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.51',date:'Dec 22',category:'polish',title:'Polished menus',body:['Rewards, Ranks, Levels, District Route, How to Play and Pause share one clean sheet design','Pause is now just Resume, Restart, How to Play, Shop, Settings and Home','Daily spin can be closed before spinning, and Rewards is open from Level 1']},
+ {version:'5.51',date:'Dec 22',category:'polish',title:'Polished menus',body:['Every menu now has Back bottom-left and the main button bottom-right, always in the same spot for one thumb','Rewards, Ranks, Levels, District Route, How to Play and Pause share one clean sheet design','Pause is now just Resume, Restart, How to Play, Shop, Settings and Home','Daily spin can be closed before spinning, and Rewards is open from Level 1']},
  {version:'5.50',date:'Dec 22',category:'shop',title:'More free coins',body:['Free coins in Rewards now pays 15 coins every 6 hours','It was 5 coins once a day']},
  {version:'5.49',date:'Dec 22',category:'home',title:'Cleaner home, Endless soon',body:['One big Play button, slim Market chip, tidy dock for Levels, Shop, Ranks and Rewards','Settings moved to the top-left gear, with What\'s new inside it','Endless mode is coming soon']},
  {version:'5.48',date:'Dec 22',category:'look',title:'Cars can breathe',body:['On tight levels the bigger cars now leave clear space between neighbours','Roomy levels keep the full 25% larger cars']},
@@ -5316,7 +5382,7 @@ function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
 function updateNewsBadge(){const b=$('btnSet2');if(!b)return;let badge=b.querySelector?b.querySelector('.newsdot'):null;if(!badge){if(!b.appendChild)return;badge=document.createElement('span');badge.className='newsdot';badge.textContent='NEW';badge.setAttribute('aria-hidden','true');b.appendChild(badge)}badge.hidden=!newsUnread();b.setAttribute('aria-label',newsUnread()?"Settings, unread update in What's new":'Settings')}
 function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].version;persist();updateNewsBadge();
- modal(`<div class="newshead"><button class="newsx" data-a="nback" aria-label="Back">‹</button><div class="newstitle"><h2>What's new</h2><div class="newsbrand"><span>⭐</span> Parkle 2</div></div><div class="newscone" aria-hidden="true">🚧</div></div><div class="newsl"></div>`,
+ modal(`<div class="newshead"><div class="newstitle"><h2>What's new</h2><div class="newsbrand"><span>⭐</span> Parkle 2</div></div><div class="newscone" aria-hidden="true">🚧</div></div><div class="newsl"></div>${bbFoot('nback','\u2039 Back','nback','Got it')}`,
   ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'newsc');
  const box=$('mcard').querySelector('.newsl');
  NOTES.forEach((n,i)=>{const cat=NEWS_CATS[n.category]||NEWS_CATS.update,card=document.createElement('section');card.className='newscard'+(i?'':' latest');
