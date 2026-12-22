@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.42 — Dec 21 — No moves? Late spot
+
+- Stuck levels now end. Buy a late spot for 40 coins to keep going
+- Cars drive in calmer, riders join the back of the line
+
 ## v5.41 — Dec 21 — 30 new destination songs
 
 - Sunny Farms, Harbor Market, Moon Observatory and 27 more place themes

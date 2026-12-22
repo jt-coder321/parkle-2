@@ -23,7 +23,8 @@ function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.transl
 // car is capped to the widened bay (62x33; heavy keeps its two-bay width) so it never spills over
 // the next bay or the seat badge.
 const bigCars=()=>!!(typeof lv!=='undefined'&&lv&&lv.n<=500);
-function drawVehicle(b,x,y,a,len,wid,o){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;if(b.st==='park'||b.st==='drive'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}}if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
+function vehDrawSize(b,len,wid){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;if(b.st==='park'||b.st==='drive'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}}return[len,wid]}
+function drawVehicle(b,x,y,a,len,wid,o){[len,wid]=vehDrawSize(b,len,wid);if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
 function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)))};
  o=o||{};const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',k=lk?{c:'#f6f7fb',d:'#c3c7d6'}:hid?{c:'#a3a8ba',d:'#717790'}:COL[b.pc!==undefined?b.pc:b.color],c=k.c,d=k.d,lt=lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[b.pc!==undefined?b.pc:b.color];
@@ -35,7 +36,9 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  body(hg+6+(o.lift||0)*10,'rgba(80,55,25,.38)');
  body(hg,'#2a2f45');const bz=isBus(b)&&!hid&&!lk;for(let k2=hg-1;k2>0;k2-=1.2)body(k2,bz&&k2>hg*.28&&k2<hg*.72?'#26304f':d);
  // wheels poking out under the side that faces the viewer
- ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill()}}
+ ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill();
+  // slow hub dot rolls with distance (capped rate, never strobes; no tread stripes)
+  if((b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
@@ -58,7 +61,15 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  }
  if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
  if(symOn()&&!hid&&!lk){const ci=b.pc!==undefined?b.pc:b.color;if(ci<SYM.length){const sr=Math.min(6.2,wid*.27);ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,0,-W2-1,sr*.64)}}
- if(!o.deco){ctx.fillStyle='#fff6c2';ctx.beginPath();ctx.arc(L2-1.6,-W2+3.4,1.7,0,7);ctx.arc(L2-1.6,W2-3.4,1.7,0,7);ctx.fill();ctx.fillStyle='#ff4a4a';rr(-L2+.4,-W2+2.2,2,3.4,1);ctx.fill();rr(-L2+.4,W2-5.6,2,3.4,1);ctx.fill()}
+ if(!o.deco){ // lights (his pick #3): DRL strip + bright lenses moving, brake flare, white reverse lamp
+  const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0);
+  const head=moving?.35+.65*Math.min(1,(b.v||40)/280):.22,brk=hid||lk?0:(b.brk||0),rv=!hid&&!lk&&b.rv;
+  if(moving){ctx.fillStyle=`rgba(255,246,200,${.35+.55*head})`;rr(L2-2.4,-W2+2.6,2.2,wid-5.2,1.1);ctx.fill()}
+  ctx.strokeStyle='rgba(20,24,40,.45)';ctx.lineWidth=.8;
+  ctx.fillStyle=moving?'#fffbe0':'#fff6c2';for(const sy of[-1,1]){ctx.beginPath();ctx.arc(L2-1.6,sy*(W2-3.4),moving?2.1:1.7,0,7);ctx.fill();ctx.stroke()}
+  const th=3.4+1.6*brk,tw=2+.8*brk;ctx.fillStyle=brk>.15?'#ff2222':'#ff4a4a';
+  for(const sy of[-1,1]){rr(-L2+.4-brk*.5,sy*(W2-3.9)-th/2,tw,th,1);ctx.fill();ctx.stroke()}
+  if(rv){ctx.fillStyle='#ffffff';rr(-L2+.2,-2.7,2.4,5.4,1.2);ctx.fill();ctx.stroke()}}
  if(b.color===LIMO&&!hid){ctx.strokeStyle='#ffcd3c';ctx.lineWidth=1.6;rr(-L2+1.5,-W2+1.5,len-3,wid-3,r-1);ctx.stroke()}
  if(hid){ctx.rotate(-a);ctx.fillStyle='#fff';ctx.strokeStyle='rgba(40,44,64,.55)';ctx.lineWidth=3;ctx.font=`700 ${Math.round(wid*.62)}px Fredoka,Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeText('?',0,1);ctx.fillText('?',0,1);ctx.rotate(a)}
  if(lk){ctx.rotate(-a);const R=Math.min(wid*.44,9.5);ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R+1.6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();ctx.fillStyle='#e8473f';ctx.beginPath();ctx.arc(0,0,R-1.8,0,7);ctx.fill();
