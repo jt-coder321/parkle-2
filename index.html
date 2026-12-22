@@ -826,10 +826,10 @@ button.pmcard:active{transform:translateY(2px)}
 .pmchip{height:36px;border-radius:11px;background:#eef1f6;color:#8a97ab;display:flex;align-items:center;justify-content:center;font:600 15px var(--display);font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #e2e8f0}
 .pmchip.on{background:linear-gradient(180deg,#ffdc57,#ffb52e);color:#6b4300;box-shadow:0 3px 0 #d98d12}
 .pmchip.next{background:#fff;box-shadow:inset 0 0 0 2.5px #ff7a2e;color:#d95d12}
-.pmtabs{display:grid;grid-template-columns:1fr 1fr;background:#173a5e;border-radius:999px;padding:5px;gap:5px;margin-top:16px}
-.pmtab{height:48px;border:0;border-radius:999px;background:transparent;display:flex;align-items:center;justify-content:center;gap:7px;color:#cfe0f2;font:600 17px var(--display);cursor:pointer;touch-action:manipulation}
+.pmtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:48px;box-sizing:border-box;background:#173a5e;border-radius:16px;padding:4px;gap:4px;margin-top:16px}
+.pmtab{height:100%;min-height:0;min-width:0;border:0;border-radius:12px;padding:0 5px;background:transparent;display:flex;align-items:center;justify-content:center;gap:5px;color:#cfe0f2;font:600 17px var(--display);white-space:nowrap;cursor:pointer;touch-action:manipulation}
 .pmtab.on{background:linear-gradient(180deg,#63e374,#22b84b);color:#fff;box-shadow:inset 0 3px 0 rgba(255,255,255,.4)}
-.pmsoon{font:700 10.5px var(--display);letter-spacing:.6px;background:#ffb52e;color:#6b4300;border-radius:999px;padding:3px 7px;line-height:1}
+.pmsoon{flex:none;font:700 9.5px var(--display);letter-spacing:.4px;background:#ffb52e;color:#6b4300;border-radius:999px;padding:2px 6px;line-height:1}
 .pmrows{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .pmrow{background:#fff;border-radius:18px;padding:0 16px;min-height:64px;display:flex;align-items:center;gap:12px;box-shadow:0 3px 0 #eadfc6;width:100%;box-sizing:border-box;border:0;text-align:left;font-family:var(--display);color:#173a5e}
 button.pmrow{cursor:pointer;touch-action:manipulation}
@@ -1016,7 +1016,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='8e9ae6';window.__p2build=__P2_BUILD;
+const __P2_BUILD='5cdedd';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -4913,7 +4913,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8e9ae6</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 5cdedd</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5232,7 +5232,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='8e9ae6';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='5cdedd';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
