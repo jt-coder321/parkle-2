@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.40 — Dec 21 — Levels 301 to 500 are tougher
+
+- A smaller middle loop, more colors and more blocked cars
+- 4 open spots on every level, every level checked to be winnable
+
 ## v5.39 — Dec 21 — No more old home screen
 
 - The app always opens the newest home screen
