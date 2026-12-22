@@ -62,6 +62,7 @@ const SUITES = [
   {id: 'readability', name: 'Readability (symbols/contrast/locks)', cmd: [node, ['tests/readability.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'level-snapshots', name: 'Level snapshots', cmd: [node, ['tests/level-snapshots.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all'], snapshot: 'level'},
   {id: 'smoke-styles', name: 'Smoke styles randomized, limo gold sparkles', cmd: [node, ['tests/smoke-styles.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'car-lights', name: 'Car lights + tucked wheels (brake/reverse/DRL/hub)', cmd: [node, ['tests/car-lights.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'big-cars-gate', name: 'Bigger cars gated to levels 1-500', cmd: [node, ['tests/big-cars-gate.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'wave-arrival', name: 'Wave arrivals: slow cars, capped riders, back of line', cmd: [node, ['tests/wave-arrival.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'waves', name: 'Second wave: wave levels played to a win', cmd: [node, ['tests/waves.js']], cwd: root, env: {LV: '100,150,200,500,640,950'}, timeout: 900000, tiers: ['full']},

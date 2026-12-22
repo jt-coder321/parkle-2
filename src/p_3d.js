@@ -45,6 +45,7 @@ function camera3d(shx){const T=G3.T,c=G3.cam,el=Math.atan(1/K3),Rm=new T.Matrix4
  const cz=LH*.55;G3.sun.position.set(200-LH*.55,LH*1.3,cz-LH*.75);G3.sun.target.position.set(200,0,cz);G3.sun.target.updateMatrixWorld()}
 // ---- materials and shapes ----
 function mat3(hex,r,m){const k=hex+'|'+r+'|'+m,M=G3.mats;return M[k]||(M[k]=new G3.T.MeshStandardMaterial({color:hex,roughness:r,metalness:m}))}
+function matE(hex,em,i){const k='e|'+hex+'|'+em+'|'+i,M=G3.mats;return M[k]||(M[k]=new G3.T.MeshStandardMaterial({color:hex,roughness:.3,metalness:0,emissive:em,emissiveIntensity:i}))}
 function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.06*Math.max(wx,lz),h*.32,2.6),W_=wx/2-bv,L_=lz/2-bv,rr=Math.max(.01,Math.min(r,W_-.01,L_-.01));
  const sh=new T.Shape();sh.moveTo(-W_+rr,-L_);sh.lineTo(W_-rr,-L_);sh.quadraticCurveTo(W_,-L_,W_,-L_+rr);sh.lineTo(W_,L_-rr);sh.quadraticCurveTo(W_,L_,W_-rr,L_);sh.lineTo(-W_+rr,L_);sh.quadraticCurveTo(-W_,L_,-W_,L_-rr);sh.lineTo(-W_,-L_+rr);sh.quadraticCurveTo(-W_,-L_,-W_+rr,-L_);
  const g=new T.ExtrudeGeometry(sh,{depth:Math.max(.01,h-2*bv),bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2,curveSegments:4});g.rotateX(-Math.PI/2);g.translate(0,bv,0);g.computeVertexNormals();return g}
@@ -53,7 +54,7 @@ function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
 // double bus 40 with 12 black roof dots, limo 6 long and low); scaled to fit each call
 const vehKind=b=>b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
 function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);
- const L_={8:32,16:40,24:48,40:58,6:52}[kind]||32,W_=kind>=40?20:18,parts={paint:[],light:[],hub:[]};
+ const L_={8:32,16:40,24:48,40:58,6:52}[kind]||32,W_=kind>=40?20:18,parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[]};
  const glass=mat3('#1f2a48',.1,.5),rub=mat3('#1b1e27',.85,0),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0),
   white=mat3('#ffffff',.35,0),gold=mat3('#ffcd3c',.3,.35),black=mat3('#141824',.5,0);
  const mk=(geo,m,x,y,z,kind2)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind2)parts[kind2].push(o);return o};
@@ -92,10 +93,13 @@ function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(b
   mk(geo3('w8k',()=>rbox3(L_-3,W_+.3,2,2)),null,0,lift+1,0,'light');roof=lift+bh+ch;
  }
  const hl=geo3('hl3',()=>new T.BoxGeometry(1,2.4,3.4)),tl=geo3('tl3',()=>new T.BoxGeometry(1,3.2,2.6));
- for(const sz of[-1,1]){mk(hl,head,L_/2-.05,lift+4.6,sz*(W_/2-3.4));mk(tl,tail,-L_/2+.05,lift+(kind>=16?6:4.8),sz*(W_/2-2.8))}
+ for(const sz of[-1,1]){mk(hl,head,L_/2-.05,lift+4.6,sz*(W_/2-3.4),'head');mk(tl,tail,-L_/2+.05,lift+(kind>=16?6:4.8),sz*(W_/2-2.8),'tail')}
+ const revM=mk(geo3('rv3',()=>new T.BoxGeometry(1,2.6,3)),white,-L_/2+.05,lift+(kind>=16?6:4.8),0);revM.visible=false;revM.castShadow=false;parts.rev=revM;
  const wg=geo3('wh2',()=>{const q=new T.CylinderGeometry(3.9,3.9,3,16);q.rotateX(Math.PI/2);return q}),hg=geo3('hb2',()=>{const q=new T.CylinderGeometry(2.1,2.1,3.2,12);q.rotateX(Math.PI/2);return q});
+ const dg=geo3('hd3',()=>new T.SphereGeometry(.85,8,6));
  const ax=kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
- for(const x of ax)for(const sz of[-1,1]){mk(wg,rub,x,3.9,sz*(W_/2-1.2));const h=new T.Mesh(hg,rub);h.position.set(x,3.9,sz*(W_/2-1));body.add(h);parts.hub.push(h)}
+ for(const x of ax)for(const sz of[-1,1]){mk(wg,rub,x,3.9,sz*(W_/2-1.2));const h=new T.Mesh(hg,rub);h.position.set(x,3.9,sz*(W_/2-1));body.add(h);parts.hub.push(h);
+  const dot=new T.Mesh(dg,white);dot.castShadow=false;dot.position.set(x+1.4,3.9,sz*(W_/2+.55));body.add(dot);parts.dots.push({m:dot,x,sz})}
  return{g,body,parts,L:L_,W:W_,roof,kind}}
 function paintVeh3(V,hex,lt,dk){if(V.hex===hex)return;V.hex=hex;const pm=mat3(hex,.28,.1);for(const m of V.parts.paint)m.material=pm;const lm=mat3(lt,.4,0);for(const m of V.parts.light)m.material=lm;const hm=mat3(dk||'#c9ced6',.35,.2);for(const m of V.parts.hub)m.material=hm}
 // ---- riders: one instanced body and one instanced head ----
@@ -139,12 +143,20 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
   seen.add(key);V.g.visible=true;
   const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',ci=b.pc!==undefined?b.pc:b.color;
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d);
+  // lights (his pick #3): same brake/reverse/head state as the flat view, shared
+  // emissive materials swapped per car; dim (alpha-cloned) cars keep their clones
+  if(!V.dim){const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0),brk=hid||lk?0:(b.brk||0);
+   const hm=moving?matE('#fffbe0','#ffedb0',.85):mat3('#fffbe6',.3,0),tm=brk>.15?matE('#ff2222','#ff1a1a',1.1):mat3('#ff4a4a',.35,0);
+   for(const m of V.parts.head)m.material=hm;for(const m of V.parts.tail)m.material=tm;
+   if(V.parts.rev){V.parts.rev.visible=!hid&&!lk&&!!b.rv;if(V.parts.rev.visible)V.parts.rev.material=matE('#ffffff','#ffffff',.7)}
+   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk;
+   for(const d of V.parts.dots){d.m.visible=dotOn;if(dotOn)d.m.position.set(d.x+Math.cos(ha)*1.4,3.9+Math.sin(ha)*1.4,d.sz*(V.W/2+.55))}}
   let k=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)k*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);
   const sq=b.squ||0,sx=len/V.L*k,sz=wid/V.W*k,sy=sz*(1-.14*Math.sin(sq*Math.PI*2)*sq);
   const roofH=V.roof*sy,lift=(o.lift||0)*wid*1.1;
   V.g.position.set(x,lift,y+K3*(roofH+lift)*.92);V.g.rotation.set(0,-a,0);V.g.scale.set(sx,sy,sz);
   V.body.rotation.z=sq>0?Math.sin(sq*Math.PI*3)*sq*.05:0;
-  if(alpha<1&&!V.dim){V.dim=1;V.g.traverse(o_=>{if(o_.material){o_.material=o_.material.clone();o_.material.transparent=true;o_.material.opacity=.5}})}
+  if(alpha<1&&!V.dim){V.dim=1;for(const m of V.parts.head)m.material=mat3('#fffbe6',.3,0);for(const m of V.parts.tail)m.material=mat3('#ff4a4a',.35,0);if(V.parts.rev)V.parts.rev.visible=false;for(const d of V.parts.dots)d.m.visible=false;V.g.traverse(o_=>{if(o_.material){o_.material=o_.material.clone();o_.material.transparent=true;o_.material.opacity=.5}})}
   else if(alpha>=1&&V.dim){V.dim=0;V.hex=null;G3.scene.remove(V.g);G3.meshes.delete(key)}}
  for(const[key,V]of G3.meshes)if(!seen.has(key)){G3.scene.remove(V.g);G3.meshes.delete(key)}
  G3.R.render(G3.scene,G3.cam)}

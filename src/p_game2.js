@@ -72,7 +72,7 @@ function refreshLot(){if(!lv)return;for(const o of buses)if(o.st==='lot'&&o.hid&
  for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,t:0,life:.5,c:COL[o.color].c})}}
 function liftToVip(b){if(slots[0].bus>=0){pick=false;toast('VIP full');updateBar();return}
  if(!pay('lift',BOOST[0].cost)){pick=false;toast('Lift · '+BOOST[0].cost+' coins');updateBar();return}
- pick=false;objTap();leaveLot(b);const[cx,cy]=busCenter(b);b.slot=0;slots[0].bus=b.id;b.st='drive';b.lift=true;b.rt=makeRoute([[cx,cy],slotCenter(0)]);b.d=0;b.v=0;b.hd=hAng(b);sfx('lift');warnT=-1;updateBar()}
+ pick=false;objTap();leaveLot(b);const[cx,cy]=busCenter(b);b.slot=0;slots[0].bus=b.id;b.st='drive';b.brk=0;b.rv=0;b.lift=true;b.rt=makeRoute([[cx,cy],slotCenter(0)]);b.d=0;b.v=0;b.hd=hAng(b);sfx('lift');warnT=-1;updateBar()}
 function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<bo.lv)return;
  if(bo.k==='lift'){slotTap(0);return}
  const c=costOf(bo);if(!canPay(bo.k,c)){toast(bo.name+' · '+c+' coins');return}
@@ -506,6 +506,7 @@ function updateStep(dt,realDt){time+=dt;
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
   if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drvT>0){b.drvT-=dt;if(b.drvT<=0){b.drvT=0;sfx('tap')}}else if(b.drv)b.drv=Math.max(0,b.drv-dt/(b.drvDur||.7));if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
+  if(b.st!=='drive'&&b.st!=='leave'&&b.st!=='back'){if(b.brk)b.brk=Math.max(0,b.brk-dt*3);b.rv=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
   if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); // vehicles run a little quicker than real time, along exactly the same curves
    // driving feels like a real car: it brakes and eases into its spot, and a full vehicle backs out slowly,
@@ -517,10 +518,17 @@ function updateStep(dt,realDt){time+=dt;
    else if(b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
    if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dv;max=0}}
-   b.v=b.v<max?Math.min(max,b.v+acc*dv):max===0?0:Math.max(max,b.v-2200*dv);
+   const pv=b.v;b.v=b.v<max?Math.min(max,b.v+acc*dv):max===0?0:Math.max(max,b.v-2200*dv);
    // never turn faster than a real car can: if this step would swing the nose more than ~4.6 degrees, take a shorter step
    if(!b.lift&&b.v>0){const d1=b.d+b.v*dv,dh=Math.abs(wrapA(routeDir(b.rt,d1)-routeDir(b.rt,b.d))),lim=5*dv;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
    b.d+=b.v*dv;
+   // lights (Dec 21, his pick #3): brake flare follows real deceleration (and the
+   // stop before pulling away), white lamp while reversing, hub dot rolls with
+   // distance. Transient only: never saved, never fed back into the drive math.
+   const acc2=dv>0?(b.v-pv)/dv:0,brkT=b.lift?0:(b.pz>0&&b.st==='leave')?.6:acc2<-260?Math.min(1,Math.max(.45,-acc2/900)):0;
+   b.brk=reduced?brkT:(b.brk||0)+(brkT-(b.brk||0))*Math.min(1,dv*(brkT>(b.brk||0)?14:7));
+   b.rv=!b.lift&&(rev||b.st==='back')?1:0;
+   b.hub=(b.hub||0)+((rev||b.st==='back')?-1:1)*b.v*dv;
    const p=routeAt(b.rt,b.d);b.px=p.x;b.py=p.y;
    const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(wrapA(c-a))*k;
    // the body always points along the road it is on (or straight back along it when reversing)
@@ -1790,7 +1798,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
    Array.from({length:b.load},()=>({c:b.color}));
   for(const q of riders)back.push({c:q.c,g:q.g,lug:q.lug,j:q.j,
    x:SLOT_X(b.slot)+(Math.random()-.5)*10,y:L.slotY+(Math.random()-.5)*10});
-  const rt=ringRoute(b,b.slot);b.rt=makeRoute(rt.pts.slice().reverse());b.st='back';b.d=0;b.v=0;b.sz0=parkSize(b);
+  const rt=ringRoute(b,b.slot);b.rt=makeRoute(rt.pts.slice().reverse());b.st='back';b.brk=0;b.rv=1;b.d=0;b.v=0;b.sz0=parkSize(b);
   b.load=0;b.res=0;b.boarded=[];b.wait=0;b.lift=false;
   if(dest==='belt'){b.toBelt=true;beltBack.push(b)}
   else if(dest==='gar')b.toGar=true;
