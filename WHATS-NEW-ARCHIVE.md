@@ -2,6 +2,12 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.38 — Dec 21 — Cleaner top bar
+
+- Menu, level and chips sit in the middle, clear of both roads
+- Coins, goal and task moved into Menu
+- Star chip now counts your taps against par
+
 ## v5.37 — Dec 21 — Next spin time
 
 - Free Rewards now shows when your next spin is ready
