@@ -1543,17 +1543,18 @@ function landmarkHtml(st){
 }
 function routeSummaryText(){const M=momInit(),next=momNext(M.count);
  if((save.max||1)<41)return{title:'🗺️ District Route opens at Level 41',
-  sub:'Momentum '+M.count+(M.paused?' paused':'')+' · Next at '+next.at+': '+next.label,claim:0};
+  sub:'Momentum '+M.count+(M.paused?' paused':'')+' · Next at '+next.at+': '+next.label,claim:0,
+  chip:'District Route',count:'Lv 41',pct:Math.round((save.max||1)/41*100)};
  const st=routeState(),claim=st.claimable.length;
  const nextPiece=st.pieces<5?LANDMARK_PIECES[st.pieces]+' in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):'Landmark complete';
  const rq=ensureRequest();
  return{title:'🗺️ '+st.first+' '+st.currentStop+'/10',
-  sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at+' · Objectives '+objectiveSetState(save.max||41).stamps+'/5 · Mastery '+masterySetState(save.max||41).stars+'/5 · '+rq.char.icon+' '+rq.char.name+' '+rq.progress+'/2',claim}}
+  sub:'Landmark '+st.pieces+'/5 · '+nextPiece+' · Momentum '+M.count+(M.paused?' paused':'')+'→'+next.at+' · Objectives '+objectiveSetState(save.max||41).stamps+'/5 · Mastery '+masterySetState(save.max||41).stars+'/5 · '+rq.char.icon+' '+rq.char.name+' '+rq.progress+'/2',claim,
+  chip:st.first,count:st.currentStop+'/10',pct:st.currentStop*10}}
 function updateHomeProgress(){try{const t=$('routeHomeTitle'),s=$('routeHomeSub'),b=$('btnRoute');if(!t||!s||!b)return;
- const pending=forkInit().pending,r=routeSummaryText();
- if(pending){t.textContent='🧭 Where next?';s.textContent='Pick your next destination · Levels '+(pending.after+1)+'–'+(pending.after+10);b.setAttribute('aria-label','Where next? Pick your next destination')}
- else{t.textContent=r.title;s.textContent=r.sub;b.setAttribute('aria-label','Open district route')}
- const art=$('routeHomeArt');if(art)art.innerHTML=landmarkSvg(routeState(routeStartFor(save.max||1)),true);
+ const pending=forkInit().pending,r=routeSummaryText(),bar=$('routeHomeBar');
+ if(pending){t.textContent='Where next?';s.textContent='';if(bar)bar.style.width='100%';b.setAttribute('aria-label','Where next? Pick your next destination')}
+ else{t.textContent=r.chip||r.title;s.textContent=r.count||'';if(bar)bar.style.width=(r.pct||0)+'%';b.setAttribute('aria-label','Open district route')}
  let dot=b.querySelector('.claimdot');
  if(pending||r.claim||Object.keys(momInit().pending).length){if(!dot){dot=document.createElement('span');dot.className='claimdot';b.appendChild(dot)}dot.textContent=pending?'Choose':'Reward'}
  else if(dot)dot.remove()}catch(e){}}
@@ -1821,7 +1822,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
 // progress and HUD are untouched. decorateButtons tags known menu buttons
 // with data-mb (CSS paints the unique color) and the fixed icon.
 const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],sort:['🔀','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
-const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnNew:'news',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause'};
+const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause'};
 const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins',spot:'spot'};
 function mbKeyFor(b){
  if(MB_ID[b.id])return MB_ID[b.id];
@@ -1845,6 +1846,7 @@ function decorateButtons(root){
   const k=mbKeyFor(b);if(!k||!MB[k]||!b.classList||!b.dataset)return;
   b.classList.add('mb');b.dataset.mb=k;
   if(b.id==='btnPlay'||b.id==='btnPause')return; // icon already in place
+  if(['btnSet2','btnRoute','btnLevels','btnShop2','btnLead','btnGift','btnEndless'].includes(b.id))return; // VP home dock/gear/chip keep their own icons
   if(b.classList.contains('x')||b.classList.contains('newsx'))return; // back arrow svg/chevron
   if(b.classList.contains('routecard')){const h=b.querySelector('b');if(h)h.textContent=h.textContent.replace(/^[^A-Za-z]+/,MB[k][0]+' ');return}
   if(b.querySelector('.mbico'))return;
@@ -2078,7 +2080,7 @@ const SUP_MS=24*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
 const giftReady=()=>save.max>=3&&(supReady()||spinReady());
-function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Free rewards, ready':'Free rewards')}
+function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Rewards, ready':'Rewards')}
 let started=false;function begin(){if(started)return;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
@@ -2086,13 +2088,12 @@ let started=false;function begin(){if(started)return;
  started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnNew,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift'))return;begin()});
+$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('title',levelCurrent())});
 $('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
 $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;openShop('title')});
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
-$('btnNew').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;whatsNew('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 refreshPlayLabel();decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
 setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);

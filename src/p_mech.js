@@ -354,16 +354,16 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.49',date:'Dec 22',category:'home',title:'Cleaner home, Endless soon',body:['One big Play button, slim Market chip, tidy dock for Levels, Shop, Ranks and Rewards','Settings moved to the top-left gear, with What\'s new inside it','Endless mode is coming soon']},
  {version:'5.48',date:'Dec 22',category:'look',title:'Cars can breathe',body:['On tight levels the bigger cars now leave clear space between neighbours','Roomy levels keep the full 25% larger cars']},
  {version:'5.47',date:'Dec 21',category:'look',title:'Car lights, tucked wheels',body:['Brake lights flare as cars slow down, white lamp when reversing','Headlights glow on the ground, hub dots roll as wheels turn']},
  {version:'5.46',date:'Dec 21',category:'look',title:'New smoke, gold limo',body:['Every car rolls its own smoke: soft exhaust, dusty tires, turbo vapor or real puffs','The limo trails gold smoke that sparkles']},
  {version:'5.45',date:'Dec 21',category:'look',title:'Bigger cars, levels 1 to 500',body:['The 25% larger cars and tighter spacing now apply to levels 1 to 500','Levels 501 and up keep their original look']},
- {version:'5.44',date:'Dec 21',category:'look',title:'Bigger cars',body:['Cars are 25% larger and easier to read','Spacing tightened up so neighbours and bays stay clear']},
 ];
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
-function updateNewsBadge(){const b=$('btnNew');if(!b)return;let badge=b.querySelector?b.querySelector('.newsdot'):null;if(!badge){if(!b.appendChild)return;badge=document.createElement('span');badge.className='newsdot';badge.textContent='NEW';badge.setAttribute('aria-hidden','true');b.appendChild(badge)}badge.hidden=!newsUnread();b.setAttribute('aria-label',newsUnread()?"What's new, unread update":"What's new")}
+function updateNewsBadge(){const b=$('btnSet2');if(!b)return;let badge=b.querySelector?b.querySelector('.newsdot'):null;if(!badge){if(!b.appendChild)return;badge=document.createElement('span');badge.className='newsdot';badge.textContent='NEW';badge.setAttribute('aria-hidden','true');b.appendChild(badge)}badge.hidden=!newsUnread();b.setAttribute('aria-label',newsUnread()?"Settings, unread update in What's new":'Settings')}
 function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';save.seenVer=NOTES[0].version;persist();updateNewsBadge();
  modal(`<div class="newshead"><button class="newsx" data-a="nback" aria-label="Back">‹</button><div class="newstitle"><h2>What's new</h2><div class="newsbrand"><span>⭐</span> Parkle 2</div></div><div class="newscone" aria-hidden="true">🚧</div></div><div class="newsl"></div>`,
   ()=>{closeModal();if(back==='settings'){settingsMenu();return}if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'newsc');
@@ -380,6 +380,6 @@ function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';s
   if(items.length===1){const p=document.createElement('p');p.textContent=items[0];text.appendChild(p)}
   else{const ul=document.createElement('ul');for(const item of items){const li=document.createElement('li');li.textContent=item;ul.appendChild(li)}text.appendChild(ul)}
   row.appendChild(text);card.appendChild(row);box.appendChild(card)})}
-// Updates are silent: What's new is tap-to-open only (home, Menu, Settings).
+// Updates are silent: What's new is tap-to-open only (Menu, Settings; home gear dot is the cue).
 // It must never auto-open on load, update, or return; the NEW badge is the only cue.
 updateNewsBadge();

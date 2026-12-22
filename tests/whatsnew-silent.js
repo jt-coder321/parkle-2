@@ -24,9 +24,9 @@ ok(!/setTimeout\([^)]*whatsNew/.test(mech + game2 + shop),
 ok(!/visibilitychange[\s\S]{0,160}whatsNew/.test(mech + game2),
   'returning to the tab never auto-opens What\'s new');
 const whatsNewCalls = [...(mech + game2 + shop).matchAll(/whatsNew\('([a-z]+)'\)/g)].map(m => m[1]);
-ok(whatsNewCalls.sort().join(',') === 'pause,settings,title',
-  `What's new opens only from tap handlers: home/Menu/Settings (${whatsNewCalls})`);
-ok(/btnNew'\)\.addEventListener\('click'/.test(game2), 'home What\'s new is tap-to-open');
+ok(whatsNewCalls.sort().join(',') === 'pause,settings',
+  `What's new opens only from tap handlers: Menu/Settings (${whatsNewCalls})`);
+ok(!/id="btnNew"/.test(head), 'no home What\'s new button (gear dot is the cue)');
 ok(/data-a="news">📝 What's new/.test(game2) && /a==='news'\)\{whatsNew\('pause'\)/.test(game2),
   'pause Menu What\'s new is tap-to-open');
 ok(/data-a="snews">📝 What's new/.test(shop) && /a==='snews'\)\{whatsNew\('settings'\)/.test(shop),
@@ -34,7 +34,7 @@ ok(/data-a="snews">📝 What's new/.test(shop) && /a==='snews'\)\{whatsNew\('set
 ok(/function newsUnread\(\)\{return save\.seenVer!==NOTES\[0\]\.version\}/.test(mech),
   'unread state is seenVer vs latest entry');
 ok(/function updateNewsBadge\(\)/.test(mech) && /badge\.hidden=!newsUnread\(\)/.test(mech),
-  'home NEW badge shows only while unread');
+  'gear NEW badge shows only while unread');
 ok(/save\.seenVer=NOTES\[0\]\.version;persist\(\);updateNewsBadge\(\)/.test(mech),
   'opening What\'s new marks read and clears the badge');
 ok(/newsBadgeHtml\(\)/.test(game2) && /newsBadgeHtml\(\)/.test(shop),
