@@ -2119,7 +2119,7 @@ function* genSteps(n){
 
 // ===== layout =====
 const cv=$('cv'),cvx=cv.getContext('2d');let ctx=cvx;let W,H,dpr,s,ox,LH,T,L={};
-const SLOT_X=i=>60+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
+const SLOT_X=i=>(globalThis.__end&&globalThis.__end.on?98.5:60)+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
 let LANE=11.6;const ROWT=11.4,RSPD=46;let NLR=4,HW=NLR*LANE/2+5; // beach levels use a wider track, 6 riders across
 function layout(){
  dpr=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
@@ -2421,7 +2421,7 @@ for(const ev of['pointerup','pointercancel','pointerleave'])cv.addEventListener(
 if(typeof window!=='undefined'){window.addEventListener('pointerup',resetHold);window.addEventListener('pointercancel',resetHold);window.addEventListener('blur',resetHold)}
 cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  const x=(e.clientX-ox)/s,y=e.clientY/s;
- if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36){slotTap(i);return}}}
+ if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36&&!(END.on&&slots[i].k!=='open')){slotTap(i);return}}}
  const gx=Math.floor((x-L.gx)/(L.u*(L.sp||1))),gy=Math.floor((y-L.gy)/(L.u*(L.sp||1)));
  let id=(gx>=0&&gy>=0&&gx<lv.cols&&gy<lv.rows)?occ[gy*lv.cols+gx]:-1;
  if(id>=0&&!(buses[id]&&buses[id].st==='lot'))id=-1; // a garage or barrier cell holds 10000+ or 20000+, not a vehicle
@@ -2461,7 +2461,7 @@ function busTap(b){
  const pc=pathCheck(b,occ,lv.cols,lv.rows);
  if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');buzz('tap');return}
  if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;b.bump={t:0,dist:pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
- if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
+ if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv&&!END.on?'No spots · Lift?':'No spots');return}
  objTap();sfx('tap');buzz('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
@@ -5680,7 +5680,7 @@ function settleJit(b){if(b.tilt||b.belt){b.jit=b.jx=b.jy=0;return}const[cx,cy]=b
 function drawRider(x,y,ci,k,lift,hx,hy,lean){lift=lift||0;if(G3&&G3.rec){rid3(x,y,ci,k,lift,hx,hy,lean);y-=lift;
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}
  const S=SPR[ci];k=k||1;y-=lift;ctx.drawImage(S.c,x-S.ax*k,y-S.ay*k,S.w*k,S.h*k)}
-function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
+function drawSlot(i){const sl=slots[i];if(END.on&&sl.k!=='open')return;const y=L.slotY;let x=SLOT_X(i);
  if(sl.k==='ferry'){const x0=x-24;ctx.fillStyle='#5cb8e6';rr(x0,y-30,400-x0+40,60,10);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';for(let k=0;k<4;k++){const wx=x0+8+((time*14+k*23)%(400-x0+20));ctx.fillRect(wx,y-22+k*13,10,2)}
   x+=sl.dx||0;ctx.fillStyle='#8a5a32';rr(x-22,y-29,44,58,6);ctx.fill();ctx.fillStyle='#b57d4a';rr(x-20,y-27,40,52,5);ctx.fill();
   if(ferry&&!ferry.dock){ctx.fillStyle='#fff';ctx.font='700 10px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('back soon',SLOT_X(i)-2,y+36)}}
