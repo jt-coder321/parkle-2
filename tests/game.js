@@ -2161,14 +2161,14 @@ function checkEnd(dt){
  // Faster end detection (J, Dec 22): a leaving car cannot change the
  // outcome once its bay is freed, so it only counts as busy while it still
  // holds its slot. Win no longer waits for the last car to drive off.
- const busy=buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='leave'&&slots[b.slot]&&slots[b.slot].bus===b.id)||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
+ const busy=buses.some(b=>b.st==='drive'||b.st==='back'||b.drv>0||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined))||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
  // win once the last full car has started leaving (its departure credit
  // fires then), without waiting for it to drive off the board
  if(!crowdLeft()&&!jumpers.length&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave'||b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap))){endT+=dt;if(endT>.22)win();return}
  if(!crowdLeft()&&!busy&&buses.some(b=>b.st!=='gone'&&b.st!=='leave')){stuckT+=dt;if(stuckT>.35)lose();return}
  if(busy||!crowdLeft()){stuckT=0;warnT=-1;return}
  if(anyBoardable()){stuckT=0;warnT=-1;return}
- const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR&&feeders.some(F=>frontPick(F))){stuckT=0;warnT=-1;return}
+ const need=needColors();if(ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)))){stuckT=0;warnT=-1;return} // riders a parked car wants are still filing in: not stuck
  if(buses.some(b=>b.st==='wave'&&dep>=b.wt&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))){stuckT=0;warnT=-1;return}
  const sendable=sendableExists();
  if(sendable){stuckT=0;warnT=-1;return}
@@ -3891,7 +3891,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build ba1876</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 02f6ae</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4210,7 +4210,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='ba1876';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='02f6ae';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
