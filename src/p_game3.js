@@ -141,7 +141,7 @@ function settleJit(b){if(b.tilt||b.belt){b.jit=b.jx=b.jy=0;return}const[cx,cy]=b
  // exactly the vehicles that really block its lane, in the same order (and nothing at all when its lane is clear)
  // and its drive away from the lot must not pass over anything more than the straight drive would
  b.jit=b.jx=b.jy=0;let w0=3;try{w0=Math.max(3,routeHits(b,2).worst)}catch(e){}const routeOk=()=>{try{return routeHits(b,2).worst<=w0}catch(e){return true}};
- for(const s of[1,.75,.5,.3,.15,0])for(const d of[0,2,-2,4,-4,6,-6,8,-8]){const ax=x0*s+px*d,ay=y0*s+py*d;if(sweepHits(b,cx+ax,cy+ay,A+j0*s)===want){b.jit=j0*s;b.jx=ax;b.jy=ay;if(routeOk()){b.jok=1;return}}}
+ for(const s of[1,.75,.5,.3,.15,0])for(const d of(bigCars()?[0,2,-2]:[0,2,-2,4,-4,6,-6,8,-8])){const ax=x0*s+px*d,ay=y0*s+py*d;if(sweepHits(b,cx+ax,cy+ay,A+j0*s)===want){b.jit=j0*s;b.jx=ax;b.jy=ay;if(routeOk()){b.jok=1;return}}}
  b.jit=0;b.jx=b.jy=0;b.jok=0}
 function drawRider(x,y,ci,k,lift,hx,hy,lean){lift=lift||0;if(G3&&G3.rec){rid3(x,y,ci,k,lift,hx,hy,lean);y-=lift;
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}
@@ -266,7 +266,7 @@ function render(){
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
   if(b.drv){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
-  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*(bigCars()?.16:.34);b.jx=b.tilt?0:(h2-.5)*(bigCars()?3:7);b.jy=b.tilt?0:(h3-.5)*(bigCars()?3:7);settleJit(b)} // scattered parking, calmer since the 25% cars: small angle/offset so neighbours keep their gap
+  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*(bigCars()?.05:.34);b.jx=b.tilt?0:(h2-.5)*(bigCars()?1:7);b.jy=b.tilt?0:(h3-.5)*(bigCars()?1:7);settleJit(b)} // scattered parking, calmer since the 25% cars: tiny angle/offset so neighbours keep their breathing gap
   drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters

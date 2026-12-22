@@ -354,11 +354,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.48',date:'Dec 22',category:'look',title:'Cars can breathe',body:['On tight levels the bigger cars now leave clear space between neighbours','Roomy levels keep the full 25% larger cars']},
  {version:'5.47',date:'Dec 21',category:'look',title:'Car lights, tucked wheels',body:['Brake lights flare as cars slow down, white lamp when reversing','Headlights glow on the ground, hub dots roll as wheels turn']},
  {version:'5.46',date:'Dec 21',category:'look',title:'New smoke, gold limo',body:['Every car rolls its own smoke: soft exhaust, dusty tires, turbo vapor or real puffs','The limo trails gold smoke that sparkles']},
  {version:'5.45',date:'Dec 21',category:'look',title:'Bigger cars, levels 1 to 500',body:['The 25% larger cars and tighter spacing now apply to levels 1 to 500','Levels 501 and up keep their original look']},
  {version:'5.44',date:'Dec 21',category:'look',title:'Bigger cars',body:['Cars are 25% larger and easier to read','Spacing tightened up so neighbours and bays stay clear']},
- {version:'5.43',date:'Dec 21',category:'riders',title:'Wave cars arrive one by one',body:['Wave cars drive in slowly, one at a time','Riders step out after the car stops and join the very back of the line']},
 ];
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}

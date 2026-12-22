@@ -22,8 +22,18 @@ function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.transl
 // Spacing fix: width grows 15% not 25% so side-by-side neighbours keep a gap, and a parked/driving
 // car is capped to the widened bay (62x33; heavy keeps its two-bay width) so it never spills over
 // the next bay or the seat badge.
+// Dec 22 (his level 125 screenshot: cars really tight, can't breathe): on dense boards the +25%
+// body is wider/longer than its cell pitch, so neighbours overlapped. In the lot a car now fits
+// inside its own pitch with a small breathing gap; boards with room (spread lot) keep full size.
+// The cap relaxes as a car drives to its bay (and tightens coming back), so nothing pops.
 const bigCars=()=>!!(typeof lv!=='undefined'&&lv&&lv.n<=500);
-function vehDrawSize(b,len,wid){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;if(b.st==='park'||b.st==='drive'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}}return[len,wid]}
+function vehDrawSize(b,len,wid){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;
+ if(b.st==='park'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}
+ else if(typeof L!=='undefined'&&L.u){const p=L.u*(L.sp||1),g=(L.sp||1)<1.1?Math.max(4.5,.7*p):Math.max(2,.32*p); // Dec 22, he asked for even more space: tight boards get a ~5px+ gap
+  let capL=b.len*p-g,capW=3*p-g;
+  if(b.st==='drive'||b.st==='back'){const f=b.rt?Math.min(1,Math.max(0,(b.d||0)/(b.rt.tot*.5||1))):0,k=b.st==='drive'?f:1-f;
+   capL+=( (b.heavy?65:62)-capL)*k;capW+=((b.heavy?76:33)-capW)*k}
+  len=Math.min(len,capL);wid=Math.min(wid,capW)}}return[len,wid]}
 function drawVehicle(b,x,y,a,len,wid,o){[len,wid]=vehDrawSize(b,len,wid);if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
 function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)))};

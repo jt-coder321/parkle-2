@@ -804,7 +804,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='6591c0';window.__p2build=__P2_BUILD;
+const __P2_BUILD='898518';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -4668,7 +4668,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 6591c0</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 898518</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4980,7 +4980,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='6591c0';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='898518';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5119,11 +5119,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.48',date:'Dec 22',category:'look',title:'Cars can breathe',body:['On tight levels the bigger cars now leave clear space between neighbours','Roomy levels keep the full 25% larger cars']},
  {version:'5.47',date:'Dec 21',category:'look',title:'Car lights, tucked wheels',body:['Brake lights flare as cars slow down, white lamp when reversing','Headlights glow on the ground, hub dots roll as wheels turn']},
  {version:'5.46',date:'Dec 21',category:'look',title:'New smoke, gold limo',body:['Every car rolls its own smoke: soft exhaust, dusty tires, turbo vapor or real puffs','The limo trails gold smoke that sparkles']},
  {version:'5.45',date:'Dec 21',category:'look',title:'Bigger cars, levels 1 to 500',body:['The 25% larger cars and tighter spacing now apply to levels 1 to 500','Levels 501 and up keep their original look']},
  {version:'5.44',date:'Dec 21',category:'look',title:'Bigger cars',body:['Cars are 25% larger and easier to read','Spacing tightened up so neighbours and bays stay clear']},
- {version:'5.43',date:'Dec 21',category:'riders',title:'Wave cars arrive one by one',body:['Wave cars drive in slowly, one at a time','Riders step out after the car stops and join the very back of the line']},
 ];
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
@@ -5300,8 +5300,18 @@ function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.transl
 // Spacing fix: width grows 15% not 25% so side-by-side neighbours keep a gap, and a parked/driving
 // car is capped to the widened bay (62x33; heavy keeps its two-bay width) so it never spills over
 // the next bay or the seat badge.
+// Dec 22 (his level 125 screenshot: cars really tight, can't breathe): on dense boards the +25%
+// body is wider/longer than its cell pitch, so neighbours overlapped. In the lot a car now fits
+// inside its own pitch with a small breathing gap; boards with room (spread lot) keep full size.
+// The cap relaxes as a car drives to its bay (and tightens coming back), so nothing pops.
 const bigCars=()=>!!(typeof lv!=='undefined'&&lv&&lv.n<=500);
-function vehDrawSize(b,len,wid){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;if(b.st==='park'||b.st==='drive'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}}return[len,wid]}
+function vehDrawSize(b,len,wid){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;
+ if(b.st==='park'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}
+ else if(typeof L!=='undefined'&&L.u){const p=L.u*(L.sp||1),g=(L.sp||1)<1.1?Math.max(4.5,.7*p):Math.max(2,.32*p); // Dec 22, he asked for even more space: tight boards get a ~5px+ gap
+  let capL=b.len*p-g,capW=3*p-g;
+  if(b.st==='drive'||b.st==='back'){const f=b.rt?Math.min(1,Math.max(0,(b.d||0)/(b.rt.tot*.5||1))):0,k=b.st==='drive'?f:1-f;
+   capL+=( (b.heavy?65:62)-capL)*k;capW+=((b.heavy?76:33)-capW)*k}
+  len=Math.min(len,capL);wid=Math.min(wid,capW)}}return[len,wid]}
 function drawVehicle(b,x,y,a,len,wid,o){[len,wid]=vehDrawSize(b,len,wid);if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
 function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)))};
@@ -5543,7 +5553,7 @@ function settleJit(b){if(b.tilt||b.belt){b.jit=b.jx=b.jy=0;return}const[cx,cy]=b
  // exactly the vehicles that really block its lane, in the same order (and nothing at all when its lane is clear)
  // and its drive away from the lot must not pass over anything more than the straight drive would
  b.jit=b.jx=b.jy=0;let w0=3;try{w0=Math.max(3,routeHits(b,2).worst)}catch(e){}const routeOk=()=>{try{return routeHits(b,2).worst<=w0}catch(e){return true}};
- for(const s of[1,.75,.5,.3,.15,0])for(const d of[0,2,-2,4,-4,6,-6,8,-8]){const ax=x0*s+px*d,ay=y0*s+py*d;if(sweepHits(b,cx+ax,cy+ay,A+j0*s)===want){b.jit=j0*s;b.jx=ax;b.jy=ay;if(routeOk()){b.jok=1;return}}}
+ for(const s of[1,.75,.5,.3,.15,0])for(const d of(bigCars()?[0,2,-2]:[0,2,-2,4,-4,6,-6,8,-8])){const ax=x0*s+px*d,ay=y0*s+py*d;if(sweepHits(b,cx+ax,cy+ay,A+j0*s)===want){b.jit=j0*s;b.jx=ax;b.jy=ay;if(routeOk()){b.jok=1;return}}}
  b.jit=0;b.jx=b.jy=0;b.jok=0}
 function drawRider(x,y,ci,k,lift,hx,hy,lean){lift=lift||0;if(G3&&G3.rec){rid3(x,y,ci,k,lift,hx,hy,lean);y-=lift;
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}
@@ -5668,7 +5678,7 @@ function render(){
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
   if(b.drv){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
-  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*(bigCars()?.16:.34);b.jx=b.tilt?0:(h2-.5)*(bigCars()?3:7);b.jy=b.tilt?0:(h3-.5)*(bigCars()?3:7);settleJit(b)} // scattered parking, calmer since the 25% cars: small angle/offset so neighbours keep their gap
+  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*(bigCars()?.05:.34);b.jx=b.tilt?0:(h2-.5)*(bigCars()?1:7);b.jy=b.tilt?0:(h3-.5)*(bigCars()?1:7);settleJit(b)} // scattered parking, calmer since the 25% cars: tiny angle/offset so neighbours keep their breathing gap
   drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters
