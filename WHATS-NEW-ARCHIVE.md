@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.39 — Dec 21 — No more old home screen
+
+- The app always opens the newest home screen
+- Play always shows your furthest level
+
 ## v5.38 — Dec 21 — Cleaner top bar
 
 - Menu, level and chips sit in the middle, clear of both roads
