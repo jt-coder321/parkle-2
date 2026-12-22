@@ -939,7 +939,7 @@ const INTRO={grp:19,lug:22,paint:26,tan:28,lt:31,heavy:33,ferry:37,gates:39};
 const NOSPLIT=new Set([328]); // Dec 20 (his yes): level 328 could not be won with a split lot after the v5.27 vehicle sizes, so it plays with one lot
 function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0};
  if(h){const f={...Z};for(const k in Z)if(h[k]!==undefined)f[k]=k==='split'||k==='tilt'?!!h[k]:h[k];return f}
- const arc=arcFor(n);if(arc){const f={...Z,...arc.feats};if(NOSPLIT.has(n))f.split=false;if(n>100&&n<=200&&!f.tilt){const t=tierOf(n);f.heavy=Math.max(f.heavy||0,t==='e'?1:t==='m'?2:t==='h'?3:4);f.tan=Math.max(f.tan||0,t==='e'?1:2);f.lock=Math.max(f.lock||0,2)}return f}
+ const arc=arcFor(n);if(arc){const f={...Z,...arc.feats};if(NOSPLIT.has(n))f.split=false;if(n>100&&n<=200&&!f.tilt){const t=tierOf(n);f.heavy=Math.max(f.heavy||0,t==='e'?1:t==='m'?2:t==='h'?3:4);f.tan=Math.max(f.tan||0,t==='e'?1:2);f.lock=Math.max(f.lock||0,2)}if(n===435)f.belt=6;return f}
  const r=mulberry32(hashStr('feat:'+n)),hard=HARD(n);
  const lock=r()<.45?1+(r()<.3?1:0):0;
  // the new ideas: never more than 2 on one level up to 135, 3 after that
@@ -972,11 +972,13 @@ function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),t
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'&&!eU?-1:0; // harder levels get a bigger lot with more vehicles
  const more=n>=40&&tier!=='e'?2:eU?1:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
  const gs=tilt||tier==='x'?0:Math.round(g*6); // the lot grows with the rise, up to what fits a phone screen
- const grow=P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):P3?(tier==='e'?1:tier==='m'?2:tier==='h'?4:5):0;return{n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
+ const grow=P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):P3?(tier==='e'?1:tier==='m'?2:tier==='h'?4:5):0;const R={n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
   rmin:P1||P3?1:2,rmax:P1||P3?1:tier==='x'?3:n<=6?6:4,
   minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+(P1?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):P3?0:0)+Math.round(g*(tilt||tier==='x'?4:12)),
   nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:P1||P3?1:(arc?arc.beach:isBeach(n))?6:4,arc};
+ // Level 435 fix (Dec 22): it broke the drawn-up rules both ways - 55 cars on a 33x40 board shrank cars to pitch 7.14 (not the consistent size) and random tapping won 0%, far under the Hard 15-30% range. Reshaped to 26 rows so cars draw at the normal pitch, 7 colors, belt 6 (in feats), rider plan SALTP6 435:1. Measured: 41 cars, 688 riders, 22.5% random-tap wins (400 trials), solver-winnable, 4 spots.
+ if(n===435){R.rows=26;R.minBus=42;R.nc=7}return R;
 }
 const VW=3,isBus=b=>b.len>5;
 // tilted vehicles in open layouts: a free center (cx,cy) and heading in half-cells; TB is the vehicle list the checks read
@@ -1265,7 +1267,7 @@ const SALTP2={11:6,12:0,13:3,15:7,16:8,17:7,18:0,19:0,20:3,21:3,22:5,23:0,24:3,2
 const SALTP3={168:28,102:4,105:1,106:9,107:5,108:3,109:1,111:2,112:1,113:8,115:8,116:1,119:2,120:6,121:4,122:5,124:2,126:7,127:1,129:1,130:6,132:5,133:5,134:7,135:9,136:8,137:9,138:6,139:9,140:3,141:7,142:5,144:8,145:3,146:1,147:3,149:9,150:2,151:4,152:6,153:2,154:8,155:5,156:7,157:3,158:1,159:3,161:7,162:3,163:2,164:4,166:8,167:1,171:4,172:2,173:3,174:8,176:9,177:3,178:7,179:9,180:4,181:6,182:1,184:5,186:6,187:8,190:7,191:2,192:2,193:9,194:5,195:1,196:1,198:7,199:1,200:5}; // Dec 20 phase 2, levels 101-200: per-level picks (tests/research.js RANGES=1) so random tapping lands in his ranges
 const SALTP4={201:2,202:9,204:1,205:7,207:2,208:1,211:9,212:2,213:8,216:9,218:2,219:7,220:6,222:7,223:6,225:8,226:4,227:1,228:12,229:2,231:4,232:3,233:7,234:7,235:6,236:2,237:6,238:8,240:1,241:3,242:9,243:2,244:3,246:5,247:2,248:3,250:1,252:1,253:2,254:6,255:6,258:2,259:6,260:2,261:5,262:1,263:1,264:9,266:3,267:5,268:2,269:4,270:1,271:2,272:3,273:2,274:7,275:4,276:5,277:8,281:4,283:6,284:8,285:7,286:1,287:8,288:5,289:6,292:5,294:4,295:1,296:1,297:3,299:3,300:2}; // Dec 20 phase 2, levels 201-300 picks
 const SALTP5={308:8,325:2,328:13,338:4,348:3,355:14,358:5,362:4,365:2,368:11,375:2,378:3,388:16,395:1,398:4}; // Dec 20 phase 2, levels 301-400 picks
-const SALTP6={340:3,402:1,404:3,408:3,410:3,411:4,414:4,415:1,416:3,417:4,418:3,419:1,422:2,423:4,424:7,451:2,452:2,453:2,455:4,456:6,458:5,459:2,460:1,476:3,477:2,479:6,481:5,483:5,488:8}; // Dec 21 phase 2, levels 401-500 picks
+const SALTP6={435:1,340:3,402:1,404:3,408:3,410:3,411:4,414:4,415:1,416:3,417:4,418:3,419:1,422:2,423:4,424:7,451:2,452:2,453:2,455:4,456:6,458:5,459:2,460:1,476:3,477:2,479:6,481:5,483:5,488:8}; // Dec 21 phase 2, levels 401-500 picks
 const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6};
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
@@ -3891,7 +3893,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 02f6ae</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 4d61ea</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4210,7 +4212,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='02f6ae';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='4d61ea';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -4349,11 +4351,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.53',date:'Dec 22',category:'levels',title:'Level 435 fixed',body:['Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else','It is reshaped now: normal-size cars, fair Hard difficulty']},
  {version:'5.52',date:'Dec 22',category:'fix',title:'Faster level endings',body:['Win and no-moves screens now arrive right away, no waiting for the last car to drive off','A stuck board is called sooner instead of sitting there']},
  {version:'5.51',date:'Dec 22',category:'polish',title:'Polished menus',body:['Every menu now has Back bottom-left and the main button bottom-right, always in the same spot for one thumb','Rewards, Ranks, Levels, District Route, How to Play and Pause share one clean sheet design','Pause is now just Resume, Restart, How to Play, Shop, Settings and Home','Daily spin can be closed before spinning, and Rewards is open from Level 1']},
  {version:'5.50',date:'Dec 22',category:'shop',title:'More free coins',body:['Free coins in Rewards now pays 15 coins every 6 hours','It was 5 coins once a day']},
  {version:'5.49',date:'Dec 22',category:'home',title:'Cleaner home, Endless soon',body:['One big Play button, slim Market chip, tidy dock for Levels, Shop, Ranks and Rewards','Settings moved to the top-left gear, with What\'s new inside it','Endless mode is coming soon']},
- {version:'5.48',date:'Dec 22',category:'look',title:'Cars can breathe',body:['On tight levels the bigger cars now leave clear space between neighbours','Roomy levels keep the full 25% larger cars']},
 ];
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
