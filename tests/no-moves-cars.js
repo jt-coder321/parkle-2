@@ -32,6 +32,15 @@ if(wb){const before=G.feeders.map(F=>F.q.length),maxSeq=Math.max(0,...G.feeders.
 // no crowd + vehicles left = level ends instead of idling
 G.startLevel(1);step(2500);G.ring.fill(null);G.ringN=0;for(const F of G.feeders)F.q.length=0;
 G.checkEnd(2);ok(G.state==='lost','no moves left ends the level (state='+G.state+')');
+// faster end detection (v5.52): win does not wait for the last car to drive off
+G.startLevel(1);step(2500);G.ring.fill(null);G.ringN=0;for(const F of G.feeders)F.q.length=0;
+for(const b of G.buses){b.st='gone'}const last=G.buses[0];last.st='leave';last.slot=1;G.slots[1].bus=-1;
+G.checkEnd(.1);ok(G.state==='play','win waits one short beat, not instant');
+G.checkEnd(.2);ok(G.state==='won','win fires while last car still driving off (state='+G.state+')');
+// no-crowd stuck ends in 0.35s, not 1s
+G.startLevel(1);step(2500);G.ring.fill(null);G.ringN=0;for(const F of G.feeders)F.q.length=0;
+G.checkEnd(.2);ok(G.state==='play','stuck not called before 0.35s');
+G.checkEnd(.2);ok(G.state==='lost','stuck called at 0.35s (state='+G.state+')');
 // late spot: exactly 40 coins, parked stay, inventory untouched, no double charge
 G.startLevel(12);step(2500);const lockBefore=G.slots.filter(s=>s.k==='lock'&&!s.open).length;
 G.coins=100;G.save.ch=G.save.ch||{};G.save.ch.spot=1;G.lose();step(2600);

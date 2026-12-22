@@ -1,5 +1,9 @@
 # Parkle 2 — What's New archive
 
+## v5.47 — Dec 21 — Car lights, tucked wheels
+- Brake lights flare as cars slow down, white lamp when reversing
+- Headlights glow on the ground, hub dots roll as wheels turn
+
 
 ## v5.46 — Dec 21, 2026 — New smoke, gold limo
 - Every car rolls its own smoke: soft exhaust, dusty tires, turbo vapor or real puffs
