@@ -2800,10 +2800,13 @@ function updateLinesOnly(dt){
   if(q.wk!==undefined&&q.lx!==undefined){q.x=q.lx;q.y=q.ly} // the line spot is kept apart from where a walker is drawn
   if(q.pd<600||mvd||q.wk!==undefined)fPlace(F,q);
   if(q.wk!==undefined){q.lx=q.x;q.ly=q.y;mvd=1; // a wave rider walking from their car to the line, at a calm walking pace
-   if(q.wdel>0)q.wdel-=dt;else{let tx,ty;
+   if(q.wdel>0)q.wdel-=dt;
+   else if(q.wem!==undefined&&q.wem<1){q.wem=Math.min(1,q.wem+dt/.55);const e=q.wem*q.wem*(3-2*q.wem);
+    q.wpx=q.wix+(q.wox-q.wix)*e;q.wpy=q.wiy+(q.woy-q.wiy)*e-Math.sin(e*Math.PI)*1.4}
+   else{let tx,ty;
     if(q.wstage===0){tx=q.wx;ty=q.wy}else if(q.wstage===1){tx=q.wx;ty=q.ly}else{tx=q.lx;ty=q.ly}
     const dx=tx-q.wpx,dy=ty-q.wpy,d=Math.hypot(dx,dy);
-    if(d<2.5){if(q.wstage<2)q.wstage++;else{delete q.wk;delete q.wdel;delete q.wstage;delete q.wx;delete q.wy;delete q.wpx;delete q.wpy;q.x=q.lx;q.y=q.ly;delete q.lx;delete q.ly}}
+    if(d<2.5){if(q.wstage<2)q.wstage++;else{delete q.wk;delete q.wdel;delete q.wstage;delete q.wx;delete q.wy;delete q.wpx;delete q.wpy;delete q.wem;delete q.wix;delete q.wiy;delete q.wox;delete q.woy;q.x=q.lx;q.y=q.ly;delete q.lx;delete q.ly}}
     else{const v=(100+q.j*20)*(q.wstage===2?clamp(d/30,.35,1):1),st=Math.min(d,v*dt);q.wpx+=dx/d*st;q.wpy+=dy/d*st}}
    if(q.wk!==undefined){q.x=q.wpx;q.y=q.wpy}}
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
@@ -2890,16 +2893,17 @@ function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b
   // Dec 21 (his call): wave cars drive in slowly, one at a time, easing to a stop
   // in their spot; the drive takes as long as the distance needs at a calm pace
   const off=Math.max(0,waveNextAt-time);waveNextAt=Math.max(time,waveNextAt)+.9;
-  b.st='lot';b.drv=1;b.drvT=off;b.drvDur=clamp((L.ry1+40-cy)/190,1.15,2.4);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);if(!off)sfx('tap');
+  b.st='lot';b.drv=1;b.drvT=off;b.jit=0;b.jx=0;b.jy=0;b.drvRt=arrivalRoute(b,cx,cy);if(!b.drvRt)b.drv=0;b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,3.4):clamp((L.ry1+40-cy)/190,1.15,2.4);b.sz=boardSize(b);b.bump=null;b.hd=-Math.PI/2;cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);if(!off)sfx('tap');
   // never more people out of a car than actually fit in it
   const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
   // riders wait until their car has stopped, step out of the side facing their
   // queue one by one, file to the side sidewalk, walk up it clear of driving
   // cars, and join the very back of the line (never straight onto the loop)
   for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
-  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0],side=F.side<0?-1:1,[bw]=boardSize(b);
-   q.seq=++seqMax;q.wk=0;q.wdel=(off+b.drvDur)*PPL_K+k*.16;q.wstage=0;q.wx=side<0?16:384;q.wy=cy+20;
-   q.sx=cx+side*(bw/2+4);q.sy=cy+((k%3)-1)*7;q.wpx=q.sx;q.wpy=q.sy;q.x=q.sx;q.y=q.sy;
+  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0],side=F.side<0?-1:1,dr=doorExit(b,cx,cy,side,k,rid.length);
+   q.seq=++seqMax;q.wk=0;q.wdel=(off+b.drvDur+.25)*PPL_K+k*.13;q.wstage=0;q.wx=side<0?16:384;q.wy=dr.oy;
+   q.wem=motionStill()?1:0;q.wix=dr.ix;q.wiy=dr.iy;q.wox=dr.ox;q.woy=dr.oy;
+   q.sx=dr.ox;q.sy=dr.oy;q.wpx=dr.ix;q.wpy=dr.iy;q.x=dr.ix;q.y=dr.iy;
    F.q.push(q)});
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
@@ -2914,7 +2918,12 @@ function updateStep(dt,realDt){time+=dt;
  waveChip();if(state==='play')waveTick();
  for(const b of buses){
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
-  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drvT>0){b.drvT-=dt;if(b.drvT<=0){b.drvT=0;sfx('tap')}}else if(b.drv)b.drv=Math.max(0,b.drv-dt/(b.drvDur||.7));if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
+  if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drvT>0){b.drvT-=dt;if(b.drvT<=0){b.drvT=0;sfx('tap')}}else if(b.drv){b.drv=Math.max(0,b.drv-dt/(b.drvDur||.7));
+    if(b.drvRt){const p=arrivalPose(b);b.px=p.x;b.py=p.y;b.hd=p.a;b.v=p.v;b.hub=p.d;
+     const brkT=p.u>.68&&p.u<1?.8*Math.min(1,(p.u-.68)/.2):0;
+     b.brk=reduced?brkT:(b.brk||0)+(brkT-(b.brk||0))*Math.min(1,dt*10);
+     if(!b.sz)b.sz=boardSize(b);emitSmoke(b,dt)}
+    if(!b.drv){b.v=0;b.brk=.55;if(!motionStill())b.squ=.5}}if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st!=='drive'&&b.st!=='leave'&&b.st!=='back'){if(b.brk)b.brk=Math.max(0,b.brk-dt*3);b.rv=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
@@ -4563,14 +4572,21 @@ function endPlace(spec){
 function endArrive(){
  const spec=END.next[0];const spot=endPlace(spec);
  if(!spot)return false;
- const b={...spot,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:1,drvT:0};
- const[cx,cy]=busCenter(b);b.drvDur=clamp((L.ry1+40-cy)/190,1.15,2.4);b.hd=hAng(b);
+ const b={...spot,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:1,drvT:0,jit:0,jx:0,jy:0,brk:0,hub:0,v:0};
+ const[cx,cy]=busCenter(b);b.sz=boardSize(b);
+ b.drvRt=arrivalRoute(b,cx,cy);b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,3.4):0;
+ if(!b.drvRt)b.drv=0; // reduced motion: parked at once, no slide
+ b.hd=-Math.PI/2;const p0=b.drvRt?arrivalPose(b):{x:cx,y:cy};b.px=p0.x;b.py=p0.y;
  buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot();
- // its riders walk in to the very back of the line, like wave riders
- for(let k=0;k<b.cap;k++){const F=feeders[k%feeders.length],side=F.side<0?-1:1,[bw]=boardSize(b);
-  const q={c:b.color,seq:++seqMax,j:Math.random(),x:0,y:0,mv:0,wk:0,wdel:b.drvDur*PPL_K+k*.16,wstage:0,
-   wx:side<0?16:384,wy:cy+20,sx:cx+side*(bw/2+4),sy:cy+((k%3)-1)*7};
-  q.wpx=q.sx;q.wpy=q.sy;q.x=q.sx;q.y=q.sy;F.q.push(q)}
+ // riders stay inside while it drives, then step out of the side door facing
+ // their queue one by one and walk to the very back of the line
+ const side=cx<200?-1:1,F=feeders.find(f=>(f.side<0?-1:1)===side)||feeders[0];
+ for(let k=0;k<b.cap;k++){const dr=doorExit(b,cx,cy,side,k,b.cap);
+  const q={c:b.color,seq:++seqMax,j:Math.random(),x:dr.ix,y:dr.iy,mv:0,wk:0,
+   wdel:(b.drvDur+.25)*PPL_K+k*.13,wstage:0,wem:motionStill()?1:0,
+   wix:dr.ix,wiy:dr.iy,wox:dr.ox,woy:dr.oy,
+   wx:side<0?16:384,wy:dr.oy,sx:dr.ox,sy:dr.oy};
+  q.wpx=dr.ix;q.wpy=dr.iy;F.q.push(q)}
  END.next.shift();END.next.push(endSpec());END.timer=endInterval();END.grace=0;
  return true}
 function endlessTick(dt){
@@ -4584,7 +4600,7 @@ function endlessTick(dt){
    if(END.grace>5&&!END.over)endOver('Lot Full')}else END.grace=0}
  endHud()}
 function endlessCheck(dt){
- const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||(b.st==='park'&&b.load>=b.cap))||jumpers.length;
+ const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||b.drv>0||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
  if(!busy&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>3&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
 function endOver(why){END.over=true;state='lost';sfx('lose');buzz('lose');
@@ -5432,7 +5448,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  // wheels poking out under the side that faces the viewer
  ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill();
   // slow hub dot rolls with distance (capped rate, never strobes; no tread stripes)
-  if((b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
+  if((b.st==='drive'||b.st==='leave'||b.st==='back'||b.drv>0)&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
@@ -5630,7 +5646,7 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
    const hm=moving?matE('#fffbe0','#ffedb0',.85):mat3('#fffbe6',.3,0),tm=brk>.15?matE('#ff2222','#ff1a1a',1.1):mat3('#ff4a4a',.35,0);
    for(const m of V.parts.head)m.material=hm;for(const m of V.parts.tail)m.material=tm;
    if(V.parts.rev){V.parts.rev.visible=!hid&&!lk&&!!b.rv;if(V.parts.rev.visible)V.parts.rev.material=matE('#ffffff','#ffffff',.7)}
-   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk;
+   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back'||b.drv>0)&&!b.lift&&!hid&&!lk;
    for(const d of V.parts.dots){d.m.visible=dotOn;if(dotOn)d.m.position.set(d.x+Math.cos(ha)*1.4,3.9+Math.sin(ha)*1.4,d.sz*(V.W/2+.55))}}
   let k=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)k*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);
   const sq=b.squ||0,sx=len/V.L*k,sz=wid/V.W*k,sy=sz*(1-.14*Math.sin(sq*Math.PI*2)*sq);
@@ -5734,6 +5750,47 @@ function drawLotExtras(lot){const P={};for(const[b,cx,cy]of lot)P[b.id]=[cx,cy];
    ctx.fillStyle=on;ctx.beginPath();ctx.arc(x-5.5,y,3.2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 10px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(left,x+4.5,y+.5)}
   if(b.heavy&&!b.hid&&!(b.lock>dep)){const x=cx,y=cy-2+Math.min(13,L.u*1.05);ctx.fillStyle='#2b3046';rr(x-11,y-6,22,12,5);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('2P',x,y+.5)}}}
 function pill(msg,x,y,bgc,fg,fs){ctx.font=`700 ${fs||14}px Fredoka,Nunito,sans-serif`;const w=ctx.measureText(msg).width+26;ctx.fillStyle=bgc;rr(x-w/2,y-14,w,28,14);ctx.fill();ctx.fillStyle=fg||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,x,y+1)}
+
+// Arrival driving (endless + wave): a car enters from the bottom gate heading
+// up, follows a real Dubins drive path (turning like a car, nose along travel),
+// brakes into its spot and settles. It never slides sideways in its final pose.
+function arrivalRoute(b,cx,cy){
+ if(motionStill())return null;
+ const y0=L.ry1+42,endA=hAng(b);let best=null;
+ for(const off of[0,-46,46,-88,88])for(const R of[30,24,19]){
+  const x0=clamp(cx+off,L.rx0+22,L.rx1-22);
+  for(const c of dubinsAll(x0,y0,-Math.PI/2,cx,cy,endA,R)){
+   if(!c.pts.every(([x,y])=>x>=12&&x<=388&&y>=L.ry0-14&&y<=y0+4))continue;
+   let hit=0;for(let i=0;i<c.pts.length;i+=4){const[px,py]=c.pts[i];
+    if(py>L.ry1||Math.hypot(px-cx,py-cy)<58)continue;
+    for(const o of buses){if(o===b||o.st!=='lot'||o.drvT>0)continue;
+     const[ocx,ocy]=busCenter(o),[obl,obw]=boardSize(o),rr=Math.max(obl,obw)*.36+13;
+     const dd=Math.hypot(px-ocx,py-ocy);if(dd<rr)hit+=(rr-dd)*7}}
+   const score=c.len+c.turn*16+Math.abs(off)*.35+hit;
+   if(!best||score<best.score)best={score,pts:[[x0,y0+66],...c.pts]};
+  }
+ }
+ const pts=best?best.pts:[[cx,y0+66],[cx,cy]];
+ return makeRoute(pts);
+}
+function arrivalPose(b){
+ const u=clamp(1-(b.drv||0),0,1),e=u*u*(3-2*u),d=b.drvRt.tot*e,p=routeAt(b.drvRt,d);
+ let a=routeDir(b.drvRt,d);if(u>.88)a+=wrapA(hAng(b)-a)*((u-.88)/.12);
+ return{x:p.x,y:p.y,a,d,u,
+  v:b.drvRt.tot*6*u*(1-u)/Math.max(.1,b.drvDur||1.6)};
+}
+// Where a rider steps out: the side door facing their queue (viewer side for
+// a horizontal car), starting just inside the body so the car occludes them,
+// ending clear of the body. Doors spread along the vehicle length.
+function doorExit(b,cx,cy,side,k,cap){
+ const[bl,bw]=vehDrawSize(b,...boardSize(b)),a=hAng(b),fx=Math.cos(a),fy=Math.sin(a);
+ let nx=-fy,ny=fx; // one side normal
+ if(Math.abs(nx)>.3){if(Math.sign(nx)!==side){nx=-nx;ny=-ny}}
+ else if(ny<0){nx=-nx;ny=-ny} // horizontal car: viewer-side door
+ const along=cap>1?(k/(cap-1)-.5)*bl*.52:0;
+ const dx=cx+fx*along,dy=cy+fy*along;
+ return{ix:dx+nx*(bw/2-7),iy:dy+ny*(bw/2-7),ox:dx+nx*(bw/2+8),oy:dy+ny*(bw/2+8)};
+}
 function render(){
  const g3=!!(G3&&G3.on&&lv),shx=shk>0&&!reduced&&save.fx!==false?Math.sin(time*90)*shk*7:0;ctx=cvx;
  if(g3){G3.vq.length=0;G3.rq.length=0;G3.rec=true;const o_=G3.ovx;o_.setTransform(1,0,0,1,0,0);o_.clearRect(0,0,G3.ov.width,G3.ov.height)}
@@ -5748,7 +5805,7 @@ function render(){
  for(let i=0;i<slots.length;i++)drawSlot(i);
  // light pools on the ground (his pick #3), painted under the crowd, queue, cars
  // and badges so glow never covers anyone; tight reach, layered ellipses, no gradients
- if(!motionStill())for(const b of buses){if((b.st!=='drive'&&b.st!=='leave'&&b.st!=='back')||b.lift)continue;
+ if(!motionStill())for(const b of buses){if((b.st!=='drive'&&b.st!=='leave'&&b.st!=='back'&&!(b.st==='lot'&&b.drv>0&&b.px!==undefined&&b.sz))||b.lift)continue;
   const[bl,bw]=vehDrawSize(b,b.sz[0],b.sz[1]),ca=Math.cos(b.hd),sa=Math.sin(b.hd),head=.35+.65*Math.min(1,(b.v||0)/280);
   const pool=(lx,ly,rx,ry,rgb,a)=>{if(a<=.01)return;const x=b.px+lx*ca-ly*sa,y=b.py-3+lx*sa+ly*ca;
    ctx.fillStyle=`rgba(${rgb},${a*.55})`;ctx.beginPath();ctx.ellipse(x,y,rx,ry,b.hd,0,7);ctx.fill();
@@ -5760,7 +5817,7 @@ function render(){
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
  const vis=[],rp=RP.length===NR?RP:rowPos(),walk=reduced?0:1;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),q,1])}
- for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i];if(i>=260&&q.wk===undefined)continue;if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
+ for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i];if(i>=260&&q.wk===undefined)continue;if(q.y>-16&&!(q.wk!==undefined&&q.wdel>0))vis.push([q.x,q.y,q,q.mv||0])}
  vis.sort((a,b)=>a[1]-b[1]);
  // gait follows each rider's real ground speed: standing people stand (just a slow breath), walking people step, sway
  // and lean into the way they're going, and the step rate matches their pace, so nobody marches on the spot or glides
@@ -5771,21 +5828,22 @@ function render(){
   const s0=Math.max(0,Math.min(1,(q.spd-4)/28)),a=walk*s0*s0*(3-2*s0);q.gp=((q.gp??q.j*2)+Math.min(q.spd,70)*dtf/14)%2;
   const hl=Math.hypot(q.hx??0,q.hy??1)||1,hx=(q.hx??0)/hl,hy=(q.hy??1)/hl,swv=Math.sin(q.gp*Math.PI)*.3*a,sw=-hy*swv,swy=hx*swv;
   const sg=Math.sin(q.gp*Math.PI);let bob=sg*sg*.55*a+walk*(1-a)*.12*(1+Math.sin(time*2.1+ph));
-  const lk=q.lug&&fulls<1;drawRider(x+sw,y+3+swy,lk?COL.length:q.c,1,bob,hx,hy,.17*a);if(g3&&(lk||q.g!==undefined)){ctx=G3.ovx;if(lk){bob-=12}}
+  const lk=q.lug&&fulls<1,esc=q.wem!==undefined&&q.wem<1?.45+.55*(q.wem*q.wem*(3-2*q.wem)):1;if(esc<1)ctx.globalAlpha=.2+.8*esc;drawRider(x+sw,y+3+swy,lk?COL.length:q.c,esc,bob,hx,hy,.17*a);ctx.globalAlpha=1;if(g3&&(lk||q.g!==undefined)){ctx=G3.ovx;if(lk){bob-=12}}
   if(lk){ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x+sw,y+swy-6-bob)}
   else if(q.g!==undefined){const hx=x+sw+3,hy=y+swy-12-bob;ctx.strokeStyle='#3a3f58';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,hy+7);ctx.lineTo(hx,hy-2);ctx.stroke();ctx.fillStyle='#ffd23c';ctx.beginPath();ctx.moveTo(hx,hy-2);ctx.lineTo(hx+6,hy);ctx.lineTo(hx,hy+2.5);ctx.fill()}if(g3)ctx=cvx}
  drawFootpath();
  // lot vehicles, top rows first
  drawBelt();drawSplit();if(g3)ctx=G3.ovx;
- const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)).map(b=>{const[cx,cy]=busCenter(b);return[b,cx,cy]}).sort((a,b)=>a[2]-b[2]);
+ const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)).map(b=>{const[cx,cy]=busCenter(b);if(b.drv&&!b.drvRt&&!motionStill()){b.drvRt=arrivalRoute(b,cx,cy);if(b.drvRt)b.drvDur=clamp(b.drvRt.tot/165,1.5,3.4)}const sy=b.drv&&b.drvRt?arrivalPose(b).y:cy;return[b,cx,cy,sy]}).sort((a,b)=>a[3]-b[3]);
  for(let[b,cx,cy]of lot){const[bl,bw]=boardSize(b);
   if(b.bump){const t=b.bump.t,e=t<.45?Math.sin(t/.45*Math.PI/2):Math.cos((t-.45)/.55*Math.PI/2),ba=hAng(b)+(b.jit||0);cx+=Math.cos(ba)*b.bump.dist*e;cy+=Math.sin(ba)*b.bump.dist*e}
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
-  if(b.drv){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
   if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*(bigCars()?.05:.34);b.jx=b.tilt?0:(h2-.5)*(bigCars()?1:7);b.jy=b.tilt?0:(h3-.5)*(bigCars()?1:7);settleJit(b)} // scattered parking, calmer since the 25% cars: tiny angle/offset so neighbours keep their breathing gap
-  drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
+  let ang=hAng(b)+sp+b.jit,dx=cx+(b.jx||0),dy=cy-2+(b.jy||0);
+  if(b.drv&&b.drvRt){const p=arrivalPose(b);dx=p.x;dy=p.y-2;ang=p.a} // driving in: nose along the road, turning into the spot
+  drawVehicle(b,dx,dy,ang,bl,bw,{arrow:!b.drv,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}
