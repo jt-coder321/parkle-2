@@ -21,10 +21,10 @@ ok(/Settings, unread update in What's new/.test(mech), 'gear aria announces unre
 // Play primary + centered; Endless greyed, locked, inert.
 ok(/id="btnPlay" data-mb="play">Play<\/button>/.test(title), 'Play button kept');
 ok(/#btnPlay\{min-height:76px[^}]*justify-content:center;text-align:center/.test(head), 'Play text centered');
-ok(/class="endlessbtn" id="btnEndless" type="button" disabled aria-label="Endless, coming soon"/.test(title)
+ok(/class="endlessbtn" id="btnEndless" type="button" aria-disabled="true" tabindex="-1" aria-label="Endless, coming soon"/.test(title)
   && /COMING SOON/.test(title), 'Endless greyed Coming Soon');
 ok(!/btnEndless'\)\.addEventListener|btnEndless'\)\.onclick/.test(g2), 'Endless has no handler');
-ok(/closest\('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless'\)/.test(g2),
+ok(/closest\('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,\.dock,\.tbtns'\)/.test(g2),
   'tapping Endless/gear/dock/chip never starts a level');
 
 // Slim Market chip keeps route states and claim badge.
