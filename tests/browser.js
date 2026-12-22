@@ -294,9 +294,9 @@ async function runFrames(page, frames, stepMs = 16.666) {
       !document.getElementById('title').hidden),
       'unread update does not auto-open What\'s new on load');
     ok(await page.evaluate(() => {
-      const b = document.querySelector('#btnNew .newsdot');
+      const b = document.querySelector('#btnSet2 .newsdot');
       return !!b && !b.hidden && b.textContent === 'NEW' && window.__p2.newsUnread();
-    }), 'home What\'s new shows NEW badge while unread');
+    }), 'home gear shows NEW dot while unread');
     await page.evaluate(() => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
@@ -357,10 +357,11 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '#mcard button[data-a="show"]', 'back to Settings after How to Play');
     await page.locator('#mcard button[data-a="sdone"]').click();
     await assertVisible(page, '#btnPlay', 'home after Settings back');
-    ok((await page.locator('#btnRoute').innerText()).includes('District Route opens at Level 41'),
-      'home route card shows district and momentum');
-    ok(await page.evaluate(() => !!document.querySelector('#routeHomeArt .landmarksvg')),
-      'home route card shows mini landmark scene');
+    ok((await page.locator('#btnRoute').innerText()).includes('District Route'),
+      'home slim chip shows district route');
+    ok(await page.evaluate(() => !!document.querySelector('#btnEndless[disabled]') &&
+      document.querySelector('#btnEndless').textContent.includes('COMING SOON')),
+      'home Endless greyed Coming Soon');
     await page.locator('#btnRoute').click();
     await assertVisible(page, '.routec h2', 'District Route heading');
     const routeText = await page.locator('.routec').innerText();
@@ -419,16 +420,19 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.locator('#mcard button[data-a="ldback"]').click();
     await assertVisible(page, '#btnPlay', 'home after leaderboard back');
 
-    await page.locator('#btnNew').click();
+    await page.locator('#btnSet2').click();
+    await page.locator('#mcard button[data-a="snews"]').click();
     await assertVisible(page, '#mcard h2', "What's new heading");
     ok((await page.locator('#mcard').innerText()).includes('NEW'), "What's new shows latest badge");
     ok((await page.locator('#mcard .newscard').count()) === 5,
       "What's new shows only the last 5 updates");
     await assertNoHorizontalOverflow(page, "What's new");
     await page.locator('#mcard button[data-a="nback"]').last().click();
+    await assertVisible(page, '#mcard button[data-a="sdone"]', "Settings after What's new back");
+    await page.locator('#mcard button[data-a="sdone"]').click();
     await assertVisible(page, '#btnPlay', "home after What's new back");
     ok(await page.evaluate(() => {
-      const b = document.querySelector('#btnNew .newsdot');
+      const b = document.querySelector('#btnSet2 .newsdot');
       return !!b && b.hidden && !window.__p2.newsUnread();
     }), 'opening What\'s new clears the NEW badge');
 
@@ -726,8 +730,8 @@ async function runFrames(page, frames, stepMs = 16.666) {
     });
     await assertVisible(page, '#btnRoute', 'home route card with request');
     const homeReqText = await page.locator('#btnRoute').innerText();
-    ok(homeReqText.includes('Ana 1/2'),
-      `home card shows request progress (${homeReqText.replace(/\n/g, ' | ')})`);
+    ok(homeReqText.includes('/10'),
+      `home slim chip shows district progress (${homeReqText.replace(/\n/g, ' | ')})`);
     await assertNoHorizontalOverflow(page, 'character request home');
     await screenshot(page, 'request-home');
 

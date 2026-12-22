@@ -12,11 +12,11 @@ const head = read('p_head.html'), g2 = read('p_game2.js'), shop = read('p_shop.j
 
 // Home: Free Rewards replaces How to Play; How to Play lives in Settings.
 ok(!/id="btnHow"/.test(head), 'no How to Play button on home');
-ok(/id="btnGift" data-mb="daily"/.test(head) && /Free Rewards/.test(head), 'Free Rewards button on home');
-ok(/id="giftReadyDot" hidden>Ready</.test(head), 'Free Rewards Ready badge on home');
+ok(/class="dockbtn" id="btnGift"/.test(head) && /<span>Rewards<\/span>/.test(head), 'Rewards dock button on home');
+ok(/id="giftReadyDot" hidden>Ready</.test(head), 'Rewards Ready badge on home');
 ok(/btnGift:'daily'/.test(g2), 'Free Rewards uses daily menu color');
 ok(/\$\('btnGift'\)\.addEventListener\('click'[\s\S]{0,140}rewardsMenu\('title'\)/.test(g2),
-  'home Free Rewards opens rewards');
+  'home Rewards opens rewards');
 ok(/data-a="show">❓ How to Play/.test(shop), 'How to Play lives in Settings');
 ok(!/data-a="how"/.test(g2), 'no How to Play in pause menu');
 

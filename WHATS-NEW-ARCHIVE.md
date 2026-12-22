@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.44 — Dec 21 — Bigger cars
+
+- Cars are 25% larger and easier to read
+- Spacing tightened up so neighbours and bays stay clear
+
 ## v5.43 — Dec 21 — Wave cars arrive one by one
 
 - Wave cars drive in slowly, one at a time

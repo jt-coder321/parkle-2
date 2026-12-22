@@ -17,7 +17,7 @@ ok(head.includes('role="progressbar"') && head.includes('aria-valuenow="8"'),
   'loading progress bar is accessible');
 ok(/@media\(prefers-reduced-motion:reduce\)\{#bootLoad/.test(head),
   'loading screen respects reduced motion');
-ok(head.includes('id="btnLevels"') && head.includes('🚌 Levels'),
+ok(head.includes('id="btnLevels"') && head.includes('<span>Levels</span>'),
   'home menu has a Levels entry');
 ok(head.includes('.card.levelsc') && head.includes('.levelgroup') && head.includes('.levelrow'),
   'level browser reuses Sunny Cards page patterns');
