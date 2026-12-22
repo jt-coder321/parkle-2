@@ -899,6 +899,62 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc .levelgroup{background:#fff;box-shadow:0 3px 0 #eadfc6;border-radius:18px}
 .card.pmc .levelrow{background:#fff;border:0;box-shadow:0 3px 0 #eadfc6;border-radius:18px}
 .card.pmc .choiceRow button{min-height:48px;border:0;border-radius:16px;padding:0 18px;background:linear-gradient(180deg,#63e374,#22b84b);color:#fff;box-shadow:0 4px 0 #128a35;font:600 16px var(--display);cursor:pointer}
+
+/* Bottom-bar menus (v5.51, J-approved): one-handed placement system.
+   Every menu sheet anchors to the bottom; exit bottom-left and primary
+   bottom-right in the exact same spot/size on every screen (390x844:
+   exit x33 y752 104x60, primary x149 y752 208x60, 12px gap, 32px
+   bottom margin incl. safe area). Secondary/tabs sit directly above.
+   No top back, X, or Close anywhere. Content scrolls; bar never moves. */
+#modal.bb{padding:0;place-items:end center;background:linear-gradient(180deg,rgba(10,35,55,.18),rgba(10,35,55,.42) 64px,rgba(10,35,55,.18))}
+#modal.bb .card.pmc,#modal.bb .card.shopc,#modal.bb .card.newsc{width:min(430px,100%);height:calc(100dvh - 64px);max-height:none;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#fff8e8,#fff1d6);border:0;border-radius:28px 28px 0 0;box-shadow:0 -8px 28px rgba(20,45,70,.28),inset 0 2px 0 #fff;padding:22px clamp(16px,8.5vw,33px) calc(env(safe-area-inset-bottom,0px) + 32px);animation:slideup .22s ease-out}
+@keyframes slideup{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
+#modal.bb .card.shopc:before,#modal.bb .card.newsc:before{display:none}
+#modal.bb .card.shopc>*,#modal.bb .card.newsc>*{max-width:none}
+.pmbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
+.pmbody::-webkit-scrollbar{display:none}
+.pmhead{grid-template-columns:1fr;flex:none}
+.pmhead h2{font-size:min(30px,7.4vw)}
+.pmsub{flex:none}
+.pmfoot{flex:none;display:flex;gap:12px;margin-top:12px}
+.pmfoot .bbexit{flex:0 0 104px;height:60px;border:0;border-radius:16px;background:linear-gradient(180deg,#24507e,#173a5e);color:#fff;font:600 18px var(--display);box-shadow:0 4px 0 #0d2742,inset 0 2px 0 rgba(255,255,255,.35);cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:6px}
+.pmfoot .bbprim{flex:1;height:60px;border:0;border-radius:16px;background:linear-gradient(180deg,#35d07f,#12a85c);color:#fff;font:600 22px var(--display);box-shadow:0 4px 0 #0b7a40,inset 0 2px 0 rgba(255,255,255,.4);cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.pmfoot .bbprim.gold{background:linear-gradient(180deg,#ffd34d,#ffb52e);color:#173a5e;box-shadow:0 4px 0 #d98a00,inset 0 2px 0 rgba(255,255,255,.5)}
+.pmfoot .bbprim[disabled]{background:#eef1f6;color:#a7b2c2;box-shadow:0 4px 0 #dde3ec;cursor:default}
+.pmfoot button:active{transform:translateY(2px)}
+.pmsecond{flex:none;display:flex;gap:12px;margin-top:12px}
+.pmsecond>*{flex:1;height:48px}
+.pmsecond .pmbtn{margin-top:0;font-size:15px;padding:0 6px;white-space:nowrap}
+.pmsecond.pause2 .pmbtn:nth-child(1){flex:.82}.pmsecond.pause2 .pmbtn:nth-child(2){flex:.95}.pmsecond.pause2 .pmbtn:nth-child(3){flex:1.23}
+.pmsecond .pmtabs{margin-top:0;width:100%}
+#modal.bb .tabs{flex:none;margin:12px 0 0;background:#173a5e;border-radius:16px;padding:5px;gap:5px}
+#modal.bb .tabs button{min-height:38px;border-radius:12px;color:#dbeafe;font:600 16px var(--display)}
+#modal.bb .tabs button.on{background:linear-gradient(180deg,#ffd34d,#ffb52e);color:#173a5e;box-shadow:0 2px 0 #d98a00}
+#modal.bb .shead{flex:none;justify-content:center;margin:0}
+#modal.bb .shead h2{flex:none;text-align:center;font:600 min(30px,7.4vw)/1.05 var(--display);color:#173a5e;text-shadow:none}
+#modal.bb .shead .bal{position:absolute;right:0}
+#modal.bb .card.shopc .shop{padding:12px 0 4px}
+#modal.bb .newshead{flex:none;justify-content:center;text-align:center}
+#modal.bb .card.newsc .newsl{margin:12px 0 0;padding:2px 0 4px}
+#modal.bb .card.newsc .newshead h2{font-size:min(30px,7.4vw);color:#173a5e;text-shadow:none}
+#modal.bb .newsbrand{font-size:15px;color:#5f7189}
+#modal.bb .newscone{font-size:34px}
+.card.pmc .routescroll,.card.pmc .levelscroll{max-height:none;overflow:visible}
+.card.pmc .pmtabs{border-radius:16px}
+.card.pmc .pmtab.on{background:linear-gradient(180deg,#ffd34d,#ffb52e);color:#173a5e;box-shadow:0 2px 0 #d98a00}
+@media (max-height:680px){#modal.bb .card.pmc,#modal.bb .card.shopc,#modal.bb .card.newsc{height:calc(100dvh - 24px);padding-top:14px}}
+/* Victory: full-bleed art window, crop shifted lower so characters and
+   cars stay in frame (same scale, less sky); cream sheet below the art
+   with zero overlap; Replay secondary, Home + Next bottom bar. */
+#modal.winbb{padding:0;place-items:stretch;background:rgba(8,10,22,.72)}
+#modal.winbb .card.win{width:min(430px,100%);margin:0 auto;padding:0}
+.winwrap{height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;background-size:100% auto;background-position:center calc(-18.46vw)}
+.winpanel{flex:1;min-height:0;margin-top:min(360px,42dvh);border-radius:0;padding:14px clamp(16px,8.5vw,33px) calc(env(safe-area-inset-bottom,0px) + 32px);background:linear-gradient(180deg,#fff8e8,#fff1d6);overflow-y:auto;overscroll-behavior:contain}
+.winpanel .pmfoot{width:100%;margin-top:auto;padding-top:12px}
+.winpanel .pmsecond{width:100%;justify-content:center}
+.winpanel .pmsecond .replay{flex:0 0 160px;height:48px;border:0;border-radius:14px;background:#fff;color:#173a5e;font:600 16px var(--display);box-shadow:inset 0 0 0 2px #ffb52e,0 3px 0 #eadfc6;cursor:pointer;touch-action:manipulation}
+.winwrap .btns{width:100%}
+@media (max-height:680px){.winpanel{margin-top:min(280px,38dvh)}}
 </style>
 </head>
 <body>
