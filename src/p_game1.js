@@ -803,7 +803,7 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
 // ===== game state =====
 let waveRid={};
 let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,nextBg=null,bg=null;
-let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
+let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,seqMax=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){try{resetHold()}catch(e){}
  save.level=n;anaStart(n);lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
@@ -823,7 +823,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // Scenic relief is the same generated level with exactly one locked bay
  // opened free. Layout, queue, mechanics and paid-unlock pricing are unchanged.
  if(opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
- ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;crowdKt=undefined;pourDone=false;lvT=0;seqMin=0;
+ ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;crowdKt=undefined;pourDone=false;lvT=0;seqMin=0;seqMax=lv.queue.length;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
  waveRid={};waveChipTxt=null;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
