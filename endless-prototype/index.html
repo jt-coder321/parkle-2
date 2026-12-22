@@ -4679,17 +4679,21 @@ function endlessTick(dt){
    if(endArrive()){END.refill--;END.refillT=.5;END.grace=0;
     if(END.refill<=0)END.timer=endInterval()}
    else{END.refillT=.5;END.grace+=.5; // no clean spot yet: hold at gate, retry
-    if(END.grace>5&&!END.over)endOver('Lot Full')}}}
+    if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
  else{
   END.timer-=dt;
   if(END.timer<=0){END.retry=(END.retry||0)-dt;let arrived=false;
-   if(END.retry<=0){END.retry=.8;arrived=endArrive()}
+   if(END.retry<=0){END.retry=.35;arrived=endArrive()}
    if(arrived)END.grace=0;else{END.grace+=dt;END.timer=0;
-    if(END.grace>5&&!END.over)endOver('Lot Full')}}}
+    if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
  endHud()}
 function endlessCheck(dt){
- const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||b.drv>0||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
- if(END.refill<=0&&!busy&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>3&&!END.over)endOver('Gridlocked')}
+ // Faster end detection (J, Dec 22): leaving car only blocks while it
+ // still holds its bay; riders still filing from feeders into ring space
+ // are not a jam; gridlock is called after 1s, not 3s.
+ const busy=buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='leave'&&slots[b.slot]&&slots[b.slot].bus===b.id)||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
+ const filing=ringN<NR*NLR&&feeders.some(F=>frontPick(F));
+ if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
 function endOver(why){END.over=true;state='lost';sfx('lose');buzz('lose');
  const prev=endBest(),best=!prev||END.score>prev.score?{score:END.score,cars:END.gone,lv:END.lv}:prev;
