@@ -2076,7 +2076,7 @@ function levelBrowserMenu(back,focus){
    scroll.scrollTop=Math.max(0,target.offsetTop-scroll.offsetTop-70);
  }
 }
-const SUP_MS=24*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
+const SUP_MS=6*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
 const giftReady=()=>save.max>=3&&(supReady()||spinReady());
@@ -2101,12 +2101,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 // Mood face removed (v5.38 Midnight Confetti): no face in the gameplay HUD.
 
-// ===== rewards: free supplies every 12 hours, a daily spin, District Route, and Momentum =====
+// ===== rewards: free coins every 6 hours, a daily spin, District Route, and Momentum =====
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
 function spinNextText(){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return 'Next spin at midnight, in '+fmtLeft(mid-now)}
 let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  modal(`<h2>Rewards</h2><div class="rw">
- <div class="row"><span class="ic">🎁</span><span class="tx"><b>Free supplies</b><small>${sr?'5 coins, ready now':'Ready again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
+ <div class="row"><span class="ic">🪙</span><span class="tx"><b>Free coins</b><small>${sr?'15 coins, ready now':'15 coins again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
  <div class="row"><span class="ic">🎡</span><span class="tx"><b>Daily spin</b><small>${pr?'One free spin a day':spinNextText()}</small></span><button data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
  <div class="row"><span class="ic">🚌</span><span class="tx"><b>Momentum ${M.count}${M.paused?' · Paused':''}</b><small>${M.paused?'Momentum paused — win a new level to resume.':'Frontier wins climb the ladder.'} Failing or restarting pauses it; it never resets. Next at ${next.at}: ${next.label}.</small>${momLadderHtml()}</span></div>
  <div class="row"><span class="ic">🗺️</span><span class="tx"><b>District Route</b><small>${rs.title.replace('🗺️ ','')} · ${rs.sub}</small></span><button data-a="route">Open</button></div>
@@ -2114,7 +2114,7 @@ let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const s
  a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state})}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;
- save.sup=Date.now();save.coins+=5;persist();sfx('coin');barKey='';updateBar();toast('+5 coins',2200);rewardsMenu()}
+ save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);rewardsMenu()}
 const PRIZES=[{t:'2',c:2},{t:'5',c:5},{t:'2',c:2},{t:'5',c:5},{t:'10',c:10},{t:'5',c:5},{t:'2',c:2},{t:'15',c:15}];
 const PCOL=['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'];
 function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
