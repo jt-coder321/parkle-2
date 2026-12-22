@@ -17,11 +17,13 @@ function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.transl
   case'ring':g.lineWidth=r*.52;g.beginPath();g.arc(0,0,r*.68,0,7);g.stroke();break}
  g.restore()}
 // a chunky toy vehicle: drop shadow, extruded side wall, then the top face
-// Dec 21 (his ask): cars draw 25% larger. Draw-only: boardSize/parkSize stay the logic sizes (tap, belt,
-// blocking, levels untouched). Spacing fix: width grows 15% not 25% so side-by-side neighbours keep a gap,
-// and a parked/driving car is capped to the widened bay (62x33; heavy keeps its two-bay width) so it never
-// spills over the next bay or the seat badge.
-function drawVehicle(b,x,y,a,len,wid,o){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;if(b.st==='park'||b.st==='drive'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
+// Dec 21 (his ask): cars draw 25% larger on levels 1-500 only; 501+ keep the old size exactly.
+// Draw-only: boardSize/parkSize stay the logic sizes (tap, belt, blocking, levels untouched).
+// Spacing fix: width grows 15% not 25% so side-by-side neighbours keep a gap, and a parked/driving
+// car is capped to the widened bay (62x33; heavy keeps its two-bay width) so it never spills over
+// the next bay or the seat badge.
+const bigCars=()=>!!(typeof lv!=='undefined'&&lv&&lv.n<=500);
+function drawVehicle(b,x,y,a,len,wid,o){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;if(b.st==='park'||b.st==='drive'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}}if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
 function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)))};
  o=o||{};const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',k=lk?{c:'#f6f7fb',d:'#c3c7d6'}:hid?{c:'#a3a8ba',d:'#717790'}:COL[b.pc!==undefined?b.pc:b.color],c=k.c,d=k.d,lt=lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[b.pc!==undefined?b.pc:b.color];
