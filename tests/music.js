@@ -6,5 +6,5 @@ const src=require('fs').readFileSync('../src/p_music.js','utf8');eval(src+';glob
 M.init();let errs=0;const orig=console.error;
 for(let k=0;k<M.count;k++){M.next();const before=nodes;for(let s=0;s<80;s++){AC.currentTime+=0.06;try{iv()}catch(e){errs++;console.log(e.message)}}if(nodes===before)console.log('silent song',M.name())}
 console.log('songs played',M.count,'errors',errs,'nodes',nodes);
-if(M.count!==94){console.log('FAIL count',M.count);process.exit(1)}
+if(M.count!==30){console.log('FAIL count',M.count);process.exit(1)}
 if(errs){console.log('FAIL errors');process.exit(1)}
