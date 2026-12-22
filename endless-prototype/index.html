@@ -2133,7 +2133,31 @@ function layout(){
  L.nf=lv?lv.nf:1;L.arch=!!(lv&&lv.hard);L.beach=!!(lv&&lv.beach);LANE=L.beach?10:11.6;L.hudB=hudB; // the reference's loop holds about 150 riders with one road in, about 105 with two
  fitOval();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
+const END_SIDE_L=34,END_SIDE_R=366,END_PARK_X0=53,END_PARK_X1=347;
+function endFitValues(cols,rows){
+ const p=Math.min(12.57,(LH-L.boardTop-12)/Math.max(1,rows-6.35));
+ const u=Math.min(9,p/1.32),sp=p/u;
+ return{p,u,sp,cs:2*u,gx:200-cols*p/2,gy:L.boardTop-6.35*p};
+}
+function endApplyFit(cols,rows){
+ const f=endFitValues(cols,rows);
+ L.cs=f.cs;L.u=f.u;L.sp=f.sp;L.gx=f.gx;L.gy=f.gy;L.beltTop=-1;
+ L.rx0=END_SIDE_L;L.rx1=END_SIDE_R;L.ry0=L.boardTop+16;L.ry1=LH-22;
+ return f;
+}
+function endParkBox(b){
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
+ const[bl,bw]=vehDrawSize(b,...boardSize(b)),a=hAng(b)+(b.jit||0);
+ const ex=Math.abs(Math.cos(a))*bl/2+Math.abs(Math.sin(a))*bw/2+5;
+ const ey=Math.abs(Math.sin(a))*bl/2+Math.abs(Math.cos(a))*bw/2+5;
+ return{x0:cx-ex,x1:cx+ex,y0:cy-ey,y1:cy+ey,cx,cy,bl,bw,a};
+}
+function endParkOk(b){
+ const q=endParkBox(b);
+ return q.x0>=END_PARK_X0&&q.x1<=END_PARK_X1&&q.y0>=L.boardTop+3&&q.y1<=LH-12;
+}
 function fitLot(){
+ if(globalThis.__end&&globalThis.__end.on&&lv){endApplyFit(lv.cols,lv.rows);return}
  // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 1: stretches to cover its cells; 2: corner list (tilted)
  const it=[];
  for(const b of buses.length?buses:lv.buses){if(b.belt)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
@@ -2897,7 +2921,7 @@ function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b
   // Dec 21 (his call): wave cars drive in slowly, one at a time, easing to a stop
   // in their spot; the drive takes as long as the distance needs at a calm pace
   const off=Math.max(0,waveNextAt-time);waveNextAt=Math.max(time,waveNextAt)+.9;
-  b.st='lot';b.drv=1;b.drvT=off;b.jit=0;b.jx=0;b.jy=0;b.drvRt=arrivalRoute(b,cx,cy);if(!b.drvRt)b.drv=0;b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,3.4):clamp((L.ry1+40-cy)/190,1.15,2.4);b.sz=boardSize(b);b.bump=null;b.hd=-Math.PI/2;cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);if(!off)sfx('tap');
+  b.st='lot';b.drv=1;b.drvT=off;b.jit=0;b.jx=0;b.jy=0;b.drvRt=arrivalRoute(b,cx,cy);if(!b.drvRt)b.drv=0;b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,4.4):clamp((L.ry1+40-cy)/190,1.15,2.4);b.sz=boardSize(b);b.bump=null;b.hd=-Math.PI/2;cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);if(!off)sfx('tap');
   // never more people out of a car than actually fit in it
   const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
   // riders wait until their car has stopped, step out of the side facing their
@@ -4527,6 +4551,8 @@ function startEndless(){ensureAudio();sfx('ui');
  const keepScene=END.on&&typeof scene!=='undefined'?{...scene}:null; // restart/Again keeps the same skin
  const base=genLevel(125);
  let plain=base.buses.filter(b=>!b.belt&&b.gar===undefined&&!b.wt&&b.tan===undefined&&!b.heavy&&!b.lt&&b.pc===undefined&&!b.lock&&!b.hid&&!b.turn&&b.color!==LIMO&&!b.tilt);
+ endApplyFit(base.cols,base.rows);
+ plain=plain.filter(b=>endParkOk(b));
  plain=shuffle(Math.random,plain.slice()).slice(0,18);
  plain.forEach((b,i)=>{b.id=i;b.cap=capOf(b);delete b.wt;delete b.part});
  const queue=[];let acc=0;
@@ -4563,7 +4589,8 @@ function endPlace(spec){
  for(let h=0;h<2;h++)for(const dir of(h?[1,3]:[0,2])){
   const[w,hh]=dims({len:spec.len,h});
   for(let y=0;y+hh<=rows;y++)for(let x=0;x+w<=cols;x++){
-   const c={x,y,len:spec.len,h,dir,color:spec.color,cap:spec.cap};
+   const c={x,y,len:spec.len,h,dir,color:spec.color,cap:spec.cap,st:'lot',jit:0,jx:0,jy:0};
+   if(!endParkOk(c))continue;
    if(!cellsOf(c).every(([cx,cy])=>mask[cy*cols+cx]&&occ[cy*cols+cx]===-1))continue;
    const occ2=occ.slice();cellsOf(c).forEach(([cx,cy])=>occ2[cy*cols+cx]=9999);
    let blocks=false;for(const b of live)if(openBefore.has(b.id)&&canGo(b,occ2,cols,rows)<0){blocks=true;break}
@@ -4579,14 +4606,37 @@ function endPlace(spec){
  if(!cands.length)return null;
  const maxDepth=END.lv<3?0:1;
  const pool=cands.filter(x=>x.depth<=maxDepth);
- const chosen=(pool.length?pool:cands)[Math.floor(Math.random()*(pool.length?pool:cands).length)];
- return chosen.c}
+ const tries=cands.slice();
+ for(const x of tries){
+  const c=x.c,[w,hh]=dims(c);let empty=0,total=0;
+  for(let k=1;k<=7;k++)for(let i=0;i<(c.h?hh:w);i++){
+   const cx=c.dir===1?c.x-k:c.dir===3?c.x+w-1+k:c.x+i;
+   const cy=c.dir===0?c.y+hh-1+k:c.dir===2?c.y-k:c.y+i;
+   if(cx<0||cy<0||cx>=cols||cy>=rows)continue;
+   total++;if(occ[cy*cols+cx]===-1)empty++;
+  }
+  const[cxp]=busCenter(c);
+  x.score=x.depth*25-(total?empty/total:0)*42+Math.min(Math.abs(cxp-END_SIDE_L),Math.abs(cxp-END_SIDE_R))*.12+Math.random()*64;
+ }
+ tries.sort((a,b)=>a.score-b.score);
+ if(motionStill()){const x=tries.find(x=>x.depth<=maxDepth)||tries[0];if(x){x.c.route=null;return x.c}return null}
+ const obs=endObstacles(null,false);
+ for(const x of tries.slice(0,40)){
+  const route=endArrivalRoute(x.c,undefined,undefined,{obs,astar:false});
+  if(route){x.c.route=route;return x.c}
+ }
+ for(const x of tries.slice(0,10)){
+  const route=endArrivalRoute(x.c,undefined,undefined,{obs,astar:true});
+  if(route){x.c.route=route;return x.c}
+ }
+ return null}
 function endArrive(){
  const spec=END.next[0];const spot=endPlace(spec);
  if(!spot)return false;
  const b={...spot,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:1,drvT:0,jit:0,jx:0,jy:0,brk:0,hub:0,v:0};
  const[cx,cy]=busCenter(b);b.sz=boardSize(b);
- b.drvRt=arrivalRoute(b,cx,cy);b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,3.4):0;
+ b.drvRt=spot.route||arrivalRoute(b,cx,cy);delete b.route;
+ b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,4.4):0;
  if(!b.drvRt)b.drv=0; // reduced motion: parked at once, no slide
  b.hd=-Math.PI/2;const p0=b.drvRt?arrivalPose(b):{x:cx,y:cy};b.px=p0.x;b.py=p0.y;
  buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot();
@@ -4608,8 +4658,10 @@ function endlessTick(dt){
   const nl=1+Math.floor(END.gone/10);
   if(nl>END.lv){END.lv=nl;toast('∞ Lv '+nl,1200);sfx('full');END.timer=Math.max(END.timer,3)}}}
  END.timer-=dt;
- if(END.timer<=0){if(!endArrive()){END.grace+=dt;END.timer=0;
-   if(END.grace>5&&!END.over)endOver('Lot Full')}else END.grace=0}
+ if(END.timer<=0){END.retry=(END.retry||0)-dt;let arrived=false;
+   if(END.retry<=0){END.retry=.8;arrived=endArrive()}
+   if(arrived)END.grace=0;else{END.grace+=dt;END.timer=0;
+    if(END.grace>5&&!END.over)endOver('Lot Full')}}
  endHud()}
 function endlessCheck(dt){
  const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||b.drv>0||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
@@ -4971,7 +5023,9 @@ function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
   const pc=planBay(c,taken);if(pc)return{a,c,plans:[pa,pc]}}
  return{why:pathOk?'spots':'path'}}
 function sendOff(b,dly,plan){plan=plan||planBay(b);if(!plan)return false;
- commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
+ commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;
+ b.rt=(globalThis.__end&&globalThis.__end.on?endDispatchRoute(b,b.slot):null)||ringRoute(b,b.slot);
+ b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
 // traffic lights: every 3 departures their vehicles turn round; if nothing else can move they turn at once
 function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
  const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
@@ -5763,11 +5817,175 @@ function drawLotExtras(lot){const P={};for(const[b,cx,cy]of lot)P[b.id]=[cx,cy];
   if(b.heavy&&!b.hid&&!(b.lock>dep)){const x=cx,y=cy-2+Math.min(13,L.u*1.05);ctx.fillStyle='#2b3046';rr(x-11,y-6,22,12,5);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('2P',x,y+.5)}}}
 function pill(msg,x,y,bgc,fg,fs){ctx.font=`700 ${fs||14}px Fredoka,Nunito,sans-serif`;const w=ctx.measureText(msg).width+26;ctx.fillStyle=bgc;rr(x-w/2,y-14,w,28,14);ctx.fill();ctx.fillStyle=fg||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,x,y+1)}
 
+// Endless driving rules: parked cars stay in the beige interior with both side
+// lanes clear. A moving car may use a side lane / grass edge and may overlap
+// another moving car, but its body must never pass through a parked car.
+function endObstacles(self,includeBays){
+ const obs=[];
+ for(const o of buses){
+  if(o===self)continue;
+  if(o.st==='lot'&&!(o.drv>0)){
+   const[cx,cy]=busCenter(o),[bl,bw]=vehDrawSize(o,...boardSize(o));
+   obs.push({x:cx+(o.jx||0),y:cy+(o.jy||0)-2,a:hAng(o)+(o.jit||0),hl:bl/2,hw:bw/2});
+  }else if(includeBays&&o.st==='park'){
+   const[cx,cy]=parkCenter(o),[bl,bw]=vehDrawSize(o,...(o.sz||parkSize(o)));
+   obs.push({x:cx+(o.slide||0),y:cy-3,a:PARK_A,hl:bl/2,hw:bw/2});
+  }
+ }
+ for(const o of obs)o.r=Math.hypot(o.hl,o.hw);
+ return obs;
+}
+function endPoseHit(x,y,a,bl,bw,obs,pad){
+ const A={c:[x,y],a,hl:bl/2+(pad||0),hw:bw/2+(pad||0)},rr=Math.hypot(A.hl,A.hw);
+ for(const o of obs){
+  const dx=x-o.x,dy=y-o.y;
+  if(dx*dx+dy*dy>(rr+o.r)*(rr+o.r))continue;
+  if(obbHit(A,{c:[o.x,o.y],a:o.a,hl:o.hl,hw:o.hw}))return true;
+ }
+ return false;
+}
+function endPathClear(pts,bl,bw,obs,pad){
+ for(let i=0;i<pts.length-1;i++){
+  const[x0,y0]=pts[i],[x1,y1]=pts[i+1],d=Math.hypot(x1-x0,y1-y0);
+  if(d<.01)continue;
+  const a=Math.atan2(y1-y0,x1-x0),n=Math.max(1,Math.ceil(d/3));
+  for(let k=0;k<=n;k++){
+   const t=k/n;
+   if(endPoseHit(x0+(x1-x0)*t,y0+(y1-y0)*t,a,bl,bw,obs,pad))return false;
+  }
+ }
+ return true;
+}
+function endArrivalRoute(b,cxArg,cyArg,opts){
+ if(motionStill())return null;
+ const[cx,cy0]=cxArg!==undefined?[cxArg,cyArg]:busCenter(b),cy=cy0-2,endA=hAng(b);
+ const[bl,bw]=vehDrawSize(b,...boardSize(b)),obs=(opts&&opts.obs)||endObstacles(b,false);
+ if(endPoseHit(cx,cy,endA,bl,bw,obs,0))return null;
+ const sides=cx<200?[END_SIDE_L,END_SIDE_R]:[END_SIDE_R,END_SIDE_L];
+ for(let si=0;si<(opts&&opts.astar?sides.length:1);si++){
+  const sideX=sides[si];let best=null;
+  const consider=(pts,extra)=>{
+   if(!pts||pts.length<2)return;
+   if(!pts.every(([x,y])=>x>=8&&x<=392&&y>=L.boardTop+2&&y<=LH+54))return;
+   if(!endPathClear(pts,bl,bw,obs,1))return;
+   const rt=makeRoute(pts),score=rt.tot+(extra||0);
+   if(!best||score<best.score)best={score,rt};
+  };
+  // Drive up the clear side lane, stage behind the spot, then straight in.
+  for(const dist of[64,88,116]){
+   const sx=cx-Math.cos(endA)*dist,sy=cy-Math.sin(endA)*dist;
+   if(sx<22||sx>378||sy<L.boardTop+14||sy>LH-8)continue;
+   if(endPoseHit(sx,sy,endA,bl,bw,obs,1))continue;
+   if(!endPathClear([[sx,sy],[cx,cy]],bl,bw,obs,1))continue;
+   const wayY=clamp(sy+76,L.boardTop+34,LH-18);
+   for(const R of[28,38]){
+    for(const c of dubinsAll(sideX,wayY,-Math.PI/2,sx,sy,endA,R).slice(0,3)){
+     consider([[sideX,LH+52],[sideX,wayY],...c.pts.slice(1),[cx,cy]],dist*.15);
+    }
+   }
+  }
+  // Direct Dubins from the side lane into the spot (other approach angles).
+  for(const off of[-92,-58,58,92]){
+   const wayY=clamp(cy+off,L.boardTop+34,LH-18);
+   for(const R of[28,38]){
+    for(const c of dubinsAll(sideX,wayY,-Math.PI/2,cx,cy,endA,R).slice(0,3)){
+     consider([[sideX,LH+52],[sideX,wayY],...c.pts.slice(1)],Math.abs(off)*.1);
+    }
+   }
+  }
+  if(best)return best.rt;
+ }
+ if(opts&&opts.astar)return endArrivalAstar(b,cx,cy,endA,bl,bw,obs,sides);
+ return null;
+}
+// A* over (x,y,heading) with car-like arc primitives: weaves through gaps
+// around parked cars when no simple side-lane staging route is clear.
+function endArrivalAstar(b,cx,cy,endA,bl,bw,obs,sides){
+ const startY=LH+42;
+ for(const sideX of sides){
+  const start={x:sideX,y:startY,a:-Math.PI/2,g:0,f:Math.hypot(cx-sideX,cy-startY),parent:null};
+  const open=[start],seen=new Map();
+  const key=n=>Math.round(n.x/6)+','+Math.round(n.y/6)+','+((Math.round(n.a/(Math.PI/8))%16)+16)%16;
+  seen.set(key(start),0);
+  let expansions=0;
+  while(open.length&&expansions<5200){
+   let bi=0;for(let i=1;i<open.length;i++)if(open[i].f<open[bi].f)bi=i;
+   const n=open[bi];open[bi]=open[open.length-1];open.pop();expansions++;
+   const dg=Math.hypot(cx-n.x,cy-n.y),da=Math.abs(wrapA(endA-n.a));
+   if(dg<18&&da<.55){
+    for(const R of[28,38]){
+     for(const c of dubinsAll(n.x,n.y,n.a,cx,cy,endA,R).slice(0,3)){
+      const pts=[];for(let q=n;q;q=q.parent)pts.push([q.x,q.y]);pts.reverse();
+      const full=[...pts,...c.pts.slice(1)];
+      if(full.every(([x,y])=>x>=8&&x<=392&&y>=L.boardTop+2&&y<=LH+54)&&endPathClear(full,bl,bw,obs,1))return makeRoute(full);
+     }
+    }
+   }
+   for(const k of[-1/28,-1/45,0,1/45,1/28]){
+    const step=10,a2=n.a+k*step;
+    const mx=n.x+Math.cos(n.a+k*step/2)*step/2,my=n.y+Math.sin(n.a+k*step/2)*step/2;
+    const x2=n.x+Math.cos(n.a+k*step/2)*step,y2=n.y+Math.sin(n.a+k*step/2)*step;
+    if(x2<12||x2>388||y2<L.boardTop+8||y2>LH+46)continue;
+    if(endPoseHit(mx,my,n.a+k*step/4,bl,bw,obs,1))continue;
+    if(endPoseHit(x2,y2,a2,bl,bw,obs,1))continue;
+    let cost=step+Math.abs(k)*step*22;
+    if(x2>52&&x2<348&&Math.abs(y2-cy)>72)cost+=7; // prefer the clear side lanes until near the spot row
+    const node={x:x2,y:y2,a:wrapA(a2),g:n.g+cost,parent:n};
+    node.f=node.g+Math.hypot(cx-x2,cy-y2)+Math.abs(wrapA(endA-node.a))*14;
+    const kk=key(node);
+    if(seen.has(kk)&&seen.get(kk)<=node.g)continue;
+    seen.set(kk,node.g);open.push(node);
+   }
+  }
+ }
+ return null;
+}
+function endDispatchRoute(b,si){
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
+ const[bl,bw]=vehDrawSize(b,...boardSize(b)),obs=endObstacles(b,true);
+ const[sx,sy]=b.slot===si?parkCenter(b):slotCenter(si);
+ const clear=rt=>!!rt&&endPathClear(rt.pts,bl,bw,obs,1.2);
+ const existing=ringRoute(b,si);
+ if(clear(existing))return existing;
+ const a=hAng(b)+(b.jit||0),fx=Math.cos(a),fy=Math.sin(a);
+ const sides=cx<200?[END_SIDE_L,END_SIDE_R]:[END_SIDE_R,END_SIDE_L];
+ let best=null;
+ const consider=(pts,extra)=>{
+  if(!pts||pts.length<2)return;
+  if(!pts.every(([x,y])=>x>=6&&x<=394&&y>=sy-8&&y<=LH+20))return;
+  if(!endPathClear(pts,bl,bw,obs,1.2))return;
+  const rt=makeRoute(pts),score=rt.tot+(extra||0);
+  if(!best||score<best.score)best={score,rt};
+ };
+ for(let sidx=0;sidx<sides.length;sidx++){
+  const sideX=sides[sidx];
+  // Straight out along the arrow to the side lane / clear of the lot, up the
+  // side lane, then a Dubins curve into the bay.
+  let ex=cx,ey=cy,exitA=a;
+  if(Math.abs(fx)>.7){ex=sideX;ey=cy+(sideX-cx)*fy/fx}
+  else if(fy<-.7){ex=cx+(L.boardTop-48-cy)*fx/fy;ey=L.boardTop-48}
+  else if(fy>.7){ex=cx+(LH-22-cy)*fx/fy;ey=LH-22}
+  const starts=[[ex,ey,exitA]];
+  if(Math.abs(fx)>.7||fy>.7)starts.push([sideX,L.laneY,-Math.PI/2]);
+  for(const[px,py,pa]of starts){
+   const head=pa===exitA&&px===ex&&py===ey?[[cx,cy],[ex,ey]]:[[cx,cy],[ex,ey],[sideX,ey],[sideX,L.laneY]];
+   if(!endPathClear(head,bl,bw,obs,1.2))continue;
+   for(const R of[24,32,42]){
+    for(const c of dubinsAll(px,py,pa,sx,sy,PARK_A,R).slice(0,3)){
+     consider([...head,...c.pts.slice(1)],sidx*70);
+    }
+   }
+  }
+ }
+ return best?best.rt:null;
+}
+
 // Arrival driving (endless + wave): a car enters from the bottom gate heading
 // up, follows a real Dubins drive path (turning like a car, nose along travel),
 // brakes into its spot and settles. It never slides sideways in its final pose.
 function arrivalRoute(b,cx,cy){
  if(motionStill())return null;
+ if(globalThis.__end&&globalThis.__end.on)return endArrivalRoute(b,cx,cy);
  const y0=L.ry1+42,endA=hAng(b);let best=null;
  for(const off of[0,-46,46,-88,88])for(const R of[30,24,19]){
   const x0=clamp(cx+off,L.rx0+22,L.rx1-22);
@@ -5846,7 +6064,7 @@ function render(){
  drawFootpath();
  // lot vehicles, top rows first
  drawBelt();drawSplit();if(g3)ctx=G3.ovx;
- const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)).map(b=>{const[cx,cy]=busCenter(b);if(b.drv&&!b.drvRt&&!motionStill()){b.drvRt=arrivalRoute(b,cx,cy);if(b.drvRt)b.drvDur=clamp(b.drvRt.tot/165,1.5,3.4)}const sy=b.drv&&b.drvRt?arrivalPose(b).y:cy;return[b,cx,cy,sy]}).sort((a,b)=>a[3]-b[3]);
+ const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)).map(b=>{const[cx,cy]=busCenter(b);if(b.drv&&!b.drvRt&&!motionStill()){b.drvRt=arrivalRoute(b,cx,cy);if(b.drvRt)b.drvDur=clamp(b.drvRt.tot/165,1.5,4.4)}const sy=b.drv&&b.drvRt?arrivalPose(b).y:cy;return[b,cx,cy,sy]}).sort((a,b)=>a[3]-b[3]);
  for(let[b,cx,cy]of lot){const[bl,bw]=boardSize(b);
   if(b.bump){const t=b.bump.t,e=t<.45?Math.sin(t/.45*Math.PI/2):Math.cos((t-.45)/.55*Math.PI/2),ba=hAng(b)+(b.jit||0);cx+=Math.cos(ba)*b.bump.dist*e;cy+=Math.sin(ba)*b.bump.dist*e}
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
