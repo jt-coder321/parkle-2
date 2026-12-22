@@ -569,14 +569,14 @@ function checkEnd(dt){
  // Faster end detection (J, Dec 22): a leaving car cannot change the
  // outcome once its bay is freed, so it only counts as busy while it still
  // holds its slot. Win no longer waits for the last car to drive off.
- const busy=buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='leave'&&slots[b.slot]&&slots[b.slot].bus===b.id)||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
+ const busy=buses.some(b=>b.st==='drive'||b.st==='back'||b.drv>0||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined))||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
  // win once the last full car has started leaving (its departure credit
  // fires then), without waiting for it to drive off the board
  if(!crowdLeft()&&!jumpers.length&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave'||b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap))){endT+=dt;if(endT>.22)win();return}
  if(!crowdLeft()&&!busy&&buses.some(b=>b.st!=='gone'&&b.st!=='leave')){stuckT+=dt;if(stuckT>.35)lose();return}
  if(busy||!crowdLeft()){stuckT=0;warnT=-1;return}
  if(anyBoardable()){stuckT=0;warnT=-1;return}
- const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR&&feeders.some(F=>frontPick(F))){stuckT=0;warnT=-1;return}
+ const need=needColors();if(ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)))){stuckT=0;warnT=-1;return} // riders a parked car wants are still filing in: not stuck
  if(buses.some(b=>b.st==='wave'&&dep>=b.wt&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))){stuckT=0;warnT=-1;return}
  const sendable=sendableExists();
  if(sendable){stuckT=0;warnT=-1;return}
