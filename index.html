@@ -838,7 +838,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='cd276a';window.__p2build=__P2_BUILD;
+const __P2_BUILD='17d1d4';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -4520,7 +4520,7 @@ function levelBrowserMenu(back,focus){
    scroll.scrollTop=Math.max(0,target.offsetTop-scroll.offsetTop-70);
  }
 }
-const SUP_MS=24*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
+const SUP_MS=6*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
 const giftReady=()=>save.max>=3&&(supReady()||spinReady());
@@ -4545,12 +4545,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 // Mood face removed (v5.38 Midnight Confetti): no face in the gameplay HUD.
 
-// ===== rewards: free supplies every 12 hours, a daily spin, District Route, and Momentum =====
+// ===== rewards: free coins every 6 hours, a daily spin, District Route, and Momentum =====
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
 function spinNextText(){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return 'Next spin at midnight, in '+fmtLeft(mid-now)}
 let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  modal(`<h2>Rewards</h2><div class="rw">
- <div class="row"><span class="ic">🎁</span><span class="tx"><b>Free supplies</b><small>${sr?'5 coins, ready now':'Ready again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
+ <div class="row"><span class="ic">🪙</span><span class="tx"><b>Free coins</b><small>${sr?'15 coins, ready now':'15 coins again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</small></span><button data-a="sup" ${sr?'':'disabled'}>Collect</button></div>
  <div class="row"><span class="ic">🎡</span><span class="tx"><b>Daily spin</b><small>${pr?'One free spin a day':spinNextText()}</small></span><button data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
  <div class="row"><span class="ic">🚌</span><span class="tx"><b>Momentum ${M.count}${M.paused?' · Paused':''}</b><small>${M.paused?'Momentum paused — win a new level to resume.':'Frontier wins climb the ladder.'} Failing or restarting pauses it; it never resets. Next at ${next.at}: ${next.label}.</small>${momLadderHtml()}</span></div>
  <div class="row"><span class="ic">🗺️</span><span class="tx"><b>District Route</b><small>${rs.title.replace('🗺️ ','')} · ${rs.sub}</small></span><button data-a="route">Open</button></div>
@@ -4558,7 +4558,7 @@ let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const s
  a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state})}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;
- save.sup=Date.now();save.coins+=5;persist();sfx('coin');barKey='';updateBar();toast('+5 coins',2200);rewardsMenu()}
+ save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);rewardsMenu()}
 const PRIZES=[{t:'2',c:2},{t:'5',c:5},{t:'2',c:2},{t:'5',c:5},{t:'10',c:10},{t:'5',c:5},{t:'2',c:2},{t:'15',c:15}];
 const PCOL=['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'];
 function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
@@ -4703,7 +4703,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on the leaderboard</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Leaderboard</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build cd276a</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 17d1d4</button></p></div>`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5015,7 +5015,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='cd276a';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='17d1d4';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5154,11 +5154,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.50',date:'Dec 22',category:'shop',title:'More free coins',body:['Free coins in Rewards now pays 15 coins every 6 hours','It was 5 coins once a day']},
  {version:'5.49',date:'Dec 22',category:'home',title:'Cleaner home, Endless soon',body:['One big Play button, slim Market chip, tidy dock for Levels, Shop, Ranks and Rewards','Settings moved to the top-left gear, with What\'s new inside it','Endless mode is coming soon']},
  {version:'5.48',date:'Dec 22',category:'look',title:'Cars can breathe',body:['On tight levels the bigger cars now leave clear space between neighbours','Roomy levels keep the full 25% larger cars']},
  {version:'5.47',date:'Dec 21',category:'look',title:'Car lights, tucked wheels',body:['Brake lights flare as cars slow down, white lamp when reversing','Headlights glow on the ground, hub dots roll as wheels turn']},
  {version:'5.46',date:'Dec 21',category:'look',title:'New smoke, gold limo',body:['Every car rolls its own smoke: soft exhaust, dusty tires, turbo vapor or real puffs','The limo trails gold smoke that sparkles']},
- {version:'5.45',date:'Dec 21',category:'look',title:'Bigger cars, levels 1 to 500',body:['The 25% larger cars and tighter spacing now apply to levels 1 to 500','Levels 501 and up keep their original look']},
 ];
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}

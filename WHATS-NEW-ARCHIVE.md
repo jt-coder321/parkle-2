@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.45 — Dec 21 — Bigger cars, levels 1 to 500
+
+- The 25% larger cars and tighter spacing now apply to levels 1 to 500
+- Levels 501 and up keep their original look
+
 ## v5.44 — Dec 21 — Bigger cars
 
 - Cars are 25% larger and easier to read
