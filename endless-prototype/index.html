@@ -3459,6 +3459,7 @@ function masteryChipText(){ // star + taps/par only during play; full text in pa
 function reliefShowing(){return !!lv&&state==='play'&&reliefEligible(lv.n)}
 function updateMasteryHud(){
  try{const el=$('mast');if(!el)return;
+  if(typeof END!=='undefined'&&END.on)return; // endless score pill owns #mast (endHud)
   if(!mastRun){el.hidden=true;el.textContent='';return}
   el.hidden=reliefShowing();el.textContent=masteryChipText(); // Help replaces par; never clip or reach the roads
   el.setAttribute('aria-label','Personal mastery. '+masteryHudText()+'. Tap for details.');
