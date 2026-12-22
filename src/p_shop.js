@@ -79,9 +79,10 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
  const tabs=[['boost','Boosters'],['looks','Looks'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
- modal(`<div class="shead"><button class="x back" data-a="close" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Shop</h2><span class="bal"><span class="coin"></span>${save.coins}</span></div><div class="tabs">${tabs}</div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div>`,shopAct,'shopc');
+ modal(`<div class="shead"><h2>Shop</h2><span class="bal"><span class="coin"></span>${save.coins}</span></div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div><div class="tabs">${tabs}</div>${bbFoot('close','\u2039 Back','splay',shopFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,shopAct,'shopc');
  const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep}
-function shopAct(a){if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
+function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title').hidden=true;begin()}else state='play';return}
+ if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
  if(a.startsWith('cat:')){lookCat=a.slice(4);shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
@@ -91,8 +92,8 @@ function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;con
  if(a==='starter')return save.starter?null:{a,name:'the starter bundle',cost:STARTER.price};
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
  if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}return null}
-function confirmBuy(it){modal(`<h2>Buy ${it.name}?</h2><p>It costs <b>${it.cost} coins</b>. You'll have ${save.coins-it.cost} left.</p><div class="btns"><button class="big gold" data-a="yes"><span class="coin"></span>Buy for ${it.cost}</button><button class="big plain" data-a="no">Back</button></div>`,
- a=>{if(a==='yes')doBuy(it);else shopMenu()},'shopc')}
+function confirmBuy(it){modal(`<div class="pmhead"><h2>Buy ${it.name}?</h2></div><div class="pmbody"><p class="pmsub">It costs <b>${it.cost} coins</b>. You'll have ${save.coins-it.cost} left.</p></div>${bbFoot('no','\u2039 Back','yes','Buy for '+it.cost,'gold')}`,
+ a=>{if(a==='yes')doBuy(it);else shopMenu()},'pmc')}
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';save.coins-=it.cost;
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
@@ -110,12 +111,12 @@ let setFrom='hud';
 const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; // menu-button system colors
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
- modal(`<div class="shead"><button class="x back" data-a="sdone" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div><div class="shop setl">${setFrom==='title'?'':'<div class="sgrp links"><button data-a="shome">🏠 Home</button></div>'}
+ modal(`<div class="shead"><h2>Settings</h2></div><div class="shop setl">
   <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</button></p></div>`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -128,37 +129,37 @@ function maybeBackupPrompt(){
  if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
  if(typeof recoverShown!=='undefined'&&recoverShown)return false;
  bakPromptShown=true;
- modal(`<h2>💾 Save progress</h2><p class="ldme">App update soon.<br>Copy your backup code now.<br>Keep it safe.</p><div class="btns"><button class="big blue" data-a="copy">Show code</button><button class="big plain" data-a="later">Later</button></div>`,a=>{
+ modal(`<div class="pmhead"><h2>💾 Save progress</h2></div><div class="pmbody"><p class="pmsub">App update soon.<br>Copy your backup code now.<br>Keep it safe.</p></div>${bbFoot('later','Later','copy','Show code')}`,a=>{
   if(a==='copy'){backupMenu('title');return}
-  closeModal()});
+  closeModal()},'pmc');
  return true}
-function backupMenu(back){modal(`<h2>Back up progress</h2><p class="ldme">Copy this code and keep it somewhere safe. Paste it into Restore from a code on any phone, browser or the app to get your progress back.</p><textarea id="bakCode" class="code" readonly rows="5"></textarea><div class="btns"><button class="big blue" data-a="copy">Copy code</button><button class="big" data-a="back">Back</button></div>`,a=>{
+function backupMenu(back){modal(`<div class="pmhead"><h2>Back up progress</h2></div><div class="pmbody"><p class="ldme">Copy this code and keep it somewhere safe. Paste it into Restore from a code on any phone, browser or the app to get your progress back.</p><textarea id="bakCode" class="code" readonly rows="5"></textarea></div>${bbFoot('back','\u2039 Back','copy','Copy code')}`,a=>{
  if(a==='copy'){const t=$('bakCode');const done=()=>{save.bakPrompt=1;persist()};
   try{navigator.clipboard.writeText(t.value).then(()=>{done();toast('Code copied')},()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}
  if(back==='title'){closeModal();$('title').hidden=false;return}
- settingsMenu()});$('bakCode').value=saveCode()}
+ settingsMenu()},'pmc');$('bakCode').value=saveCode()}
 // Dec 20: player code. Shows this copy's code and finds progress from another copy by its code (never by name).
 function playerCodeMenu(back,onDone){const mine=save.pcode?fmtCode(save.pcode):'';
  // no code yet but there is progress: save it online now, then show the code
  if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(()=>{if(save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
- modal(`<h2>Player code</h2><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Getting your code\u2026':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH"></div><div class="btns"><button class="big blue" data-a="find">Find my game</button><button class="big" data-a="back">${back==='fresh'?'I\u2019m new':'Back'}</button></div>`,a=>{
+ modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Getting your code\u2026':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH"></div></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
   if(a==='find'){const v=$('pcIn').value;toast('Looking\u2026',1200);playerCloudFind(v).then(f=>{
     if(f.bad){toast('Codes are 8 letters or numbers');return}if(f.none){toast('No game found for that code');return}
     if(f.pid===save.pid){toast('That code is this game\u2019s');return}
     foundMenu(f,back,onDone)}).catch(()=>toast('No connection, try again'));return}
   if(back==='fresh'){save.fsAsked=1;persist();closeModal();if(onDone)onDone();return}
-  if(back==='settings')settingsMenu();else closeModal()})}
+  if(back==='settings')settingsMenu();else closeModal()},'pmc')}
 function foundMenu(f,back,onDone){const here=save.max||1;
- modal(`<h2>We found your game</h2><p class="ldme">We found your progress at level ${f.max}. ${here>1?'This copy is at level '+here+'. ':''}Continue from there? You keep the furthest level, the most coins and everything owned in either.</p><div class="btns"><button class="big blue" data-a="yes">Continue</button><button class="big" data-a="no">Not now</button></div>`,a=>{
+ modal(`<div class="pmhead"><h2>We found your game</h2></div><div class="pmbody"><p class="ldme">We found your progress at level ${f.max}. ${here>1?'This copy is at level '+here+'. ':''}Continue from there? You keep the furthest level, the most coins and everything owned in either.</p></div>${bbFoot('no','Not now','yes','Continue')}`,a=>{
   if(a==='yes'){adoptFound(f);toast('Welcome back! Level '+save.max,2200);setTimeout(()=>location.reload(),900);return}
   if(back==='fresh'||back==='device'){save.fsAsked=1;persist();closeModal();if(onDone)onDone();return}
-  if(back==='settings')settingsMenu();else closeModal()})}
+  if(back==='settings')settingsMenu();else closeModal()},'pmc')}
 // before level 1 on a fresh copy: the app first looks for this phone's progress, then everyone gets the code prompt once
 function freshAsk(go){if(save.fsAsked||(save.max||1)>1||!boardOn()||!SB||(typeof navigator!=='undefined'&&navigator.webdriver))return false;
  $('title').hidden=true;let done=false;const ask=()=>{if(done)return;done=true;playerCodeMenu('fresh',go)};
  playerCloudByDevice().then(f=>{if(done)return;if(f&&f.max>1&&f.pid!==save.pid){done=true;foundMenu(f,'device',go)}else ask()}).catch(ask);setTimeout(ask,2500);return true}
-function restoreMenu(){modal(`<h2>Restore from a code</h2><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea><div class="btns"><button class="big blue" data-a="go">Restore</button><button class="big" data-a="back">Back</button></div>`,a=>{
- if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);save.bakPrompt=1;persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()})}
+function restoreMenu(){modal(`<div class="pmhead"><h2>Restore from a code</h2></div><div class="pmbody"><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea></div>${bbFoot('back','\u2039 Back','go','Restore')}`,a=>{
+ if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);save.bakPrompt=1;persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()},'pmc')}
 let anaTaps=0,anaFilter='all';
 function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
  const tot=all.reduce((t,L)=>{t.starts+=L.starts;t.wins+=L.wins;t.dead+=L.deadEnds;t.boostWins+=L.winsAfterBooster;return t},{starts:0,wins:0,dead:0,boostWins:0});
@@ -173,7 +174,7 @@ function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n
   return `<div class="sgrp anac"><div class="setr"><span class="anarank r${Math.min(i+1,5)}">${i+1}</span><span class="st"><b>Level ${L.n} ${badge(L)}</b><small>▶ ${L.starts} starts · 🏆 ${L.wins} wins · ✕ ${L.fails} fails · ⚡ ${boostUsed(L)} boosters</small><small>Avg win ${L.avgSecPerWin}s · ${L.avgMovesPerWin} moves · clean ${L.winsNoBooster} · booster wins ${L.winsAfterBooster} (${bw}) · ${L.restarts} restarts · ${L.rescues} rescues</small></span><b class="anawr">${Math.round(L.winRate*100)}% win</b></div><div class="anafun"><span>Starts → Wins</span><div class="anabar"><i style="width:${Math.round(L.winRate*100)}%"></i></div><span class="anafail">${L.fails} fails</span></div></div>`}).join('')
   :'<div class="sgrp"><div class="setr"><span class="st"><b>No levels played yet</b><small>Play a level and the funnel will show up here.</small></span></div></div>';
  const tab=(k,label)=>`<button data-a="af:${k}" class="${anaFilter===k?'on':''}">${label}</button>`;
- modal(`<div class="shead"><button class="x back" data-a="aback" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Difficulty analytics</h2></div><div class="shop setl">
+ modal(`<div class="shead"><h2>Difficulty analytics</h2></div><div class="shop setl">
   <div class="anagrid">
    <div class="anasum"><span class="si" style="--sc:#bfe0ff">▶️</span><span><small>STARTS</small><b>${tot.starts}</b></span></div>
    <div class="anasum"><span class="si" style="--sc:#c9f2c9">🏆</span><span><small>WIN RATE</small><b>${wr}%</b></span></div>
@@ -185,8 +186,8 @@ function anaMenu(){const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n
   <h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>
   ${rows}
   <div class="sgrp"><div class="setr"><span class="si">🌍</span><span class="st"><b>All players (anonymous)</b><small id="anaAgg">Checking shared analytics… ${save.anaQ?save.anaQ.length:0} events queued on this device. No name or device id is sent.</small></span></div></div>
-  <div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea><button class="big blue" data-a="acopy">Copy analytics JSON</button></div></div>
-  <p class="fine">Hidden: tap the version line in Settings 7 times</p></div>`,a=>{
+  <div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea></div></div>
+  <p class="fine">Hidden: tap the version line in Settings 7 times</p></div>${bbFoot('aback','\u2039 Back','acopy','Copy JSON')}`,a=>{
   if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
   if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
   settingsMenu()},'shopc setc');
@@ -208,4 +209,5 @@ function setAct(a){
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
  if(a==='show'){howToMenu('settings');return}
  if(a==='shome'){goHome();return}
+ if(a==='splay'){closeModal();if(setFrom==='title'){$('title').hidden=true;begin()}else state='play';return}
  closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play'}

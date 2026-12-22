@@ -10,7 +10,16 @@ const head = read('p_head.html'), g2 = read('p_game2.js'), mech = read('p_mech.j
 
 // One sheet system: centered header grid, cream sheet, white cards, one green.
 ok(/\.card\.pmc\{[^}]*border-radius:28px/.test(head), 'pmc sheet radius 28');
-ok(/\.pmhead\{display:grid;grid-template-columns:44px 1fr 44px/.test(head), 'header grid centers title, X aligned');
+ok(/\.pmhead\{display:grid;grid-template-columns:44px 1fr 44px/.test(head), 'header grid centers title');
+// Bottom-bar system (one-handed): exit bottom-left, primary bottom-right,
+// same spot/size every screen; no top back, X, or Close anywhere.
+ok(/\.pmfoot \.bbexit\{flex:0 0 104px;height:60px/.test(head), 'exit slot 104x60 bottom-left');
+ok(/\.pmfoot \.bbprim\{flex:1;height:60px/.test(head), 'primary slot 208x60 at 390 wide');
+ok(/\.pmfoot\{flex:none;display:flex;gap:12px/.test(head), 'footer gap 12, never scrolls');
+ok(/height:calc\(100dvh - 64px\)/.test(head), 'sheet anchors bottom, board strip on top');
+ok(!/class="pmx"|class="newsx"|class="x back"/.test(g2 + mech + shop), 'no top back/X/Close buttons');
+for (const fn of ['bbFoot(\'home\'', 'bbFoot(\'close\'', 'bbFoot(\'ldback\'', 'bbFoot(\'lvback\'', 'bbFoot(\'rback\'', 'bbFoot(\'sdone\'', 'bbFoot(\'nback\''])
+  ok((g2 + mech + shop).includes(fn), 'bottom bar on ' + fn);
 ok(/\.pmbtn\.green\{background:linear-gradient\(180deg,#63e374,#22b84b\)/.test(head), 'one green primary');
 ok(/\.pmbtn\.gold\{background:linear-gradient\(180deg,#ffdc57,#ffb52e\)/.test(head), 'gold = reward');
 ok(/\.pmcard\.ring\{box-shadow:inset 0 0 0 2\.5px #ffb52e/.test(head), 'ready ring inset, never protrudes');
@@ -32,8 +41,9 @@ ok(/t==='leaderboard'\|\|t==='ranks'/.test(g2) && /\^rewards\$/.test(g2),
 
 // Pause trimmed to level-local: no dock duplicates, no What's new door.
 const pause = g2.slice(g2.indexOf('function pauseMenu'), g2.indexOf('// ===== Level Browser'));
-for (const a of ['resume', 'restart', 'how', 'shop', 'set', 'home'])
+for (const a of ['restart', 'how', 'shop', 'set'])
   ok(pause.includes('data-a="' + a + '"'), 'pause keeps ' + a);
+ok(pause.includes("bbFoot('home'") && pause.includes("'resume'"), 'pause Home exit + Resume primary in bottom bar');
 for (const a of ['route', 'levels', 'gift', 'lead', 'news'])
   ok(!pause.includes('data-a="' + a + '"'), 'pause drops ' + a + ' door');
 ok(/Paused \\u00b7 Level/.test(pause), 'pause titled Paused · Level N');
@@ -41,12 +51,13 @@ ok(!/whatsNew\('pause'\)/.test(g2 + mech + shop), "What's new has no pause door"
 
 // Rewards: open from level 1, handlers + badges preserved.
 ok(/giftReady=\(\)=>supReady\(\)\|\|spinReady\(\)/.test(g2), 'Rewards ready badge not gated to level 3');
-for (const a of ['sup', 'spin', 'route', 'close'])
+for (const a of ['spin', 'route'])
   ok(new RegExp('function rewardsMenu[\\s\\S]*?data-a="' + a + '"').test(g2), 'rewards keeps ' + a);
+ok(/bbFoot\('close','\\u2039 Back','sup','Collect 15/.test(g2), 'rewards Back exit + Collect primary in bottom bar');
 ok(/15 free coins/.test(g2) && /collectSup/.test(g2), 'free coins row intact');
 
 // Daily spin can be left before spinning; prize still credited at tap.
-ok(/pmbtn ghost" data-a="back">Close/.test(g2), 'spin has pre-spin Close');
+ok(/bbFoot\('back','\\u2039 Back','go','Spin!'/.test(g2), 'spin has pre-spin Back in bottom bar');
 ok(/save\.spin=dayKey\(\);save\.coins\+=p\.c;persist\(\)/.test(g2), 'spin prize saved at tap');
 
 // Ranks: Levels tab + inert Endless SOON, real rows only, no fake players.
@@ -54,7 +65,7 @@ ok(/pmtab on" data-a="ldlevels"/.test(mech) && /Endless<span class="pmsoon">SOON
   'Ranks tabs Levels + Endless SOON');
 ok(!/Maya|Leo|Sam|Ava|Ben|Mia/.test(mech), 'no fake rank rows');
 ok(/pmrow you/.test(mech) && /myLevel\(\)/.test(mech), 'own row from save');
-ok(!/data-a="ldplay"/.test(mech), 'no duplicate Play on Ranks');
+ok(/bbFoot\('ldback','\\u2039 Back','ldplay'/.test(mech), 'Ranks Back exit + context Play/Resume primary');
 
 // Levels: tiles + summary derived from save, full browser behind Find.
 ok(/pmtiles/.test(g2) && /levelStateFor\(levelOpenStart\+i\)/.test(g2), 'level tiles from real state');
@@ -77,7 +88,7 @@ ok(/Tap a vehicle/.test(g2) && /It parks, they board/.test(g2) && /Full\? It dri
   'three step cards');
 ok(/More rules &amp; boosters/.test(g2) && /MECH_INTRO\.map/.test(g2),
   'More door keeps full mechanic list');
-ok(/data-a="hback">Got it/.test(g2), 'Got it primary');
+ok(/'hback','Got it'\)/.test(g2), 'Got it primary in bottom bar');
 
 // Save/HUD untouched by the polish.
 ok(!/save\.(level|max|coins|sup|spin|lbName)=/.test(pause), 'pause writes no save fields');

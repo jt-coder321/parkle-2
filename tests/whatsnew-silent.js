@@ -36,8 +36,8 @@ ok(/function updateNewsBadge\(\)/.test(mech) && /badge\.hidden=!newsUnread\(\)/.
   'gear NEW badge shows only while unread');
 ok(/save\.seenVer=NOTES\[0\]\.version;persist\(\);updateNewsBadge\(\)/.test(mech),
   'opening What\'s new marks read and clears the badge');
-ok(/newsUnread\(\)\?'<span class="newsdot"/.test(game2) && /newsBadgeHtml\(\)/.test(shop),
-  'Pause Settings row and Settings carry the NEW badge');
+ok(/newsUnread\(\)\?' \\u00b7 NEW':''/.test(game2) && /newsBadgeHtml\(\)/.test(shop),
+  'Pause Settings button and Settings carry the NEW badge');
 ok(/\.newsdot\{[^}]*position:absolute/.test(head) && /\.newsdot\[hidden\]\{display:none\}/.test(head),
   'badge is a small overlay pill, hidden when read');
 // Audit: the only auto-opening overlays left are safety/gameplay states, not

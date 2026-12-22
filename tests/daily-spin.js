@@ -41,7 +41,7 @@ ok(/\.big\.spinbtn:active\{transform:translateY\(4px\) scale\(\.97\)\}/.test(hea
 ok(/c\.className='sconf'/.test(g2) && /@keyframes sconffall/.test(head), 'confetti burst on win');
 ok(/c\.className='coin scoin'/.test(g2) && /@keyframes scoinburst/.test(head), 'coin burst on win');
 ok(/j\.textContent='JACKPOT!'/.test(g2) && /@keyframes jackpop/.test(head), 'JACKPOT pop on the 15');
-ok(/btn\.innerHTML=`<span class="coin"><\/span>\+\$\{p\.c\} Nice!`;btn\.classList\.add\('spinwin'\)/.test(g2), 'button flips to green +N Nice!');
+ok(/btn\.innerHTML=`<span class="coin"><\/span>\+\$\{p\.c\} Nice!`;btn\.disabled=false;btn\.dataset\.a='back'/.test(g2), 'primary flips to +N Nice! in same slot');
 ok(/\.big\.spinwin\{background:linear-gradient\(#57c94b,#2e9e3f\)/.test(head), 'win button is green');
 ok(/btn\.dataset\.a='back'/.test(g2) && /if\(a==='back'\)\{rewardsMenu\(\);return\}/.test(g2), 'Nice button returns to rewards');
 
