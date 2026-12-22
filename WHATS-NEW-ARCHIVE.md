@@ -1,5 +1,9 @@
 # Parkle 2 — What's New archive
 
+## v5.48 — Dec 22 — Cars can breathe
+- On tight levels the bigger cars now leave clear space between neighbours
+- Roomy levels keep the full 25% larger cars
+
 ## v5.47 — Dec 21 — Car lights, tucked wheels
 - Brake lights flare as cars slow down, white lamp when reversing
 - Headlights glow on the ground, hub dots roll as wheels turn
