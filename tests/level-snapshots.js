@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const LEVELS = [1, 4, 9, 18, 29, 60, 130, 300, 700, 1000];
+const LEVELS = [1, 4, 9, 18, 29, 60, 130, 300, 301, 310, 400, 500, 501, 700, 1000];
 const SNAPSHOT_PATH = path.join(__dirname, 'level-snapshots.json');
 const update = process.argv.includes('--update');
 

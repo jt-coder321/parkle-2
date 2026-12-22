@@ -2,6 +2,12 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.35 — Dec 21 — Calmer parking, safer walking
+
+- Cars ease into their spot more slowly
+- Riders step out the side and walk the sidewalk to the line
+- Settings has one Back button
+
 ## v5.34 — Dec 21 — Play picks up where you left off
 - Play always opens your furthest level
 - Updates no longer show an old home screen

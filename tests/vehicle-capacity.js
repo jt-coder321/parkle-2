@@ -8,7 +8,7 @@ const assert=(c,m)=>{if(!c)throw new Error(m)};
 const g1=read('src/p_game1.js'),veh=read('src/p_veh.js'),d3=read('src/p_3d.js');
 assert(g1.includes('b.len>=7?40:b.len===6?24:b.len===5?16:8'),'capacity must follow vehicle length 7/6/5/4 = 40/24/16/8');
 assert(!/capOf.*\[20,24\]|\[4,8,12,16/.test(g1),'random same-body capacities must be gone');
-assert(g1.includes('l.n<=300?4'),'levels 1-300 must keep 4 open spots on every tier');
+assert(g1.includes('l.n<=500?4'),'levels 1-500 must keep 4 open spots on every tier');
 assert(veh.includes('12 black dots')&&d3.includes('12 black dots'),'double bus keeps its 12 black roof dots in 2D and 3D');
 assert(veh.includes('Math.min(len*.22,wid*.5)'),'arrow stays small so roof designs show');
 // generated boards: capacity always matches length, riders match seats
@@ -22,9 +22,10 @@ global.innerWidth=412;global.innerHeight=915;global.devicePixelRatio=2.6;global.
 global.requestAnimationFrame=noop;Object.defineProperty(global,'navigator',{value:{},configurable:true});global.setTimeout=noop;global.clearTimeout=noop;
 eval(fs.readFileSync(path.join(__dirname,'game.js'),'utf8'));
 const G=window.__p2,seen=new Set();
-for(const n of[1,5,12,29,40,56,70,85,100]){
+for(const n of[1,5,12,29,40,56,70,85,100,301,310,400,401,500]){
  const lv=G.genLevel(n);
  assert(G.openSpots(lv)===4,'level '+n+' must open 4 spots');
+ assert(G.params(n).K===4,'level '+n+' rider plan must use 4 spots');
  let seats=0;
  for(const b of lv.buses){seen.add(b.cap);seats+=b.cap;
   const want=b.color===10?6:b.len>=7?40:b.len===6?24:b.len===5?16:8;
@@ -32,6 +33,7 @@ for(const n of[1,5,12,29,40,56,70,85,100]){
  assert(seats===lv.queue.length,'level '+n+' seats '+seats+' must equal riders '+lv.queue.length);
 }
 for(const c of[8,16,24,40])assert(seen.has(c),'capacity '+c+' must appear in sampled levels');
+assert(G.openSpots(G.genLevel(510))===3,'level 510 stays untuned with 3 spots');
 console.log('vehicle-capacity: 8/16/24/40 + limo 6, 4 open spots, seats match riders');
 
 process.exit(0);
