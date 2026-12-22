@@ -777,6 +777,128 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 @media (max-height:680px){.gearbtn{width:46px;height:46px}.routechip{min-height:46px;margin-bottom:8px}.tbtns{gap:9px}#btnPlay{min-height:62px}.endlessbtn{min-height:52px;font-size:22px}.dock{margin-top:9px;padding:9px 4px 8px}.dockbtn{min-height:64px;font-size:15px}.dockbtn svg{width:38px;height:38px}}
 @media (max-width:380px){.gearbtn{width:44px;height:44px;left:12px}.gearbtn svg{width:24px;height:24px}.logo{font-size:15vw}.routechip{gap:8px;padding:7px 10px}.routechip .ric{width:28px;height:28px}#routeHomeTitle{font-size:16px}#routeHomeSub{font-size:15px}}
 @media (max-height:500px){.tspacer{min-height:2vh}.routechip{min-height:42px}.routechip .ric{width:28px;height:28px}#routeHomeTitle{font-size:16px}#btnPlay{min-height:54px}.endlessbtn{min-height:46px;font-size:20px}.dockbtn{min-height:56px;font-size:14px;gap:3px}.dockbtn svg{width:32px;height:32px}}
+
+/* Polished menus (v5.51): one sheet system for Rewards, Ranks, Levels,
+   District Route, How to Play and Pause. Cream sheet, white cards, one
+   green primary, gold = reward, uniform type/alignment (VP audit round 2).
+   Visual only: handlers, IDs, save and HUD untouched. */
+.card.pmc{width:min(380px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#fff9ec,#fff3da);border:3px solid #fff;border-radius:28px;box-shadow:0 16px 36px rgba(10,30,20,.38);padding:18px 16px 16px;text-align:left;color:#173a5e}
+.pmhead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:44px}
+.pmhead h2{font:600 min(27px,6.4vw)/1.05 var(--display);color:#173a5e;text-align:center;white-space:nowrap;margin:0;display:flex;align-items:center;justify-content:center;gap:8px}
+.pmhead h2 .hi{font-size:26px;line-height:1}
+.pmx{width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#173a5e;font:700 17px var(--display);display:grid;place-items:center;box-shadow:0 3px 0 #e6d8ba;cursor:pointer;touch-action:manipulation;justify-self:end}
+.pmx:active{transform:translateY(2px)}
+.pmsub{text-align:center;color:#68798f;font:800 13.5px/1.3 var(--body);margin:4px 0 0}
+.pmstack{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.pmcard{background:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 3px 0 #eadfc6;display:flex;align-items:center;gap:12px;min-height:80px;width:100%;box-sizing:border-box;border:0;text-align:left;font-family:var(--display);color:#173a5e}
+button.pmcard{cursor:pointer;touch-action:manipulation}
+button.pmcard:active{transform:translateY(2px)}
+.pmcard.flat{display:block}
+.pmcard.ring{box-shadow:inset 0 0 0 2.5px #ffb52e,0 3px 0 #eadfc6}
+.pmic{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:27px;line-height:1;flex:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.13),inset 0 3px 0 rgba(255,255,255,.45)}
+.pmic.coin{background:linear-gradient(180deg,#ffe066,#ffb52e)}
+.pmic.spin{background:linear-gradient(180deg,#c39bff,#8b5cf6)}
+.pmic.mom{background:linear-gradient(180deg,#6fd3ff,#2e9be6)}
+.pmic.route{background:linear-gradient(180deg,#7be3a8,#25b873)}
+.pmic.ana{background:linear-gradient(180deg,#ffd1a8,#ff9d5c)}
+.pmic.gift{background:linear-gradient(180deg,#ff9db8,#f0568a)}
+.pmgrow{flex:1;min-width:0}
+.pmt{display:block;font:600 17px/1.15 var(--display);color:#173a5e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmd{display:block;font:800 13px/1.3 var(--body);color:#7a879c;margin-top:3px}
+.pmd.nowrap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmbtn{border:0;border-radius:16px;font:600 17px var(--display);display:flex;align-items:center;justify-content:center;flex:none;text-align:center;cursor:pointer;touch-action:manipulation}
+.pmbtn.sm{width:96px;height:52px}
+.pmbtn.big{width:100%;height:60px;font-size:21px;gap:10px;margin-top:16px}
+.pmbtn.green{background:linear-gradient(180deg,#63e374,#22b84b);color:#fff;box-shadow:0 5px 0 #128a35,inset 0 3px 0 rgba(255,255,255,.4)}
+.pmbtn.gold{background:linear-gradient(180deg,#ffdc57,#ffb52e);color:#6b4300;box-shadow:0 5px 0 #d98d12,inset 0 3px 0 rgba(255,255,255,.5)}
+.pmbtn.ghost{width:100%;height:48px;background:#fff;color:#68798f;font-size:16px;box-shadow:0 3px 0 #eadfc6;margin-top:14px}
+.pmbtn:active{transform:translateY(2px)}
+.pmbtn[disabled]{background:#eef1f6;color:#a7b2c2;box-shadow:0 3px 0 #dde3ec;cursor:default}
+.pmchev{width:24px;text-align:center;font:700 24px/1 var(--display);color:#b9c4d4;flex:none}
+.pmchips{display:grid;gap:6px;margin-top:12px}
+.pmchip{height:36px;border-radius:11px;background:#eef1f6;color:#8a97ab;display:flex;align-items:center;justify-content:center;font:600 15px var(--display);font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #e2e8f0}
+.pmchip.on{background:linear-gradient(180deg,#ffdc57,#ffb52e);color:#6b4300;box-shadow:0 3px 0 #d98d12}
+.pmchip.next{background:#fff;box-shadow:inset 0 0 0 2.5px #ff7a2e;color:#d95d12}
+.pmtabs{display:grid;grid-template-columns:1fr 1fr;background:#173a5e;border-radius:999px;padding:5px;gap:5px;margin-top:16px}
+.pmtab{height:48px;border:0;border-radius:999px;background:transparent;display:flex;align-items:center;justify-content:center;gap:7px;color:#cfe0f2;font:600 17px var(--display);cursor:pointer;touch-action:manipulation}
+.pmtab.on{background:linear-gradient(180deg,#63e374,#22b84b);color:#fff;box-shadow:inset 0 3px 0 rgba(255,255,255,.4)}
+.pmsoon{font:700 10.5px var(--display);letter-spacing:.6px;background:#ffb52e;color:#6b4300;border-radius:999px;padding:3px 7px;line-height:1}
+.pmrows{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pmrow{background:#fff;border-radius:18px;padding:0 16px;min-height:64px;display:flex;align-items:center;gap:12px;box-shadow:0 3px 0 #eadfc6;width:100%;box-sizing:border-box;border:0;text-align:left;font-family:var(--display);color:#173a5e}
+button.pmrow{cursor:pointer;touch-action:manipulation}
+button.pmrow:active{transform:translateY(2px)}
+.pmrank{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 17px/1 var(--display);color:#fff;flex:none;font-variant-numeric:tabular-nums;background:#eef1f6;color:#8a97ab}
+.pmrank.r1{background:linear-gradient(180deg,#ffd94d,#f5a623);color:#fff}
+.pmrank.r2{background:linear-gradient(180deg,#cfd8e3,#9fb0c3);color:#fff}
+.pmrank.r3{background:linear-gradient(180deg,#ffb03a,#f07b2e);color:#fff}
+.pmname{font:600 18px/1.15 var(--display);color:#173a5e;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmlv{width:78px;text-align:right;font:700 18px var(--display);color:#173a5e;font-variant-numeric:tabular-nums;flex:none}
+.pmrow.you{background:linear-gradient(180deg,#fff3b8,#ffe58a);box-shadow:inset 0 0 0 2.5px #ffb52e,0 3px 0 #eadfc6}
+.pmrow.muted{color:#68798f;font:800 14px/1.35 var(--body);justify-content:center;text-align:center;padding:14px 16px}
+.pmtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+.pmtile{height:66px;border:0;border-radius:18px;background:#fff;box-shadow:0 4px 0 #eadfc6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#173a5e;font:700 19px/1 var(--display);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation}
+.pmtile small{height:15px;font-size:13px;line-height:15px;color:#22b84b;font-weight:700}
+.pmtile.cur{background:linear-gradient(180deg,#ffb03a,#ff7a2e);color:#fff;box-shadow:0 5px 0 #d95d12,inset 0 3px 0 rgba(255,255,255,.45)}
+.pmtile.cur small{color:#fff}
+.pmtile.lock{background:#edf0f5;color:#a7b2c2;box-shadow:0 4px 0 #dde3ec;cursor:default}
+.pmtile:active{transform:translateY(2px)}
+.pmbar{height:14px;background:#e8eef5;border-radius:999px;overflow:hidden;margin-top:12px}
+.pmbar i{display:block;height:100%;background:linear-gradient(90deg,#63e374,#22b84b);border-radius:999px}
+.pmpill{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;border-radius:999px;padding:0 14px;height:38px;font:600 15px var(--display);color:#173a5e;box-shadow:0 3px 0 #eadfc6;font-variant-numeric:tabular-nums;flex:none}
+.pmpill.dim{background:#f4efe2;color:#a7b2c2}
+.pmsec{font:600 16px var(--display);color:#173a5e;margin:18px 2px 10px}
+.pmminis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pmmini{background:#fff;border-radius:18px;min-height:72px;padding:10px 14px;display:flex;align-items:center;gap:11px;box-shadow:0 3px 0 #eadfc6;box-sizing:border-box}
+.pmmini .pmic{width:44px;height:44px;border-radius:14px;font-size:24px;color:#fff;font-weight:700}
+.pmmini .pmt{font-size:17px}
+.pmstep{min-height:88px}.pmstep .pmt{white-space:normal}
+.pmstep .pmic{color:#fff;font:700 26px var(--display)}
+.pmstep .art{width:56px;text-align:center;font-size:34px;line-height:1;flex:none}
+.pmic.s1{background:linear-gradient(180deg,#ff9d8a,#f0563a)}
+.pmic.s2{background:linear-gradient(180deg,#ffb03a,#ff7a2e)}
+.pmic.s3{background:linear-gradient(180deg,#63e374,#22b84b)}
+.pmic.lift{background:linear-gradient(180deg,#8fd8ff,#2e9be6)}
+.pmic.spot{background:linear-gradient(180deg,#ffd1a8,#ff9d5c)}
+.pmic.sort{background:linear-gradient(180deg,#c39bff,#8b5cf6)}
+.pmic.mix{background:linear-gradient(180deg,#ff9db8,#f0568a)}
+.pmpair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.pmpair .pmbtn{height:52px;font-size:17px}
+.pmlist{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pmnote{text-align:center;color:#68798f;font:800 13px/1.35 var(--body);margin:14px 0 0}
+.card.pmc .ldform{margin:12px 0 0}
+.card.pmc .ldform input{border-radius:16px;border:2px solid #e6d8ba;background:#fff;font:600 17px var(--display);color:#173a5e}
+.card.pmc .ldform .pmbtn{padding:0 18px;height:48px}
+.card.pmc .huddetail{background:#fff;border-radius:18px;box-shadow:0 3px 0 #eadfc6;padding:12px 16px;margin-top:12px;text-align:left}
+.card.pmc details.pmmore{margin-top:14px}
+.card.pmc details.pmmore summary{list-style:none;cursor:pointer;background:#fff;color:#68798f;border-radius:16px;height:48px;display:flex;align-items:center;justify-content:center;font:600 16px var(--display);box-shadow:0 3px 0 #eadfc6}
+.card.pmc details.pmmore summary::-webkit-details-marker{display:none}
+@media (max-width:380px){.pmhead h2{font-size:24px}.pmt{font-size:17px}.pmbtn.sm{width:92px}.pmtile{font-size:17px;height:60px}.pmic{width:48px;height:48px;font-size:24px}}
+@media (max-height:680px){.card.pmc{padding:14px 14px 12px}.pmstack{gap:10px;margin-top:12px}.pmcard{min-height:72px}.pmbtn.big{height:54px}}
+
+/* Polished menus: existing route/level cards adopt the sheet system */
+.card.pmc .routescroll{padding:12px 0 4px}
+.card.pmc .routescene{background:#fff;border:0;border-radius:20px;box-shadow:0 3px 0 #eadfc6;padding:14px 16px}
+.card.pmc .routescene h3{font:600 19px/1.15 var(--display);color:#173a5e;text-align:center}
+.card.pmc .routescene p{color:#7a879c;font:800 13px/1.35 var(--body);text-align:center}
+.card.pmc .lmchip{padding:6px 12px;font:600 13.5px var(--display);background:#eef1f6;color:#8a97ab;border:0}
+.card.pmc .lmchip.on{background:linear-gradient(180deg,#ffdc57,#ffb52e);color:#6b4300;box-shadow:0 3px 0 #d98d12}
+.card.pmc .lmchip.next{background:#fff;box-shadow:inset 0 0 0 2.5px #ff7a2e;color:#d95d12}
+.card.pmc .momcard{background:#fff;border:0;border-radius:20px;box-shadow:0 3px 0 #eadfc6;padding:14px 16px;margin-top:12px}
+.card.pmc .momcard h3{font:600 18px/1.15 var(--display);color:#173a5e}
+.card.pmc .momcard p{color:#7a879c;font:800 13px/1.35 var(--body)}
+.card.pmc .momladder{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:12px}
+.card.pmc .momladder i{height:36px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#eef1f6;color:#8a97ab;font:600 15px var(--display);font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #e2e8f0}
+.card.pmc .momladder i.on{background:linear-gradient(180deg,#ffdc57,#ffb52e);color:#6b4300;box-shadow:0 3px 0 #d98d12}
+.card.pmc .momladder i.next{background:#fff;box-shadow:inset 0 0 0 2.5px #ff7a2e;color:#d95d12}
+.card.pmc .rstop{width:88%;background:#fff;border:0;border-radius:18px;box-shadow:0 3px 0 #eadfc6}
+.card.pmc .rstop.cur{box-shadow:inset 0 0 0 2.5px #ffb52e,0 3px 0 #eadfc6}
+.card.pmc .rstop b{color:#173a5e}.card.pmc .rstop small{color:#7a879c}
+.card.pmc .leveltools{background:#fff;border:0;border-radius:20px;box-shadow:0 3px 0 #eadfc6}
+.card.pmc .levelsearch button{background:linear-gradient(180deg,#63e374,#22b84b);box-shadow:0 4px 0 #128a35}
+.card.pmc .levelscroll{max-height:46dvh;padding:12px 0 4px}
+.card.pmc .levelgroup{background:#fff;box-shadow:0 3px 0 #eadfc6;border-radius:18px}
+.card.pmc .levelrow{background:#fff;border:0;box-shadow:0 3px 0 #eadfc6;border-radius:18px}
+.card.pmc .choiceRow button{min-height:48px;border:0;border-radius:16px;padding:0 18px;background:linear-gradient(180deg,#63e374,#22b84b);color:#fff;box-shadow:0 4px 0 #128a35;font:600 16px var(--display);cursor:pointer}
 </style>
 </head>
 <body>
@@ -820,7 +942,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
   <div class="tspacer"></div>
   <button class="routechip" id="btnRoute" aria-label="Open district route"><span class="ric" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z"/></svg></span><b id="routeHomeTitle">District Route</b><span class="routeprog" aria-hidden="true"><i id="routeHomeBar"></i></span><span id="routeHomeSub"></span><span class="rchev" aria-hidden="true">›</span></button>
   <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="endlessbtn" id="btnEndless" type="button" aria-disabled="true" tabindex="-1" aria-label="Endless, coming soon"><svg viewBox="0 0 24 24" fill="#eef1f6" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span aria-hidden="true">∞</span>Endless<span class="soonbadge">COMING SOON</span></button></div>
-  <nav class="dock" aria-label="Home menu"><button class="dockbtn" id="btnLevels"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5db2ff"/><stop offset="1" stop-color="#1d6fe0"/></linearGradient></defs><path d="M24 44S8 29.5 8 17.5A16 16 0 0 1 40 17.5C40 29.5 24 44 24 44z" fill="url(#pinG)"/><ellipse cx="17" cy="11" rx="6" ry="3.6" fill="#fff" opacity=".45"/><path d="M15 30c6-1 3-7 9-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5"/><path d="M24 8.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.2" stroke-linejoin="round"/></svg><span>Levels</span></button><button class="dockbtn" id="btnShop2"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="shopG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#f58220"/></linearGradient></defs><rect x="9" y="20" width="30" height="22" rx="3" fill="url(#shopG)"/><path d="M7 20l3.5-11h27L41 20a5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0A5.2 5.2 0 0 1 7 20z" fill="#19b8a6"/><path d="M14.5 9h5L18 20a5.2 5.2 0 0 1-6.4-2.6zM24 9h5l.6 11a5.2 5.2 0 0 1-6.4 0zM33.5 9h4L39.6 17a5.2 5.2 0 0 1-5.8 2.4z" fill="#fff" opacity=".9"/><rect x="13" y="27" width="10" height="9" rx="2" fill="#bfe9ff" stroke="#fff" stroke-width="1.6"/><path d="M18 27v9M13 31.5h10" stroke="#fff" stroke-width="1.4"/><path d="M29 42V30a4.5 4.5 0 0 1 9 0v12z" fill="#c2610a"/><circle cx="35.6" cy="36.5" r="1.4" fill="#ffd21f"/></svg><span>Shop</span></button><button class="dockbtn" id="btnLead" aria-label="Leaderboard"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cupG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><path d="M13 8h22v9a11 11 0 0 1-22 0z" fill="url(#cupG)"/><path d="M13 11H7a6.5 6.5 0 0 0 7.5 8M35 11h6a6.5 6.5 0 0 1-7.5 8" fill="none" stroke="#e8930c" stroke-width="3.4"/><ellipse cx="19" cy="12" rx="4.5" ry="2.4" fill="#fff" opacity=".55"/><path d="M24 13l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-2-3.6 2 .7-4.1-3-2.9 4.1-.6z" fill="#ff5d8f"/><path d="M21 27h6l1 7h-8z" fill="#e8930c"/><rect x="15" y="34" width="18" height="5" rx="2.5" fill="url(#cupG)"/><rect x="13" y="39" width="22" height="4.5" rx="2.2" fill="#c97a06"/></svg><span>Ranks</span></button><button class="dockbtn" id="btnGift" aria-label="Rewards"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="giftG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb5"/><stop offset="1" stop-color="#f04e7e"/></linearGradient></defs><path d="M24 13c-6 0-10-2.6-10-6.2C14 3.4 17 2 19.4 3.6 22 5.3 24 9 24 13zm0 0c6 0 10-2.6 10-6.2 0-3.4-3-4.8-5.4-3.2C26 5.3 24 9 24 13z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.4"/><rect x="8" y="14" width="32" height="9" rx="3" fill="url(#giftG)"/><rect x="11" y="23" width="26" height="20" rx="3" fill="url(#giftG)"/><rect x="21" y="14" width="6" height="29" fill="#ffd21f"/><ellipse cx="16" cy="17.5" rx="4" ry="1.8" fill="#fff" opacity=".5"/></svg><span>Rewards</span><span class="newsdot" id="giftReadyDot" hidden>Ready</span></button></nav>
+  <nav class="dock" aria-label="Home menu"><button class="dockbtn" id="btnLevels"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5db2ff"/><stop offset="1" stop-color="#1d6fe0"/></linearGradient></defs><path d="M24 44S8 29.5 8 17.5A16 16 0 0 1 40 17.5C40 29.5 24 44 24 44z" fill="url(#pinG)"/><ellipse cx="17" cy="11" rx="6" ry="3.6" fill="#fff" opacity=".45"/><path d="M15 30c6-1 3-7 9-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5"/><path d="M24 8.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.2" stroke-linejoin="round"/></svg><span>Levels</span></button><button class="dockbtn" id="btnShop2"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="shopG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#f58220"/></linearGradient></defs><rect x="9" y="20" width="30" height="22" rx="3" fill="url(#shopG)"/><path d="M7 20l3.5-11h27L41 20a5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0A5.2 5.2 0 0 1 7 20z" fill="#19b8a6"/><path d="M14.5 9h5L18 20a5.2 5.2 0 0 1-6.4-2.6zM24 9h5l.6 11a5.2 5.2 0 0 1-6.4 0zM33.5 9h4L39.6 17a5.2 5.2 0 0 1-5.8 2.4z" fill="#fff" opacity=".9"/><rect x="13" y="27" width="10" height="9" rx="2" fill="#bfe9ff" stroke="#fff" stroke-width="1.6"/><path d="M18 27v9M13 31.5h10" stroke="#fff" stroke-width="1.4"/><path d="M29 42V30a4.5 4.5 0 0 1 9 0v12z" fill="#c2610a"/><circle cx="35.6" cy="36.5" r="1.4" fill="#ffd21f"/></svg><span>Shop</span></button><button class="dockbtn" id="btnLead" aria-label="Ranks"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cupG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><path d="M13 8h22v9a11 11 0 0 1-22 0z" fill="url(#cupG)"/><path d="M13 11H7a6.5 6.5 0 0 0 7.5 8M35 11h6a6.5 6.5 0 0 1-7.5 8" fill="none" stroke="#e8930c" stroke-width="3.4"/><ellipse cx="19" cy="12" rx="4.5" ry="2.4" fill="#fff" opacity=".55"/><path d="M24 13l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-2-3.6 2 .7-4.1-3-2.9 4.1-.6z" fill="#ff5d8f"/><path d="M21 27h6l1 7h-8z" fill="#e8930c"/><rect x="15" y="34" width="18" height="5" rx="2.5" fill="url(#cupG)"/><rect x="13" y="39" width="22" height="4.5" rx="2.2" fill="#c97a06"/></svg><span>Ranks</span></button><button class="dockbtn" id="btnGift" aria-label="Rewards"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="giftG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb5"/><stop offset="1" stop-color="#f04e7e"/></linearGradient></defs><path d="M24 13c-6 0-10-2.6-10-6.2C14 3.4 17 2 19.4 3.6 22 5.3 24 9 24 13zm0 0c6 0 10-2.6 10-6.2 0-3.4-3-4.8-5.4-3.2C26 5.3 24 9 24 13z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.4"/><rect x="8" y="14" width="32" height="9" rx="3" fill="url(#giftG)"/><rect x="11" y="23" width="26" height="20" rx="3" fill="url(#giftG)"/><rect x="21" y="14" width="6" height="29" fill="#ffd21f"/><ellipse cx="16" cy="17.5" rx="4" ry="1.8" fill="#fff" opacity=".5"/></svg><span>Rewards</span><span class="newsdot" id="giftReadyDot" hidden>Ready</span></button></nav>
  </div>
 </div>
 <div class="ov" id="modal" hidden>
