@@ -3004,9 +3004,10 @@ function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;return 
 // alone is not a move (nothing may be able to reach it), and an undocked
 // ferry is not a move unless someone is waiting to board it. Affordable
 // Lift/Spot/relief are player actions with a short grace, not a soft-lock.
-function sendableExists(){
+function sendableExists(tappable){
  for(const b of buses){
   if(b.st!=='lot'&&b.st!=='belt')continue;
+  if(tappable&&(b.drv>0||b.drvT>0))continue; // still driving in: cannot be tapped yet
   if(b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
   if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){
    const r=tandemGo(b);if(r&&r.a)return true;continue}
@@ -4661,7 +4662,16 @@ function endArrive(){
 // apart through the same solver-checked placement (beige only, side lanes
 // clear, never blocks an open exit, drain order preserved).
 const endLotCount=()=>buses.filter(b=>b.st==='lot').length;
+// Lot Full grace holds while a departure chain is already in flight, or
+// the only sendable car is still driving in and cannot be tapped yet.
+function endGraceHold(){
+ if(jumpers.length||anyBoardable())return true;
+ if(buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap)||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))))return true;
+ return sendableExists()&&!sendableExists(true)}
 function endlessTick(dt){
+ const tapSend=sendableExists(true);
+ if(tapSend&&!END.prevTapSend&&END.grace>0)END.grace=Math.min(END.grace,1.5); // a newly tappable car always gets a reaction window
+ END.prevTapSend=tapSend;
  END.swapCd=Math.max(0,END.swapCd-dt);
  for(const b of buses){if((b.st==='leave'||b.st==='gone')&&b.load>=b.cap&&!END.seen.has(b.id)){
   END.seen.add(b.id);END.gone++;END.score+=b.cap;
@@ -4678,21 +4688,21 @@ function endlessTick(dt){
   if(END.refillT<=0){
    if(endArrive()){END.refill--;END.refillT=.5;END.grace=0;
     if(END.refill<=0)END.timer=endInterval()}
-   else{END.refillT=.5;END.grace+=.5; // no clean spot yet: hold at gate, retry
+   else{END.refillT=.35;if(!endGraceHold())END.grace+=.35; // no clean spot yet: hold at gate, retry
     if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
  else{
   END.timer-=dt;
   if(END.timer<=0){END.retry=(END.retry||0)-dt;let arrived=false;
    if(END.retry<=0){END.retry=.35;arrived=endArrive()}
-   if(arrived)END.grace=0;else{END.grace+=dt;END.timer=0;
+   if(arrived)END.grace=0;else{if(!endGraceHold())END.grace+=dt;END.timer=0;
     if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
  endHud()}
 function endlessCheck(dt){
  // Faster end detection (J, Dec 22): leaving car only blocks while it
  // still holds its bay; riders still filing from feeders into ring space
  // are not a jam; gridlock is called after 1s, not 3s.
- const busy=buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='leave'&&slots[b.slot]&&slots[b.slot].bus===b.id)||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
- const filing=ringN<NR*NLR&&feeders.some(F=>frontPick(F));
+ const busy=buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
+ const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)));
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
 function endOver(why){END.over=true;state='lost';sfx('lose');buzz('lose');
