@@ -2224,6 +2224,10 @@ let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumper
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,seqMax=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){try{resetHold()}catch(e){}
+ // Endless invariant: Restart/relief/stuck/level-pick all funnel through here with a campaign
+ // level number (the endless board borrows lv 125). While a run is live, the only level that
+ // may start is a fresh endless run - never the real campaign level, skin, or dense small cars.
+ if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
  save.level=n;anaStart(n);lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
@@ -2269,9 +2273,9 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(state==='play'&&typeof started!=='undefined'&&started)try{if(!(typeof END!=='undefined'&&END.on))(maybeMechSplash(n)||maybeSysSplash(n))}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
-function goFx(){const a=lv?arcLabelFor(lv.n):null;
+function goFx(){const a=lv&&!(typeof END!=='undefined'&&END.on)?arcLabelFor(lv.n):null; // no campaign finale/hard banner in endless
  if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:a.role==='gate'?'🚪':'🏁',x:200,y:0,t:0,life:1.6});sfx('bump')}
- else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
+ else if(lv&&lv.hard&&!(typeof END!=='undefined'&&END.on)){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
 const BOOST=[{k:'lift',lv:4,name:'Lift',cost:25,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'sort',lv:8,name:'Sort',cost:15,why:'riders to the front',short:'riders first'},{k:'mix',lv:13,name:'Mix',cost:10,why:'shuffle vehicle colors',short:'shuffle'}];
@@ -4372,6 +4376,10 @@ function howToMenu(back){
    else if(back==='settings')settingsMenu();
    else goHome()})}
 function pauseMenu(){
+ if(typeof END!=='undefined'&&END.on){ // endless menu: Resume / Restart run / Settings / Ranks / Home only
+  modal(`<h2>∞ Endless</h2><div class="huddetail"><div><b>⭐ ${END.score.toLocaleString()}</b> score · <b>🚗 ${END.gone}</b> cars · <b>Lv ${END.lv}</b></div></div><div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart run</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain" data-a="leaders">🏆 Leaderboard</button><button class="big plain wide" data-a="home">🏠 Home</button></div>`,
+  a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()});
+  return}
  const arcL=arcLabelFor(lv.n),detail=[arcL?'🗺️ '+arcL.focus+' · Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
  modal(`<h2>Menu</h2>${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="mbtns"><button class="big wide" data-a="resume">Resume</button><button class="big blue" data-a="restart">Restart level</button><button class="big plain" data-a="route">🗺️ District Route</button><button class="big blue" data-a="levels">🚌 All Levels</button>${save.max>=3?`<button class="big gold" data-a="gift">🎁 Free rewards${giftReady()?'<span class="rdy">Ready</span>':''}</button>`:''}<button class="big plain" data-a="shop">🛍️ Shop</button><button class="big plain" data-a="set">⚙️ Settings</button><button class="big plain${save.max>=3?'':' wide'}" data-a="leaders">🏆 Leaderboard</button><button class="big plain" data-a="news">📝 What's new${newsBadgeHtml()}</button><button class="big plain wide" data-a="home">🏠 Home</button></div>`,
  a=>{if(a==='levels'){levelQuery='';levelPreview=null;levelOpenStart=null;levelBrowserMenu('pause',lv.n);return}if(a==='route'){routeMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='gift'){rewardsMenu('menu');return}if(a==='sound'){save.sound=!save.sound;persist();pauseMenu();return}if(a==='g3d'){set3d(!(G3&&G3.on));if(save.g3!==false&&!G3)toast('3D unavailable here');pauseMenu();return}if(a==='shop'){openShop('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='news'){whatsNew('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}});
@@ -4516,6 +4524,7 @@ function endSpec(){const L=END.lv,r=Math.random;
  const color=END.palette[Math.floor(r()*nc)];
  return{len,color,cap:capOf({len,color})}}
 function startEndless(){ensureAudio();sfx('ui');
+ const keepScene=END.on&&typeof scene!=='undefined'?{...scene}:null; // restart/Again keeps the same skin
  const base=genLevel(125);
  let plain=base.buses.filter(b=>!b.belt&&b.gar===undefined&&!b.wt&&b.tan===undefined&&!b.heavy&&!b.lt&&b.pc===undefined&&!b.lock&&!b.hid&&!b.turn&&b.color!==LIMO&&!b.tilt);
  plain=shuffle(Math.random,plain.slice()).slice(0,18);
@@ -4530,7 +4539,8 @@ function startEndless(){ensureAudio();sfx('ui');
  END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.swapCd=0;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();
  END.next=[endSpec(),endSpec()];
  const orig=genLevel;genLevel=()=>cloneLv(clean);
- try{started=true;$('title').hidden=true;closeModal();startLevel(125)}finally{genLevel=orig}
+ try{started=true;$('title').hidden=true;closeModal();startLevel(125,{endless:1})}finally{genLevel=orig}
+ if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
  $('bar').style.display='none';$('hard').hidden=true;
  toast('∞ Endless',1400);endHud()}
 function endHud(){if(!END.on)return;
