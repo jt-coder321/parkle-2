@@ -266,7 +266,7 @@ function render(){
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
   if(b.drv){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
-  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*(bigCars()?.08:.34);b.jx=b.tilt?0:(h2-.5)*(bigCars()?1.5:7);b.jy=b.tilt?0:(h3-.5)*(bigCars()?1.5:7);settleJit(b)} // scattered parking, calmer since the 25% cars: tiny angle/offset so neighbours keep their breathing gap
+  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*(bigCars()?.05:.34);b.jx=b.tilt?0:(h2-.5)*(bigCars()?1:7);b.jy=b.tilt?0:(h3-.5)*(bigCars()?1:7);settleJit(b)} // scattered parking, calmer since the 25% cars: tiny angle/offset so neighbours keep their breathing gap
   drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters

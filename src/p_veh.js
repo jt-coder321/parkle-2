@@ -29,7 +29,7 @@ function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.transl
 const bigCars=()=>!!(typeof lv!=='undefined'&&lv&&lv.n<=500);
 function vehDrawSize(b,len,wid){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;
  if(b.st==='park'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}
- else if(typeof L!=='undefined'&&L.u){const p=L.u*(L.sp||1),g=Math.max(2,.32*p);
+ else if(typeof L!=='undefined'&&L.u){const p=L.u*(L.sp||1),g=(L.sp||1)<1.1?Math.max(4.5,.7*p):Math.max(2,.32*p); // Dec 22, he asked for even more space: tight boards get a ~5px+ gap
   let capL=b.len*p-g,capW=3*p-g;
   if(b.st==='drive'||b.st==='back'){const f=b.rt?Math.min(1,Math.max(0,(b.d||0)/(b.rt.tot*.5||1))):0,k=b.st==='drive'?f:1-f;
    capL+=( (b.heavy?65:62)-capL)*k;capW+=((b.heavy?76:33)-capW)*k}
