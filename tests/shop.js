@@ -15,7 +15,7 @@ const S=G.save,log=(...a)=>console.log(...a);let fail=0;const ok=(c,m)=>{if(!c){
 S.max=14;G.startLevel(14);step(200);
 const press=a=>handlers['mcard:click']({target:{closest:()=>({dataset:{a},disabled:false})}});
 // No coin chip in the gameplay HUD (Midnight Confetti): shop opens from Menu.
-handlers['btnPause:click']();step(20);ok(/Menu/.test(G.mcard)&&/Shop/.test(G.mcard),'menu offers the shop');press('shop');step(50);ok(G.state==='paused','shop opens from Menu and pauses');
+handlers['btnPause:click']();step(20);ok(/Paused/.test(G.mcard)&&/Shop/.test(G.mcard),'pause offers the shop');press('shop');step(50);ok(G.state==='paused','shop opens from Menu and pauses');
 ok(/Today's deal/.test(G.mcard)&&/Starter bundle/.test(G.mcard)&&/save 29%/.test(G.mcard)&&/Today's deal/.test(G.mcard),'boosters tab shows deal, starter, packs');
 S.coins=5;press('tab:boost');ok(/class="need/.test(G.mcard),'short on coins greys out the price');
 S.coins=1000;const ch0={...S.ch};
@@ -33,10 +33,10 @@ S.coins+=300;press('look:theme:autumn');press('yes');ok(S.eq.theme==='autumn','a
 press('tab:mine');ok(/Crown/.test(G.mcard)&&/[2-9] of 6/.test(G.mcard)&&/Using/.test(G.mcard),'my stuff shows owned looks'); // daily deal may add a 4th owned look
 press('eq:hat:none');ok(S.eq.hat==='none','switch back to no hat');press('eq:hat:crown');
 press('look:hat:crown');ok(S.own.hat.filter(x=>x==='crown').length===1,'cannot buy an owned look twice');
-press('close');step(20);ok(/Menu/.test(G.mcard),'shop close returns to Menu');press('resume');step(50);ok(G.state==='play','resume returns to play');
+press('close');step(20);ok(/Paused/.test(G.mcard),'shop close returns to Pause');press('resume');step(50);ok(G.state==='play','resume returns to play');
 G.barKey='';G.updateBar();const b0=els.b0.innerHTML,b2=els.b2.innerHTML;log('bar lift',b0.replace(/<svg.*?<\/svg>/,'[icon]'));log('bar sort',b2.replace(/<svg.*?<\/svg>/,'[icon]'));
 ok(/tg ct">\d+</.test(b0)&&/tg ct">\d+</.test(b2),'bought boosters show as a red count on the bar');
 const n0=S.ch.lift;G.boost(0);step(30);log('pick after boost',G.state);
-press('tab:mine');press('close');step(20);handlers['btnPause:click']();step(20);ok(/Menu/.test(G.mcard)&&/Restart level/.test(G.mcard),'menu opens');press('set');step(20);ok(/Settings/.test(G.mcard)&&/Vibration/.test(G.mcard),'settings opens from the gear');press('t:vib');ok(S.vib===false,'vibration off');press('t:fx');ok(S.fx===false,'effects off');press('sdone');step(20);ok(/Menu/.test(G.mcard),'settings goes back to the menu');press('resume');step(20);ok(G.state==='play','resume returns to play');
+press('tab:mine');press('close');step(20);handlers['btnPause:click']();step(20);ok(/Paused/.test(G.mcard)&&/Restart/.test(G.mcard),'pause opens');press('set');step(20);ok(/Settings/.test(G.mcard)&&/Vibration/.test(G.mcard),'settings opens from the gear');press('t:vib');ok(S.vib===false,'vibration off');press('t:fx');ok(S.fx===false,'effects off');press('sdone');step(20);ok(/Paused/.test(G.mcard),'settings goes back to pause');press('resume');step(20);ok(G.state==='play','resume returns to play');
 log('coins',S.coins,'ch',JSON.stringify(S.ch),'fail',fail);
 process.exit(fail?1:0);

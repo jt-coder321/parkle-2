@@ -1,5 +1,10 @@
 # Parkle 2 — What's New archive
 
+
+## v5.46 — Dec 21, 2026 — New smoke, gold limo
+- Every car rolls its own smoke: soft exhaust, dusty tires, turbo vapor or real puffs
+- The limo trails gold smoke that sparkles
+
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
 ## v5.45 — Dec 21 — Bigger cars, levels 1 to 500

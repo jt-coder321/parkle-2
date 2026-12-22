@@ -42,7 +42,7 @@ ok([1, 2, 3, 4, 5, 8, 12, 20].map(n => G.momNext(n - 1).coins).join(',') === '5,
 ok(G.momNext(20).at === 30 && G.momNext(20).coins === 30, 'recurring streak chest 30 every 10');
 
 // Daily sources demoted to small coins only.
-ok(/SUP_MS=6\*3600\*1000/.test(g2) && /save\.coins\+=15;persist\(\);sfx\('coin'\);barKey='';updateBar\(\);toast\('\+15 coins'/.test(g2) && /<b>Free coins<\/b>/.test(g2) && !/Free supplies/.test(g2), 'free coins: 15 coins every 6 hours, no booster');
+ok(/SUP_MS=6\*3600\*1000/.test(g2) && /save\.coins\+=15;persist\(\);sfx\('coin'\);barKey='';updateBar\(\);toast\('\+15 coins'/.test(g2) && /15 free coins/.test(g2) && !/Free supplies/.test(g2), 'free coins: 15 coins every 6 hours, no booster');
 ok(/PRIZES=\[\{t:'2',c:2\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'5',c:5\},\{t:'10',c:10\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'15',c:15\}\]/.test(g2), 'daily spin is coins-only, max 15');
 
 // Prices scaled to the new payout (booster = about 2-5 normal wins).

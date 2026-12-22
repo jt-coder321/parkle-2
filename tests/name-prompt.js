@@ -60,7 +60,7 @@ G.startLevel(100);
 step(3000);
 ok(G.state === 'play', 'level playing');
 ok(document.getElementById('modal').hidden &&
-   !/Join the leaderboard/.test(G.mcard), 'no name box mid-level');
+   !/Join Ranks/.test(G.mcard), 'no name box mid-level');
 ok(G.maybeAskName() === false, 'name prompt refuses during play');
 
 // Home: shows once via goHome, stays on title, Later writes nothing.
@@ -69,7 +69,7 @@ ok(G.maybeAskName() === false, 'no stacking over pause menu');
 press('home');
 ok(G.state === 'title', 'home state');
 step(700); // goHome timer: backup handled, so name prompt shows
-ok(/Join the leaderboard/.test(G.mcard) &&
+ok(/Join Ranks/.test(G.mcard) &&
    !document.getElementById('modal').hidden, 'name prompt shows at home');
 ok(G.state === 'title', 'still on title, game not started behind home');
 press('nmlater');

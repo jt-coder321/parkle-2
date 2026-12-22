@@ -349,7 +349,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.locator('#mcard button[data-a="show"]').click();
     await assertVisible(page, '#mcard h2', 'How to Play heading from Settings');
     const howText = await page.locator('#mcard').innerText();
-    ok(['Goal 0/5','Task 0/2','12/44','Route 0/10','Streak'].every(t => howText.includes(t)),
+    ok(['Goal 0/5','Task 0/2','12/44','Route 0/10','Momentum'].every(t => howText.includes(t)),
       `How to Play explains chips (${howText.replace(/\n/g, ' | ')})`);
     await assertNoHorizontalOverflow(page, 'how to play');
     await screenshot(page, 'how-to-play');
@@ -513,7 +513,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     }));
     ok(preview.text.includes('Next 2'), 'win sheet previews specific next level, 1-2 word label');
     const progressText = await page.locator('.winchips').innerText();
-    ok(progressText.includes('Streak 🚌 2') && progressText.includes('Route 🗺️'),
+    ok(progressText.includes('Momentum 🚌 2') && progressText.includes('Route 🗺️'),
       `win sheet chips one-word labels (${progressText.replace(/\n/g, ' | ')})`);
     ok(await page.locator('#windetail').isHidden(), 'win detail hidden until chip tap');
     await page.locator('.winchip.routewin').click();
@@ -827,7 +827,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '#mcard button[data-a="ok"]', 'first-time chip splash');
     const splashText = await page.locator('#mcard').innerText();
     ok(splashText.includes('Goal') && splashText.includes('Task 0/2') && splashText.includes('Par') &&
-       splashText.includes('Route') && splashText.includes('Streak'),
+       splashText.includes('Route') && splashText.includes('Momentum'),
       `splash explains chips briefly (${splashText.replace(/\n/g, ' | ')})`);
     await screenshot(page, 'chip-splash');
     await page.locator('#mcard button[data-a="ok"]').click();

@@ -24,11 +24,10 @@ ok(!/setTimeout\([^)]*whatsNew/.test(mech + game2 + shop),
 ok(!/visibilitychange[\s\S]{0,160}whatsNew/.test(mech + game2),
   'returning to the tab never auto-opens What\'s new');
 const whatsNewCalls = [...(mech + game2 + shop).matchAll(/whatsNew\('([a-z]+)'\)/g)].map(m => m[1]);
-ok(whatsNewCalls.sort().join(',') === 'pause,settings',
-  `What's new opens only from tap handlers: Menu/Settings (${whatsNewCalls})`);
+ok(whatsNewCalls.sort().join(',') === 'settings',
+  `What's new opens only from Settings tap handler (${whatsNewCalls})`);
 ok(!/id="btnNew"/.test(head), 'no home What\'s new button (gear dot is the cue)');
-ok(/data-a="news">📝 What's new/.test(game2) && /a==='news'\)\{whatsNew\('pause'\)/.test(game2),
-  'pause Menu What\'s new is tap-to-open');
+ok(!/data-a="news"/.test(game2), 'no pause What\'s new door (v5.51, Settings only)');
 ok(/data-a="snews">📝 What's new/.test(shop) && /a==='snews'\)\{whatsNew\('settings'\)/.test(shop),
   'Settings What\'s new is tap-to-open');
 ok(/function newsUnread\(\)\{return save\.seenVer!==NOTES\[0\]\.version\}/.test(mech),
@@ -37,8 +36,8 @@ ok(/function updateNewsBadge\(\)/.test(mech) && /badge\.hidden=!newsUnread\(\)/.
   'gear NEW badge shows only while unread');
 ok(/save\.seenVer=NOTES\[0\]\.version;persist\(\);updateNewsBadge\(\)/.test(mech),
   'opening What\'s new marks read and clears the badge');
-ok(/newsBadgeHtml\(\)/.test(game2) && /newsBadgeHtml\(\)/.test(shop),
-  'Menu and Settings carry the same NEW badge');
+ok(/newsUnread\(\)\?' \\u00b7 NEW':''/.test(game2) && /newsBadgeHtml\(\)/.test(shop),
+  'Pause Settings button and Settings carry the NEW badge');
 ok(/\.newsdot\{[^}]*position:absolute/.test(head) && /\.newsdot\[hidden\]\{display:none\}/.test(head),
   'badge is a small overlay pill, hidden when read');
 // Audit: the only auto-opening overlays left are safety/gameplay states, not

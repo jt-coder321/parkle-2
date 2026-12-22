@@ -14,7 +14,7 @@ ok(/const PRIZES=\[\{t:'2',c:2\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'5',c:5\},\{t:'
 ok(/const PCOL=\['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'\];/.test(g2), 'segment colors unchanged');
 ok(/spinReady=\(\)=>save\.spin!==dayKey\(\)/.test(g2), 'one free spin a day rule unchanged');
 ok(/function spinNextText\(\)\{const now=new Date\(\),mid=new Date\(now\.getFullYear\(\),now\.getMonth\(\),now\.getDate\(\)\+1\);return 'Next spin at midnight, in '\+fmtLeft\(mid-now\)\}/.test(g2), 'next spin shows midnight countdown');
-ok(/pr\?'One free spin a day':spinNextText\(\)/.test(g2) && !/Come back tomorrow/.test(g2), 'rewards row uses next-spin time, not come back tomorrow');
+ok(/pr\?'Free today':spinNextText\(\)/.test(g2) && !/Come back tomorrow/.test(g2), 'rewards row uses next-spin time, not come back tomorrow');
 ok(/save\.spin=dayKey\(\);save\.coins\+=p\.c;persist\(\);/.test(g2), 'coins credited at tap, persisted');
 const spinSrc = g2.slice(g2.indexOf('function spinMenu'), g2.indexOf('/*@SHOP@*/'));
 ok((spinSrc.match(/save\.\w+/g) || []).join(',') === 'save.spin,save.coins', 'spin touches no other save field');
@@ -41,7 +41,7 @@ ok(/\.big\.spinbtn:active\{transform:translateY\(4px\) scale\(\.97\)\}/.test(hea
 ok(/c\.className='sconf'/.test(g2) && /@keyframes sconffall/.test(head), 'confetti burst on win');
 ok(/c\.className='coin scoin'/.test(g2) && /@keyframes scoinburst/.test(head), 'coin burst on win');
 ok(/j\.textContent='JACKPOT!'/.test(g2) && /@keyframes jackpop/.test(head), 'JACKPOT pop on the 15');
-ok(/btn\.innerHTML=`<span class="coin"><\/span>\+\$\{p\.c\} Nice!`;btn\.classList\.add\('spinwin'\)/.test(g2), 'button flips to green +N Nice!');
+ok(/btn\.innerHTML=`<span class="coin"><\/span>\+\$\{p\.c\} Nice!`;btn\.disabled=false;btn\.dataset\.a='back'/.test(g2), 'primary flips to +N Nice! in same slot');
 ok(/\.big\.spinwin\{background:linear-gradient\(#57c94b,#2e9e3f\)/.test(head), 'win button is green');
 ok(/btn\.dataset\.a='back'/.test(g2) && /if\(a==='back'\)\{rewardsMenu\(\);return\}/.test(g2), 'Nice button returns to rewards');
 

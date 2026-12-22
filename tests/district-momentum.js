@@ -79,7 +79,7 @@ ok(m2.mom.paused===1,'later pause wins over older resume');
 // --- copy + no reset language anywhere in the new flow ---
 const g2=fs.readFileSync(path.join(__dirname,'..','src','p_game2.js'),'utf8');
 const mech=fs.readFileSync(path.join(__dirname,'..','src','p_mech.js'),'utf8');
-ok(/Momentum paused — win/.test(g2),'paused copy is positive');
+ok(/Win a new level to resume\. It never resets/.test(g2),'paused copy is positive');
 ok(!/starts over/.test(g2),'no Road Trip reset copy remains');
 const archive=fs.readFileSync(path.join(__dirname,'..','WHATS-NEW-ARCHIVE.md'),'utf8');
 ok(/## v3\.5 /.test(archive),"What's New v3.5 archived");

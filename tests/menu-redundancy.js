@@ -18,10 +18,10 @@ ok(/btnGift:'daily'/.test(g2), 'Free Rewards uses daily menu color');
 ok(/\$\('btnGift'\)\.addEventListener\('click'[\s\S]{0,140}rewardsMenu\('title'\)/.test(g2),
   'home Rewards opens rewards');
 ok(/data-a="show">❓ How to Play/.test(shop), 'How to Play lives in Settings');
-ok(!/data-a="how"/.test(g2), 'no How to Play in pause menu');
+ok(/data-a="how"/.test(g2), 'How to Play is level-local in pause (v5.51)');
 
 // Ready badge shows when spin/supplies are available again.
-ok(/giftReady=\(\)=>save\.max>=3&&\(supReady\(\)\|\|spinReady\(\)\)/.test(g2),
+ok(/giftReady=\(\)=>supReady\(\)\|\|spinReady\(\)/.test(g2),
   'ready = supplies or spin available');
 ok(/function updateGift\(\)\{[^}]*giftReadyDot[^}]*hidden=!r/.test(g2),
   'updateGift toggles home Ready badge');
@@ -30,31 +30,31 @@ ok(/updateHomeProgress\(\);updateGift\(\);try\{checkUpdate\('open'\)\}/.test(g2)
 ok(/rwBack==='title'\)\{\$\('title'\)\.hidden=false/.test(g2),
   'rewards opened from home returns home');
 
-// Settings: chevron only; Home only when it goes somewhere Back does not.
+// Settings: bottom-bar Back only; no duplicate Home row (Pause owns Home).
 ok(!/data-a="sback"/.test(shop), 'no redundant Back row in Settings');
-ok(/setFrom==='title'\?'':/.test(shop) && /data-a="shome"/.test(shop),
-  'Settings Home hidden when opened from home');
+ok(!/data-a="shome">/.test(shop) && /bbFoot\('sdone','\\u2039 Back','splay'/.test(shop),
+  'Settings bottom bar Back + Play/Resume, no Home row');
 
-// What's new: chevron only, no duplicate Got it exit.
-ok((mech.match(/data-a="nback"/g) || []).length === 1, "What's new has one back affordance");
-ok(!/>Got it<\/button>/.test(mech), "no Got it duplicate in What's new");
+// What's new: bottom bar Back + Got it, same handler, no top chevron.
+ok(/bbFoot\('nback','\\u2039 Back','nback','Got it'\)/.test(mech), "What's new bottom bar Back + Got it");
+ok(!/class="newsx"/.test(mech), "no top chevron in What's new");
 
 // Pause: All Levels button only, no embedded grid duplicate.
-ok(/data-a="levels">🚌 All Levels/.test(g2), 'pause keeps All Levels button');
+ok(!/All Levels/.test(g2), 'pause has no All Levels door (v5.51 trim)');
 ok(!/id="lvgrid"/.test(g2), 'no embedded level grid in pause menu');
 
 // How to Play: Home only when Back goes to pause/settings, not title.
-ok(/back==='pause'\|\|back==='settings'\?'<button[^>]*data-a="hhome"/.test(g2),
-  'How to Play Home only when distinct from Back');
+ok(/back==='pause'\|\|back==='settings'\?'hhome':'hback'/.test(g2),
+  'How to Play Home exit distinct from Got it');
 
 // Backup prompt: button says what it does (opens code, does not copy yet).
-ok(/data-a="copy">Show code<\/button><button class="big plain" data-a="later">/.test(shop),
-  'backup prompt button relabeled Show code');
+ok(/bbFoot\('later','Later','copy','Show code'\)/.test(shop),
+  'backup prompt bottom bar Later + Show code');
 
 ok((g2.match(/data-a="claim:/g) || []).length === 1, 'District Route has one Claim button per reward');
 ok(/filter\(\(\[label,n\],i\)=>i===0\|\|n!==cur\)/.test(g2), 'level jump chips deduped against Current');
 ok(!/id="arc"/.test(head), 'dead arc HUD chip removed');
-ok(/routeBack==='pause'\|\|routeBack==='menu'\?'Resume'/.test(g2), 'route Play labeled Resume from pause/rewards');
+ok(/routeBack==='pause'\|\|routeBack==='menu'\?'\\u25B6 Resume'/.test(g2), 'route Play labeled Resume from pause/rewards');
 
 console.log(fails ? fails + ' failed' : 'menu-redundancy all passed');
 process.exit(fails ? 1 : 0);
