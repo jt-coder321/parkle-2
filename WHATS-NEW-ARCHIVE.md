@@ -2,6 +2,12 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.36 — Dec 21 — Free Rewards on home
+
+- Free Rewards on the home screen, Ready when your spin is back
+- How to Play lives in Settings
+- Menus no longer show duplicate Back buttons
+
 ## v5.35 — Dec 21 — Calmer parking, safer walking
 
 - Cars ease into their spot more slowly
