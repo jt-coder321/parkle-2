@@ -2252,7 +2252,8 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // level number (the endless board borrows lv 125). While a run is live, the only level that
  // may start is a fresh endless run - never the real campaign level, skin, or dense small cars.
  if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
- save.level=n;anaStart(n);lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
+ if(!(opt&&opt.endless)){save.level=n;anaStart(n)}lv=genLevel(n); // endless: campaign save.level/analytics untouched (progress isolation)
+ buses=[];MUSIC.level(n);pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
  arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
@@ -4381,7 +4382,8 @@ function maybeSysSplash(n){
   ()=>{closeModal();state='play'});
  return true}
 
-function goHome(){END.on=false;$('bar').style.display='';persist();closeModal();started=false;state='title';
+function goHome(){const wasEnd=END.on;END.on=false;$('bar').style.display='';if(!wasEnd)persist(); // endless exit never writes campaign save
+ closeModal();started=false;state='title';
  $('title').hidden=false;refreshPlayLabel();
  updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
@@ -4539,7 +4541,7 @@ let started=false;function begin(){if(started)return;END.on=false;$('bar').style
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
 
 // ===== ENDLESS prototype: Tetris-style arrivals on the actual engine =====
-const END={on:false,score:0,gone:0,lv:1,timer:6,next:[],swapCd:0,grace:0,jam:0,palette:[],seen:new Set(),over:false};
+const END={on:false,score:0,gone:0,lv:1,timer:6,next:[],swapCd:0,grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,refillT:0,refillArmed:true,refills:0};
 window.__end=END;const endBest=()=>{try{const b=JSON.parse(localStorage.getItem('parkle2proto.endless')||'null');if(b&&b.v!==2){b.score=Math.max(0,Math.round((b.score-80*(b.cars||0))/10));b.v=2;try{localStorage.setItem('parkle2proto.endless',JSON.stringify(b))}catch(e){}}return b}catch(e){return null}};
 function endSpec(){const L=END.lv,r=Math.random;
  const lens=L<2?[4,4,5]:L<4?[4,5,5,6]:L<7?[4,5,6,6,7]:[5,6,6,7,7];
@@ -4564,11 +4566,12 @@ function startEndless(){ensureAudio();sfx('ui');
   queue:lineUp(queue,2,125)};
  END.palette=[...new Set(plain.map(b=>b.color))];
  for(let c=0;c<10&&END.palette.length<8;c++)if(!END.palette.includes(c))END.palette.push(c);
- END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.swapCd=0;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();
+ END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.swapCd=0;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.refillArmed=true;END.refills=0;END.retry=0;
  END.next=[endSpec(),endSpec()];
  const orig=genLevel;genLevel=()=>cloneLv(clean);
  try{started=true;$('title').hidden=true;closeModal();startLevel(125,{endless:1})}finally{genLevel=orig}
  if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
+ anaRun=null;objRun=null;reqRun=null;mastRun=null; // no campaign analytics/objective/request/mastery leakage from borrowed board
  $('bar').style.display='none';$('hard').hidden=true;
  toast('∞ Endless',1400);endHud()}
 function endHud(){if(!END.on)return;
@@ -4576,11 +4579,11 @@ function endHud(){if(!END.on)return;
  const m=$('mast');m.hidden=false;m.textContent='⭐ '+END.score.toLocaleString();
  const w=$('wave'),n=END.next[0],a=END.next[1];
  if(n){w.hidden=false;const pct=Math.max(0,Math.min(100,100*(1-END.timer/endInterval())));
-  w.innerHTML='<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+COL[n.color].c+';vertical-align:-1px"></span> '+n.cap+' → <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+COL[a.color].c+';vertical-align:-1px;opacity:.65"></span> '+a.cap;
+  w.innerHTML='<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+COL[n.color].c+';vertical-align:-1px"></span> '+n.cap+' → <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+COL[a.color].c+';vertical-align:-1px;opacity:.65"></span> '+a.cap+(END.refill>0?' 🚗×'+END.refill:'');
   w.style.background='linear-gradient(90deg,rgba(255,210,43,.45) '+pct+'%,rgba(27,35,64,.92) '+pct+'%)';
-  w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap)}
+  w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(END.refill>0?', refill '+END.refill+' cars coming':''))}
  const o=$('obj');if(o)o.hidden=true;const rb=$('reliefBtn');if(rb)rb.hidden=true}
-const endInterval=()=>Math.max(2.8,9-(END.lv-1)*.7);
+const endInterval=()=>END.lv<=10?Math.max(2.8,9-(END.lv-1)*.7):Math.max(.75,2.8-(END.lv-10)*.18); // past Lv11 arrivals keep speeding up: bay boarding throughput, not finger speed, ends the run
 function endPlace(spec){
  const cols=lv.cols,rows=lv.rows,mask=shapeMask(lv.shape.k,cols,rows);
  const live=buses.filter(b=>b.st==='lot');
@@ -4606,7 +4609,7 @@ function endPlace(spec){
  if(!cands.length)return null;
  const maxDepth=END.lv<3?0:1;
  const pool=cands.filter(x=>x.depth<=maxDepth);
- const tries=cands.slice();
+ const tries=pool.length?pool:cands; // depth cap: shallow spots win when they exist
  for(const x of tries){
   const c=x.c,[w,hh]=dims(c);let empty=0,total=0;
   for(let k=1;k<=7;k++)for(let i=0;i<(c.h?hh:w);i++){
@@ -4651,21 +4654,41 @@ function endArrive(){
   q.wpx=dr.ix;q.wpy=dr.iy;F.q.push(q)}
  END.next.shift();END.next.push(endSpec());END.timer=endInterval();END.grace=0;
  return true}
+// 10-car refill: clearing the board rebuilds the puzzle instead of leaving
+// an empty lot to cruise forever. Triggers at 5 lot cars (not fully clear,
+// so stalling with 1 car cannot dodge it), cars drive in staggered ~0.5s
+// apart through the same solver-checked placement (beige only, side lanes
+// clear, never blocks an open exit, drain order preserved).
+const endLotCount=()=>buses.filter(b=>b.st==='lot').length;
 function endlessTick(dt){
  END.swapCd=Math.max(0,END.swapCd-dt);
  for(const b of buses){if((b.st==='leave'||b.st==='gone')&&b.load>=b.cap&&!END.seen.has(b.id)){
-  END.seen.add(b.id);END.gone++;END.score+=b.cap;END.timer+=.4;
+  END.seen.add(b.id);END.gone++;END.score+=b.cap;
+  END.timer+=END.lv<11?.4:Math.max(0,.4-(END.lv-10)*.08); // departure relief fades past Lv11
   const nl=1+Math.floor(END.gone/10);
   if(nl>END.lv){END.lv=nl;toast('∞ Lv '+nl,1200);sfx('full');END.timer=Math.max(END.timer,3)}}}
- END.timer-=dt;
- if(END.timer<=0){END.retry=(END.retry||0)-dt;let arrived=false;
+ const lot=endLotCount();
+ if(END.refill<=0&&lot>5)END.refillArmed=true;
+ if(END.refill<=0&&END.refillArmed&&lot<=5&&!END.over){
+  END.refill=10;END.refillT=0;END.refillArmed=false;END.refills++;END.grace=0;
+  toast('🚗×10',1100);sfx('full')}
+ if(END.refill>0){
+  END.refillT-=dt;
+  if(END.refillT<=0){
+   if(endArrive()){END.refill--;END.refillT=.5;END.grace=0;
+    if(END.refill<=0)END.timer=endInterval()}
+   else{END.refillT=.5;END.grace+=.5; // no clean spot yet: hold at gate, retry
+    if(END.grace>5&&!END.over)endOver('Lot Full')}}}
+ else{
+  END.timer-=dt;
+  if(END.timer<=0){END.retry=(END.retry||0)-dt;let arrived=false;
    if(END.retry<=0){END.retry=.8;arrived=endArrive()}
    if(arrived)END.grace=0;else{END.grace+=dt;END.timer=0;
-    if(END.grace>5&&!END.over)endOver('Lot Full')}}
+    if(END.grace>5&&!END.over)endOver('Lot Full')}}}
  endHud()}
 function endlessCheck(dt){
  const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||b.drv>0||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
- if(!busy&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>3&&!END.over)endOver('Gridlocked')}
+ if(END.refill<=0&&!busy&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>3&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
 function endOver(why){END.over=true;state='lost';sfx('lose');buzz('lose');
  const prev=endBest(),best=!prev||END.score>prev.score?{score:END.score,cars:END.gone,lv:END.lv}:prev;
@@ -4673,7 +4696,7 @@ function endOver(why){END.over=true;state='lost';sfx('lose');buzz('lose');
  modal('<h2>∞ '+why+'</h2><div class="huddetail"><div><b>⭐ '+END.score.toLocaleString()+'</b> score</div><div><b>🚗 '+END.gone+'</b> cars · <b>Lv '+END.lv+'</b></div><div>Best ⭐ '+best.score.toLocaleString()+' · 🚗 '+best.cars+' · Lv '+best.lv+'</div></div><div class="mbtns"><button class="big wide" data-a="again">↻ Again</button><button class="big plain wide" data-a="home">🏠 Home</button></div>',
   a=>{closeModal();if(a==='again')startEndless();else goHome()})}
 // tap next-car chip to swap, 30s cooldown
-document.addEventListener('click',e=>{if(END.on&&e.target.closest&&e.target.closest('#wave')&&END.swapCd<=0){
+document.addEventListener('click',e=>{if(END.on&&END.refill<=0&&e.target.closest&&e.target.closest('#wave')&&END.swapCd<=0){
  END.next.reverse();END.swapCd=30;sfx('ui');endHud()}},true);
 // separate leaderboard: Levels | Endless tabs (local best mock)
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#btnLead');if(!t)return;
