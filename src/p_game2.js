@@ -424,6 +424,26 @@ let chainN=0,chainLast=-99,cheerStage=0;
 function resetChain(){chainN=0;chainLast=-99;cheerStage=0}
 const chainNext=(prev,last,now)=>now-last<=CHAIN_WINDOW?prev+1:1;
 const motionStill=()=>reduced||save.fx===false;
+// Smoke (Dec 21, his pick): every vehicle rolls one of four styles and keeps it
+// for the whole level: 0 Soft Exhaust, 1 Dusty Tires, 2 Turbo Vapor, 3 Real
+// Puffs. The limo always gets 4, gold smoke with sparkles. Smaller and
+// skinnier than the old white circles, gone 40% sooner (lifetimes below are
+// the preview lifetimes x0.60). Draw-only: no save field, no level RNG.
+const SMOKE_LIFE=[[.69,.99],[.48,.75],[.45,.66],[.81,1.14],[.6,.9]];
+const SMOKE_CAP=180;
+function smokeStyle(b){if(b.smoke===undefined)b.smoke=b.color===LIMO?4:(Math.random()*4|0);return b.smoke}
+function puffRoom(){let n=0;for(const f of fx)if(f.k==='puff')n++;return n<SMOKE_CAP}
+function goldSpark(x,y,ca,sa){fx.push({k:'spark',gold:1,x:x+(Math.random()-.5)*9,y:y+(Math.random()-.5)*9,vx:-(ca||0)*14+(Math.random()-.5)*28,vy:-14-Math.random()*24,t:0,life:.35+Math.random()*.3,c:Math.random()<.5?'#ffd02b':'#fff3b0',r:2+Math.random()*2})}
+function spawnPuff(b,sty,x,y,ang){if(!puffRoom())return;const ca=Math.cos(ang),sa=Math.sin(ang),[lo,hi]=SMOKE_LIFE[sty],back=sty===1?8:22;
+ fx.push({k:'puff',sty,x,y,ang,vx:-ca*back+(Math.random()-.5)*10,vy:-sa*back+(sty===1?3:-7)+(Math.random()-.5)*6,t:0,life:lo+Math.random()*(hi-lo),r:(sty===1?2.8:2.3)+Math.random()*1.3,seed:Math.random()*7});
+ if(sty===4&&Math.random()<.6)goldSpark(x,y,ca,sa)}
+function emitSmoke(b,dv){if(motionStill()||b.lift||b.v<25)return;const sty=smokeStyle(b),gap=sty===2?11:14;
+ b.smokeAcc=Math.min(gap,(b.smokeAcc||0)+b.v*dv);
+ while(b.smokeAcc>=gap){b.smokeAcc-=gap;const ca=Math.cos(b.hd),sa=Math.sin(b.hd),[bl,bw]=b.sz;
+  const lat=sty===1?(b.smokeSide=-(b.smokeSide||1))*bw*.36:bw*.26; // dusty tires puff at the wheels, the rest at the exhaust
+  spawnPuff(b,sty,b.px-ca*bl/2-sa*lat+(Math.random()-.5)*2,b.py-3-sa*bl/2+ca*lat+(Math.random()-.5)*2,b.hd)}}
+function burstSmoke(b,x,y,n){if(motionStill())return;const sty=b?smokeStyle(b):(Math.random()*4|0);
+ for(let i=0;i<n;i++)spawnPuff(b,sty,x+(Math.random()-.5)*22,y+Math.random()*8,-Math.PI/2)}
 function departureJuice(b,sx,sy){
  chainN=chainNext(chainN,chainLast,time);chainLast=time;objFullDeparture(b);
  const still=motionStill(),dst=lv?districtStyleFor(lv.n):null;
@@ -435,7 +455,7 @@ function departureJuice(b,sx,sy){
   if(!still){
    const cols=dst?[dst.accent,dst.accent2,'#ffd02b','#ffffff']:['#ffd02b','#ffffff','#ff7aa8'];
    for(let k=0;k<14+chainN*6;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*22,y:sy-14,vx:(Math.random()-.5)*300,vy:-140-Math.random()*240,g:560,t:0,life:.8+Math.random()*.5,c:cols[k%cols.length],r:Math.random()*6});
-   for(let k=0;k<5;k++)fx.push({k:'puff',x:sx+(Math.random()-.5)*26,y:sy+16,t:0,life:.5,r:3+Math.random()*3});
+   burstSmoke(b,sx,sy+12,5);
   }
   buzz(chainN>=3?'chainBig':'chain');
  }
@@ -508,9 +528,9 @@ function updateStep(dt,realDt){time+=dt;
    let da=wrapA(ta-b.hd);if(b.lift)b.hd+=da*Math.min(1,dv*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}b.hd=wrapA(b.hd);
    const f=clamp(b.d/(b.rt.tot*.5),0,1),ps=b.st==='back'?boardSize(b):parkSize(b);
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
-   if(Math.random()<dv*(b.st==='leave'?18:30)&&!reduced)fx.push({k:'puff',x:b.px-Math.cos(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,y:b.py-Math.sin(b.hd)*b.sz[0]/2+(Math.random()-.5)*3,t:0,life:.4+Math.random()*.15,r:2.5+Math.random()*2.5});
+   emitSmoke(b,dv);
    if(b.st==='leave'&&b.d>22){if(slots[b.slot].bus===b.id)slots[b.slot].bus=-1;if(b.slot2!==undefined&&slots[b.slot2].bus===b.id)slots[b.slot2].bus=-1}
-   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');if(!reduced){const[px_,py_]=parkCenter(b);for(let i=0;i<7;i++)fx.push({k:'puff',x:px_+(Math.random()-.5)*20,y:py_+18+Math.random()*10,t:0,life:.45+Math.random()*.25,r:3+Math.random()*3})}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
+   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');{const[px_,py_]=parkCenter(b);burstSmoke(b,px_,py_+16,7)}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
   }
   if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
@@ -520,7 +540,7 @@ function updateStep(dt,realDt){time+=dt;
  }
  for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
- for(const f of fx){f.t+=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
+ for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play')checkEnd(dt);
 }
 function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
