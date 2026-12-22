@@ -566,9 +566,14 @@ function sendableExists(){
   if((pathCheck(b,occ,lv.cols,lv.rows).ok||(b.turn&&pathCheck(b,occ,lv.cols,lv.rows,(b.dir+2)%4).ok))&&bayFree(b))return true}
  return false}
 function checkEnd(dt){
- const busy=buses.some(b=>b.st==='drive'||b.st==='leave'||b.st==='back'||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
- if(!crowdLeft()&&!busy&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave')){endT+=dt;if(endT>.5)win();return}
- if(!crowdLeft()&&!busy&&buses.some(b=>b.st!=='gone'&&b.st!=='leave')){stuckT+=dt;if(stuckT>1)lose();return}
+ // Faster end detection (J, Dec 22): a leaving car cannot change the
+ // outcome once its bay is freed, so it only counts as busy while it still
+ // holds its slot. Win no longer waits for the last car to drive off.
+ const busy=buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='leave'&&slots[b.slot]&&slots[b.slot].bus===b.id)||(b.st==='park'&&b.load>=b.cap))||jumpers.length||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
+ // win once the last full car has started leaving (its departure credit
+ // fires then), without waiting for it to drive off the board
+ if(!crowdLeft()&&!jumpers.length&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave'||b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap))){endT+=dt;if(endT>.22)win();return}
+ if(!crowdLeft()&&!busy&&buses.some(b=>b.st!=='gone'&&b.st!=='leave')){stuckT+=dt;if(stuckT>.35)lose();return}
  if(busy||!crowdLeft()){stuckT=0;warnT=-1;return}
  if(anyBoardable()){stuckT=0;warnT=-1;return}
  const fl=feeders.reduce((a,F)=>a+F.q.length,0);if(fl&&ringN<NR*NLR&&feeders.some(F=>frontPick(F))){stuckT=0;warnT=-1;return}
@@ -576,12 +581,15 @@ function checkEnd(dt){
  const sendable=sendableExists();
  if(sendable){stuckT=0;warnT=-1;return}
  if(ferry&&!ferry.dock){const v=slots[7].bus>=0?buses[slots[7].bus]:null;
-  if(v&&v.st==='park'&&wantsMore(v)){stuckT=0;warnT=-1;return}}
+  if(v&&v.st==='park'&&wantsMore(v)){stuckT=0;warnT=-1;return}
+  // empty ferry bay sails back within ~4.5s and can unblock a path-clear
+  // car: not a jam yet, even with the shorter grace below
+  if(slots[7].bus<0&&buses.some(b=>(b.st==='lot'||b.st==='belt')&&!(b.lock>dep)&&!(lv.split&&!partOpen&&b.part===2)&&(b.st==='belt'||pathCheck(b,occ,lv.cols,lv.rows).ok||(b.turn&&pathCheck(b,occ,lv.cols,lv.rows,(b.dir+2)%4).ok)))){stuckT=0;warnT=-1;return}}
  const lotBelt=buses.some(b=>(b.st==='lot'||b.st==='belt')&&!(b.lock>dep)&&!(lv.split&&!partOpen&&b.part===2));
  const grace=(slots[0].bus<0&&lv.n>=BOOST[0].lv&&lotBelt&&canPay('lift',BOOST[0].cost))||
   (typeof reliefOfferDue==='function'&&reliefOfferDue(lv.n)); // no spot grace: no moves ends, then a late spot costs double
- if(grace){if(warnT<0){warnT=lvT;toast('Full!',1600)}if(lvT-warnT<5)return}
- stuckT+=dt;if(stuckT>1)lose();
+ if(grace){if(warnT<0){warnT=lvT;toast('Full!',1600)}if(lvT-warnT<2.5)return}
+ stuckT+=dt;if(stuckT>.35)lose();
 }
 
 // ===== named objectives: tracking, stamps and 5-level set rewards =====
