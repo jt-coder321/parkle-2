@@ -4530,7 +4530,9 @@ function startEndless(){ensureAudio();sfx('ui');
  plain=shuffle(Math.random,plain.slice()).slice(0,18);
  plain.forEach((b,i)=>{b.id=i;b.cap=capOf(b);delete b.wt;delete b.part});
  const queue=[];let acc=0;
- for(const b of shuffle(Math.random,plain.slice())){for(let k=0;k<b.cap;k++)queue.push({c:b.color,g:b.id,f:(acc+k)<plain.reduce((a,x)=>a+x.cap,0)/2?0:1});acc+=b.cap}
+ // no tourist-group tag (g) in endless: a group sized to a big car refuses a
+ // smaller same-color car in the bay, so matching people stand still (purple bug)
+ for(const b of shuffle(Math.random,plain.slice())){for(let k=0;k<b.cap;k++)queue.push({c:b.color,f:(acc+k)<plain.reduce((a,x)=>a+x.cap,0)/2?0:1});acc+=b.cap}
  const clean={...base,buses:plain,gars:[],bars:[],split:false,arches:[],hard:false,super:false,tilt:false,beach:false,letter:null,
   feats:{gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0},
   queue:lineUp(queue,2,125)};
