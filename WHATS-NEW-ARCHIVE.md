@@ -2,6 +2,11 @@
 
 Older update notes moved out of the game. The in-game What's New shows only the last 5 updates; everything older lives here.
 
+## v5.43 — Dec 21 — Wave cars arrive one by one
+
+- Wave cars drive in slowly, one at a time
+- Riders step out after the car stops and join the very back of the line
+
 ## v5.42 — Dec 21 — No moves? Late spot
 
 - Stuck levels now end. Buy a late spot for 40 coins to keep going
