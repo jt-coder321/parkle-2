@@ -60,9 +60,10 @@ ok(/15 free coins/.test(g2) && /collectSup/.test(g2), 'free coins row intact');
 ok(/bbFoot\('back','\\u2039 Back','go','Spin!'/.test(g2), 'spin has pre-spin Back in bottom bar');
 ok(/save\.spin=dayKey\(\);save\.coins\+=p\.c;persist\(\)/.test(g2), 'spin prize saved at tap');
 
-// Ranks: Levels tab + inert Endless SOON, real rows only, no fake players.
-ok(/pmtab on" data-a="ldlevels"/.test(mech) && /Endless<span class="pmsoon">SOON/.test(mech),
-  'Ranks tabs Levels + Endless SOON');
+// Ranks: Levels tab + Endless local best, real rows only, no fake players.
+ok(/pmtab on" data-a="ldlevels"/.test(mech) && /data-a="ldendless" aria-label="Endless best">\\u221E Endless<\/button>/.test(mech)
+  && /Your best/.test(mech) && /Shared Endless ranks coming soon/.test(mech),
+  'Ranks tabs Levels + Endless honest local best');
 ok(/\.pmtabs\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);height:48px;box-sizing:border-box;[^}]*border-radius:16px;padding:4px;gap:4px/.test(head)
   && /\.pmtab\{height:100%;min-height:0;min-width:0;[^}]*border-radius:12px/.test(head),
   'Ranks toggle halves equal, selected segment stays inside 48px track');

@@ -52,14 +52,28 @@ function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.06*Math.max(wx,lz),h*.32,2.6
 function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
 // a toy vehicle built along +x, one design per capacity (wagon 8, shuttle 16, coach 24,
 // double bus 40 with 12 black roof dots, limo 6 long and low); scaled to fit each call
-const vehKind=b=>b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
+const vehKind=b=>b.dropBus?99:b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
 function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);
- const L_={8:32,16:40,24:48,40:58,6:52}[kind]||32,W_=kind>=40?20:18,parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[],half:[],seam:[]};
+ const L_={8:32,16:40,24:48,40:58,6:52,99:64}[kind]||32,W_=kind===99?21:kind>=40?20:18,parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[],half:[],seam:[]};
  const glass=mat3('#1f2a48',.1,.5),rub=mat3('#1b1e27',.85,0),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0),
   white=mat3('#ffffff',.35,0),gold=mat3('#ffcd3c',.3,.35),black=mat3('#141824',.5,0);
  const mk=(geo,m,x,y,z,kind2)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind2)parts[kind2].push(o);return o};
  const lift=3.2;let roof,bh;
- if(kind>=40){bh=19; // double-stacked: two window decks, gold waist, 12 black dots on top
+ if(kind===99){bh=15; // drop-off coach: bold simple shapes, long slab body,
+  // one window row, cream roof + single pod, windshield, double door
+  mk(geo3('busb',()=>rbox3(L_,W_,bh,5)),null,0,lift,0,'paint');
+  mk(geo3('busw',()=>rbox3(L_-14,W_+.8,5.4,1.8)),glass,-3,lift+bh-6.4,0);
+  const pg=geo3('busp',()=>rbox3(3.2,1.2,5.6,.5));
+  for(let i=0;i<4;i++)for(const sz of[-1,1])mk(pg,null,-L_/2+12+i*(L_-24)/4,lift+bh-6.4,sz*(W_/2+.25),'paint'); // 5-window row
+  mk(geo3('busc',()=>rbox3(L_-6,W_+.7,1.9,1)),mat3('#ff7a59',.35,.05),0,lift+3.6,0); // one coral stripe
+  mk(geo3('busr',()=>rbox3(L_-18,W_-6,2.8,4)),white,-4,lift+bh-.2,0);
+  mk(geo3('buspod',()=>rbox3(20,9,2.6,3.5)),null,-6,lift+bh+1.8,0,'light');
+  mk(geo3('busf',()=>rbox3(1.8,W_-3.5,8.5,.7)),glass,L_/2-.2,lift+bh-8,0);
+  mk(geo3('busd',()=>rbox3(11,1.1,11.5,.6)),white,L_/2-16,lift+6.4,W_/2+.3);
+  const dg2=geo3('busd2',()=>rbox3(4,.7,5.5,.5));
+  mk(dg2,glass,L_/2-18.6,lift+9,W_/2+.75);mk(dg2,glass,L_/2-13.4,lift+9,W_/2+.75);
+  roof=lift+bh+3.2;
+ }else if(kind>=40){bh=19; // double-stacked: two window decks, gold waist, 12 black dots on top
   mk(geo3('d40b',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
   mk(geo3('d40w1',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-13.5,0);
   mk(geo3('d40w2',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-6.2,0);
@@ -102,7 +116,7 @@ function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(b
  const revM=mk(geo3('rv3',()=>new T.BoxGeometry(1,2.6,3)),white,-L_/2+.05,lift+(kind>=16?6:4.8),0);revM.visible=false;revM.castShadow=false;parts.rev=revM;
  const wg=geo3('wh2',()=>{const q=new T.CylinderGeometry(3.9,3.9,3,16);q.rotateX(Math.PI/2);return q}),hg=geo3('hb2',()=>{const q=new T.CylinderGeometry(2.1,2.1,3.2,12);q.rotateX(Math.PI/2);return q});
  const dg=geo3('hd3',()=>new T.SphereGeometry(.85,8,6));
- const ax=kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
+ const ax=kind===99?[-L_/2+10,-L_/2+20,L_/2-11]:kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
  for(const x of ax)for(const sz of[-1,1]){mk(wg,rub,x,3.9,sz*(W_/2-1.2));const h=new T.Mesh(hg,rub);h.position.set(x,3.9,sz*(W_/2-1));body.add(h);parts.hub.push(h);
   const dot=new T.Mesh(dg,white);dot.castShadow=false;dot.position.set(x+1.4,3.9,sz*(W_/2+.55));body.add(dot);parts.dots.push({m:dot,x,sz})}
  return{g,body,parts,L:L_,W:W_,roof,kind}}
@@ -151,11 +165,11 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d,!hid&&!lk&&b.sc!==undefined?COL[b.sc].c:null);
   // lights (his pick #3): same brake/reverse/head state as the flat view, shared
   // emissive materials swapped per car; dim (alpha-cloned) cars keep their clones
-  if(!V.dim){const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0),brk=hid||lk?0:(b.brk||0);
+  if(!V.dim){const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)||b.drv>0||b.roll>0),brk=hid||lk?0:(b.brk||0);
    const hm=moving?matE('#fffbe0','#ffedb0',.85):mat3('#fffbe6',.3,0),tm=brk>.15?matE('#ff2222','#ff1a1a',1.1):mat3('#ff4a4a',.35,0);
    for(const m of V.parts.head)m.material=hm;for(const m of V.parts.tail)m.material=tm;
    if(V.parts.rev){V.parts.rev.visible=!hid&&!lk&&!!b.rv;if(V.parts.rev.visible)V.parts.rev.material=matE('#ffffff','#ffffff',.7)}
-   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk;
+   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)&&!b.lift&&!hid&&!lk;
    for(const d of V.parts.dots){d.m.visible=dotOn;if(dotOn)d.m.position.set(d.x+Math.cos(ha)*1.4,3.9+Math.sin(ha)*1.4,d.sz*(V.W/2+.55))}}
   let k=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)k*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);
   const sq=b.squ||0,sx=len/V.L*k,sz=wid/V.W*k,sy=sz*(1-.14*Math.sin(sq*Math.PI*2)*sq);

@@ -735,6 +735,8 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 #hard[hidden]{display:none}
 #hud .hchip{border:0;background:linear-gradient(#26336b,#141c42 60%);color:#fff;font:800 13px/1 var(--display);padding:0 11px;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 5px 10px rgba(11,16,48,.3)}
 #hud .hchip:after{content:none}
+#hud.endless .chiprow{max-width:min(264px,70vw)}
+#hud.endless .hchip{padding:0 8px;font-size:12.5px}
 #hud #reliefBtn{border:0;background:linear-gradient(#5ade82,#1d9a46 60%);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 3px 0 #11702f,0 5px 10px rgba(11,16,48,.3)}
 .confetti{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 2px);width:252px;height:96px;transform:translateX(-50%);pointer-events:none}
 .confetti i{position:absolute;width:6px;height:6px;border-radius:50%}
@@ -755,7 +757,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 .card.shopc .brow[data-k=pull]{border-left-color:#2dd4bf}.card.shopc .brow[data-k=mix]{border-left-color:#d946ef}
 @media(max-width:380px){.mbtns .big.mb{font-size:15px}.tbtns .big.mb{font-size:15px}}
 
-/* VP home redesign (v5.49): one primary Play, Endless greyed Coming Soon,
+/* VP home redesign (v5.49): one primary Play, Endless live (v5.56),
    slim Market chip, cream dock, Settings gear top-left (What's new inside
    Settings). Visual only: IDs/handlers/badges preserved, save untouched. */
 .gearbtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:18px;z-index:2;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:linear-gradient(#26336b,#141c42 60%);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 4px 0 #0b1030,0 8px 16px rgba(11,16,48,.35);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
@@ -774,7 +776,8 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 .tbtns{display:flex;flex-direction:column;gap:12px}
 #btnPlay{min-height:76px;border-radius:24px;font-size:clamp(27px,7.5vw,34px);justify-content:center;text-align:center}
 #btnPlay::before{content:"\25B6";color:#fff;font-size:.62em;margin-right:4px}
-.endlessbtn{position:relative;min-height:62px;border:0;border-radius:24px;background:linear-gradient(#7c8798,#66707f 60%);box-shadow:0 5px 0 #4c5563,0 10px 18px rgba(20,30,60,.22);color:#eef1f6;font:800 clamp(24px,6.5vw,30px)/1 var(--display);display:flex;align-items:center;justify-content:center;gap:10px;cursor:default;touch-action:manipulation}
+.endlessbtn{position:relative;min-height:62px;border:0;border-radius:24px;background:linear-gradient(#18b8a6,#0b8578 60%);box-shadow:0 5px 0 #075e54,0 10px 18px rgba(20,30,60,.22);color:#fff;font:800 clamp(24px,6.5vw,30px)/1 var(--display);display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;touch-action:manipulation}
+.endlessbtn:active{transform:translateY(2px)}
 .endlessbtn svg{width:24px;height:24px;flex:none}
 .soonbadge{position:absolute;top:-11px;right:14px;background:#2b3448;color:#fff;font:800 11px/1 var(--display);letter-spacing:.6px;padding:5px 10px;border-radius:999px;border:2px solid #fff}
 .dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px;padding:12px 4px 10px;border-radius:24px;background:rgba(255,248,234,.97);box-shadow:0 5px 0 rgba(34,40,58,.18),0 10px 18px rgba(20,30,60,.16)}
@@ -1027,7 +1030,7 @@ button.pmrow:active{transform:translateY(2px)}
   </ul>
   <div class="tspacer"></div>
   <button class="routechip" id="btnRoute" aria-label="Open district route"><span class="ric" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z"/></svg></span><b id="routeHomeTitle">District Route</b><span class="routeprog" aria-hidden="true"><i id="routeHomeBar"></i></span><span id="routeHomeSub"></span><span class="rchev" aria-hidden="true">›</span></button>
-  <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="endlessbtn" id="btnEndless" type="button" aria-disabled="true" tabindex="-1" aria-label="Endless, coming soon"><svg viewBox="0 0 24 24" fill="#eef1f6" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span aria-hidden="true">∞</span>Endless<span class="soonbadge">COMING SOON</span></button></div>
+  <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="endlessbtn" id="btnEndless" type="button" aria-label="Endless"><span aria-hidden="true">∞</span>Endless</button></div>
   <nav class="dock" aria-label="Home menu"><button class="dockbtn" id="btnLevels"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5db2ff"/><stop offset="1" stop-color="#1d6fe0"/></linearGradient></defs><path d="M24 44S8 29.5 8 17.5A16 16 0 0 1 40 17.5C40 29.5 24 44 24 44z" fill="url(#pinG)"/><ellipse cx="17" cy="11" rx="6" ry="3.6" fill="#fff" opacity=".45"/><path d="M15 30c6-1 3-7 9-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5"/><path d="M24 8.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.2" stroke-linejoin="round"/></svg><span>Levels</span></button><button class="dockbtn" id="btnShop2"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="shopG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#f58220"/></linearGradient></defs><rect x="9" y="20" width="30" height="22" rx="3" fill="url(#shopG)"/><path d="M7 20l3.5-11h27L41 20a5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0A5.2 5.2 0 0 1 7 20z" fill="#19b8a6"/><path d="M14.5 9h5L18 20a5.2 5.2 0 0 1-6.4-2.6zM24 9h5l.6 11a5.2 5.2 0 0 1-6.4 0zM33.5 9h4L39.6 17a5.2 5.2 0 0 1-5.8 2.4z" fill="#fff" opacity=".9"/><rect x="13" y="27" width="10" height="9" rx="2" fill="#bfe9ff" stroke="#fff" stroke-width="1.6"/><path d="M18 27v9M13 31.5h10" stroke="#fff" stroke-width="1.4"/><path d="M29 42V30a4.5 4.5 0 0 1 9 0v12z" fill="#c2610a"/><circle cx="35.6" cy="36.5" r="1.4" fill="#ffd21f"/></svg><span>Shop</span></button><button class="dockbtn" id="btnLead" aria-label="Ranks"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cupG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><path d="M13 8h22v9a11 11 0 0 1-22 0z" fill="url(#cupG)"/><path d="M13 11H7a6.5 6.5 0 0 0 7.5 8M35 11h6a6.5 6.5 0 0 1-7.5 8" fill="none" stroke="#e8930c" stroke-width="3.4"/><ellipse cx="19" cy="12" rx="4.5" ry="2.4" fill="#fff" opacity=".55"/><path d="M24 13l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-2-3.6 2 .7-4.1-3-2.9 4.1-.6z" fill="#ff5d8f"/><path d="M21 27h6l1 7h-8z" fill="#e8930c"/><rect x="15" y="34" width="18" height="5" rx="2.5" fill="url(#cupG)"/><rect x="13" y="39" width="22" height="4.5" rx="2.2" fill="#c97a06"/></svg><span>Ranks</span></button><button class="dockbtn" id="btnGift" aria-label="Rewards"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="giftG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb5"/><stop offset="1" stop-color="#f04e7e"/></linearGradient></defs><path d="M24 13c-6 0-10-2.6-10-6.2C14 3.4 17 2 19.4 3.6 22 5.3 24 9 24 13zm0 0c6 0 10-2.6 10-6.2 0-3.4-3-4.8-5.4-3.2C26 5.3 24 9 24 13z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.4"/><rect x="8" y="14" width="32" height="9" rx="3" fill="url(#giftG)"/><rect x="11" y="23" width="26" height="20" rx="3" fill="url(#giftG)"/><rect x="21" y="14" width="6" height="29" fill="#ffd21f"/><ellipse cx="16" cy="17.5" rx="4" ry="1.8" fill="#fff" opacity=".5"/></svg><span>Rewards</span><span class="newsdot" id="giftReadyDot" hidden>Ready</span></button></nav>
  </div>
 </div>
@@ -1039,7 +1042,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='955f17';window.__p2build=__P2_BUILD;
+const __P2_BUILD='60e4ec';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1075,6 +1078,12 @@ let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; // no symSeq/wx
 // Frontier = furthest level reached. save.level is only a replay/resume pointer and can sit far
 // below save.max after replaying an early level; Play must always open the frontier, never the pointer.
 function frontierLevel(){return Math.max(save.level||1,save.max||1)}
+// Endless best is additive only (v5.56): one whole tuple from one run,
+// never a Franken-best mixed across copies. Key/format unchanged.
+const endInt=v=>{v=Math.floor(+v);return isFinite(v)?Math.max(0,Math.min(1e9,v)):0};
+function endBestClean(v){v=v&&typeof v==='object'&&!Array.isArray(v)?v:{};return{score:endInt(v.score),cars:endInt(v.cars),lv:endInt(v.lv)}}
+function endInit(){save.endless=save.endless&&typeof save.endless==='object'&&!Array.isArray(save.endless)?save.endless:{};
+ save.endless.best=endBestClean(save.endless.best);save.endless.runs=endInt(save.endless.runs);save.endless.lastAt=endInt(save.endless.lastAt);return save.endless}
 function refreshPlayLabel(){try{if(typeof document==='undefined')return;const b=document.getElementById('btnPlay');if(b)b.textContent=frontierLevel()>1?'Play level '+frontierLevel():'Play'}catch(e){}}
 // ---- keeping progress safe ----
 // Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
@@ -1163,6 +1172,11 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
    choices:{...(older.choices||{}),...(newer.choices||{})},
    visited:{...(fa.visited||{}),...(fb.visited||{})}};
   if(r.fork.pending&&r.fork.choices[+r.fork.pending.after+1])r.fork.pending=null}
+ if((a.endless&&typeof a.endless==='object')||(b.endless&&typeof b.endless==='object')){
+  const ea=a.endless&&typeof a.endless==='object'?a.endless:{},eb=b.endless&&typeof b.endless==='object'?b.endless:{};
+  const ba=endBestClean(ea.best),bb=endBestClean(eb.best);
+  const pick=bb.score>ba.score||(bb.score===ba.score&&(bb.cars>ba.cars||(bb.cars===ba.cars&&bb.lv>ba.lv)))?bb:ba;
+  r.endless={best:pick,runs:Math.max(endInt(ea.runs),endInt(eb.runs)),lastAt:Math.max(endInt(ea.lastAt),endInt(eb.lastAt))}}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -1273,7 +1287,7 @@ function reqInit(){
  save.req.cur=c&&typeof c==='object'&&+c.start>=41&&(c.part===1||c.part===2)?{start:+c.start,part:c.part}:null;
  return save.req;
 }
-reqInit();
+reqInit();endInit();
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
 let saveFailToasted=false;
 function persist(){save.updatedAt=Date.now();const r=writeSave();
@@ -1327,7 +1341,7 @@ try{window.addEventListener('storage',e=>{
 // save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
 // Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
-function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+function anaQueue(level,event,booster,moves,sec){if(typeof END!=='undefined'&&END.on)return;try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
 
 // ===== local “one more level” telemetry (aggregate only; not sent to Supabase) =====
 // Sequence counts merge by max, so an old copy cannot resurrect a pending win after Next
@@ -1427,12 +1441,12 @@ function loopExport(){const L=loopInit(),roles={};
 
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
-function anaStart(n){try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
-function anaMove(){try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
-function anaBoost(k){try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0);persist()}}catch(e){}}
-function anaRescue(){try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;persist()}}catch(e){}}
-function anaUnlock(){try{if(anaRun){anaL(anaRun.n).unlocks++;persist()}}catch(e){}}
-function anaEnd(kind,sec){try{if(!anaRun||anaRun.done)return;const L=anaL(anaRun.n),s=Math.max(0,Math.round(sec||0));L.sec+=s;
+function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
+function anaMove(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
+function anaBoost(k){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0);persist()}}catch(e){}}
+function anaRescue(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;persist()}}catch(e){}}
+function anaUnlock(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).unlocks++;persist()}}catch(e){}}
+function anaEnd(kind,sec){if(typeof END!=='undefined'&&END.on)return;try{if(!anaRun||anaRun.done)return;const L=anaL(anaRun.n),s=Math.max(0,Math.round(sec||0));L.sec+=s;
  if(kind==='win'){L.wins++;L.winSec+=s;L.winMoves+=anaRun.moves;const used=Object.keys(anaRun.boost).filter(k=>anaRun.boost[k]>0);
   if(used.length){L.winBoost++;for(const k of used)L.boostWin[k]=(L.boostWin[k]||0)+1}else L.winClean++}
  else{L.fails++;L.dead++}
@@ -2556,7 +2570,7 @@ function* genSteps(n){
 
 // ===== layout =====
 const cv=$('cv'),cvx=cv.getContext('2d');let ctx=cvx;let W,H,dpr,s,ox,LH,T,L={};
-const SLOT_X=i=>60+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
+const SLOT_X=i=>(typeof END!=='undefined'&&END.on?98.5:60)+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
 let LANE=11.6;const ROWT=11.4,RSPD=46;let NLR=4,HW=NLR*LANE/2+5; // beach levels use a wider track, 6 riders across
 function layout(){
  dpr=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
@@ -2571,6 +2585,7 @@ function layout(){
  fitOval();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
 function fitLot(){
+ if(typeof END!=='undefined'&&END.on&&lv){endApplyFit(lv.cols,lv.rows);return}
  // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 2: corner list (tilted)
  const it=[];
  for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
@@ -2665,9 +2680,15 @@ let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumper
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,seqMax=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){try{resetHold()}catch(e){}
- save.level=n;anaStart(n);lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
+ // Endless invariant: every restart/relief/stuck/level-pick funnel lands
+ // here with a campaign number. While a run is live the only start is a
+ // fresh Endless run, never the borrowed campaign level (progress #1).
+ if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
+ const endless=!!(opt&&opt.endless);
+ if(!endless){save.level=n;anaStart(n)}
+ lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
- const used=[...new Set(lv.buses.flatMap(b=>b.sc!==undefined?[b.color,b.sc]:[b.color]).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
+ const used=[...new Set(lv.buses.flatMap(b=>b.sc!==undefined?[b.color,b.sc]:[b.color]).filter(c=>c!==LIMO))],pm=endless?used.slice():shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
  arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
  buses=lv.buses.map(b=>({...b,color:rc(b.color),sc:b.sc===undefined?undefined:rc(b.sc),pc:b.pc===undefined?undefined:rc(b.pc),res2:0,load2:0,st:b.wt?'wave':b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
@@ -2681,10 +2702,10 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  ferry=lv.feats.ferry?{t:0,dock:true}:null;if(ferry)slots[7]={k:'ferry',open:true,bus:-1,dx:0};
  // Scenic relief is the same generated level with exactly one locked bay
  // opened free. Layout, queue, mechanics and paid-unlock pricing are unchanged.
- if(opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
+ if(!endless&&opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
  ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;crowdKt=undefined;pourDone=false;lvT=0;seqMin=0;seqMax=lv.queue.length;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
- waveRid={};waveChipTxt=null;waveNextAt=0;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
+ waveRid={};waveChipTxt=null;waveNextAt=0;DROPS.length=0;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={};warnT=-1;pick=false;pullPick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
@@ -2699,20 +2720,23 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  unlockCount=0;loseTok++;$('banner').hidden=true;lastAct=0;moodUntil=0;
  const arcL=arcLabelFor(n);$('lvl').textContent=n;$('lvl').setAttribute('aria-label','Level '+n);
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
- resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
+ resetChain();
+ if(endless){objRun=null;reqRun=null;mastRun=null;anaRun=null;reliefRun={mode:'normal',hintUsed:false,hintId:-1,hintAction:'',hintText:''};updateObjectiveHud();updateReqHud();updateMasteryHud();updateReliefBtn()}
+ else{objStart(lv);reqStart(n);reliefStart(lv,opt)}
+ $('hard').hidden=endless||!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  settleAllJit();barKey='';updateBar();refreshLot();
- hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
+ hintBus=!endless&&n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;
  // Instructions rule: no teaching during gameplay. New mechanics get one
  // small dismissible splash before play (maybeMechSplash); detail is tap-only
  // in How to Play / pause. Splash waits for the level transition to finish.
- if(state==='play'&&typeof started!=='undefined'&&started)try{maybeMechSplash(n)||maybeSysSplash(n)}catch(e){}
+ if(!endless&&state==='play'&&typeof started!=='undefined'&&started)try{maybeMechSplash(n)||maybeSysSplash(n)}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
-function goFx(){const a=lv?arcLabelFor(lv.n):null;
+function goFx(){const endOn=typeof END!=='undefined'&&END.on;const a=lv&&!endOn?arcLabelFor(lv.n):null;
  if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:a.role==='gate'?'🚪':'🏁',x:200,y:0,t:0,life:1.6});sfx('bump')}
- else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
+ else if(lv&&lv.hard&&!endOn){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
 const BOOST=[{k:'lift',lv:4,name:'Lift',cost:25,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'pull',lv:8,name:'Pull',cost:15,why:'matching riders to a bay car',short:'tap a bay car'},{k:'mix',lv:13,name:'Mix',cost:10,why:'shuffle vehicle colors',short:'shuffle'}];
@@ -2781,6 +2805,602 @@ const slotOk=i=>slots[i].open&&slots[i].bus<0&&(slots[i].k!=='ferry'||(ferry&&fe
 function freeSlot(){for(let i=1;i<slots.length;i++)if(slotOk(i))return i;return-1}
 function freeCount(){let n=0;for(let i=1;i<slots.length;i++)if(slotOk(i))n++;return n}
 function slotCenter(i){return[SLOT_X(i)+(slots[i]&&slots[i].dx||0),L.slotY]}
+// ===== ENDLESS (v5.56): Tetris-style arrivals on the real engine =====
+// Ported from the Dec 22 prototype deltas only (never the old file):
+// continuous arrivals, harder every 10 departed cars, 10-car refill at
+// 5 lot cars, beige interior with both side lanes clear, cars drive
+// around parked cars, riders file to the back of the line, 1 point per
+// rider. No boosts, no VIP, no buy-spot, no belt, no next-car swap.
+// Campaign progress is never touched: startLevel's endless opt skips
+// save.level/analytics/objective/request/mastery/relief, and the only
+// save write is save.endless.best/runs at game over (tuple merge).
+const END={on:false,score:0,gone:0,lv:1,timer:7,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,refillT:0,refillArmed:true,refills:0,retry:0,prevTapSend:false,seed:0,rng:Math.random,opening:120};
+window.__end=END;
+const END_SIDE_L=34,END_SIDE_R=366,END_PARK_X0=53,END_PARK_X1=347;
+function endFitValues(cols,rows){
+ const p=Math.min(12.57,(LH-L.boardTop-12)/Math.max(1,rows-6.35));
+ const u=Math.min(9,p/1.32),sp=p/u;
+ return{p,u,sp,cs:2*u,gx:200-cols*p/2,gy:L.boardTop-6.35*p};
+}
+function endApplyFit(cols,rows){
+ const f=endFitValues(cols,rows);
+ L.cs=f.cs;L.u=f.u;L.sp=f.sp;L.gx=f.gx;L.gy=f.gy;L.beltTop=-1;
+ L.rx0=END_SIDE_L;L.rx1=END_SIDE_R;L.ry0=L.boardTop+16;L.ry1=LH-22;
+ return f;
+}
+function endParkBox(b){
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
+ const[bl,bw]=vehDrawSize(b,...boardSize(b)),a=hAng(b)+(b.jit||0);
+ const ex=Math.abs(Math.cos(a))*bl/2+Math.abs(Math.sin(a))*bw/2+5;
+ const ey=Math.abs(Math.sin(a))*bl/2+Math.abs(Math.cos(a))*bw/2+5;
+ return{x0:cx-ex,x1:cx+ex,y0:cy-ey,y1:cy+ey,cx,cy,bl,bw,a};
+}
+function endParkOk(b){
+ const q=endParkBox(b);
+ return q.x0>=END_PARK_X0&&q.x1<=END_PARK_X1&&q.y0>=L.boardTop+3&&q.y1<=LH-12;
+}
+function endClampJit(){for(const b of buses){if(b.st!=='lot')continue;const q=endParkBox(b);
+ if(q.x0+(b.jx||0)<END_PARK_X0||q.x1+(b.jx||0)>END_PARK_X1)b.jx=0;
+ if(q.y0+(b.jy||0)<L.boardTop+3||q.y1+(b.jy||0)>LH-12)b.jy=0}}
+function endSpec(){const L=END.lv,r=END.rng;
+ const lens=L<2?[4,4,5]:L<4?[4,5,5,6]:L<7?[4,5,6,6,7]:[5,6,6,7,7];
+ const len=lens[Math.floor(r()*lens.length)];
+ const nc=Math.min(END.palette.length,3+Math.floor((L-1)/2));
+ const color=END.palette[Math.floor(r()*nc)];
+ return{len,color,cap:capOf({len,color})}}
+function startEndless(seedOpt){ensureAudio();sfx('ui');
+ const keepScene=END.on&&typeof scene!=='undefined'?{...scene}:null; // restart/Again keeps the same skin
+ END.seed=(seedOpt!==undefined?seedOpt:(globalThis.__endSeed!==undefined?globalThis.__endSeed:(Date.now()^Math.floor(Math.random()*1e9))))>>>0;
+ END.rng=mulberry32(hashStr('endless:'+END.seed));
+ const base=genLevel(120); // J, Dec 23: opening board is Level 120
+ let plain=base.buses.filter(b=>!b.belt&&b.gar===undefined&&!b.wt&&b.tan===undefined&&!b.heavy&&!b.lt&&b.pc===undefined&&b.sc===undefined&&!b.lock&&!b.hid&&!b.turn&&b.color!==LIMO&&!b.tilt);
+ endApplyFit(base.cols,base.rows);
+ plain=plain.filter(b=>endParkOk(b));
+ if(plain.length<19&&typeof console!=='undefined')console.warn('Endless opening pool',plain.length,'< 19');
+ // Opening-luck guard: reroll the shuffle (seeded, <=20 tries) until at
+ // least 2 sendable opening cars match the queue-head colors.
+ let opening=null,queue=null;
+ for(let t=0;t<20;t++){
+  const cand=shuffle(END.rng,plain.slice()).slice(0,19); // J approved 19: Level 120 plain+beige pool is exactly 19
+  cand.forEach((b,i)=>{b.id=i;b.cap=capOf(b);delete b.wt;delete b.part;delete b.sc});
+  const q=[];let acc=0;const tot=cand.reduce((a,x)=>a+x.cap,0);
+  // no tourist-group tag (g) in endless: a group sized to a big car refuses a
+  // smaller same-color car in the bay, so matching people stand still
+  for(const b of shuffle(END.rng,cand.slice())){for(let k=0;k<b.cap;k++)q.push({c:b.color,f:(acc+k)<tot/2?0:1});acc+=b.cap}
+  const lined=lineUp(q,2,120);
+  const occ0=new Array(base.cols*base.rows).fill(-1);
+  cand.forEach(b=>cellsOf(b).forEach(([x,y])=>occ0[y*base.cols+x]=b.id));
+  const head=new Set(lined.slice(0,24).map(x=>x.c));
+  const sendable=cand.filter(b=>head.has(b.color)&&canGo(b,occ0,base.cols,base.rows)>=0).length;
+  opening=cand;queue=lined;
+  if(sendable>=2||plain.length<19)break;
+ }
+ const clean={...base,n:120,buses:opening,gars:[],bars:[],split:false,arches:[],hard:false,super:false,tilt:false,beach:false,letter:null,
+  feats:{gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0},
+  queue};
+ END.palette=[...new Set(opening.map(b=>b.color))];
+ for(let c=0;c<10&&END.palette.length<8;c++)if(!END.palette.includes(c))END.palette.push(c);
+ END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.drops=[];END.refillArmed=true;END.refills=0;END.retry=0;END.prevTapSend=false;
+ END.next=[endSpec(),endSpec()];
+ started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
+ if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
+ anaRun=null;objRun=null;reqRun=null;mastRun=null; // no campaign leakage from the borrowed board
+ $('bar').style.display='none';$('hard').hidden=true;
+ toast('∞ Endless',1400);endHud()}
+function endHud(){if(!END.on)return;
+ const hud=$('hud');if(hud&&hud.classList)hud.classList.add('endless');
+ const lvlTxt='∞ Lv '+END.lv;
+ if($('lvl').textContent!==lvlTxt){$('lvl').textContent=lvlTxt;$('lvl').setAttribute('aria-label','Endless level '+END.lv)}
+ const m=$('mast'),mastTxt='⭐ '+END.score.toLocaleString();
+ if(m.hidden||m.textContent!==mastTxt){m.hidden=false;m.textContent=mastTxt;m.setAttribute('aria-label','Endless score '+END.score)}
+ const w=$('wave'),n=END.next[0],a=END.next[1];
+ if(n&&a){const sym=typeof symOn==='function'&&symOn(),GLYPH=['●','■','▲','◆','★','✚','♥','⬢','☾','◎'];
+  const chip=(c,px,op)=>'<span style="display:inline-block;width:'+px+'px;height:'+px+'px;border-radius:3px;background:'+COL[c].c+';vertical-align:-1px'+(op?';opacity:.65':'')+(sym?';color:#fff;font-size:8px;line-height:'+px+'px;text-align:center':'')+'">'+(sym?(GLYPH[c]||''):'')+'</span>';
+  const key=[n.color,n.cap,a.color,a.cap,END.refill,sym?1:0].join(':');
+  if(END.hudKey!==key){END.hudKey=key;w.hidden=false;
+   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(END.refill>0?' ×'+END.refill:'');
+   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(END.refill>0?', refill '+END.refill+' cars coming':''))}
+  const pct=Math.round(END.refill>0?(10-END.refill)*10:Math.max(0,Math.min(100,100*(1-END.timer/endInterval()))));
+  if(END.hudPct!==pct){END.hudPct=pct;w.style.background='linear-gradient(90deg,rgba(255,210,43,.45) '+pct+'%,rgba(27,35,64,.92) '+pct+'%)'}}
+ const o=$('obj');if(o)o.hidden=true;const rq=$('req');if(rq)rq.hidden=true;const rb=$('reliefBtn');if(rb)rb.hidden=true}
+const endInterval=()=>END.lv<=10?Math.max(2.8,9-(END.lv-1)*.7):Math.max(.75,2.8-(END.lv-10)*.18); // past Lv11 arrivals keep speeding up: bay boarding throughput, not finger speed, ends the run
+function endPlace(spec){
+ const cols=lv.cols,rows=lv.rows,mask=shapeMask(lv.shape.k,cols,rows);
+ const live=buses.filter(b=>b.st==='lot');
+ const openBefore=new Set(live.filter(b=>canGo(b,occ,cols,rows)>=0).map(b=>b.id));
+ const cands=[];
+ for(let h=0;h<2;h++)for(const dir of(h?[1,3]:[0,2])){
+  const[w,hh]=dims({len:spec.len,h});
+  for(let y=0;y+hh<=rows;y++)for(let x=0;x+w<=cols;x++){
+   const c={x,y,len:spec.len,h,dir,color:spec.color,cap:spec.cap,st:'lot',jit:0,jx:0,jy:0};
+   if(!endParkOk(c))continue;
+   if(!cellsOf(c).every(([cx,cy])=>mask[cy*cols+cx]&&occ[cy*cols+cx]===-1))continue;
+   const occ2=occ.slice();cellsOf(c).forEach(([cx,cy])=>occ2[cy*cols+cx]=9999);
+   let blocks=false;for(const b of live)if(openBefore.has(b.id)&&canGo(b,occ2,cols,rows)<0){blocks=true;break}
+   if(blocks)continue;
+   // drain check: every lot car + candidate can still exit in some order
+   const clones=live.map((b,i)=>({...b,id:i}));const cand={...c,id:clones.length};clones.push(cand);
+   const occ3=new Array(cols*rows).fill(-1);clones.forEach(b=>cellsOf(b).forEach(([cx,cy])=>occ3[cy*cols+cx]=b.id));
+   const saved=TB;TB=clones;const on=new Set(clones.map(b=>b.id));let prog=true;
+   while(prog){prog=false;for(const id of[...on]){const b=clones[id];if(canGo(b,occ3,cols,rows)>=0){on.delete(id);cellsOf(b).forEach(([cx,cy])=>occ3[cy*cols+cx]=-1);prog=true}}}
+   TB=saved;if(on.size)continue;
+   const depth=canGo(c,occ2,cols,rows)>=0?0:1;
+   cands.push({c,depth})}}
+ if(!cands.length)return null;
+ const maxDepth=END.lv<3?0:1;
+ const pool=cands.filter(x=>x.depth<=maxDepth);
+ const tries=pool.length?pool:cands; // depth cap: shallow spots win when they exist
+ for(const x of tries){
+  const c=x.c,[w,hh]=dims(c);let empty=0,total=0;
+  for(let k=1;k<=7;k++)for(let i=0;i<(c.h?hh:w);i++){
+   const cx=c.dir===1?c.x-k:c.dir===3?c.x+w-1+k:c.x+i;
+   const cy=c.dir===0?c.y+hh-1+k:c.dir===2?c.y-k:c.y+i;
+   if(cx<0||cy<0||cx>=cols||cy>=rows)continue;
+   total++;if(occ[cy*cols+cx]===-1)empty++;
+  }
+  const[cxp]=busCenter(c);
+  x.score=x.depth*25-(total?empty/total:0)*42+Math.min(Math.abs(cxp-END_SIDE_L),Math.abs(cxp-END_SIDE_R))*.12+END.rng()*64;
+ }
+ tries.sort((a,b)=>a.score-b.score);
+ if(motionStill()){const x=tries.find(x=>x.depth<=maxDepth)||tries[0];if(x){x.c.route=null;return x.c}return null}
+ const obs=endObstacles(null,false);
+ for(const x of tries.slice(0,40)){
+  const route=endArrivalRoute(x.c,undefined,undefined,{obs,astar:false});
+  if(route){x.c.route=route;return x.c}
+ }
+ for(const x of tries.slice(0,10)){
+  const route=endArrivalRoute(x.c,undefined,undefined,{obs,astar:true});
+  if(route){x.c.route=route;return x.c}
+ }
+ return null}
+// ===== Bus drop-off (J, Dec 23): campaign waves + Endless arrivals =====
+// Presentation only: generation, wave timing (wt), rider counts/colors/
+// groups, feeder assignment and queue order are exactly as before; no
+// level RNG is consumed and nothing is saved. A long coach drives in
+// from the right along the south lane below the bays (its body never
+// crosses a bay, a parking spot, a parked car, the queue or the crowd),
+// stops at the blue pad, riders step off and walk to the very back of
+// their queue line, the coach exits left along the same lane, and only
+// then does the arrival car drive in and park on a route that avoids
+// every parked car / garage / barrier (campArrivalRoute). If a wave
+// spot is truly enclosed by parked cars so no avoiding route exists,
+// the car pops into its spot in place (never driving over anything)
+// and DROP_STATS.fallback counts it; riders/queue logic is identical.
+let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
+const DROP_X=343;
+function dropRiderObjs(b,riders){
+ // endless riders are minted here; campaign riders arrive pre-made with
+ // their feeder (fi), group (g) and luggage tags intact
+ if(riders)return riders;
+ const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi:feeders.findIndex(f=>f.side>0),j:END.rng(),mv:0});
+ return out}
+function spawnDropRiders(d){
+ const rid=d.riders||[];
+ for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;
+ for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
+ rid.forEach((q,k)=>{
+  const F=feeders[q.fi]||feeders[feeders.length-1]||feeders[0];
+  const px=DROP_X-18+(k%5)*9; // spread along the coach door side
+  q.seq=++seqMax;q.wk=0;q.wdel=k*.13;q.wstage=0;
+  q.wx=384;q.wy=L.laneY-26;q.sx=px;q.sy=L.laneY-9;
+  q.wpx=px;q.wpy=L.laneY-9;q.x=px;q.y=L.laneY-9;
+  F.q.push(q)}); // very back of the line, original order preserved
+ d.riders=[]}
+function endDropRiders(b,px){spawnDropRiders({b,riders:dropRiderObjs(b,null)})}
+function dropQueue(b,riders,preRouted){
+ b.dropWait=1;b.drv=1;
+ const d={b,riders:dropRiderObjs(b,riders),preRouted:!!preRouted,t:0,phase:-1,x:452,stopX:DROP_X,
+  color:b.color,cap:b.cap,wait:0,
+  veh:{len:7,color:b.color,cap:b.cap,dropBus:1,st:'drive',v:0,hub:0,brk:0}};
+ DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
+ return d}
+function endArrive(){
+ const spec=END.next[0];const spot=endPlace(spec);
+ if(!spot)return false;
+ const b={...spot,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:1,drvT:0,jit:0,jx:0,jy:0,brk:0,hub:0,v:0};
+ const[cx,cy]=busCenter(b);b.sz=boardSize(b);
+ b.drvRt=spot.route||null;delete b.route; // reduced motion: no route, parks at once
+ b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,4.4):0;
+ if(!b.drvRt)b.drv=0; // reduced motion: parked at once, no slide
+ b.hd=-Math.PI/2;const p0=b.drvRt?arrivalPose(b):{x:cx,y:cy};b.px=p0.x;b.py=p0.y;
+ buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot();
+ if(motionStill()||!b.drvRt){endDropRiders(b,343)}
+ else dropQueue(b,null,true); // spot reserved; car waits off-board (dropWait)
+ END.next.shift();END.next.push(endSpec());END.timer=endInterval();END.grace=0;
+ return true}
+
+function dropLaneClear(d){
+ // one coach at a time, and never head-on with a departing car in the
+ // south lane or a tapped car crossing it into a bay
+ for(const o of DROPS)if(o!==d&&o.phase>=0&&o.phase<3)return false;
+ for(const o of DROPS)if(o!==d&&o.carPark&&o.b.drv>0&&o.b.py!==undefined&&o.b.py<L.boardTop+16)return false;
+ for(const o of buses){
+  if(o.st==='leave'&&o.px>-90&&o.py>L.laneY-34)return false;
+  if(o.st==='drive'&&!o.lift&&o.py!==undefined&&o.py<L.boardTop+6&&o.px>270)return false}
+ return true}
+function dropReleaseCar(d){
+ const b=d.b;b.dropWait=0;d.carPark=1;
+ if(d.preRouted){b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
+ const rt=motionStill()?null:campArrivalRoute(b);
+ if(rt){b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
+  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
+ else{ // enclosed spot: pop in place, drive over nothing, logic intact
+  b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
+  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
+  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'})}
+ refreshLot()}
+function dropTick(dt){
+ if(!DROPS.length)return;
+ for(const d of DROPS){
+  if(d.phase===-1){d.wait+=dt;
+   if(dropLaneClear(d)){d.phase=0;d.t=0;d.veh.v=340}else continue}
+  if(d.phase===0){const travel=(d.x-d.stopX)/340;
+   d.veh.hub+=dt*340;
+   if(dt>=travel){d.x=d.stopX;d.phase=1;d.t=dt-travel;d.veh.v=0;d.veh.brk=.7;
+    sfx('tap');spawnDropRiders(d)}
+   else{d.x-=dt*340;continue}}
+  if(d.phase===1){d.veh.brk=Math.max(0,d.veh.brk-dt*3);
+   if(d.t>.3+d.cap*.015){d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
+   else{d.t+=dt;continue}}
+  if(d.phase===2){d.t+=dt;const k=Math.min(1,d.t/.6);
+   d.x=DROP_X+(-70-DROP_X)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
+   if(k>=1)d.phase=3}}
+ DROPS=DROPS.filter(d=>d.phase<3);END.drops=DROPS}
+function endDropTick(dt){dropTick(dt)}
+function dropDraw(){
+ const show=END.on||DROPS.length||(lv&&lv.buses&&lv.buses.some(b=>b.wt));
+ if(!show)return;
+ // blue drop-off pad on the south lane below the bays, clear of spots/lot
+ ctx.save();ctx.fillStyle='rgba(58,132,240,.85)';rr(305,L.laneY-7,76,24,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.setLineDash([6,5]);rr(309,L.laneY-3,68,16,5);ctx.stroke();ctx.setLineDash([]);
+ for(const d of DROPS)if(d.phase>=0)drawVehicle(d.veh,d.x,L.laneY+3,Math.PI,54,21,{});
+ ctx.restore()}
+function endDrawDrops(){dropDraw()}
+// ---- avoiding route for a campaign arrival car ----
+// Obstacles: every parked lot car (incl. other reserved wave spots),
+// garage boxes and closed barriers. Bay cars / queue / crowd are kept
+// out by the pose bound: the body top never rises above the south lane.
+function dropObstacles(self){
+ const obs=[];
+ for(const o of buses){
+  if(o===self)continue;
+  if(o.st==='lot'||o.st==='belt'){
+   const[cx,cy]=busCenter(o),[bl,bw]=vehDrawSize(o,...boardSize(o));
+   obs.push({x:cx+(o.jx||0),y:cy+(o.jy||0)-2,a:hAng(o)+(o.jit||0),hl:bl/2,hw:bw/2})}
+  else if(o.st==='park'){
+   const[cx,cy]=parkCenter(o),[bl,bw]=vehDrawSize(o,...(o.sz||parkSize(o)));
+   obs.push({x:cx+(o.slide||0),y:cy-3,a:PARK_A,hl:bl/2,hw:bw/2})}}
+ for(const g of gars){const u=L.u;
+  obs.push({x:gpx(g.x+g.w/2),y:gpy(g.y+g.h/2)-2,a:0,hl:g.w*u/2,hw:g.h*u/2})}
+ for(const br of bars){if(br.open)continue;
+  const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);
+  const[x0,y0,x1,y1]=cellBox(Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1);
+  obs.push({x:(x0+x1)/2,y:(y0+y1)/2-2,a:0,hl:(x1-x0)/2,hw:(y1-y0)/2})}
+ for(const o of obs)o.r=Math.hypot(o.hl,o.hw);
+ return obs}
+function dropPoseHit(x,y,a,bl,bw,obs,pad){
+ const ey=Math.abs(Math.sin(a))*bl/2+Math.abs(Math.cos(a))*bw/2;
+ if(y-ey<L.laneY-12)return true; // never over bays / badges / queue / crowd
+ if(y>LH+86)return true;
+ const A={c:[x,y],a,hl:bl/2+(pad||0),hw:bw/2+(pad||0)},rr=Math.hypot(A.hl,A.hw);
+ for(const o of obs){const dx=x-o.x,dy=y-o.y;
+  if(dx*dx+dy*dy>(rr+o.r)*(rr+o.r))continue;
+  if(obbHit(A,{c:[o.x,o.y],a:o.a,hl:o.hl,hw:o.hw}))return true}
+ return false}
+function dropPathClear(pts,bl,bw,obs,pad,revIdx,revA){
+ for(let i=0;i<pts.length-1;i++){
+  const[x0,y0]=pts[i],[x1,y1]=pts[i+1],d=Math.hypot(x1-x0,y1-y0);
+  if(d<.01)continue;
+  const a=i===revIdx?revA:Math.atan2(y1-y0,x1-x0),n=Math.max(1,Math.ceil(d/3));
+  for(let k=0;k<=n;k++){const t=k/n;
+   if(dropPoseHit(x0+(x1-x0)*t,y0+(y1-y0)*t,a,bl,bw,obs,pad))return false}}
+ return true}
+function campArrivalRoute(b){
+ if(motionStill())return null;
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
+ const endA=hAng(b)+(b.jit||0),[bl,bw]=vehDrawSize(b,...boardSize(b));
+ const obs=dropObstacles(b);
+ if(dropPoseHit(cx,cy,endA,bl,bw,obs,-.5))return null; // spot itself enclosed/overlapped
+ const fx=Math.cos(endA),fy=Math.sin(endA);
+ const starts=[[438,L.laneY+3,Math.PI],[28,LH+46,-Math.PI/2],[372,LH+46,-Math.PI/2],[200,LH+46,-Math.PI/2]];
+ const finish=(pts,revIdx)=>{
+  if(!pts||pts.length<2)return null;
+  if(!dropPathClear(pts,bl,bw,obs,.5,revIdx,endA))return null;
+  const rt=makeRoute(pts);
+  if(revIdx!==undefined&&revIdx>=0)rt.revFrom=rt.len[revIdx];
+  return rt};
+ // cheap first: direct Dubins from each entry, and straight-in /
+ // reverse-in staging along the car's own axis
+ for(const[sx,sy,sa]of starts){
+  if(dropPoseHit(sx,sy,sa,bl,bw,obs,.5))continue;
+  for(const R of[28,40])for(const c of dubinsAll(sx,sy,sa,cx,cy,endA,R).slice(0,3)){
+   const rt=finish(c.pts);if(rt)return rt}
+  for(const dist of[52,78,108])for(const sgn of[-1,1]){
+   const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
+   if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
+   if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
+   for(const R of[28,40])for(const c of dubinsAll(sx,sy,sa,gx,gy,endA,R).slice(0,2)){
+    const pts=[...c.pts,[cx,cy]];
+    const rt=finish(pts,sgn>0?pts.length-2:-1);if(rt)return rt}}}
+ // A* over (x,y,heading) with car-like arcs, multi-start from the south
+ // lane and the bottom/side grass; weaves through genuinely empty lanes
+ const open=[],seen=new Map();
+ const key=n=>Math.round(n.x/6)+','+Math.round(n.y/6)+','+(((Math.round(n.a/(Math.PI/8))%16)+16)%16);
+ const push=n=>{open.push(n);let i=open.length-1;
+  while(i>0){const p=(i-1)>>1;if(open[p].f<=open[i].f)break;
+   [open[p],open[i]]=[open[i],open[p]];i=p}};
+ const pop=()=>{const top=open[0],last=open.pop();
+  if(open.length){open[0]=last;let i=0;
+   for(;;){let m=i;const l=2*i+1,r=l+1;
+    if(l<open.length&&open[l].f<open[m].f)m=l;
+    if(r<open.length&&open[r].f<open[m].f)m=r;
+    if(m===i)break;[open[m],open[i]]=[open[i],open[m]];i=m}}
+  return top};
+ for(const[x,y,a]of starts){
+  if(dropPoseHit(x,y,a,bl,bw,obs,.5))continue;
+  const n={x,y,a,g:0,parent:null};
+  n.f=Math.hypot(cx-x,cy-y);push(n);seen.set(key(n),0)}
+ let exp=0;
+ const goalTry=n=>{
+  const pts=[];for(let q=n;q;q=q.parent)pts.push([q.x,q.y]);pts.reverse();
+  for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,cx,cy,endA,R).slice(0,3)){
+   const rt=finish([...pts,...c.pts.slice(1)]);if(rt)return rt}
+  for(const dist of[46,72])for(const sgn of[-1,1]){
+   const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
+   if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
+   if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
+   for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,gx,gy,endA,R).slice(0,2)){
+    const full=[...pts,...c.pts.slice(1),[cx,cy]];
+    const rt=finish(full,sgn>0?full.length-2:-1);if(rt)return rt}}
+  return null};
+ while(open.length&&exp<3600){
+  const n=pop();exp++;
+  const dg=Math.hypot(cx-n.x,cy-n.y),da=Math.abs(wrapA(endA-n.a));
+  if(dg<88&&(da<1.25||dg<55)&&(exp%3===0||dg<40)){const rt=goalTry(n);if(rt)return rt}
+  for(const k of[-1/26,-1/44,0,1/44,1/26]){
+   const step=10,a2=n.a+k*step;
+   const mx=n.x+Math.cos(n.a+k*step/2)*step/2,my=n.y+Math.sin(n.a+k*step/2)*step/2;
+   const x2=n.x+Math.cos(n.a+k*step/2)*step,y2=n.y+Math.sin(n.a+k*step/2)*step;
+   if(x2<10||x2>445||y2<L.laneY-2||y2>LH+52)continue;
+   if(y2>L.boardTop&&x2>402)continue;
+   if(dropPoseHit(mx,my,n.a+k*step/4,bl,bw,obs,.5))continue;
+   if(dropPoseHit(x2,y2,a2,bl,bw,obs,.5))continue;
+   const node={x:x2,y:y2,a:wrapA(a2),g:n.g+step+Math.abs(k)*step*20,parent:n};
+   node.f=node.g+Math.hypot(cx-x2,cy-y2)+Math.abs(wrapA(endA-node.a))*12;
+   const kk=key(node);
+   if(seen.has(kk)&&seen.get(kk)<=node.g)continue;
+   seen.set(kk,node.g);push(node)}}
+ return null}
+const endLotCount=()=>buses.filter(b=>b.st==='lot').length;
+function endGraceHold(){
+ if(jumpers.length||anyBoardable())return true;
+ if(buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap)||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))))return true;
+ return sendableExists()&&!sendableExists(true)}
+function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b of buses)if(b.dropWait)b.drv=1;
+ const tapSend=sendableExists(true);
+ if(tapSend&&!END.prevTapSend&&END.grace>0)END.grace=Math.min(END.grace,1.5); // a newly tappable car always gets a reaction window
+ END.prevTapSend=tapSend;
+  for(const b of buses){if((b.st==='leave'||b.st==='gone')&&b.load>=b.cap&&!END.seen.has(b.id)){
+  END.seen.add(b.id);END.gone++;END.score+=b.cap;
+  END.timer+=END.lv<11?.4:Math.max(0,.4-(END.lv-10)*.08); // departure relief fades past Lv11
+  const nl=1+Math.floor(END.gone/10);
+  if(nl>END.lv){END.lv=nl;toast('∞ Lv '+nl,1200);sfx('full');END.timer=Math.max(END.timer,3)}}}
+ const lot=endLotCount();
+ if(END.refill<=0&&lot>5)END.refillArmed=true;
+ if(END.refill<=0&&END.refillArmed&&lot<=5&&!END.over){
+  END.refill=10;END.refillT=0;END.refillArmed=false;END.refills++;END.grace=0;
+  toast('🚗×10',1100);sfx('full')}
+ if(END.refill>0){
+  END.refillT-=dt;
+  if(END.refillT<=0){
+   if(endArrive()){END.refill--;END.refillT=.5;END.grace=0;
+    if(END.refill<=0)END.timer=endInterval()}
+   else{END.refillT=.35;if(!endGraceHold())END.grace+=.35; // no clean spot yet: hold at gate, retry
+    if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
+ else{
+  END.timer-=dt;
+  if(END.timer<=0){END.retry=(END.retry||0)-dt;let arrived=false;
+   if(END.retry<=0){END.retry=.35;arrived=endArrive()}
+   if(arrived)END.grace=0;else{if(!endGraceHold())END.grace+=dt;END.timer=0;
+    if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
+ endHud()}
+function endlessCheck(dt){if(!END.on||END.over)return;
+ // Faster end detection (J, Dec 22): leaving car only blocks while it
+ // still holds its bay; riders still filing from feeders into ring space
+ // are not a jam; gridlock is called after 1s, not 3s.
+ const busy=DROPS.length>0||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
+ const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)));
+ if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
+ else END.jam=0}
+
+function endOver(why){if(!END.on||END.over)return;END.over=true;state='lost';resetHold();sfx('lose');buzz('lose');
+ const E=endInit(),prev=E.best;
+ const best=END.score>prev.score||(END.score===prev.score&&(END.gone>prev.cars||(END.gone===prev.cars&&END.lv>prev.lv)))?{score:END.score,cars:END.gone,lv:END.lv}:prev;
+ E.best=best;E.runs=endInt(E.runs)+1;E.lastAt=Date.now();persist();
+ modal(`<div class="pmhead"><h2>∞ ${why}</h2></div><p class="pmsub">⭐ ${END.score.toLocaleString()} · 🚗 ${END.gone} · Lv ${END.lv}</p><div class="pmbody"><div class="pmrows"><div class="pmrow you"><span class="pmrank">∞</span><span class="pmname">Your best</span><span class="pmlv">⭐ ${best.score.toLocaleString()} · 🚗 ${best.cars} · Lv ${best.lv}</span></div><div class="pmrow muted">Shared Endless ranks coming soon</div></div></div>${bbFoot('home','⌂ Home','again','↻ Again')}`,
+  a=>{closeModal();if(a==='again')startEndless();else goHome()},'pmc')}
+
+// Endless driving: parked cars stay in the beige interior, side lanes
+// clear; a moving car may use a side lane and overlap another moving
+// car, but its body never passes through a parked car.
+function endObstacles(self,includeBays){
+ const obs=[];
+ for(const o of buses){
+  if(o===self)continue;
+  if(o.st==='lot'&&!(o.drv>0)){
+   const[cx,cy]=busCenter(o),[bl,bw]=vehDrawSize(o,...boardSize(o));
+   obs.push({x:cx+(o.jx||0),y:cy+(o.jy||0)-2,a:hAng(o)+(o.jit||0),hl:bl/2,hw:bw/2});
+  }else if(includeBays&&o.st==='park'){
+   const[cx,cy]=parkCenter(o),[bl,bw]=vehDrawSize(o,...(o.sz||parkSize(o)));
+   obs.push({x:cx+(o.slide||0),y:cy-3,a:PARK_A,hl:bl/2,hw:bw/2});
+  }
+ }
+ for(const o of obs)o.r=Math.hypot(o.hl,o.hw);
+ return obs;
+}
+function endPoseHit(x,y,a,bl,bw,obs,pad){
+ const A={c:[x,y],a,hl:bl/2+(pad||0),hw:bw/2+(pad||0)},rr=Math.hypot(A.hl,A.hw);
+ for(const o of obs){
+  const dx=x-o.x,dy=y-o.y;
+  if(dx*dx+dy*dy>(rr+o.r)*(rr+o.r))continue;
+  if(obbHit(A,{c:[o.x,o.y],a:o.a,hl:o.hl,hw:o.hw}))return true;
+ }
+ return false;
+}
+function endPathClear(pts,bl,bw,obs,pad){
+ for(let i=0;i<pts.length-1;i++){
+  const[x0,y0]=pts[i],[x1,y1]=pts[i+1],d=Math.hypot(x1-x0,y1-y0);
+  if(d<.01)continue;
+  const a=Math.atan2(y1-y0,x1-x0),n=Math.max(1,Math.ceil(d/3));
+  for(let k=0;k<=n;k++){
+   const t=k/n;
+   if(endPoseHit(x0+(x1-x0)*t,y0+(y1-y0)*t,a,bl,bw,obs,pad))return false;
+  }
+ }
+ return true;
+}
+function endArrivalRoute(b,cxArg,cyArg,opts){
+ if(motionStill())return null;
+ const[cx,cy0]=cxArg!==undefined?[cxArg,cyArg]:busCenter(b),cy=cy0-2,endA=hAng(b);
+ const[bl,bw]=vehDrawSize(b,...boardSize(b)),obs=(opts&&opts.obs)||endObstacles(b,false);
+ if(endPoseHit(cx,cy,endA,bl,bw,obs,0))return null;
+ const sides=cx<200?[END_SIDE_L,END_SIDE_R]:[END_SIDE_R,END_SIDE_L];
+ for(let si=0;si<(opts&&opts.astar?sides.length:1);si++){
+  const sideX=sides[si];let best=null;
+  const consider=(pts,extra)=>{
+   if(!pts||pts.length<2)return;
+   if(!pts.every(([x,y])=>x>=8&&x<=392&&y>=L.boardTop+2&&y<=LH+54))return;
+   if(!endPathClear(pts,bl,bw,obs,1))return;
+   const rt=makeRoute(pts),score=rt.tot+(extra||0);
+   if(!best||score<best.score)best={score,rt};
+  };
+  // Drive up the clear side lane, stage behind the spot, then straight in.
+  for(const dist of[64,88,116]){
+   const sx=cx-Math.cos(endA)*dist,sy=cy-Math.sin(endA)*dist;
+   if(sx<22||sx>378||sy<L.boardTop+14||sy>LH-8)continue;
+   if(endPoseHit(sx,sy,endA,bl,bw,obs,1))continue;
+   if(!endPathClear([[sx,sy],[cx,cy]],bl,bw,obs,1))continue;
+   const wayY=clamp(sy+76,L.boardTop+34,LH-18);
+   for(const R of[28,38]){
+    for(const c of dubinsAll(sideX,wayY,-Math.PI/2,sx,sy,endA,R).slice(0,3)){
+     consider([[sideX,LH+52],[sideX,wayY],...c.pts.slice(1),[cx,cy]],dist*.15);
+    }
+   }
+  }
+  // Direct Dubins from the side lane into the spot (other approach angles).
+  for(const off of[-92,-58,58,92]){
+   const wayY=clamp(cy+off,L.boardTop+34,LH-18);
+   for(const R of[28,38]){
+    for(const c of dubinsAll(sideX,wayY,-Math.PI/2,cx,cy,endA,R).slice(0,3)){
+     consider([[sideX,LH+52],[sideX,wayY],...c.pts.slice(1)],Math.abs(off)*.1);
+    }
+   }
+  }
+  if(best)return best.rt;
+ }
+ if(opts&&opts.astar)return endArrivalAstar(b,cx,cy,endA,bl,bw,obs,sides);
+ return null;
+}
+// A* over (x,y,heading) with car-like arc primitives: weaves through gaps
+// around parked cars when no simple side-lane staging route is clear.
+function endArrivalAstar(b,cx,cy,endA,bl,bw,obs,sides){
+ const startY=LH+42;
+ for(const sideX of sides){
+  const start={x:sideX,y:startY,a:-Math.PI/2,g:0,f:Math.hypot(cx-sideX,cy-startY),parent:null};
+  const open=[start],seen=new Map();
+  const key=n=>Math.round(n.x/6)+','+Math.round(n.y/6)+','+((Math.round(n.a/(Math.PI/8))%16)+16)%16;
+  seen.set(key(start),0);
+  let expansions=0;
+  while(open.length&&expansions<5200){
+   let bi=0;for(let i=1;i<open.length;i++)if(open[i].f<open[bi].f)bi=i;
+   const n=open[bi];open[bi]=open[open.length-1];open.pop();expansions++;
+   const dg=Math.hypot(cx-n.x,cy-n.y),da=Math.abs(wrapA(endA-n.a));
+   if(dg<18&&da<.55){
+    for(const R of[28,38]){
+     for(const c of dubinsAll(n.x,n.y,n.a,cx,cy,endA,R).slice(0,3)){
+      const pts=[];for(let q=n;q;q=q.parent)pts.push([q.x,q.y]);pts.reverse();
+      const full=[...pts,...c.pts.slice(1)];
+      if(full.every(([x,y])=>x>=8&&x<=392&&y>=L.boardTop+2&&y<=LH+54)&&endPathClear(full,bl,bw,obs,1))return makeRoute(full);
+     }
+    }
+   }
+   for(const k of[-1/28,-1/45,0,1/45,1/28]){
+    const step=10,a2=n.a+k*step;
+    const mx=n.x+Math.cos(n.a+k*step/2)*step/2,my=n.y+Math.sin(n.a+k*step/2)*step/2;
+    const x2=n.x+Math.cos(n.a+k*step/2)*step,y2=n.y+Math.sin(n.a+k*step/2)*step;
+    if(x2<12||x2>388||y2<L.boardTop+8||y2>LH+46)continue;
+    if(endPoseHit(mx,my,n.a+k*step/4,bl,bw,obs,1))continue;
+    if(endPoseHit(x2,y2,a2,bl,bw,obs,1))continue;
+    let cost=step+Math.abs(k)*step*22;
+    if(x2>52&&x2<348&&Math.abs(y2-cy)>72)cost+=7; // prefer the clear side lanes until near the spot row
+    const node={x:x2,y:y2,a:wrapA(a2),g:n.g+cost,parent:n};
+    node.f=node.g+Math.hypot(cx-x2,cy-y2)+Math.abs(wrapA(endA-node.a))*14;
+    const kk=key(node);
+    if(seen.has(kk)&&seen.get(kk)<=node.g)continue;
+    seen.set(kk,node.g);open.push(node);
+   }
+  }
+ }
+ return null;
+}
+function endDispatchRoute(b,si){
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
+ const[bl,bw]=vehDrawSize(b,...boardSize(b)),obs=endObstacles(b,true);
+ const[sx,sy]=b.slot===si?parkCenter(b):slotCenter(si);
+ const clear=rt=>!!rt&&endPathClear(rt.pts,bl,bw,obs,1.2);
+ const existing=ringRoute(b,si);
+ if(clear(existing))return existing;
+ const a=hAng(b)+(b.jit||0),fx=Math.cos(a),fy=Math.sin(a);
+ const sides=cx<200?[END_SIDE_L,END_SIDE_R]:[END_SIDE_R,END_SIDE_L];
+ let best=null;
+ const consider=(pts,extra)=>{
+  if(!pts||pts.length<2)return;
+  if(!pts.every(([x,y])=>x>=6&&x<=394&&y>=sy-8&&y<=LH+20))return;
+  if(!endPathClear(pts,bl,bw,obs,1.2))return;
+  const rt=makeRoute(pts),score=rt.tot+(extra||0);
+  if(!best||score<best.score)best={score,rt};
+ };
+ for(let sidx=0;sidx<sides.length;sidx++){
+  const sideX=sides[sidx];
+  // Straight out along the arrow to the side lane / clear of the lot, up the
+  // side lane, then a Dubins curve into the bay.
+  let ex=cx,ey=cy,exitA=a;
+  if(Math.abs(fx)>.7){ex=sideX;ey=cy+(sideX-cx)*fy/fx}
+  else if(fy<-.7){ex=cx+(L.boardTop-48-cy)*fx/fy;ey=L.boardTop-48}
+  else if(fy>.7){ex=cx+(LH-22-cy)*fx/fy;ey=LH-22}
+  const starts=[[ex,ey,exitA]];
+  if(Math.abs(fx)>.7||fy>.7)starts.push([sideX,L.laneY,-Math.PI/2]);
+  for(const[px,py,pa]of starts){
+   const head=pa===exitA&&px===ex&&py===ey?[[cx,cy],[ex,ey]]:[[cx,cy],[ex,ey],[sideX,ey],[sideX,L.laneY]];
+   if(!endPathClear(head,bl,bw,obs,1.2))continue;
+   for(const R of[24,32,42]){
+    for(const c of dubinsAll(px,py,pa,sx,sy,PARK_A,R).slice(0,3)){
+     consider([...head,...c.pts.slice(1)],sidx*70);
+    }
+   }
+  }
+ }
+ return best?best.rt:null;
+}
+
+function arrivalPose(b){
+ const u=clamp(1-(b.drv||0),0,1),e=u*u*(3-2*u),d=b.drvRt.tot*e,p=routeAt(b.drvRt,d);
+ const finA=hAng(b)+(b.jit||0);
+ let a=b.drvRt.revFrom!==undefined&&d>b.drvRt.revFrom?finA:routeDir(b.drvRt,d);
+ if(u>.88)a+=wrapA(finA-a)*((u-.88)/.12);
+ return{x:p.x,y:p.y,a,d,u,
+  v:b.drvRt.tot*6*u*(1-u)/Math.max(.1,b.drvDur||1.6)};
+}
+function doorExit(b,cx,cy,side,k,cap){
+ const[bl,bw]=vehDrawSize(b,...boardSize(b)),a=hAng(b),fx=Math.cos(a),fy=Math.sin(a);
+ let nx=-fy,ny=fx; // one side normal
+ if(Math.abs(nx)>.3){if(Math.sign(nx)!==side){nx=-nx;ny=-ny}}
+ else if(ny<0){nx=-nx;ny=-ny} // horizontal car: viewer-side door
+ const along=cap>1?(k/(cap-1)-.5)*bl*.52:0;
+ const dx=cx+fx*along,dy=cy+fy*along;
+ return{ix:dx+nx*(bw/2-7),iy:dy+ny*(bw/2-7),ox:dx+nx*(bw/2+8),oy:dy+ny*(bw/2+8)};
+}
+
 // the difference between two angles, always between -180 and 180 degrees, however large the angles have grown
 const wrapA=v=>Math.atan2(Math.sin(v),Math.cos(v));
 function makeRoute(pts){const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,len,tot:len[len.length-1]}}
@@ -2862,7 +3482,7 @@ for(const ev of['pointerup','pointercancel','pointerleave'])cv.addEventListener(
 if(typeof window!=='undefined'){window.addEventListener('pointerup',resetHold);window.addEventListener('pointercancel',resetHold);window.addEventListener('blur',resetHold)}
 cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  const x=(e.clientX-ox)/s,y=e.clientY/s;
- if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36){slotTap(i);return}}}
+ if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36&&!(END.on&&slots[i].k!=='open')){slotTap(i);return}}}
  // tap what you see: the drawn (angled) body wins first, then the logic cell, then a near miss
  let id=-1,bz=-1e9; // frontmost drawn car wins ties (lot draws top rows first, so larger cy is in front)
  for(const b of buses){if(b.st!=='lot'||b.drv>0||b.drvT>0||b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
@@ -2875,22 +3495,22 @@ cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
 for(const b of buses){if(b.st==='lot'&&(b.drv>0||b.drvT>0||b.lock>dep||(lv.split&&!partOpen&&b.part===2)))continue;if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=vehDrawSize(b,...boardSize(b));const A=hAng(b)+(b.jit||0),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx-(b.jx||0),dy=y-cy+2-(b.jy||0),lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<nd){nd=d;id=b.id}}}
  if(id>=0)busTap(buses[id]);else if(pick||pullPick){pick=false;pullPick=false;updateBar()}
 });
-function slotTap(i){const sl=slots[i];
+function slotTap(i){if(END.on)return;const sl=slots[i];
  if(pullPick){const b=sl.bus>=0?buses[sl.bus]:null;
   if(b&&b.st==='park'&&wantsMore(b)&&pullCandidates(b).length)applyPull(i);
   else{pullPick=false;updateBar()}return}
  if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('VIP opens Lv '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast('Lift · '+BOOST[0].cost+' coins');return}pullPick=false;pick=!pick;sfx('ui');if(pick)toast('→ VIP',1400);updateBar();return}
  if(sl.k==='lock'&&!sl.open){if(lv.n>=BOOST[1].lv&&(free.spot||(save.ch.spot||0)>0)){pay('spot',0);openSpot(i)}else unlockAsk(i)}}
 function unlockCost(){return 20+unlockCount*10}
-function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
+function unlockAsk(i){if(END.on)return;const c=unlockCost(),can=save.coins>=c;state='paused';
  modal(`<div class="pmhead"><h2>Open a spot</h2></div><div class="pmbody"><p class="pmsub">${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p></div>${bbFoot('close',can?'Not now':'\u2039 Back','buy','Buy \u00b7 '+c,'gold',!can)}`,
  a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()},'pmc')}
-function doUnlock(i){const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();buzz('booster');openSpot(i)}
-function openSpot(i){unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
+function doUnlock(i){if(END.on)return;const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();buzz('booster');openSpot(i)}
+function openSpot(i){if(END.on)return;unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
-function pay(k,cost){const r=pay0(k,cost);if(r){if(reliefRun.hintId>=0)clearReliefHint();objBooster();boostFx(k);anaBoost(k);buzz('booster')}return r}
-function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
-function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
+function pay(k,cost){if(END.on)return'';const r=pay0(k,cost);if(r){if(reliefRun.hintId>=0)clearReliefHint();objBooster();boostFx(k);anaBoost(k);buzz('booster')}return r}
+function pay0(k,cost){if(END.on)return'';if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
+function canPay(k,cost){if(END.on)return false;return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
  if(pullPick){pullPick=false;updateBar();return} // tapping the lot cancels Pull, never sends a car by accident
  if((b.st!=='lot'&&b.st!=='belt')||b.bump||b.drv>0||b.drvT>0)return;tapped=true;lastAct=lvT; // a wave car still driving in can't be tapped until it stops
@@ -2915,7 +3535,7 @@ function busTap(b){
   if(o&&o.st==='lot'){const[cx,cy]=busCenter(b),[ox,oy]=busCenter(o),a=hAng(b)+(b.jit||0);
    bd=Math.max(4,(ox+(o.jx||0)-cx-(b.jx||0))*Math.cos(a)+(oy+(o.jy||0)-cy-(b.jy||0))*Math.sin(a)-boardSize(b)[0]/2-boardSize(o)[0]/2+4)}
   b.bump={t:0,dist:bd,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
- if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
+ if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':!END.on&&slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
  objTap();sfx('tap');buzz('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
@@ -2934,10 +3554,10 @@ function barCenter(br){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);r
 // hidden vehicles show their color once their road is clear
 function refreshLot(){if(!lv)return;for(const o of buses)if(o.st==='lot'&&o.hid&&!(lv.split&&!partOpen&&o.part===2)&&canGo(o,occ,lv.cols,lv.rows)>=0){objReveal(o);o.hid=false;o.pop=0;const[cx,cy]=busCenter(o);
  for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,t:0,life:.5,c:COL[o.color].c})}}
-function liftToVip(b){if(slots[0].bus>=0){pick=false;toast('VIP full');updateBar();return}
+function liftToVip(b){if(END.on)return;if(slots[0].bus>=0){pick=false;toast('VIP full');updateBar();return}
  if(!pay('lift',BOOST[0].cost)){pick=false;toast('Lift · '+BOOST[0].cost+' coins');updateBar();return}
  pick=false;objTap();leaveLot(b);let[cx,cy]=busCenter(b);cx+=(b.jx||0);cy+=(b.jy||0);b.slot=0;slots[0].bus=b.id;b.st='drive';b.brk=0;b.rv=0;b.lift=true;b.rt=makeRoute([[cx,cy],slotCenter(0)]);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);sfx('lift');warnT=-1;updateBar()}
-function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<bo.lv)return;
+function boost(i){if(END.on)return;const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<bo.lv)return;
  if(bo.k==='lift'){slotTap(0);return}
  const c=costOf(bo);if(!canPay(bo.k,c)){toast(bo.name+' · '+c+' coins');return}
  if(bo.k==='spot'){const li=slots.findIndex(x=>!x.open);if(li<0){toast('All spots open');return}pay('spot',c);openSpot(li);updateBar();return}
@@ -2948,7 +3568,7 @@ function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<b
   pick=false;pullPick=true;sfx('ui');toast('🧲 Tap a car',1600);updateBar();return}
  if(bo.k==='mix'){if(!mixLot()){toast('Nothing to mix');return}pay('mix',c);sfx('lift');toast('🎨 Mixed!');updateBar()}}
 // Mix: shuffle colors among lot and garage vehicles with the same seat count, so every rider still has a ride
-function mixLot(){const grp={};for(const b of buses)if((b.st==='lot'||b.st==='gar'||b.st==='belt')&&b.color!==LIMO&&b.pc===undefined&&b.sc===undefined)(grp[b.cap]=grp[b.cap]||[]).push(b);
+function mixLot(){if(END.on)return false;const grp={};for(const b of buses)if((b.st==='lot'||b.st==='gar'||b.st==='belt')&&b.color!==LIMO&&b.pc===undefined&&b.sc===undefined)(grp[b.cap]=grp[b.cap]||[]).push(b);
  let ch=false;const r=Math.random;
  for(const k in grp){const g=grp[k];if(g.length<2)continue;const cs=g.map(b=>b.color);for(let t=0;t<6;t++){shuffle(r,cs);if(cs.some((c,i)=>c!==g[i].color))break}
   g.forEach((b,i)=>{if(b.color!==cs[i]){b.color=cs[i];ch=true;if(b.st==='lot'){b.pop=0;const[cx,cy]=busCenter(b);for(let q=0;q<6;q++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*140,vy:(Math.random()-.5)*140,t:0,life:.45,c:COL[b.color].c})}}})}
@@ -2970,7 +3590,7 @@ function pullTargets(){clearStalePull();const out=[],seen=new Set();
  slots.forEach((sl,i)=>{if(sl.bus<0||seen.has(sl.bus))return;const b=buses[sl.bus];
   if(b.st==='park'&&wantsMore(b)&&pullCandidates(b).length){seen.add(sl.bus);out.push(i)}});
  return out}
-function applyPull(i){const sl=slots[i],b=sl&&sl.bus>=0?buses[sl.bus]:null;
+function applyPull(i){if(END.on)return false;const sl=slots[i],b=sl&&sl.bus>=0?buses[sl.bus]:null;
  if(!b||b.st!=='park'||!wantsMore(b)){pullPick=false;updateBar();return false}
  const cand=[];{let ra=sideRoom(b,b.color),rb=b.sc!==undefined?sideRoom(b,b.sc):0;for(const q of pullCandidates(b)){if(q.c===b.color&&ra>0){cand.push(q);ra--}else if(b.sc!==undefined&&q.c===b.sc&&rb>0){cand.push(q);rb--}}}
  if(!cand.length){pullPick=false;toast('No riders yet');updateBar();return false}
@@ -3362,27 +3982,22 @@ function departureJuice(b,sx,sy){
 }
 // small chip for the next wave: how many cars drive in, and after how many more vehicles leave
 let waveChipTxt=null;
-function waveChip(){const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
- let txt='',lab='';if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
+function waveChip(){if(END.on)return;const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
+ let txt='',lab='';
+ if(state==='play'&&DROPS.length){txt='🚌 +'+DROPS.length;lab=DROPS.length+' drop-off '+(DROPS.length>1?'buses':'bus')+' arriving'}
+ else if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
   txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
- if(txt===waveChipTxt)return;waveChipTxt=txt;el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
+ if(txt===waveChipTxt)return;waveChipTxt=txt;el.style.background='';el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
 let waveNextAt=0;
 function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
-  const[cx,cy]=busCenter(b);
-  // Dec 21 (his call): wave cars drive in slowly, one at a time, easing to a stop
-  // in their spot; the drive takes as long as the distance needs at a calm pace
-  const off=Math.max(0,waveNextAt-time);waveNextAt=Math.max(time,waveNextAt)+.9;
-  b.st='lot';b.drv=1;b.drvT=off;b.drvDur=clamp((L.ry1+40-cy)/190,1.15,2.4);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);if(!off)sfx('tap');
-  // never more people out of a car than actually fit in it
+  // Bus drop-off (J, Dec 23): spot reserved now, coach brings the riders
+  // in along the south lane, then the car parks on an avoiding route
+  // (or pops in place if its spot is enclosed). Riders are hard-capped
+  // at capacity and join the very back of their own queue line.
+  b.st='lot';b.drv=1;b.drvT=0;b.sz=boardSize(b);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);
   const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
-  // riders wait until their car has stopped, step out of the side facing their
-  // queue one by one, file to the side sidewalk, walk up it clear of driving
-  // cars, and join the very back of the line (never straight onto the loop)
-  for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
-  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0],side=F.side<0?-1:1,[bw]=boardSize(b);
-   q.seq=++seqMax;q.wk=0;q.wdel=(off+b.drvDur)*PPL_K+k*.16;q.wstage=0;q.wx=side<0?16:384;q.wy=cy+20;
-   q.sx=cx+side*(bw/2+4);q.sy=cy+((k%3)-1)*7;q.wpx=q.sx;q.wpy=q.sy;q.x=q.sx;q.y=q.sy;
-   F.q.push(q)});
+  if(motionStill()){b.drv=0;b.pop=0;spawnDropRiders({b,riders:rid})}
+  else dropQueue(b,rid,false);
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
 function updateStep(dt,realDt){time+=dt;
@@ -3393,7 +4008,7 @@ function updateStep(dt,realDt){time+=dt;
  for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
   if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);sfx('tap');refreshLot()}else g.cool=.2}
  for(const br of bars)if(br.open&&br.ot<1)br.ot=Math.min(1,br.ot+dt/.45);
- waveChip();if(state==='play')waveTick();
+ waveChip();if(state==='play'&&!END.on){waveTick();dropTick(dt)}
  for(const b of buses){
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
   if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drvT>0){b.drvT-=dt;if(b.drvT<=0){b.drvT=0;sfx('tap')}}else if(b.drv)b.drv=Math.max(0,b.drv-dt/(b.drvDur||.7));if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
@@ -3441,27 +4056,28 @@ function updateStep(dt,realDt){time+=dt;
  for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
- if(state==='play')checkEnd(dt);
+ if(state==='play'){checkEnd(dt);if(END.on)endlessTick(dt)}
 }
-function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
+function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;for(const d of DROPS)w+=(d.riders||[]).length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
 // Is there a move that can actually change the board right now? A free bay
 // alone is not a move (nothing may be able to reach it), and an undocked
 // ferry is not a move unless someone is waiting to board it. Affordable
 // Lift/Spot/relief are player actions with a short grace, not a soft-lock.
-function sendableExists(){
+function sendableExists(tappable){
  for(const b of buses){
   if(b.st!=='lot'&&b.st!=='belt')continue;
+  if(tappable&&(b.drv>0||b.drvT>0))continue;
   if(b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
   if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){
    const r=tandemGo(b);if(r&&r.a)return true;continue}
   if(b.st==='belt'){if(beltCol(occ,lv.cols,lv.rows)>=0&&bayFree(b))return true;continue}
   if((pathCheck(b,occ,lv.cols,lv.rows).ok||(b.turn&&pathCheck(b,occ,lv.cols,lv.rows,(b.dir+2)%4).ok))&&bayFree(b))return true}
  return false}
-function checkEnd(dt){
+function checkEnd(dt){if(END.on){endlessCheck(dt);return}
  // Faster end detection (J, Dec 22): a leaving car cannot change the
  // outcome once its bay is freed, so it only counts as busy while it still
  // holds its slot. Win no longer waits for the last car to drive off.
- const busy=buses.some(b=>b.st==='drive'||b.st==='back'||b.drv>0||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined))||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
+ const busy=DROPS.length>0||buses.some(b=>b.st==='drive'||b.st==='back'||b.drv>0||b.dropWait||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined))||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
  // win once the last full car has started leaving (its departure credit
  // fires then), without waiting for it to drive off the board
  if(!crowdLeft()&&!jumpers.length&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave'||b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap))){endT+=dt;if(endT>.22)win();return}
@@ -3514,14 +4130,14 @@ function objectiveChipText(){ // icon + numbers only during play; full text in p
  const set=objectiveSetState(objRun.obj.level),stamped=!!objInit().stamps[objRun.obj.level];
  return objRun.obj.icon+' '+(stamped?'⭐':set.stamps+'/5');
 }
-function updateObjectiveHud(){
+function updateObjectiveHud(){if(END.on){try{const el=$('obj');if(el)el.hidden=true}catch(e){}return}
  try{const el=$('obj');if(!el)return;
   if(!objRun||!objRun.obj){el.hidden=true;el.textContent='';return}
   el.hidden=false;el.textContent=objectiveChipText();
   el.setAttribute('aria-label','Optional objective. '+objRun.obj.name+'. '+objRun.obj.text+'. Tap for details. Failing it never blocks progress.');
  }catch(e){}
 }
-function objStart(board){
+function objStart(board){if(END.on){objRun=null;updateObjectiveHud();return null}
  const obj=board&&board.n>=41?objectiveFor(board.n,board):null;
  objRun=obj?{obj,blocked:0,taps:0,sends:0,boosters:0,maxChain:0,
   painted:0,paintedAt:0,groupDone:0,groupBest:0,groups:{},splitAt:0,limoAt:0,
@@ -3637,7 +4253,7 @@ function objectiveEvaluate(run){
   headline:complete?'⭐ Objective complete!':near?'🌟 So close!':'🎯 Objective missed',
   detail:complete?o.name+' stamp earned':near?'Near miss · '+progress:'Replay anytime to earn the stamp · '+progress};
 }
-function awardObjective(n,frontier=true){
+function awardObjective(n,frontier=true){if(END.on)return null;
  let result=objectiveEvaluate();if(!result||result.obj.level!==n)return null;
  if(reliefRun.mode!=='normal'&&result.obj.family==='noboost'){
   result={...result,complete:false,near:false,reliefPaused:true,
@@ -3765,14 +4381,14 @@ function reqChipText(){ // icon + numbers only during play; full text in pause/w
  if(!reqRun.eligible)return st.char.icon+' Lv'+st.nextLevel;
  return st.char.icon+' '+st.progress+'/2';
 }
-function updateReqHud(){
+function updateReqHud(){if(END.on){try{const el=$('req');if(el)el.hidden=true}catch(e){}return}
  try{const el=$('req');if(!el)return;
   if(!reqRun){el.hidden=true;el.textContent='';return}
   el.hidden=false;el.textContent=reqChipText();
   el.setAttribute('aria-label','Character request. '+reqHudText()+'. Tap for details. Optional, never expires, never blocks progress.');
  }catch(e){}
 }
-function reqStart(n){
+function reqStart(n){if(END.on){reqRun=null;updateReqHud();return null}
  if(n<41){reqRun=null;updateReqHud();return null}
  const st=ensureRequest();
  const queue=[];for(const F of feeders)for(const q of F.q)queue.push(q);
@@ -3800,7 +4416,7 @@ function requestEvaluate(run){
   :'No '+t.colorName+' vehicle sent';
  return{complete,progress};
 }
-function awardRequest(n,frontier=true){
+function awardRequest(n,frontier=true){if(END.on)return null;
  if(!frontier)return null; // replays pay no coins (his rule, Dec 20): an open request stays open for the next new level
  if(n<41||!reqRun||reqRun.level!==n||!reqRun.eligible)return null;
  const R=reqInit(),st=reqRun.state;
@@ -3908,8 +4524,8 @@ function masteryChipText(){ // star + taps/par only during play; full text in pa
  const mode=reliefRun.mode==='scenic'?' 🌅':reliefRun.mode==='bay'?' 🛟':'';
  return '⭐ '+(mastRun.taps||0)+'/'+mastRun.par+mode;
 }
-function reliefShowing(){return !!lv&&state==='play'&&reliefEligible(lv.n)}
-function updateMasteryHud(){
+function reliefShowing(){return !END.on&&!!lv&&state==='play'&&reliefEligible(lv.n)}
+function updateMasteryHud(){if(END.on)return; // endless score pill owns #mast (endHud)
  try{const el=$('mast');if(!el)return;
   if(!mastRun){el.hidden=true;el.textContent='';return}
   el.hidden=reliefShowing();el.textContent=masteryChipText(); // Help replaces par; never clip or reach the roads
@@ -3923,7 +4539,7 @@ function updateReliefBtn(){
   if(show){el.textContent='Help 🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
  }catch(e){}
 }
-function reliefStart(board,opt){
+function reliefStart(board,opt){if(END.on){mastRun=null;reliefRun={mode:'normal',hintUsed:false,hintId:-1,hintAction:'',hintText:''};updateMasteryHud();updateReliefBtn();return reliefRun}
  const mode=opt&&opt.relief==='scenic'?'scenic':'normal';
  reliefRun={mode,hintUsed:false,hintId:-1,hintAction:'',hintText:''};
  mastRun=board&&board.n>=41?{...masteryFor(board.n,board),taps:0,blocked:0,boosters:0}:null;
@@ -3935,10 +4551,10 @@ function reliefStart(board,opt){
 function mastTap(){if(mastRun){mastRun.taps=(mastRun.taps||0)+1;updateMasteryHud()}} // counted taps only: sends + turning flips; blocked taps never reach here
 function mastBlocked(){if(mastRun)mastRun.blocked=(mastRun.blocked||0)+1}
 function mastBooster(){if(mastRun)mastRun.boosters=(mastRun.boosters||0)+1}
-function reliefRecordFail(n){
+function reliefRecordFail(n){if(END.on)return{f:0,seq:0,dseq:0,oseq:0};
  const r=relRecord(n,true);r.f++;r.seq++;persist();return r;
 }
-function reliefRecordWin(n,mode,hintUsed){
+function reliefRecordWin(n,mode,hintUsed){if(END.on)return;
  const r=relRecord(n,true);r.f=0;r.seq++;r.dseq=0;r.oseq=0;
  const R=relInit();
  if(mode==='scenic'){R.scenic[n]=1;loopRelief('winsScenic')}
@@ -3946,19 +4562,19 @@ function reliefRecordWin(n,mode,hintUsed){
  if(hintUsed)loopRelief('winsHint');
  persist();return r;
 }
-function reliefDismiss(n){
+function reliefDismiss(n){if(END.on)return;
  const r=relRecord(n,true);
  if(r.dseq!==r.seq){r.dseq=r.seq;loopRelief('dismiss');persist()}
 }
-function reliefOfferDue(n){
+function reliefOfferDue(n){if(END.on)return false;
  const r=relRecord(n,false);
  return r.f>=2&&r.dseq!==r.seq;
 }
-function reliefCountOffer(n){
+function reliefCountOffer(n){if(END.on)return;
  const r=relRecord(n,true);
  if(r.oseq!==r.seq){r.oseq=r.seq;loopRelief('offer',n,r.seq);persist()}
 }
-function awardMastery(n,frontier=true){
+function awardMastery(n,frontier=true){if(END.on)return null;
  if(n<41||!mastRun||mastRun.level!==n)return null;
  const taps=mastRun.taps||0,blocked=mastRun.blocked||0,boosters=mastRun.boosters||0;
  const before=masteryBest(n),setBefore=masterySetState(n);
@@ -4011,7 +4627,7 @@ function masteryWinHtml(award){
 // reported separately, and only a proven sequence highlights a vehicle.
 function reliefSnapshot(){
  if(!lv)return null;
- const busy=buses.some(b=>['drive','back','leave'].includes(b.st))||jumpers.length||gars.some(g=>g.cool>=0);
+ const busy=DROPS.length>0||buses.some(b=>['drive','back','leave'].includes(b.st)||b.drv>0||b.dropWait)||jumpers.length||gars.some(g=>g.cool>=0);
  const remaining=buses.filter(b=>['lot','gar','belt'].includes(b.st));
  const parked=buses.filter(b=>b.st==='park');
  // riders already in the middle loop come first; the rest join in queue order (second-wave walkers included)
@@ -4250,7 +4866,7 @@ function showReliefHint(result){
  loopRelief('hint');persist();updateReliefBtn();
  toast('💡 Safe vehicle',1800);
 }
-function requestReliefHint(){
+function requestReliefHint(){if(END.on)return{status:'busy'};
  if(reliefRun.hintUsed){toast('Hint used');return{status:'used'}}
  const result=solveReliefHint();
  if(result.status==='safe')showReliefHint(result);
@@ -4276,7 +4892,7 @@ function reliefChoiceHtml(context){
   '<button class="reliefchoice" data-a="relief-scenic">🌅 Scenic version<small>Same level, +1 free bay, full progress credit. Honestly marked Scenic. '+reliefObjectiveNote()+' Mastery star pauses.</small></button>'+
   '</div>';
 }
-function applyReliefBay(){
+function applyReliefBay(){if(END.on)return false;
  const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);
  if(reliefRun.mode!=='normal'||lockI<0)return false;
  slots[lockI].open=true;slots[lockI].k='open';slots[lockI].relief=true;
@@ -4287,18 +4903,18 @@ function applyReliefBay(){
  toast('🛟 +1 bay',1800);
  return true;
 }
-function startScenic(){
+function startScenic(){if(END.on){startEndless();return}
  loopRelief('scenic');persist();
  coinShow=null;breakTrip();startLevel(lv.n,{relief:'scenic'});
 }
-function startHintRetry(){
+function startHintRetry(){if(END.on){startEndless();return}
  const n=lv.n;
  coinShow=null;breakTrip();startLevel(n);
  const result=requestReliefHint();
  if(result.status!=='safe')toast(result.status==='dead'?'Dead end':result.status==='busy'?'Wait…':'No hint',1800);
  return result;
 }
-function reliefMenu(){
+function reliefMenu(){if(END.on)return;
  if(!lv||state!=='play')return;
  state='paused';
  modal('<h2>🛟 Relief options</h2><p class="reliefwhy">Two tough attempts on Level '+lv.n+'. Pick help only if you want it. Nothing here costs coins.</p>'+
@@ -4319,7 +4935,7 @@ function reliefMenu(){
   reliefMenuAction(a);
  },'reliefcard');
 }
-function reliefMenuAction(a){
+function reliefMenuAction(a){if(END.on)return;
  if(a==='relief-bay'){closeModal();if(!applyReliefBay()){state='play';toast('No bay to open')}return}
  if(a==='relief-scenic'){closeModal();startScenic();return}
  if(a==='relief-hint'){
@@ -4584,7 +5200,7 @@ function bonusStart(){const bar=document.getElementById('bonusbar'),ar=document.
   const ph=((t-t0)%(per*2))/per;bonusPos=ph<1?ph:2-ph;
   ar.style.left='calc('+(bonusPos*100)+'% - 11px)';bonusRaf=requestAnimationFrame(step)};
  bonusRaf=requestAnimationFrame(step)}
-function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin(n);
+function win(){resetHold();if(END.on)return;anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin(n);
  const frontier=!((save.won||{})[n]||n<(save.max||1));
  const base=frontier?(lv.super?15:lv.hard?10:5):0;save.coins+=base; // replay pays 0: no coin farming
  const mom=awardMomentum(frontier);
@@ -4639,7 +5255,7 @@ function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=fro
   const an=c.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${mx}px,${my}px) scale(1.25)`,offset:.45},{transform:`translate(${x1-x0}px,${y1-y0}px) scale(.8)`}],{duration:700,delay:i*55,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'});
   an.onfinish=()=>{c.remove();land()}}}
 // between levels: pan up into the sky, swap levels while the plane flies by, then come back down
-function transition(n){trans={t:0,n,swapped:false};state='trans';$('col').classList.add('trans');sfx('lift')}
+function transition(n){if(END.on)return;trans={t:0,n,swapped:false};state='trans';$('col').classList.add('trans');sfx('lift')}
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
  if(t<.75)camY=LH*ease(t/.75);
@@ -4648,12 +5264,12 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift');if(typeof started!=='undefined'&&started)try{maybeMechSplash(tr.n)||maybeSysSplash(tr.n)}catch(e){}}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
-function lose(){resetHold();anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
+function lose(){resetHold();if(END.on)return;anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
  const g_=c.getContext('2d');g_.drawImage(cv,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height);if(G3&&G3.on){G3.R.render(G3.scene,G3.cam);const r=G3.gl.width/W;g_.drawImage(G3.gl,ox*r,y0*s*r,400*s*r,(y1-y0)*s*r,0,0,c.width,c.height);g_.drawImage(G3.ov,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height)}return c.toDataURL('image/jpeg',.82)}catch(e){return''}}
-function losePanel(){
+function losePanel(){if(END.on)return;
  const n=lv.n;
  if(reliefOfferDue(n)){
   reliefCountOffer(n);
@@ -4678,11 +5294,11 @@ function losePanel(){
  const c=unlockCost(),can=save.coins>=c;
  modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles and send their riders back to the crowd!</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}</div><div class="pmsecond"><button class="pmbtn gold" data-a="rescue" ${can?'':'disabled'} aria-label="Clear parked vehicles for ${c} coins and continue">Clear · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
  a=>{if(a==='losehome'){goHome();return}closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'pmc oos')}
-function continueSpot(){const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),c=unlockCost()*2;
+function continueSpot(){if(END.on)return false;const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),c=unlockCost()*2;
  if(state!=='lost'||lockI<0||save.coins<c)return false; // no charge if it cannot happen
  save.coins-=c;anaUnlock();if(anaRun)anaRun.done=false;objBooster();persist();
  state='play';openSpot(lockI);stuckT=0;warnT=-1;updateBar();return true}
-function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
+function rescue(){if(END.on)return;const c=unlockCost();if(state!=='lost'||save.coins<c)return;
  // Plan first, charge last (audit fix): decide every parked vehicle's
  // return against a simulated occupancy grid, so Rescue never overwrites
  // another vehicle's cells, never charges for an unlock that does not
@@ -4849,7 +5465,10 @@ function maybeSysSplash(n){
   ()=>{closeModal();state='play'});
  return true}
 
-function goHome(){persist();closeModal();started=false;state='title';
+function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+ {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
+ if(!wasEnd)persist(); // endless exit never writes campaign save (best saved at endOver)
+ closeModal();started=false;state='title';
  $('title').hidden=false;refreshPlayLabel();
  updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
@@ -4876,6 +5495,9 @@ function howToMenu(back){
    else if(back==='settings')settingsMenu();
    else goHome()},'pmc')}
 function pauseMenu(){
+ if(END.on){const best=endInit().best;
+  modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Lv ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
+  a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()},'pmc');return}
  const arcL=arcLabelFor(lv.n),detail=[arcL?'\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
  modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody">${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="pmlist"><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="how">\u2753 How to Play</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
  a=>{if(a==='how'){howToMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='shop'){openShop('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}},'pmc');
@@ -5018,14 +5640,15 @@ const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)
 const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
 const giftReady=()=>supReady()||spinReady(); // Rewards is open from level 1 everywhere (v5.51)
 function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Rewards, ready':'Rewards')}
-let started=false;function begin(){if(started)return;
+let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+ {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}started=false;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
  if(pending&&frontierLevel()===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}});return}
  started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
+$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();startEndless()});$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelShowAll=false;levelBrowserMenu('title',levelCurrent())});
 $('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
@@ -5220,7 +5843,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 955f17</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 60e4ec</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5396,7 +6019,7 @@ function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
   const pc=planBay(c,taken);if(pc)return{a,c,plans:[pa,pc]}}
  return{why:pathOk?'spots':'path'}}
 function sendOff(b,dly,plan){plan=plan||planBay(b);if(!plan)return false;
- commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
+ commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=(END.on?endDispatchRoute(b,b.slot):null)||ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
 // traffic lights: every 3 departures their vehicles turn round; if nothing else can move they turn at once
 function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
  const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
@@ -5517,10 +6140,22 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
 // self-heal: re-check the board row every minute while the game is open and visible
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
-function leaderMenu(back){clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless ranks, coming soon">\u221E Endless<span class="pmsoon">SOON</span></button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
-  a=>{if(a==='ldendless'){toast('Endless is coming soon',1800);return}
-   if(a==='ldlevels'){return}
+let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless best">\u221E Endless</button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
+  a=>{if(a==='ldendless'){ldMode='endless';const E=endInit(),best=E.best;
+    document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldendless';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
+    const note=document.querySelector('.pmnote');if(note)note.textContent='Your best on this device \u00b7 shared Endless ranks coming soon';
+    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 1 point per rider';
+    const form=document.querySelector('.ldform');if(form)form.hidden=true;
+    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+(best.score?'\u2B50 '+best.score.toLocaleString()+' \u00b7 \u{1F697} '+best.cars+' \u00b7 Lv '+best.lv:'No run yet')+'</span></div>'
+     +'<div class="pmrow muted"><span class="pmname">Runs</span><span class="pmlv">'+E.runs+'</span></div>'
+     +'<div class="pmrow muted">Shared Endless ranks coming soon</div>';return}
+   if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
+    document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
+    const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';
+    const me=document.querySelector('.ldme');if(me)me.textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
+    const form=document.querySelector('.ldform');if(form)form.hidden=false;
+    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders();return}
    if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
    clearInterval(ldRefresh);ldRefresh=0;closeModal();
    if(a==='ldplay'){if(back==='title'||state==='title'){$('title').hidden=true;begin()}else state='play';return}
@@ -5528,7 +6163,7 @@ function leaderMenu(back){clearInterval(ldRefresh);ldRefresh=0;const wasPlay=sta
  const nm=$('ldName');if(nm)nm.value=save.lbName||'';
  $('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
-async function loadLeaders(){const list=$('ldList');if(!list)return;
+async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList');if(!list)return;
  const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">You \u00b7 '+save.lbName.replace(/</g,'&lt;')+'</span><span class="pmlv">Lv '+myLevel()+'</span></div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>'},10000);
@@ -5545,7 +6180,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='955f17';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='60e4ec';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5684,11 +6319,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
  {version:'5.54',date:'Dec 22',category:'riders',icon:'🧲',title:'Pull replaces Sort',body:['Tap Pull, then tap a parked car: its matching riders come to the front and board first','Every Sort you owned became a Pull, same amount']},
  {version:'5.53',date:'Dec 22',category:'levels',title:'Level 435 fixed',body:['Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else','It is reshaped now: normal-size cars, fair Hard difficulty']},
  {version:'5.52',date:'Dec 22',category:'fix',title:'Faster level endings',body:['Win and no-moves screens now arrive right away, no waiting for the last car to drive off','A stuck board is called sooner instead of sitting there']},
- {version:'5.51',date:'Dec 22',category:'polish',title:'Polished menus',body:['Every menu now has Back bottom-left and the main button bottom-right, always in the same spot for one thumb','Rewards, Ranks, Levels, District Route, How to Play and Pause share one clean sheet design','Pause is now just Resume, Restart, How to Play, Shop, Settings and Home','Daily spin can be closed before spinning, and Rewards is open from Level 1']},
 ];
 
 
@@ -5890,7 +6525,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  // wheels poking out under the side that faces the viewer
  ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill();
   // slow hub dot rolls with distance (capped rate, never strobes; no tread stripes)
-  if((b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
+  if((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.sc!==undefined&&!hid&&!lk){ctx.save();rr(-L2,-W2,len,wid,r);ctx.clip();
@@ -5898,9 +6533,25 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
  ctx.fillStyle='rgba(255,255,255,.42)';rr(-L2+2,-W2+1.5,len-4,wid*.36,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.65)';rr(-L2+4,-W2+2.5,len*.45,3.2,1.6);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.18)';ctx.lineWidth=1.2;rr(-L2+.6,-W2+.6,len-1.2,wid-1.2,r);ctx.stroke();
  const glass='#2b3556',cap=b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
- // one top design per capacity, readable at eagle view: wagon 8 bubble+rails, shuttle 16 white pod,
- // coach 24 glass canopy+cross spine, double bus 40 two decks with 12 black dots, limo 6 long and low
- if(cap>=40){ctx.fillStyle='#ffcd3c';rr(-L2+2,-2,len-4,4,2);ctx.fill();ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();
+ if(b.dropBus){ // drop-off coach (J, Dec 23): bold simple shapes that read
+  // at small size, unmistakably a bus: long slab body, one dark window row
+  // of big panes down each side, cream roof, windshield, double door.
+  // Glossy like the cars (sheen above), no words anywhere.
+  for(const sy of[-1,1]){const wy=sy>0?W2-9:-W2+1.8;
+   ctx.fillStyle=glass;rr(-L2+6,wy,len-18,7.2,3.4);ctx.fill();
+   ctx.fillStyle='rgba(170,220,255,.65)';rr(-L2+8.5,wy+1.2,len-23,2.6,1.3);ctx.fill();
+   ctx.fillStyle=c;for(let i=1;i<5;i++)ctx.fillRect(-L2+6+i*(len-18)/5-1.6,wy,3.2,7.2)} // 5-window row
+  ctx.fillStyle=glass;rr(L2-8.5,-W2+2.4,6,wid-4.8,3);ctx.fill(); // windshield
+  ctx.fillStyle='#ff7a59';rr(-L2+3,W2-2.6,len-6,2.2,1.1);ctx.fill(); // one coral stripe
+  ctx.fillStyle='#fff8ea';rr(-L2+7,-wid*.2,len-24,wid*.4,5.5);ctx.fill(); // cream roof
+  ctx.fillStyle='rgba(255,255,255,.8)';rr(-L2+10,-wid*.16,len*.4,2.8,1.4);ctx.fill();
+  ctx.fillStyle=lt;rr(-len*.16,-wid*.13,len*.32,wid*.26,4);ctx.fill(); // one roof pod
+  // double door by the front wheel, queue side: two pale leaves
+  ctx.fillStyle='#fff8ea';rr(L2-22,W2-11,11,10.2,2.2);ctx.fill();
+  ctx.fillStyle=glass;rr(L2-20.8,W2-9.8,3.8,4.6,1.4);ctx.fill();rr(L2-16,W2-9.8,3.8,4.6,1.4);ctx.fill();
+  ctx.strokeStyle='rgba(20,24,40,.45)';ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.moveTo(L2-16.5,W2-11);ctx.lineTo(L2-16.5,W2-.8);ctx.stroke()}
+ else if(cap>=40){ctx.fillStyle='#ffcd3c';rr(-L2+2,-2,len-4,4,2);ctx.fill();ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();
   ctx.fillStyle=lt;rr(-L2+5,-W2+3.5,len-16,wid-7,4);ctx.fill();ctx.fillStyle='#141824';
   for(let i=0;i<6;i++)for(const sy of[-1,1]){ctx.beginPath();ctx.arc(-L2+10+i*(len-24)/5,sy*wid*.22,Math.min(2.6,wid*.1),0,7);ctx.fill()}}
  else if(cap>=24){ctx.fillStyle=glass;rr(-L2+6,-W2+3.5,len-15,wid-7,5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-L2+9,-W2+5,len-22,wid*.3,3);ctx.fill();
@@ -5919,7 +6570,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(symOn()&&!hid&&!lk){const sr=Math.min(6.2,wid*.27),badge=(ci,bx)=>{if(ci>=SYM.length)return;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(bx,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,bx,-W2-1,sr*.64)};
   if(b.sc!==undefined){badge(b.color,len/4);badge(b.sc,-len/4)}else badge(b.pc!==undefined?b.pc:b.color,0)}
  if(!o.deco){ // lights (his pick #3): DRL strip + bright lenses moving, brake flare, white reverse lamp
-  const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0);
+  const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)||b.drv>0||b.roll>0);
   const head=moving?.35+.65*Math.min(1,(b.v||40)/280):.22,brk=hid||lk?0:(b.brk||0),rv=!hid&&!lk&&b.rv;
   if(moving){ctx.fillStyle=`rgba(255,246,200,${.35+.55*head})`;rr(L2-2.4,-W2+2.6,2.2,wid-5.2,1.1);ctx.fill()}
   ctx.strokeStyle='rgba(20,24,40,.45)';ctx.lineWidth=.8;
@@ -6001,14 +6652,28 @@ function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.06*Math.max(wx,lz),h*.32,2.6
 function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
 // a toy vehicle built along +x, one design per capacity (wagon 8, shuttle 16, coach 24,
 // double bus 40 with 12 black roof dots, limo 6 long and low); scaled to fit each call
-const vehKind=b=>b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
+const vehKind=b=>b.dropBus?99:b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
 function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);
- const L_={8:32,16:40,24:48,40:58,6:52}[kind]||32,W_=kind>=40?20:18,parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[],half:[],seam:[]};
+ const L_={8:32,16:40,24:48,40:58,6:52,99:64}[kind]||32,W_=kind===99?21:kind>=40?20:18,parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[],half:[],seam:[]};
  const glass=mat3('#1f2a48',.1,.5),rub=mat3('#1b1e27',.85,0),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0),
   white=mat3('#ffffff',.35,0),gold=mat3('#ffcd3c',.3,.35),black=mat3('#141824',.5,0);
  const mk=(geo,m,x,y,z,kind2)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind2)parts[kind2].push(o);return o};
  const lift=3.2;let roof,bh;
- if(kind>=40){bh=19; // double-stacked: two window decks, gold waist, 12 black dots on top
+ if(kind===99){bh=15; // drop-off coach: bold simple shapes, long slab body,
+  // one window row, cream roof + single pod, windshield, double door
+  mk(geo3('busb',()=>rbox3(L_,W_,bh,5)),null,0,lift,0,'paint');
+  mk(geo3('busw',()=>rbox3(L_-14,W_+.8,5.4,1.8)),glass,-3,lift+bh-6.4,0);
+  const pg=geo3('busp',()=>rbox3(3.2,1.2,5.6,.5));
+  for(let i=0;i<4;i++)for(const sz of[-1,1])mk(pg,null,-L_/2+12+i*(L_-24)/4,lift+bh-6.4,sz*(W_/2+.25),'paint'); // 5-window row
+  mk(geo3('busc',()=>rbox3(L_-6,W_+.7,1.9,1)),mat3('#ff7a59',.35,.05),0,lift+3.6,0); // one coral stripe
+  mk(geo3('busr',()=>rbox3(L_-18,W_-6,2.8,4)),white,-4,lift+bh-.2,0);
+  mk(geo3('buspod',()=>rbox3(20,9,2.6,3.5)),null,-6,lift+bh+1.8,0,'light');
+  mk(geo3('busf',()=>rbox3(1.8,W_-3.5,8.5,.7)),glass,L_/2-.2,lift+bh-8,0);
+  mk(geo3('busd',()=>rbox3(11,1.1,11.5,.6)),white,L_/2-16,lift+6.4,W_/2+.3);
+  const dg2=geo3('busd2',()=>rbox3(4,.7,5.5,.5));
+  mk(dg2,glass,L_/2-18.6,lift+9,W_/2+.75);mk(dg2,glass,L_/2-13.4,lift+9,W_/2+.75);
+  roof=lift+bh+3.2;
+ }else if(kind>=40){bh=19; // double-stacked: two window decks, gold waist, 12 black dots on top
   mk(geo3('d40b',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
   mk(geo3('d40w1',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-13.5,0);
   mk(geo3('d40w2',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-6.2,0);
@@ -6051,7 +6716,7 @@ function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(b
  const revM=mk(geo3('rv3',()=>new T.BoxGeometry(1,2.6,3)),white,-L_/2+.05,lift+(kind>=16?6:4.8),0);revM.visible=false;revM.castShadow=false;parts.rev=revM;
  const wg=geo3('wh2',()=>{const q=new T.CylinderGeometry(3.9,3.9,3,16);q.rotateX(Math.PI/2);return q}),hg=geo3('hb2',()=>{const q=new T.CylinderGeometry(2.1,2.1,3.2,12);q.rotateX(Math.PI/2);return q});
  const dg=geo3('hd3',()=>new T.SphereGeometry(.85,8,6));
- const ax=kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
+ const ax=kind===99?[-L_/2+10,-L_/2+20,L_/2-11]:kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
  for(const x of ax)for(const sz of[-1,1]){mk(wg,rub,x,3.9,sz*(W_/2-1.2));const h=new T.Mesh(hg,rub);h.position.set(x,3.9,sz*(W_/2-1));body.add(h);parts.hub.push(h);
   const dot=new T.Mesh(dg,white);dot.castShadow=false;dot.position.set(x+1.4,3.9,sz*(W_/2+.55));body.add(dot);parts.dots.push({m:dot,x,sz})}
  return{g,body,parts,L:L_,W:W_,roof,kind}}
@@ -6100,11 +6765,11 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d,!hid&&!lk&&b.sc!==undefined?COL[b.sc].c:null);
   // lights (his pick #3): same brake/reverse/head state as the flat view, shared
   // emissive materials swapped per car; dim (alpha-cloned) cars keep their clones
-  if(!V.dim){const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0),brk=hid||lk?0:(b.brk||0);
+  if(!V.dim){const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)||b.drv>0||b.roll>0),brk=hid||lk?0:(b.brk||0);
    const hm=moving?matE('#fffbe0','#ffedb0',.85):mat3('#fffbe6',.3,0),tm=brk>.15?matE('#ff2222','#ff1a1a',1.1):mat3('#ff4a4a',.35,0);
    for(const m of V.parts.head)m.material=hm;for(const m of V.parts.tail)m.material=tm;
    if(V.parts.rev){V.parts.rev.visible=!hid&&!lk&&!!b.rv;if(V.parts.rev.visible)V.parts.rev.material=matE('#ffffff','#ffffff',.7)}
-   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk;
+   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)&&!b.lift&&!hid&&!lk;
    for(const d of V.parts.dots){d.m.visible=dotOn;if(dotOn)d.m.position.set(d.x+Math.cos(ha)*1.4,3.9+Math.sin(ha)*1.4,d.sz*(V.W/2+.55))}}
   let k=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)k*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);
   const sq=b.squ||0,sx=len/V.L*k,sz=wid/V.W*k,sy=sz*(1-.14*Math.sin(sq*Math.PI*2)*sq);
@@ -6256,7 +6921,7 @@ function resettleAllJit(){for(const b of buses)if(b.st==='lot'&&!b.tilt&&!b.belt
 function drawRider(x,y,ci,k,lift,hx,hy,lean){lift=lift||0;if(G3&&G3.rec){rid3(x,y,ci,k,lift,hx,hy,lean);y-=lift;
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}
  const S=SPR[ci];k=k||1;y-=lift;ctx.drawImage(S.c,x-S.ax*k,y-S.ay*k,S.w*k,S.h*k)}
-function drawSlot(i){const sl=slots[i],y=L.slotY;let x=SLOT_X(i);
+function drawSlot(i){const sl=slots[i];if(END.on&&sl.k!=='open')return;const y=L.slotY;let x=SLOT_X(i);
  if(sl.k==='ferry'){const x0=x-24;ctx.fillStyle='#5cb8e6';rr(x0,y-30,400-x0+40,60,10);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';for(let k=0;k<4;k++){const wx=x0+8+((time*14+k*23)%(400-x0+20));ctx.fillRect(wx,y-22+k*13,10,2)}
   x+=sl.dx||0;ctx.fillStyle='#8a5a32';rr(x-22,y-29,44,58,6);ctx.fill();ctx.fillStyle='#b57d4a';rr(x-20,y-27,40,52,5);ctx.fill();
   if(ferry&&!ferry.dock){ctx.fillStyle='#fff';ctx.font='700 10px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('back soon',SLOT_X(i)-2,y+36)}}
@@ -6342,7 +7007,7 @@ function render(){
  for(let i=0;i<slots.length;i++)drawSlot(i);
  // light pools on the ground (his pick #3), painted under the crowd, queue, cars
  // and badges so glow never covers anyone; tight reach, layered ellipses, no gradients
- if(!motionStill())for(const b of buses){if((b.st!=='drive'&&b.st!=='leave'&&b.st!=='back')||b.lift)continue;
+ if(!motionStill())for(const b of buses){if((b.st!=='drive'&&b.st!=='leave'&&b.st!=='back'&&!(b.st==='lot'&&b.drv>0&&b.drvRt))||b.lift)continue;
   const[bl,bw]=vehDrawSize(b,b.sz[0],b.sz[1]),ca=Math.cos(b.hd),sa=Math.sin(b.hd),head=.35+.65*Math.min(1,(b.v||0)/280);
   const pool=(lx,ly,rx,ry,rgb,a)=>{if(a<=.01)return;const x=b.px+lx*ca-ly*sa,y=b.py-3+lx*sa+ly*ca;
    ctx.fillStyle=`rgba(${rgb},${a*.55})`;ctx.beginPath();ctx.ellipse(x,y,rx,ry,b.hd,0,7);ctx.fill();
@@ -6371,19 +7036,20 @@ function render(){
  drawFootpath();
  // lot vehicles, top rows first
  drawBelt();drawSplit();if(g3)ctx=G3.ovx;
- const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)).map(b=>{const[cx,cy]=busCenter(b);return[b,cx,cy]}).sort((a,b)=>a[2]-b[2]);
+ const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)&&!b.dropWait).map(b=>{const[cx,cy]=busCenter(b);const sy=b.drv&&b.drvRt?arrivalPose(b).y:cy;return[b,cx,cy,sy]}).sort((a,b)=>a[3]-b[3]);
  for(let[b,cx,cy]of lot){const[bl,bw]=boardSize(b);
   if(b.bump){const t=b.bump.t,e=t<.45?Math.sin(t/.45*Math.PI/2):Math.cos((t-.45)/.55*Math.PI/2),ba=hAng(b)+(b.jit||0);cx+=Math.cos(ba)*b.bump.dist*e;cy+=Math.sin(ba)*b.bump.dist*e}
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
-  if(b.drv){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
+  if(b.drv&&!b.drvRt){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // legacy slide (no route cars pop in place instead)
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
   if(b.jit===undefined)settleJit(b); // normally pre-settled for the whole lot in startLevel
   const je=(1-Math.max(b.drv||0,b.roll||0)**2)*(b.pop===undefined?1:b.pop); // angle eases in as a wave/garage/back car stops, never crabbing on the way in
   const fe=b.spin?1-(b.spin*b.spin*(3-2*b.spin)):1; // flip: ease from the old angle to the new settled angle with the spin
   const jitD=((b.jitFrom||0)*(1-fe)+(b.jit||0)*fe)*je,jxD=((b.jxFrom||0)*(1-fe)+(b.jx||0)*fe)*je,jyD=((b.jyFrom||0)*(1-fe)+(b.jy||0)*fe)*je;
-  drawVehicle(b,cx+jxD,cy-2+jyD,hAng(b)+sp+jitD,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
- drawLotExtras(lot);drawArches();drawGarages();drawBars();
+  if(b.drv&&b.drvRt){const p=arrivalPose(b);b.px=p.x;b.py=p.y;b.hd=p.a;b.v=p.v;drawVehicle(b,p.x,p.y-2,p.a,bl,bw,{arrow:0,glow:pick,turn:b.turn})}
+  else drawVehicle(b,cx+jxD,cy-2+jyD,hAng(b)+sp+jitD,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
+ drawLotExtras(lot);drawArches();drawGarages();drawBars();dropDraw();
  // parked vehicles and their seat counters
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}
  for(const b of buses){if(b.st!=='park')continue;const sx=parkCenter(b)[0]+(b.slide||0),lf=b.cap-b.load,k=COL[b.color];
@@ -6520,7 +7186,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,startEndless,endHud,endInterval,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));

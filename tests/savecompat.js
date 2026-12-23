@@ -45,4 +45,13 @@ s=boot({parkle2:JSON.stringify({max:30,level:30,ch:{pull:5,sort:0},pullSeq:1})},
 ok(s.ch.pull===8&&s.ch.sort===0&&s.max===31,'old copy Sort merges as Pull, max wins, no double count');
 s=boot({parkle2:JSON.stringify({max:30,level:30,ch:{pull:9,sort:0},pullSeq:1})},{getSave:()=>JSON.stringify({max:31,level:31,ch:{sort:8}}),putSave:()=>{}});
 ok(s.ch.pull===9&&s.ch.sort===0,'converted Pull is never lowered or re-added by an old Sort copy');
+// 14. pre-Endless save loads with progress intact + endless defaults
+s=boot({parkle2:JSON.stringify({level:42,max:42,coins:777,won:{41:1}})});
+ok(s.level===42&&s.max===42&&s.coins===777&&s.endless.best.score===0&&s.endless.runs===0,'pre-Endless save: progress intact, endless defaults');
+// 15. endless best merges as one whole tuple; runs by max; no Franken-best
+s=boot({parkle2:JSON.stringify({level:42,max:42,coins:777,endless:{best:{score:500,cars:30,lv:4},runs:3,lastAt:10}})},{getSave:()=>JSON.stringify({max:42,level:42,endless:{best:{score:400,cars:99,lv:9},runs:7,lastAt:5}}),putSave:()=>{}});
+ok(s.endless.best.score===500&&s.endless.best.cars===30&&s.endless.best.lv===4&&s.endless.runs===7&&s.level===42,'endless tuple merge whole, runs max, level kept');
+// 16. garbage endless fields sanitize, progress kept
+s=boot({parkle2:JSON.stringify({level:42,max:42,coins:777,endless:{best:{score:'x',cars:-2,lv:null},runs:'y',lastAt:-1}})});
+ok(s.endless.best.score===0&&s.endless.best.cars===0&&s.endless.runs===0&&s.coins===777,'garbage endless sanitizes, progress kept');
 process.exitCode=fail?1:0;console.log(fail?fail+' failed':'all passed');

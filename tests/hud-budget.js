@@ -129,7 +129,7 @@ G.startLevel(20);
 ok(G.mastRun === null && G.__els.mast.hidden === true, 'no par chip under level 41');
 
 // Toast strings during play stay short: scan gameplay sources.
-const src = ['p_game1.js', 'p_game2.js', 'p_game3.js', 'p_mech.js', 'p_3d.js', 'p_shop.js', 'p_route.js']
+const src = ['p_game1.js', 'p_game2.js', 'p_game3.js', 'p_mech.js', 'p_3d.js', 'p_shop.js', 'p_route.js', 'p_endless.js']
   .map(f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8')).join('\n');
 const toasts = [...src.matchAll(/toast\('([^']*)'/g)].map(m => m[1]);
 const long = toasts.filter(t => t.length > 34);
@@ -142,5 +142,14 @@ ok(!src.includes("$('face')") && !src.includes('setMood') && !src.includes("$('c
   'no mood-face or coin-chip writes remain in gameplay code');
 ok(!src.includes('GATE') && !src.includes('FINALE'), 'finale/gate banner is icon only, no words');
 ok(src.includes('<b>Next ${next.n}</b>'), 'win Next is number only, no role word');
+// Endless frame: same center island, pills only, booster bar hidden.
+S.level = 42; S.max = 42;
+G.startEndless(20261223);
+ok(G.__els.lvl.textContent === '∞ Lv 1' && G.__els.mast.textContent === '⭐ 0' && /→/.test(G.__els.wave.innerHTML),
+  'Endless HUD: ∞ Lv + ⭐ score + next-car pills only');
+ok(G.__els.bar.style.display === 'none' && G.__els.reliefBtn.hidden === true,
+  'Endless HUD: booster bar hidden, no relief chip');
+ok(G.__els.toast.textContent === '∞ Endless' && G.save.level === 42,
+  'Endless toast short, campaign level untouched');
 console.log(fails ? `${fails} failed` : 'hud-budget all passed');
 process.exit(fails ? 1 : 0);
