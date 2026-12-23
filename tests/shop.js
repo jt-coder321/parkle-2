@@ -21,15 +21,13 @@ S.coins=5;press('tab:boost');ok(/class="need/.test(G.mcard),'short on coins grey
 S.coins=1000;const ch0={...S.ch};
 press('one:lift');ok((S.ch.lift||0)===(ch0.lift||0)+1&&S.coins===975,'buy 1 Lift for 25');
 press('pack:pull');ok((S.ch.pull||0)===(ch0.pull||0)+3&&S.coins===940,'buy 3 Pull for 35');
-press('pack:lift');ok(/Buy 3 Lift boosters\?/.test(G.mcard),'60 coin pack asks to confirm');
-press('no');ok(S.coins===940&&/Shop/.test(G.mcard),'Back keeps coins');
-press('pack:lift');press('yes');ok(S.coins===880&&S.ch.lift===(ch0.lift||0)+4,'confirm buys the pack');
-press('starter');press('yes');ok(S.starter===1&&S.coins===830,'starter bundle bought for 50');press('tab:boost');ok(!/Starter bundle/.test(G.mcard),'starter is one time only');
-const d=S.deal;log('deal',JSON.stringify(d));press('deal');if(/\?<\/h2>/.test(G.mcard))press('yes');ok(S.deal.sold===1,'deal bought');press('tab:boost');ok(/sold out/.test(G.mcard),'deal shows sold out');
+press('pack:lift');ok(S.coins===880&&S.ch.lift===(ch0.lift||0)+4&&!/Buy .*\?<\/h2>/.test(G.mcard),'60 coin pack buys at once, no confirm prompt');
+press('starter');ok(S.starter===1&&S.coins===830,'starter bundle bought for 50, no confirm');press('tab:boost');ok(!/Starter bundle/.test(G.mcard),'starter is one time only');
+const d=S.deal;log('deal',JSON.stringify(d));press('deal');ok(S.deal.sold===1,'deal bought, no confirm');press('tab:boost');ok(/sold out/.test(G.mcard),'deal shows sold out');
 press('tab:looks');ok(/Racing stripes/.test(G.mcard),'looks tab shows styles');press('cat:hat');ok(/Crown/.test(G.mcard),'hats chip');press('cat:theme');ok(/Snowfield/.test(G.mcard),'lawns chip');S.coins+=700;
-press('look:hat:crown');press('yes');ok(S.own.hat.includes('crown')&&S.eq.hat==='crown','crown bought and worn');
-S.coins+=500;press('look:style:stripes');press('yes');ok(S.eq.style==='stripes','stripes bought and used');
-S.coins+=300;press('look:theme:autumn');press('yes');ok(S.eq.theme==='autumn','autumn bought and used');
+press('look:hat:crown');ok(S.own.hat.includes('crown')&&S.eq.hat==='crown','crown bought and worn');
+S.coins+=500;press('look:style:stripes');ok(S.eq.style==='stripes','stripes bought and used');
+S.coins+=300;press('look:theme:autumn');ok(S.eq.theme==='autumn','autumn bought and used');
 press('tab:mine');ok(/Crown/.test(G.mcard)&&/[2-9] of 6/.test(G.mcard)&&/Using/.test(G.mcard),'my stuff shows owned looks'); // daily deal may add a 4th owned look
 press('eq:hat:none');ok(S.eq.hat==='none','switch back to no hat');press('eq:hat:crown');
 press('look:hat:crown');ok(S.own.hat.filter(x=>x==='crown').length===1,'cannot buy an owned look twice');
