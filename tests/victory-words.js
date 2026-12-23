@@ -14,7 +14,7 @@ ok(/id="windetail" hidden/.test(g2) && /a==='windetail'/.test(g2), 'full detail 
 ok(/aria-label="'\+esc\(detail\)/.test(g2) && /data-detail=/.test(g2), 'chips carry full aria/detail text');
 ok(/<b>Next \$\{next\.n\}<\/b>/.test(g2) && !/Next \$\{next\.n\} ·/.test(g2), 'next preview label is Next + number only, no role word');
 ok(/\+10 🪙/.test(g2) && !/>Lift<\/button>/.test(g2), 'legacy choice is coins only, one word/icon');
-ok(/\.winchips\{[^}]*flex-wrap:wrap/.test(head) && /\.winchip\{[^}]*min-height:36px/.test(head),
+ok(/\.winchips\{[^}]*flex-wrap:wrap/.test(head) && /\.winchip\{[^}]*min-height:46px/.test(head),
   'chips wrap, no horizontal scroll, tap target ok');
 ok(/winwrap/.test(head) && /winpanel\{margin-top:auto/.test(head), 'artwork area above sheet preserved');
 // hold ramp pure function
@@ -32,8 +32,18 @@ ok(/steps=Math\.max\(1,Math\.ceil\(sp\)\)/.test(g2), 'update substeps at speed, 
 ok(/lvT\+=realDt/.test(g2), 'level clock stays real-time under fast-forward');
 ok(/pill\('⏩ '\+Math\.floor\(holdSpeed\(\)\)\+'×'/.test(g3), 'indicator is icon + Nx only');
 ok(/'Goal '\+o\.icon/.test(g2) && /'Task '\+char\.icon/.test(g2) &&
-   /'Par '\+\(scenic/.test(g2) && /'Momentum 🚌 '/.test(g2) && /'Route 🗺️ '/.test(g2),
+   /'Par '\+\(scenic/.test(g2) && /'🚌 '\+mom\.count/.test(g2) && /'Route 🗺️ '/.test(g2),
   'victory chips labels: Goal/Task/Par/Momentum/Route');
 ok(/\.hchip:after,\.winchip:after\{content:'›'/.test(head), 'chips show tap affordance');
+// One-screen victory (J, Dec 22): panel never scrolls, heading+coins one
+// row, Next preview + Replay one row, detail overlays instead of pushing.
+ok(/\.winpanel\{[^}]*overflow:hidden/.test(head) && !/\.winpanel\{[^}]*overflow-y:auto/.test(head),
+  'victory panel overflow hidden, no vertical scroll');
+ok(/class="winhead"/.test(g2) && /class="winnextrow"/.test(g2),
+  'heading+coins one row, Next preview+Replay one row');
+ok(/\.winchip\.objwin,\.winchip\.reqwin\{width:auto/.test(head),
+  'Task/Goal chips shrink to content, not full-width rows');
+ok(/\.winpanel \.windetail\{position:absolute/.test(head),
+  'tap detail overlays, never adds panel height');
 console.log(fails ? fails + ' failed' : 'victory-words all passed');
 process.exit(fails ? 1 : 0);

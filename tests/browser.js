@@ -513,9 +513,13 @@ async function runFrames(page, frames, stepMs = 16.666) {
     }));
     ok(preview.text.includes('Next 2'), 'win sheet previews specific next level, 1-2 word label');
     const progressText = await page.locator('.winchips').innerText();
-    ok(progressText.includes('Momentum 🚌 2') && progressText.includes('Route 🗺️'),
+    ok(progressText.includes('🚌 2') && progressText.includes('Route 🗺️'),
       `win sheet chips one-word labels (${progressText.replace(/\n/g, ' | ')})`);
     ok(await page.locator('#windetail').isHidden(), 'win detail hidden until chip tap');
+    ok(await page.evaluate(() => { const p = document.querySelector('.winpanel');
+      return p.scrollHeight <= p.clientHeight + 1 &&
+        document.querySelector('.pmfoot').getBoundingClientRect().bottom <= innerHeight; }),
+      'victory fits one screen, no panel scroll, footer on screen');
     await page.locator('.winchip.routewin').click();
     ok((await page.locator('#windetail').innerText()).includes('District Route opens at Level 41'),
       'tap chip expands full route detail');
@@ -658,6 +662,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '.winwrap #bonusbar', 'coin bonus bar on level 45 win');
     ok((await page.locator('#winh').innerText()) === 'Coin bonus multiplier',
       'bonus heading is Coin bonus multiplier');
+    ok(await page.evaluate(() => { const p = document.querySelector('.winpanel');
+      return p.scrollHeight <= p.clientHeight + 1 &&
+        document.querySelector('.pmfoot').getBoundingClientRect().bottom <= innerHeight; }),
+      'coin bonus fits one screen, no panel scroll, footer on screen');
     await page.evaluate(() => document.querySelector('.winwrap button[data-a="bonus"]').click());
     await assertVisible(page, '.winwrap button[data-a="next"]', 'scenic win Next button after bonus tap');
     ok(await page.evaluate(() => window.__p2.save.bonus.doneSeq === window.__p2.save.bonus.seq),
