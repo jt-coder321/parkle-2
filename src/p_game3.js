@@ -128,21 +128,139 @@ function beachDeco(g,r,xl,xr,cx,cy,rx,ry,RW){
 /*@VEH@*/
 /*@3D@*/
 let visT;
-// Dec 20 (his ask): a grid vehicle may sit at its own small angle for a scattered look, but its arrow must tell the truth.
-// The arrow's path (drawn angle and spot) has to cross exactly the same vehicles as the lane it really drives along;
-// if the full tilt would show a different story, the tilt and offset are eased smaller until it matches (0 always does).
-function sweepHits(b,x,y,a){const[bl,bw]=boardSize(b),f=[Math.cos(a),Math.sin(a)],H=1400,sw={c:[x+f[0]*H,y+f[1]*H],a,hl:H,hw:bw/2*.9},out=[];
- for(const o of buses){if(o===b||o.st!=='lot')continue;const[ox,oy]=busCenter(o),[ol,ow]=boardSize(o);if(obbHit(sw,{c:[ox,oy],a:hAng(o),hl:ol/2,hw:ow/2}))out.push([(ox-x)*f[0]+(oy-y)*f[1],o.id])}
+// Angle variety (his ask, Dec 22): every grid board on levels 1-500 shows cars parked at a mix
+// of angles while the level plays exactly the same. Draw-only: logic cells, heading, lane,
+// blockers, solver and win rate never change; only the drawn angle/offset (jit/jx/jy,
+// hash-derived, never saved). Tilt boards already have full angle variety; 501+ stay straight.
+// A candidate angle is accepted only if ALL hold, else the ladder steps down (0 always passes):
+// no drawn-body overlap with neighbours/garages/barriers (1px gap, grandfathered to the
+// straight-vs-straight gap where cars already sat closer), corners inside the lot, its arrow
+// sweep crosses exactly its real lane chain, no already-settled neighbour's arrow sweep
+// changes, and its drive out passes over nothing more than the straight drive would (cheap
+// exit-path penetration check; exact routeHits is ~70ms a call, far too slow per candidate).
+// Arrow truth binds before geometry on dense boards, so dense cars land around 5-20 degrees
+// and sparse cars up to the 40 degree cap; 45 for every dense car is physically impossible
+// without shrinking cars, removing cars, overlapping bodies or lying arrows, so none happen.
+// Settle is profiled: geometry/sweep/exit checks use cached lot geometry and early exits so a
+// dense board settles in milliseconds, not seconds.
+function drawnSize(b){const[bl,bw]=boardSize(b);return vehDrawSize(b,bl,bw)}
+let _lotGeom=null,_lotGeomKey='';
+function lotGeom(b){const key=lv?lv.n+':'+L.u+':'+lv.cols+'x'+lv.rows:'';if(key!==_lotGeomKey){_lotGeomKey=key;_lotGeom=new Map()}
+ let g=_lotGeom.get(b.id);if(!g){const[cx,cy]=busCenter(b),[dl,dw]=drawnSize(b);g={cx,cy,dl,dw,dg:Math.hypot(dl,dw)/2};_lotGeom.set(b.id,g)}return g}
+function drawnOBB(b){const g=lotGeom(b);return{c:[g.cx+(b.jx||0),g.cy-2+(b.jy||0)],a:hAng(b)+(b.jit||0),hl:g.dl/2,hw:g.dw/2}}
+function straightOBB(b){const g=lotGeom(b);return{c:[g.cx,g.cy-2],a:hAng(b),hl:g.dl/2,hw:g.dw/2}}
+// signed separation between two boxes: positive is the gap, negative is overlap depth
+function obbGap(A,B){const dx=A.c[0]-B.c[0],dy=A.c[1]-B.c[1],ca=Math.cos(A.a),sa=Math.sin(A.a),cb=Math.cos(B.a),sb=Math.sin(B.a);let g=-1e9;
+ for(let k=0;k<4;k++){const x=k===0?ca:k===1?-sa:k===2?cb:-sb,y=k===0?sa:k===1?ca:k===2?sb:cb;
+  const eA=A.hl*Math.abs(ca*x+sa*y)+A.hw*Math.abs(-sa*x+ca*y),eB=B.hl*Math.abs(cb*x+sb*y)+B.hw*Math.abs(-sb*x+cb*y);
+  const v=Math.abs(dx*x+dy*y)-eA-eB;if(v>g)g=v}return g}
+function sweepHits(b,x,y,a){const g0=lotGeom(b),fx=Math.cos(a),fy=Math.sin(a),H=1400,sw={c:[x+fx*H,y+fy*H],a,hl:H,hw:g0.dw/2*.9},out=[];
+ for(const o of buses){if(o===b||o.st!=='lot')continue;const g=lotGeom(o),dx=g.cx+(o.jx||0)-x,dy=g.cy+(o.jy||0)-y,along=dx*fx+dy*fy;
+  if(along<-g.dg||along>H+g.dg||Math.abs(-dx*fy+dy*fx)>sw.hw+g.dg)continue;
+  if(obbHit(sw,{c:[g.cx+(o.jx||0),g.cy+(o.jy||0)],a:hAng(o)+(o.jit||0),hl:g.dl/2,hw:g.dw/2}))out.push([along,o.id])}
  return out.sort((p,q)=>p[0]-q[0]).map(p=>p[1]).join(',')}
 // the vehicles that really stand in its lane, in the order it would meet them (the game's own lane check)
 function laneChain(b){if(!occ||!lv)return'';const o2=occ.slice(),ids=[];for(let k=0;k<40;k++){const r=pathCheck(b,o2,lv.cols,lv.rows);if(r.ok||!(r.blocker>=0&&r.blocker<10000))break;const q=buses[r.blocker];if(!q||q.st!=='lot'||ids.includes(q.id))break;ids.push(q.id);cellsOf(q).forEach(([x,y])=>{o2[y*lv.cols+x]=-1})}return ids.join(',')}
-function settleJit(b){if(b.tilt||b.belt){b.jit=b.jx=b.jy=0;return}const[cx,cy]=busCenter(b),A=hAng(b),want=laneChain(b),j0=b.jit,x0=b.jx,y0=b.jy,px=-Math.sin(A),py=Math.cos(A);
- // keep as much of the scattered tilt as possible; if needed, slide it a few pixels sideways so the arrow's path meets
- // exactly the vehicles that really block its lane, in the same order (and nothing at all when its lane is clear)
- // and its drive away from the lot must not pass over anything more than the straight drive would
- b.jit=b.jx=b.jy=0;let w0=3;try{w0=Math.max(3,routeHits(b,2).worst)}catch(e){}const routeOk=()=>{try{return routeHits(b,2).worst<=w0}catch(e){return true}};
- for(const s of[1,.75,.5,.3,.15,0])for(const d of(bigCars()?[0,2,-2]:[0,2,-2,4,-4,6,-6,8,-8])){const ax=x0*s+px*d,ay=y0*s+py*d;if(sweepHits(b,cx+ax,cy+ay,A+j0*s)===want){b.jit=j0*s;b.jx=ax;b.jy=ay;if(routeOk()){b.jok=1;return}}}
- b.jit=0;b.jx=b.jy=0;b.jok=0}
+// cheap drive-out penetration: straight out along the arrow to the lot edge, round the
+// outside to the top, then to a bay; same sampling/penetration shape as routeHits, no Dubins
+function exitWorst(b,x,y,a,obs,cap){const g0=lotGeom(b),fx=Math.cos(a),fy=Math.sin(a),{rx0,ry0,rx1,ry1}=L;
+ let t=1e9;if(fx>1e-6)t=Math.min(t,(rx1-x)/fx);if(fx<-1e-6)t=Math.min(t,(rx0-x)/fx);if(fy>1e-6)t=Math.min(t,(ry1-y)/fy);if(fy<-1e-6)t=Math.min(t,(ry0-y)/fy);
+ t=Math.max(0,t);const E=[x+fx*t,y+fy*t],pts=[[x,y],E];
+ if(Math.abs(E[1]-ry0)>=.6){const side=Math.abs(E[0]-rx0)<.6?rx0:Math.abs(E[0]-rx1)<.6?rx1:(E[0]-rx0<rx1-E[0]?rx0:rx1);
+  if(Math.abs(E[1]-ry1)<.6)pts.push([side,ry1]);pts.push([side,ry0])}
+ pts.push(slotCenter(2));
+ const r=g0.dw*.45;let worst=0,skip=g0.dl*.6;
+ for(let i=1;i<pts.length;i++){const[ax,ay]=pts[i-1],[bx,by]=pts[i],seg=Math.hypot(bx-ax,by-ay);if(seg<.5)continue;
+  const hx=(bx-ax)/seg,hy=(by-ay)/seg;
+  for(let d=0;d<=seg;d+=6){if(skip>0){skip-=6;continue}const px0=ax+hx*d,py0=ay+hy*d;
+   for(const k of[-.3,0,.3]){const px=px0+hx*g0.dl*k,py=py0+hy*g0.dl*k;
+    for(const o of obs){const dx=px-o.x,dy=py-o.y;if(dx*dx+dy*dy>o.reach*o.reach)continue;
+     const lx=Math.abs(dx*o.c+dy*o.s)-o.hl,ly=Math.abs(-dx*o.s+dy*o.c)-o.hw;
+     const v=r-(Math.hypot(Math.max(lx,0),Math.max(ly,0))+Math.min(Math.max(lx,ly),0));
+     if(v>worst){worst=v;if(worst>cap)return worst}}}}}
+ return worst}
+const ANG_WANT=[35,15,25,12,40,18,30,10],ANG_LADDER=[40,35,30,25,20,15,12,10,8,6,5,4,3,2,0],ANG_OFF=[[0,0],[2,0],[-2,0],[0,2],[0,-2],[2,2],[2,-2],[-2,2],[-2,-2]];
+function settleJit(b){if(b.tilt||b.belt||b.st!=='lot'||!lv||lv.n>500){b.jit=b.jx=b.jy=0;b.jok=1;return} // levels 1-500 only; 501+ stay straight
+ const g0=lotGeom(b),cx=g0.cx,cy=g0.cy,A=hAng(b),want=laneChain(b),wantIds=want?want.split(',').map(Number):[],wantSet=new Set(wantIds);
+ const fx=Math.cos(A),fy=Math.sin(A),px=-fy,py=fx,dl=g0.dl,dw=g0.dw,base=straightOBB(b);
+ const bex=base.hl*Math.abs(fx)+base.hw*Math.abs(fy),bey=base.hl*Math.abs(fy)+base.hw*Math.abs(fx);
+ const[lotX0,lotY0,lotX1,lotY1]=cellBox(0,0,lv.cols,lv.rows);
+ const bx0=Math.min(lotX0,cx-bex),bx1=Math.max(lotX1,cx+bex),by0=Math.min(lotY0,cy-2-bey),by1=Math.max(lotY1,cy-2+bey);
+ // obstacles that must keep their gap: drawn neighbours plus garage/barrier rects,
+ // each grandfathered to however close the straight car already sat
+ const obs=[],exitObs=[];
+ for(const o of buses){if(o===b||o.st!=='lot')continue;const g=lotGeom(o),dist=Math.hypot(g.cx-cx,g.cy-cy);
+  const oa=hAng(o)+(o.jit||0);
+  exitObs.push({x:g.cx+(o.jx||0),y:g.cy+(o.jy||0),c:Math.cos(oa),s:Math.sin(oa),hl:g.dl/2,hw:g.dw/2,reach:g.dg+dw});
+  if(dist>150)continue;
+  obs.push({obb:drawnOBB(o),req:Math.max(0,Math.min(1,obbGap(base,straightOBB(o)))),reach:g0.dg+g.dg+3,dist})}
+ for(const g of gars){const u=L.u,r={c:[gpx(g.x+g.w/2),gpy(g.y+g.h/2)-2],a:0,hl:g.w*u/2,hw:g.h*u/2};
+  obs.push({obb:r,req:Math.max(0,Math.min(1,obbGap(base,r))),reach:1e9,dist:0});
+  exitObs.push({x:r.c[0],y:r.c[1]+2,c:1,s:0,hl:r.hl,hw:r.hw,reach:Math.hypot(r.hl,r.hw)+dw})}
+ for(const br of bars){if(br.open)continue;const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]),[x0,y0,x1,y1]=cellBox(Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1);
+  const r={c:[(x0+x1)/2,(y0+y1)/2-2],a:0,hl:(x1-x0)/2,hw:(y1-y0)/2};
+  obs.push({obb:r,req:Math.max(0,Math.min(1,obbGap(base,r))),reach:1e9,dist:0});
+  exitObs.push({x:r.c[0],y:r.c[1]+2,c:1,s:0,hl:r.hl,hw:r.hw,reach:Math.hypot(r.hl,r.hw)+dw})}
+ if(lv.split&&!partOpen){const r={c:[(lotX0+lotX1)/2,gpy(lv.split)-2],a:0,hl:(lotX1-lotX0)/2,hw:1.5};
+  obs.push({obb:r,req:Math.max(0,Math.min(1,obbGap(base,r))),reach:1e9,dist:0})}
+ for(const a of arcs){const v=buses[a.bid];if(!v||v.st!=='lot')continue;
+  const xs=a.cells.map(c=>c[0]),ys=a.cells.map(c=>c[1]);let[x0,y0,x1,y1]=cellBox(Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1);
+  if(x1-x0<y1-y0){x0-=4;x1+=4}else{y0-=4;y1+=4}
+  const r={c:[(x0+x1)/2,(y0+y1)/2-2],a:0,hl:(x1-x0)/2,hw:(y1-y0)/2};
+  obs.push({obb:r,req:Math.max(0,Math.min(1,obbGap(base,r))),reach:1e9,dist:0})}
+ // already-settled neighbours whose arrow sweep this car could enter or leave: their shown
+ // path must not change when this car takes its (new) angle, measured against the pose it
+ // has right now (straight if never settled); unsettled cars settle later against it.
+ // Only this car's membership/order in their sweep can change, so check that directly.
+ if(b.jit===undefined)b.jit=b.jx=b.jy=0;
+ const others=[];
+ for(const o of buses){if(o===b||o.st!=='lot'||o.tilt||o.belt||o.jit===undefined)continue;
+  const g=lotGeom(o),ox=g.cx+(o.jx||0),oy=g.cy+(o.jy||0),oa=hAng(o)+(o.jit||0),ofx=Math.cos(oa),ofy=Math.sin(oa);
+  const strip={c:[ox+ofx*700,oy+ofy*700],a:oa,hl:700,hw:g.dw/2*.9};
+  if(!obbHit({c:strip.c,a:oa,hl:700,hw:strip.hw+18},{c:[cx,cy],a:A,hl:dl/2+12,hw:dw/2+12}))continue;
+  const lc=laneChain(o),chain=lc?lc.split(',').map(Number):[]; // target is the truth, not the current sweep
+  const alongOf=id=>{const q=buses[id],qg=lotGeom(q);return(qg.cx+(q.jx||0)-ox)*ofx+(qg.cy+(q.jy||0)-oy)*ofy};
+  others.push({strip,ofx,ofy,ox,oy,wasIn:chain.includes(b.id),
+   wasPos:chain.filter(id=>id!==b.id&&alongOf(id)<alongOf(b.id)).length,
+   otherAlongs:chain.filter(id=>id!==b.id).map(alongOf)})}
+ const w0=Math.max(3,exitWorst(b,cx,cy,A,exitObs,1e9));let exitFails=0;
+ const wantDeg=ANG_WANT[hashStr(lv.n+':av:'+b.id)%ANG_WANT.length];
+ // one sign per neighbourhood (alternating signs car-by-car reads worse and fits worse)
+ const sgn=hashStr(lv.n+':as:'+Math.floor(b.x/7)+':'+Math.floor(b.y/7))%2?1:-1;
+ for(const mag of[wantDeg,...ANG_LADDER.filter(m=>m<wantDeg)])for(const sg of[sgn,-sgn]){
+  const jit=sg*mag*Math.PI/180,ca=Math.cos(A+jit),sa=Math.sin(A+jit);
+  const ex=dl/2*Math.abs(ca)+dw/2*Math.abs(sa),ey=dl/2*Math.abs(sa)+dw/2*Math.abs(ca);
+  for(const[lat,lon]of ANG_OFF){
+  const jx=px*lat+fx*lon,jy=py*lat+fy*lon;
+  if(cx+jx-ex<bx0||cx+jx+ex>bx1||cy-2+jy-ey<by0||cy-2+jy+ey>by1)continue;
+  const cand={c:[cx+jx,cy-2+jy],a:A+jit,hl:dl/2,hw:dw/2};
+  let ok=true;for(const q of obs){if(q.dist>q.reach)continue;if(obbGap(cand,q.obb)<q.req-1e-6){ok=false;break}}
+  if(!ok)continue;
+  // own arrow sweep must cross exactly the real lane chain, in order (early exit on a stranger)
+  const sw={c:[cx+jx+ca*1400,cy+jy+sa*1400],a:A+jit,hl:1400,hw:dw/2*.9},hits=[];
+  for(const o of buses){if(o===b||o.st!=='lot')continue;const g=lotGeom(o),dx=g.cx+(o.jx||0)-cx-jx,dy=g.cy+(o.jy||0)-cy-jy,along=dx*ca+dy*sa;
+   if(along<-g.dg||Math.abs(-dx*sa+dy*ca)>sw.hw+g.dg)continue;
+   if(obbHit(sw,{c:[g.cx+(o.jx||0),g.cy+(o.jy||0)],a:hAng(o)+(o.jit||0),hl:g.dl/2,hw:g.dw/2})){
+    if(!wantSet.has(o.id)){ok=false;break}hits.push([along,o.id])}}
+  if(!ok||hits.length!==wantIds.length)continue;
+  hits.sort((p,q)=>p[0]-q[0]);if(hits.some((h,i)=>h[1]!==wantIds[i]))continue;
+  for(const t of others){
+   const inNow=obbHit(t.strip,{c:[cx+jx,cy+jy],a:A+jit,hl:dl/2,hw:dw/2});
+   if(inNow!==t.wasIn){ok=false;break}
+   if(inNow){const along=(cx+jx-t.ox)*t.ofx+(cy+jy-t.oy)*t.ofy;
+    if(t.otherAlongs.filter(v=>v<along).length!==t.wasPos){ok=false;break}}}
+  if(!ok)continue;
+   // route proxy only on the final candidate, capped
+  if(exitWorst(b,cx+jx,cy+jy,A+jit,exitObs,w0)>w0){exitFails++;continue}
+  b.jit=jit;b.jx=jx;b.jy=jy;b.jok=1;return}}
+ b.jit=b.jx=b.jy=0;b.jok=sweepHits(b,cx,cy,A)===want?1:0}
+// settle every lot car before the first draw, in a fixed hash order, so no car is ever drawn
+// against an unsettled neighbour and the board is identical on every load
+function settleAllJit(){if(!lv)return;_lotGeomKey='';const lot=buses.filter(b=>b.st==='lot'&&!b.tilt&&!b.belt);
+ lot.sort((a,b)=>hashStr(lv.n+':ao:'+a.id)-hashStr(lv.n+':ao:'+b.id));
+ for(const b of lot)if(b.jit===undefined)settleJit(b);
+ for(const b of buses)if(b.jit===undefined){b.jit=b.jx=b.jy=0;b.jok=1}}
+function resettleAllJit(){for(const b of buses)if(b.st==='lot'&&!b.tilt&&!b.belt)b.jit=undefined;settleAllJit()}
 function drawRider(x,y,ci,k,lift,hx,hy,lean){lift=lift||0;if(G3&&G3.rec){rid3(x,y,ci,k,lift,hx,hy,lean);y-=lift;
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}
  const S=SPR[ci];k=k||1;y-=lift;ctx.drawImage(S.c,x-S.ax*k,y-S.ay*k,S.w*k,S.h*k)}
@@ -208,12 +326,12 @@ function drawArches(){const u=L.u;for(const a of arcs){const xs=a.cells.map(c=>c
  ctx.fillStyle=LIGHT[a.c];ctx.globalAlpha=.3;rr(x0+3,y0+2,x1-x0-6,y1-y0-6,4);ctx.fill();ctx.globalAlpha=.92;
  const cx=(x0+x1)/2,cy=(y0+y1)/2;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,6.5,0,7);ctx.fill();if(symOn())drawSym(ctx,a.c,cx,cy,4.2);else{ctx.fillStyle=k.c;ctx.beginPath();ctx.arc(cx,cy,4.5,0,7);ctx.fill()}ctx.globalAlpha=1}}
 // lot extras: tandem chains, traffic light counters, heavy marks
-function drawLotExtras(lot){const P={};for(const[b,cx,cy]of lot)P[b.id]=[cx,cy];
- for(const[b,cx,cy]of lot){if(b.tan===undefined||b.tan<b.id||!P[b.tan])continue;const[ex,ey]=P[b.tan];
+function drawLotExtras(lot){const P={};for(const[b,cx,cy]of lot)P[b.id]=[cx+(b.jx||0),cy+(b.jy||0)];
+ for(let[b,cx,cy]of lot){cx+=(b.jx||0);cy+=(b.jy||0);if(b.tan===undefined||b.tan<b.id||!P[b.tan])continue;const[ex,ey]=P[b.tan];
   ctx.strokeStyle='#4b5170';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cx,cy-2);ctx.lineTo(ex,ey-2);ctx.stroke();ctx.strokeStyle='#c9ccd8';ctx.lineWidth=2.5;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(cx,cy-2);ctx.lineTo(ex,ey-2);ctx.stroke();ctx.setLineDash([]);
   const mx=(cx+ex)/2,my=(cy+ey)/2-2;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx,my,6,0,7);ctx.fill();ctx.strokeStyle='#4b5170';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx-1.8,my,2.4,0,7);ctx.arc(mx+1.8,my,2.4,0,7);ctx.stroke()}
  const left=3-dep%3;
- for(const[b,cx,cy]of lot){
+ for(let[b,cx,cy]of lot){cx+=(b.jx||0);cy+=(b.jy||0);
   if(b.lt){const x=cx,y=cy-2-Math.min(14,L.u*1.1);ctx.fillStyle='#2b3046';rr(x-12,y-6,24,12,5);ctx.fill();const on=left===1?'#ffb020':'#3fd96b';
    ctx.fillStyle=on;ctx.beginPath();ctx.arc(x-5.5,y,3.2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 10px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(left,x+4.5,y+.5)}
   if(b.heavy&&!b.hid&&!(b.lock>dep)){const x=cx,y=cy-2+Math.min(13,L.u*1.05);ctx.fillStyle='#2b3046';rr(x-11,y-6,22,12,5);ctx.fill();ctx.fillStyle='#fff';ctx.font='700 9px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('2P',x,y+.5)}}}
@@ -268,8 +386,11 @@ function render(){
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
   if(b.drv){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
-  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.jx=b.jy=0;settleJit(b)} // no scatter jitter: full-size cars keep their breathing gap on every map
-  drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
+  if(b.jit===undefined)settleJit(b); // normally pre-settled for the whole lot in startLevel
+  const je=(1-Math.max(b.drv||0,b.roll||0)**2)*(b.pop===undefined?1:b.pop); // angle eases in as a wave/garage/back car stops, never crabbing on the way in
+  const fe=b.spin?1-(b.spin*b.spin*(3-2*b.spin)):1; // flip: ease from the old angle to the new settled angle with the spin
+  const jitD=((b.jitFrom||0)*(1-fe)+(b.jit||0)*fe)*je,jxD=((b.jxFrom||0)*(1-fe)+(b.jx||0)*fe)*je,jyD=((b.jyFrom||0)*(1-fe)+(b.jy||0)*fe)*je;
+  drawVehicle(b,cx+jxD,cy-2+jyD,hAng(b)+sp+jitD,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}
@@ -316,7 +437,7 @@ function render(){
  for(const j of jumpers){let x,y,k=1;if(j.del>0){x=j.x;y=j.y}else{const p=routeAt(j.rt,j.d);x=p.x;y=p.y;} // riders keep their full size all the way into the vehicle
   const rem2=j.del>0?99:j.rt.tot-j.d,hop=!reduced&&save.fx!==false&&rem2<16?Math.sin((1-rem2/16)*Math.PI)*3.5:0;{const p2=j.del>0?null:routeAt(j.rt,Math.min(j.rt.tot,j.d+3));let hx=0,hy=1;if(p2){const dd=Math.hypot(p2.x-x,p2.y-y);if(dd>.01){hx=(p2.x-x)/dd;hy=(p2.y-y)/dd}}
   drawRider(x,y+3,j.c,k,(reduced?0:Math.pow(Math.sin(j.d/9+j.j*3),2)*.55)+hop,hx,hy,reduced||j.del>0?0:.17)}}
- for(const f of fx){if(f.k==='blk'){const b=buses[f.b];if(b&&b.st==='lot'){const[cx,cy]=busCenter(b),a=hAng(b),[bl,bw]=boardSize(b),still=reduced||save.fx===false;
+ for(const f of fx){if(f.k==='blk'){const b=buses[f.b];if(b&&b.st==='lot'){let[cx,cy]=busCenter(b);cx+=(b.jx||0);cy+=(b.jy||0);const a=hAng(b)+(b.jit||0),[bl,bw]=boardSize(b),still=reduced||save.fx===false;
    const al=still?.9:Math.min(1,(1-f.t/f.life)*2),pulse=still?0:Math.sin(time*14)*1.6;
    const x0=cx+Math.cos(a)*bl*.3,y0=cy-2+Math.sin(a)*bl*.3,x1=cx+Math.cos(a)*(f.dist+bl/2),y1=cy-2+Math.sin(a)*(f.dist+bl/2);
    ctx.save();ctx.globalAlpha=al;ctx.lineCap='round';
@@ -325,9 +446,9 @@ function render(){
    ctx.strokeStyle='#fff';ctx.lineWidth=3.4;ctx.beginPath();
    ctx.moveTo(x1-5,y1-5);ctx.lineTo(x1+5,y1+5);ctx.moveTo(x1+5,y1-5);ctx.lineTo(x1-5,y1+5);ctx.stroke();
    const o=f.blk>=0?buses[f.blk]:null;
-   if(o&&o.st==='lot'){const[ox2,oy2]=busCenter(o),[ol,ow]=boardSize(o);ctx.strokeStyle='#ff5f45';ctx.lineWidth=3;
-    ctx.beginPath();ctx.ellipse(ox2+(o.jx||0),oy2-2+(o.jy||0),ol/2+5+pulse,ow/2+7+pulse,hAng(o),0,7);ctx.stroke();
-    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(ox2+(o.jx||0),oy2-2+(o.jy||0),ol/2+9+pulse,ow/2+11+pulse,hAng(o),0,7);ctx.stroke()}
+   if(o&&o.st==='lot'){const[ox2,oy2]=busCenter(o),[ol,ow]=drawnSize(o);ctx.strokeStyle='#ff5f45';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(ox2+(o.jx||0),oy2-2+(o.jy||0),ol/2+5+pulse,ow/2+7+pulse,hAng(o)+(o.jit||0),0,7);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(ox2+(o.jx||0),oy2-2+(o.jy||0),ol/2+9+pulse,ow/2+11+pulse,hAng(o)+(o.jit||0),0,7);ctx.stroke()}
    ctx.restore()}}
   else if(f.k==='spark'){const t=f.t/f.life;ctx.globalAlpha=Math.sin(Math.PI*Math.min(1,t));ctx.fillStyle=f.c;
    if(f.gold){const r=(f.r||2.5)*(1+Math.sin(f.t*22)*.35),w=r*.32;ctx.beginPath();ctx.moveTo(f.x,f.y-r);ctx.quadraticCurveTo(f.x,f.y,f.x+r,f.y);ctx.quadraticCurveTo(f.x,f.y,f.x,f.y+r);ctx.quadraticCurveTo(f.x,f.y,f.x-r,f.y);ctx.quadraticCurveTo(f.x,f.y,f.x,f.y-r);ctx.fill();ctx.beginPath();ctx.arc(f.x,f.y,w,0,7);ctx.fill()}
@@ -379,7 +500,7 @@ function render(){
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle='#fff';ctx.fillText(f.label,bx,by+3);ctx.restore()}
  // first-level hint + solver-valid relief hint
- if(hintBus>=0&&state==='play'&&buses[hintBus]){const b=buses[hintBus];const[cx,cy]=busCenter(b);const bob=motionStill()?0:Math.sin(time*5)*5;
+ if(hintBus>=0&&state==='play'&&buses[hintBus]){const b=buses[hintBus];let[cx,cy]=busCenter(b);cx+=(b.jx||0);cy+=(b.jy||0);const bob=motionStill()?0:Math.sin(time*5)*5;
   const reliefHint=typeof reliefRun!=='undefined'&&reliefRun.hintId===hintBus;
   if(reliefHint){ctx.save();ctx.strokeStyle='#3fc94b';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,30,0,7);ctx.stroke();
    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,35,0,7);ctx.stroke();ctx.restore()}
@@ -402,12 +523,12 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
 let last=performance.now(),nsWas=false,bootFramed=false;
 function frame(now){window.__p2frame=now;if(!bootFramed){bootFramed=true;try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
  const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?2:4);if(state==='won'&&!preGen)prepNextBg()}
-addEventListener('resize',layout);
+let _rzTm=0;addEventListener('resize',()=>{layout();clearTimeout(_rzTm);_rzTm=setTimeout(()=>{if(lv&&state==='play')resettleAllJit()},180)});
 layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestAnimationFrame(frame);
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));

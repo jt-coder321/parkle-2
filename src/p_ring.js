@@ -21,7 +21,7 @@ function ringRoute(b,si){
 
 // test helper: how much of a vehicle's trip to a bay passes over other vehicles, garages, barriers or the belt
 function routeHits(b,si){const rt=ringRoute(b,si),[bl,bw]=boardSize(b),hits=new Set();let worst=0;
- const obs=[];for(const o of buses){if(o===b||o.st!=='lot')continue;const[x,y]=busCenter(o),[l,w]=boardSize(o);obs.push({k:'veh'+o.id,x,y,a:hAng(o),hl:l/2,hw:w/2})}
+ const obs=[];for(const o of buses){if(o===b||o.st!=='lot')continue;const[x,y]=busCenter(o),[l,w]=typeof vehDrawSize==='function'?vehDrawSize(o,...boardSize(o)):boardSize(o);obs.push({k:'veh'+o.id,x:x+(o.jx||0),y:y+(o.jy||0),a:hAng(o)+(o.jit||0),hl:l/2,hw:w/2})}
  for(const g of gars){const u=L.u;obs.push({k:'gar'+g.id,x:gpx(g.x+g.w/2),y:gpy(g.y+g.h/2),a:0,hl:g.w*u/2,hw:g.h*u/2})}
  for(const br of bars){if(br.open)continue;const u=L.u,xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]),x0=Math.min(...xs),x1=Math.max(...xs)+1,y0=Math.min(...ys),y1=Math.max(...ys)+1;const[a0,b0,a1,b1]=cellBox(x0,y0,x1,y1);obs.push({k:'bar'+br.id,x:(a0+a1)/2,y:(b0+b1)/2,a:0,hl:(a1-a0)/2,hw:(b1-b0)/2})}
  if(belt&&L.beltTop>=0&&!b.belt){const u=L.u;obs.push({k:'belt',x:(L.gx+gpx(lv.cols))/2,y:gpy(L.beltTop)+2.6*u,a:0,hl:(gpx(lv.cols)-L.gx)/2,hw:2.6*u})}
