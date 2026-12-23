@@ -17,10 +17,13 @@ cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  if(id>=0&&!(buses[id]&&buses[id].st==='lot'))id=-1; // a garage or barrier cell holds 10000+ or 20000+, not a vehicle
  if(id<0){let bd=Math.max(L.cs*.45,16); // vehicles are small now, so a near miss still counts
 for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=boardSize(b);const A=hAng(b),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx,dy=y-cy,lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<bd){bd=d;id=b.id}}}
- if(id>=0)busTap(buses[id]);else if(pick){pick=false;updateBar()}
+ if(id>=0)busTap(buses[id]);else if(pick||pullPick){pick=false;pullPick=false;updateBar()}
 });
 function slotTap(i){const sl=slots[i];
- if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('VIP opens Lv '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast('Lift · '+BOOST[0].cost+' coins');return}pick=!pick;sfx('ui');if(pick)toast('→ VIP',1400);updateBar();return}
+ if(pullPick){const b=sl.bus>=0?buses[sl.bus]:null;
+  if(b&&b.st==='park'&&wantsMore(b)&&pullCandidates(b).length)applyPull(i);
+  else{pullPick=false;updateBar()}return}
+ if(sl.k==='vip'){if(lv.n<BOOST[0].lv){toast('VIP opens Lv '+BOOST[0].lv);return}if(sl.bus>=0)return;if(!pick&&!canPay('lift',BOOST[0].cost)){toast('Lift · '+BOOST[0].cost+' coins');return}pullPick=false;pick=!pick;sfx('ui');if(pick)toast('→ VIP',1400);updateBar();return}
  if(sl.k==='lock'&&!sl.open){if(lv.n>=BOOST[1].lv&&(free.spot||(save.ch.spot||0)>0)){pay('spot',0);openSpot(i)}else unlockAsk(i)}}
 function unlockCost(){return 20+unlockCount*10}
 function unlockAsk(i){const c=unlockCost(),can=save.coins>=c;state='paused';
@@ -33,6 +36,7 @@ function pay(k,cost){const r=pay0(k,cost);if(r){if(reliefRun.hintId>=0)clearReli
 function pay0(k,cost){if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
 function canPay(k,cost){return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
+ if(pullPick){pullPick=false;updateBar();return} // tapping the lot cancels Pull, never sends a car by accident
  if((b.st!=='lot'&&b.st!=='belt')||b.bump||b.drv>0||b.drvT>0)return;tapped=true;lastAct=lvT; // a wave car still driving in can't be tapped until it stops
  if(reliefRun.hintId>=0&&b.id!==reliefRun.hintId)clearReliefHint();
  if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');toast('Clear front first');return}
@@ -77,8 +81,11 @@ function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<b
  if(bo.k==='lift'){slotTap(0);return}
  const c=costOf(bo);if(!canPay(bo.k,c)){toast(bo.name+' · '+c+' coins');return}
  if(bo.k==='spot'){const li=slots.findIndex(x=>!x.open);if(li<0){toast('All spots open');return}pay('spot',c);openSpot(li);updateBar();return}
- if(bo.k==='sort'){const need=needColors();if(!need.size){toast('Park first');return}
-  pay('sort',c);sortRing(need);sfx('coin');updateBar();return}
+ if(bo.k==='pull'){if(pullPick){pullPick=false;updateBar();return}
+  const tg=pullTargets();
+  if(!tg.length){toast(slots.some(sl=>sl.bus>=0&&buses[sl.bus].st==='park'&&wantsMore(buses[sl.bus]))?'No riders yet':'Park first');return}
+  if(tg.length===1){applyPull(tg[0]);return}
+  pick=false;pullPick=true;sfx('ui');toast('🧲 Tap a car',1600);updateBar();return}
  if(bo.k==='mix'){if(!mixLot()){toast('Nothing to mix');return}pay('mix',c);sfx('lift');toast('🎨 Mixed!');updateBar()}}
 // Mix: shuffle colors among lot and garage vehicles with the same seat count, so every rider still has a ride
 function mixLot(){const grp={};for(const b of buses)if((b.st==='lot'||b.st==='gar'||b.st==='belt')&&b.color!==LIMO&&b.pc===undefined)(grp[b.cap]=grp[b.cap]||[]).push(b);
@@ -86,13 +93,37 @@ function mixLot(){const grp={};for(const b of buses)if((b.st==='lot'||b.st==='ga
  for(const k in grp){const g=grp[k];if(g.length<2)continue;const cs=g.map(b=>b.color);for(let t=0;t<6;t++){shuffle(r,cs);if(cs.some((c,i)=>c!==g[i].color))break}
   g.forEach((b,i)=>{if(b.color!==cs[i]){b.color=cs[i];ch=true;if(b.st==='lot'){b.pop=0;const[cx,cy]=busCenter(b);for(let q=0;q<6;q++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*140,vy:(Math.random()-.5)*140,t:0,life:.45,c:COL[b.color].c})}}})}
  return ch}
+// Pull (replaces Sort, v5.54): tap Pull, then tap a parked bay car (auto
+// when only one can take riders). That car's matching riders jump to the
+// front of the line and board it first. Sort only moved ring cells, and
+// the line re-packed by arrival order, so it felt like it did nothing;
+// Pull changes the order itself (seq) and marks the riders for that car.
 function needColors(){const n=new Set();for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&wantsMore(b))n.add(b.color)}return n}
-function sortRing(need){ // riders for parked vehicles move to the rows that reach the gate first
- const rp=rowPos();const rows=[...Array(NR).keys()].sort((a,b)=>((L.sG-(a*ROWR+phi))%RT+RT)%RT-((L.sG-(b*ROWR+phi))%RT+RT)%RT);
- const all=ring.map((q,i)=>q&&{q,i}).filter(Boolean);const first=all.filter(o=>need.has(o.q.c)),rest=all.filter(o=>!need.has(o.q.c));
- const list=first.concat(rest);ring.fill(null);let k=0;
- for(const r of rows)for(let l=0;l<NLR&&k<list.length;l++,k++){const{q}=list[k];q.ox=q.oy=0;ring[r*NLR+l]=q} // display walks the arc to the new cell, no straight offset
- toast('Sorted!')}
+function pullCandidates(b){const out=[];
+ for(const q of ring)if(q&&canBoard(q,b))out.push(q);
+ for(const F of feeders)for(const q of F.q)if(canBoard(q,b))out.push(q);
+ return out.sort((x,y)=>x.seq-y.seq)}
+function clearStalePull(){const live=q=>{if(q.pull===undefined)return;const b=buses[q.pull];
+  if(!b||b.st!=='park'||!wantsMore(b))delete q.pull};
+ for(const q of ring)if(q)live(q);for(const F of feeders)for(const q of F.q)live(q)}
+function pullTargets(){clearStalePull();const out=[],seen=new Set();
+ slots.forEach((sl,i)=>{if(sl.bus<0||seen.has(sl.bus))return;const b=buses[sl.bus];
+  if(b.st==='park'&&wantsMore(b)&&pullCandidates(b).length){seen.add(sl.bus);out.push(i)}});
+ return out}
+function applyPull(i){const sl=slots[i],b=sl&&sl.bus>=0?buses[sl.bus]:null;
+ if(!b||b.st!=='park'||!wantsMore(b)){pullPick=false;updateBar();return false}
+ const cand=pullCandidates(b).slice(0,Math.max(0,b.cap-b.res));
+ if(!cand.length){pullPick=false;toast('No riders yet');updateBar();return false}
+ if(!pay('pull',BOOST[2].cost)){pullPick=false;toast('Pull · '+BOOST[2].cost+' coins');updateBar();return false}
+ pullPick=false;
+ seqMin-=cand.length;cand.forEach((q,k)=>{q.seq=seqMin+k;q.pull=b.id}); // front of the whole line, in order
+ // the magnet takes them now: out of the loop or the road line, walking
+ // the usual route through the opening to the car (no teleport)
+ for(const q of cand){const ri=ring.indexOf(q);
+  if(ri>=0){ring[ri]=null;ringN--}
+  else for(const F of feeders){const fi=F.q.indexOf(q);if(fi>=0)F.q.splice(fi,1)}
+  onBoard(q,b);release(q,q.dx??q.x,q.dy??q.y,b);delete q.pull}
+ sfx('coin');toast('🧲 Pulled!');updateBar();return true}
 $('b0').onclick=()=>boost(0);$('b1').onclick=()=>boost(1);$('b2').onclick=()=>boost(2);$('b3').onclick=()=>boost(3);
 
 // ===== the crowd loop =====
@@ -315,7 +346,8 @@ function updateCrowd(dt){
      // a rider still stepping onto the loop counts by the spot it is heading for, so a fresh row is not carried past the exit
      const cs=q.ent?arcProject(...cellXY(RP,Math.floor(k/NLR),k%NLR))[0]:q.ds;
      const gd=cs!==undefined?wrapArc(cs-L.sG):0,atGate=cs!==undefined?gd>-ROWT*1.6&&gd<ROWT*3.4:qy>yb2;
-     if(!(rush||atGate||(lv.feats.gates&&qy<yt2)))continue;nAt++;const key=gd>ROWT*1.6?q.seq-1e15:q.seq;if(key<bs){bs=key;bi=k;bg=gd}}
+     const pulled=q.pull===b.id&&!q.ent;
+     if(!(rush||pulled||atGate||(lv.feats.gates&&qy<yt2)))continue;nAt++;const key=pulled?q.seq-2e15:gd>ROWT*1.6?q.seq-1e15:q.seq;if(key<bs){bs=key;bi=k;bg=gd}}
     if(bi<0){if(due)b.gNext=time+.05/BOARD_K;break}
     // a rider about to slip past the exit never waits for the boarding beat: no one rides another lap
     if(!due&&!(cs0(bg)))break;
@@ -1831,7 +1863,7 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
 // 28 buttons, 28 unique colors, no repeats. Visual only; handlers, save,
 // progress and HUD are untouched. decorateButtons tags known menu buttons
 // with data-mb (CSS paints the unique color) and the fixed icon.
-const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],sort:['🔀','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
+const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],pull:['🧲','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
 const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause'};
 const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins',spot:'spot'};
 function mbKeyFor(b){
@@ -1846,7 +1878,7 @@ function mbKeyFor(b){
  if(t==='resume'||t==='keep playing')return'resume';if(/^restart/.test(t))return'restart';
  if(t==='back')return'back';if(t==='close'||t==='not now')return'close';if(/^next/.test(t))return'next';
  if(/^sound/.test(t))return'sound';if(t==='music')return'music';if(t==='vibration')return'vibration';
- if(t==='lift')return'lift';if(t==='spot')return'spot';if(t==='sort')return'sort';if(t==='mix')return'mix';
+ if(t==='lift')return'lift';if(t==='spot')return'spot';if(t==='pull')return'pull';if(t==='mix')return'mix';
  if(/back up|copy code/.test(t))return'backup';if(/^restore/.test(t))return'restore';
  if(t==='share')return'share';if(/coins/.test(t))return'coins';return null}
 function decorateButtons(root){
@@ -1893,7 +1925,7 @@ const MECH_INTRO=[
  {k:'gar',lv:6,icon:'🏠',name:'Garage',line:'Next rolls out.'},
  {k:'spot',lv:6,icon:'🅿️',name:'Spot',line:'+1 bay.'},
  {k:'turn',lv:8,icon:'↩️',name:'Turning',line:'Tap blocked to flip.'},
- {k:'sort',lv:8,icon:'🧑',name:'Sort',line:'Riders first.'},
+ {k:'pull',lv:8,icon:'🧲',name:'Pull',line:'Tap a bay car.'},
  {k:'bar',lv:9,icon:'🚧',name:'Barriers',line:'Lift later.'},
  {k:'belt',lv:11,icon:'🎞️',name:'Belt',line:'Tap when clear.'},
  {k:'limo',lv:12,icon:'🎩',name:'Limo',line:'VIP riders.'},
@@ -1961,7 +1993,7 @@ function howToMenu(back){
   +'<div class="pmsec">Boosters</div><div class="pmminis">'
   +'<div class="pmmini"><span class="pmic lift" aria-hidden="true">\u2191</span><span class="pmgrow"><span class="pmt">Lift</span><span class="pmd">To VIP spot</span></span></div>'
   +'<div class="pmmini"><span class="pmic spot" aria-hidden="true">P</span><span class="pmgrow"><span class="pmt">Spot</span><span class="pmd">+1 bay</span></span></div>'
-  +'<div class="pmmini"><span class="pmic sort" aria-hidden="true">\u21A9</span><span class="pmgrow"><span class="pmt">Sort</span><span class="pmd">Riders first</span></span></div>'
+  +'<div class="pmmini"><span class="pmic pull" aria-hidden="true">\u{1F9F2}</span><span class="pmgrow"><span class="pmt">Pull</span><span class="pmd">Tap a bay car</span></span></div>'
   +'<div class="pmmini"><span class="pmic mix" aria-hidden="true">\u21C4</span><span class="pmgrow"><span class="pmt">Mix</span><span class="pmd">Shuffle colors</span></span></div></div>'
   +'<details class="pmmore"><summary>More rules &amp; boosters \u203A</summary>'
   +'<div class="huddetail">'
