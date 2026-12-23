@@ -46,15 +46,15 @@ ok(/SUP_MS=6\*3600\*1000/.test(g2) && /save\.coins\+=15;persist\(\);sfx\('coin'\
 ok(/PRIZES=\[\{t:'2',c:2\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'5',c:5\},\{t:'10',c:10\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'15',c:15\}\]/.test(g2), 'daily spin is coins-only, max 15');
 
 // Prices scaled to the new payout (booster = about 2-5 normal wins).
-ok(/cost:25/.test(g1) && /cost:15/.test(g1) && /cost:10/.test(g1), 'in-level booster prices Lift 25 / Sort 15 / Mix 10');
+ok(/cost:25/.test(g1) && /cost:15/.test(g1) && /cost:10/.test(g1), 'in-level booster prices Lift 25 / Pull 15 / Mix 10');
 ok(/unlockCost\(\)\{return 20\+unlockCount\*10\}/.test(g2), 'extra spot 20, then +10 each');
-ok(/lift:\{one:25,pack:60/.test(shop) && /spot:\{one:20,pack:50/.test(shop) && /sort:\{one:15,pack:35/.test(shop) && /mix:\{one:10,pack:25/.test(shop), 'shop booster prices scaled');
+ok(/lift:\{one:25,pack:60/.test(shop) && /spot:\{one:20,pack:50/.test(shop) && /pull:\{one:15,pack:35/.test(shop) && /mix:\{one:10,pack:25/.test(shop), 'shop booster prices scaled');
 ok(/STARTER=\{price:50,worth:70\}/.test(shop), 'starter bundle 50');
 ok(!/p:(200|260|340|400|480|560|600)\}/.test(shop), 'look prices scaled down');
 
 // Existing balance/inventory untouched by the cut: merge keeps both.
 const merged = G.mergeSave({max: 59, level: 59, coins: 4000, ch: {lift: 12, spot: 12, sort: 12, mix: 12}}, {max: 41, level: 41, coins: 20, ch: {}});
-ok(merged.coins === 4000 && merged.ch.lift === 12 && merged.ch.mix === 12, 'existing 4,000 coins and booster inventory preserved');
+ok(merged.coins === 4000 && merged.ch.lift === 12 && merged.ch.mix === 12 && merged.ch.pull === 12 && merged.ch.sort === 0, 'existing coins preserved, 12 Sort became 12 Pull');
 
 // Perfect-play model to level 59 (frontier wins only, every Goal/Task/Par
 // completed, unbroken streak, no daily sources, no spending, no replays).

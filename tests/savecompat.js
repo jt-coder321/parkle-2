@@ -37,4 +37,12 @@ ok(s.wx===true&&s.wxSeq===2,'explicit weather opt-in persists');
 // 11. old app copy with weather ON/absent cannot resurrect over migrated OFF
 s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,wx:false,wxSeq:1})},{getSave:()=>JSON.stringify({max:31,level:31,coins:10,wx:true}),putSave:()=>{}});
 ok(s.wx===false&&s.wxSeq===1&&s.max===31&&s.coins===777,'old app copy cannot resurrect weather, further progress still merges');
+// 12. Pull replaces Sort: owned Sort becomes the same amount of Pull, once
+s=boot({parkle2:JSON.stringify({level:30,max:30,coins:777,ch:{sort:8,lift:2},deal:{day:'2026-12-22',t:'pack',k:'sort',sold:0}})});
+ok(s.ch.pull===8&&s.ch.sort===0&&s.ch.lift===2&&s.pullSeq===1&&s.deal.k==='pull'&&s.coins===777,'8 Sort became 8 Pull, Sort deal became Pull deal');
+// 13. an old app copy with Sort cannot strand or double-count after conversion
+s=boot({parkle2:JSON.stringify({max:30,level:30,ch:{pull:5,sort:0},pullSeq:1})},{getSave:()=>JSON.stringify({max:31,level:31,ch:{sort:8}}),putSave:()=>{}});
+ok(s.ch.pull===8&&s.ch.sort===0&&s.max===31,'old copy Sort merges as Pull, max wins, no double count');
+s=boot({parkle2:JSON.stringify({max:30,level:30,ch:{pull:9,sort:0},pullSeq:1})},{getSave:()=>JSON.stringify({max:31,level:31,ch:{sort:8}}),putSave:()=>{}});
+ok(s.ch.pull===9&&s.ch.sort===0,'converted Pull is never lowered or re-added by an old Sort copy');
 process.exitCode=fail?1:0;console.log(fail?fail+' failed':'all passed');

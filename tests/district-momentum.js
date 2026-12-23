@@ -31,7 +31,7 @@ ok(r.count===4&&!r.choiceAt&&S.coins===110,'momentum 4 pays +10 coins, no booste
 S.mom.pending[4]=1;ok(G.claimMomentumChoice(4,'lift').coins===10&&S.coins===120&&!S.ch.lift,'legacy pending choice pays +10 coins, never a booster');
 ok(G.claimMomentumChoice(4,'coins')===null&&S.coins===120,'legacy choice cannot be claimed twice');
 r=G.awardMomentum(true);
-ok(r.count===5&&S.coins===145&&!S.ch.lift&&!S.ch.spot&&!S.ch.sort&&!S.ch.mix,'momentum 5 chest pays +25 coins, no boosters');
+ok(r.count===5&&S.coins===145&&!S.ch.lift&&!S.ch.spot&&!S.ch.pull&&!S.ch.mix,'momentum 5 chest pays +25 coins, no boosters');
 ok(S.trip===0,'legacy trip mirror resets only as a display field after chest');
 
 // --- pause, never reset; replay cannot farm or resume ---
@@ -45,9 +45,9 @@ ok(G.momNext(6).at===8&&G.momNext(8).at===12&&G.momNext(12).at===20,'next milest
 ok(G.momNext(20).at===30,'after 20 the ladder continues every 10');
 
 // --- existing inventory untouched by rewards ---
-S.mom.count=7;S.mom.paidThrough=7;S.ch.sort=9;const before=S.coins;
+S.mom.count=7;S.mom.paidThrough=7;S.ch.pull=9;const before=S.coins;
 r=G.awardMomentum(true);
-ok(r.count===8&&S.ch.sort===9&&S.coins===before+15,'momentum 8 pays +15 coins, inventory untouched');
+ok(r.count===8&&S.ch.pull===9&&S.coins===before+15,'momentum 8 pays +15 coins, inventory untouched');
 
 // --- route retroactive state + claim once + replay anti-farm ---
 S.max=53;S.level=53;S.won={};for(let n=41;n<=52;n++)S.won[n]=1;S.route={claims:{}};S.coins=0;S.ch={};
@@ -55,7 +55,7 @@ let st=G.routeState(41);
 ok(st.district==='Harbor Market → Signal Yards'&&st.doneCount===10&&st.pieces===5,'existing player sees district 41-50 complete with landmark 5/5');
 ok(st.claimable.map(s=>s.level).join(',')==='45,50','retroactive checkpoint and gate are claimable once');
 let got=G.claimRouteReward(45);
-ok(got&&S.coins===10&&!S.ch.sort,'checkpoint claims +10 coins, no booster');
+ok(got&&S.coins===10&&!S.ch.pull,'checkpoint claims +10 coins, no booster');
 ok(G.claimRouteReward(45)===null&&S.coins===10,'checkpoint cannot be farmed by replay');
 got=G.claimRouteReward(50);
 ok(got&&S.coins===30&&!S.ch.spot&&!S.ch.mix,'gate claims +20 coins, no boosters');
