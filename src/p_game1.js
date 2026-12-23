@@ -810,7 +810,7 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
 
 // ===== game state =====
 let waveRid={};
-let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,nextBg=null,bg=null;
+let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,pullPick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,nextBg=null,bg=null;
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,seqMax=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){try{resetHold()}catch(e){}
@@ -836,7 +836,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  waveRid={};waveChipTxt=null;waveNextAt=0;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
- jumpers=[];fx=[];free={};warnT=-1;pick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
+ jumpers=[];fx=[];free={};warnT=-1;pick=false;pullPick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
  // the loop starts full and calm: the opening fill runs off screen in the same order it always did, then every
  // rider stands in their own spot in their color line, so nobody scatters across the loop as a level opens
  // the loop starts empty: the road lines flow down and wrap around it like a snake until it's full (who ends up
@@ -864,27 +864,27 @@ function goFx(){const a=lv?arcLabelFor(lv.n):null;
  else if(lv&&lv.hard){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
-const BOOST=[{k:'lift',lv:4,name:'Lift',cost:25,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'sort',lv:8,name:'Sort',cost:15,why:'riders to the front',short:'riders first'},{k:'mix',lv:13,name:'Mix',cost:10,why:'shuffle vehicle colors',short:'shuffle'}];
+const BOOST=[{k:'lift',lv:4,name:'Lift',cost:25,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'pull',lv:8,name:'Pull',cost:15,why:'matching riders to a bay car',short:'tap a bay car'},{k:'mix',lv:13,name:'Mix',cost:10,why:'shuffle vehicle colors',short:'shuffle'}];
 const costOf=bo=>bo.k==='spot'?unlockCost():bo.cost;
 const ICON={lift:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="M6 10l6-6 6 6"/></svg>',
  spot:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
  mix:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3"/></svg>',
- sort:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>',
+ pull:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 3h0M18 3h0" stroke-width="4.5"/></svg>',
  lock:'<svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="3" fill="#ffcd3c" stroke="#b07a00" stroke-width="1.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="#ffcd3c" stroke-width="3"/><circle cx="12" cy="15.5" r="1.8" fill="#8a5a00"/></svg>'};
 // booster art: a picture on a colored tile, used in the shop and on the booster bar
 const ART={
  lift:'<svg viewBox="0 0 24 24"><path d="M12 .6v5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7" r="1.5" fill="none" stroke="#ffe08a" stroke-width="1.8"/><path d="M12 8.6L6.8 13M12 8.6l5.2 4.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M6.6 14.6l1.7-2.4h7.4l1.7 2.4z" fill="#fff"/><rect x="4" y="14.2" width="16" height="5.6" rx="2.4" fill="#fff"/><rect x="9" y="12.7" width="2.6" height="1.7" rx=".5" fill="#2b3556"/><rect x="12.4" y="12.7" width="2.6" height="1.7" rx=".5" fill="#2b3556"/><circle cx="8" cy="20.2" r="2" fill="#2b3556"/><circle cx="16" cy="20.2" r="2" fill="#2b3556"/><path d="M2 8.4l1.6-1.6 1.6 1.6M2 12l1.6-1.6 1.6 1.6M18.8 8.4l1.6-1.6 1.6 1.6M18.8 12l1.6-1.6 1.6 1.6" fill="none" stroke="#ffe08a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  spot:'<svg viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="15.5" height="15.5" rx="4" fill="#fff"/><path d="M7.6 14.6V6.4h3.6a2.7 2.7 0 0 1 0 5.4H7.6" fill="none" stroke="#1d9a46" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17.8" cy="17.8" r="5.2" fill="#ffd21f" stroke="#fff" stroke-width="1.6"/><path d="M17.8 15.3v5M15.3 17.8h5" stroke="#7a5200" stroke-width="2.1" stroke-linecap="round"/></svg>',
- sort:'<svg viewBox="0 0 24 24"><circle cx="5.5" cy="6.6" r="2.4" fill="#fff"/><rect x="2.9" y="9.4" width="5.2" height="6.4" rx="2.5" fill="#fff"/><circle cx="12" cy="6.6" r="2.4" fill="#ffe08a"/><rect x="9.4" y="9.4" width="5.2" height="6.4" rx="2.5" fill="#ffe08a"/><circle cx="18.5" cy="6.6" r="2.4" fill="#b9f3ff"/><rect x="15.9" y="9.4" width="5.2" height="6.4" rx="2.5" fill="#b9f3ff"/><path d="M20.5 20.6H3.8M6.6 17.9l-2.8 2.7 2.8 2.7" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ pull:'<svg viewBox="0 0 24 24"><g transform="translate(-1.9 -2.2) scale(1.16)"><g transform="rotate(-38 13 10)"><path d="M8.5 3.5v6.5a4.5 4.5 0 0 0 9 0V3.5" fill="none" stroke="#e8392e" stroke-width="4.6"/><path d="M8.5 7.2v2.6M17.5 7.2v2.6M9.4 12.6l2.2 1.6M16.6 12.6l-2.2 1.6" stroke="#fff" stroke-width="4.6"/><rect x="6.2" y="1.6" width="4.6" height="2.6" rx=".8" fill="#f4f6fb"/><rect x="15.2" y="1.6" width="4.6" height="2.6" rx=".8" fill="#f4f6fb"/></g><path d="M2.2 13.5c1.8 1.6 3.6 2.2 5.4 1.8M3 19.5c2.6 1.7 5.4 2.1 8 1.2" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".85"/><circle cx="5.6" cy="14.6" r="1.7" fill="#ff7aa8"/><circle cx="8.6" cy="18.6" r="1.7" fill="#4db8ff"/><circle cx="12.2" cy="20.6" r="1.7" fill="#ffd21f"/></g></svg>',
  mix:'<svg viewBox="0 0 24 24"><path d="M3.6 10a8.4 8.4 0 0 1 14.8-4.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M19.2 1.9v4.4h-4.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.4 14a8.4 8.4 0 0 1-14.8 4.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M4.8 22.1v-4.4h4.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="12" r="2.6" fill="#ffd21f"/><circle cx="15.4" cy="12" r="2.6" fill="#3fd94b"/></svg>'};
 const tile=(k,cls)=>`<span class="bt k-${k}${cls?' '+cls:''}">${ART[k]}</span>`;
-const BCOL={lift:['#ffb24a','#f2700f','#b34d00'],spot:['#5ade82','#1d9a46','#11702f'],sort:['#ad86ff','#6b3fe0','#4a23a8'],mix:['#ff78bd','#e0308a','#a01a5f']};
+const BCOL={lift:['#ffb24a','#f2700f','#b34d00'],spot:['#5ade82','#1d9a46','#11702f'],pull:['#5eead4','#2dd4bf','#0f766e'],mix:['#ff78bd','#e0308a','#a01a5f']};
 const BIMG={};if(typeof Image!=='undefined')for(const k in ART){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ART[k].replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));BIMG[k]=im}
 // the booster's picture pops over the board when it's used
 function boostFx(k){if(!lv)return;fx.push({k:'bst',b:k,x:200,y:L.boardTop+(L.boardBot-L.boardTop)*.42,t:0,life:1.05})}
 let barKey='';
 function updateBar(){const cs=coinShow??save.coins;const oc=$('ovCoinsN');if(oc)oc.textContent=cs; // coins live in shop/win/pause/home, not the gameplay HUD
- const n=lv?lv.n:1,key=[n,save.coins,JSON.stringify(free),JSON.stringify(save.ch),pick,slots[0]?.bus,state,slots.filter(x=>!x.open).length,typeof reliefFails==='function'?reliefFails(n):0,typeof reliefRun!=='undefined'?reliefRun.mode+reliefRun.hintUsed:''].join();if(key===barKey)return;barKey=key;
+ const n=lv?lv.n:1,key=[n,save.coins,JSON.stringify(free),JSON.stringify(save.ch),pick,pullPick,slots[0]?.bus,state,slots.filter(x=>!x.open).length,typeof reliefFails==='function'?reliefFails(n):0,typeof reliefRun!=='undefined'?reliefRun.mode+reliefRun.hintUsed:''].join();if(key===barKey)return;barKey=key;
  BOOST.forEach((bo,i)=>{const el=$('b'+i);el.className='bst';el.disabled=false;
   if(n<bo.lv){el.classList.add('lock');el.innerHTML=`<span class="lki">${ICON.lock}</span><span class="ga">${ART[bo.k]}</span><span>${bo.name}</span><small class="lk">Lv ${bo.lv} · ${bo.short}</small>`;el.setAttribute('aria-label',bo.name+' booster, '+bo.why+', unlocks at level '+bo.lv);return}
   const ch=save.ch[bo.k]||0,c=costOf(bo);
@@ -892,7 +892,7 @@ function updateBar(){const cs=coinShow??save.coins;const oc=$('ovCoinsN');if(oc)
   const tag=held?`<span class="tg ct">${held}</span>`:`<span class="tg pl">+</span>`,price=held?'':`<small class="pr"><span class="coin"></span>${c}</small>`;
   el.disabled=state!=='play'||(bo.k==='lift'&&slots[0].bus>=0)||(bo.k==='spot'&&!slots.some(x=>!x.open));
 
-  el.className='bst k-'+bo.k+(bo.k==='lift'&&pick?' on':'');el.innerHTML=`<span class="ga">${ART[bo.k]}</span><span>${bo.name}</span>`+price+tag;el.setAttribute('aria-label',bo.name+(free[bo.k]?', free':ch?', '+ch+' saved':' for '+c+' coins'))});
+  el.className='bst k-'+bo.k+((bo.k==='lift'&&pick)||(bo.k==='pull'&&pullPick)?' on':'');el.innerHTML=`<span class="ga">${ART[bo.k]}</span><span>${bo.name}</span>`+price+tag;el.setAttribute('aria-label',bo.name+(free[bo.k]?', free':ch?', '+ch+' saved':' for '+c+' coins'))});
  updateGift();if(typeof updateReliefBtn==='function')updateReliefBtn()}
 let tipGen=0; // in-game teaching tips removed (v3.9.8): splash before, detail tap-only
 let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.setAttribute('aria-label',msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),Math.min(ms||1600,2600))} // HUD words budget: brief cues only during play
