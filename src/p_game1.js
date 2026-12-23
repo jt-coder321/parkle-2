@@ -1036,7 +1036,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  const dst=districtStyleFor(n);try{const rs=document.documentElement&&document.documentElement.style;if(rs&&rs.setProperty){rs.setProperty('--district',dst?dst.accent:'#fff');rs.setProperty('--role',arcL?roleTrim(arcL.role):'rgba(255,248,234,.94)')}}catch(e){}
  resetChain();objStart(lv);reqStart(n);reliefStart(lv,opt);$('hard').hidden=!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
- barKey='';updateBar();refreshLot();
+ settleAllJit();barKey='';updateBar();refreshLot();
  hintBus=n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;
  // Instructions rule: no teaching during gameplay. New mechanics get one
