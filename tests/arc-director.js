@@ -102,7 +102,7 @@ const expected = [
   [61,'discover','Market Morning'],[62,'play','Tour Group'],[63,'twist','Paint Party'],
   [64,'relief','Chain Lane'],[65,'finale','Market Rush'],[66,'discover','Belt Line'],
   [67,'play','Locked Belt'],[68,'twist','Split Shift'],[69,'relief','Limo Parade'],
-  [70,'gate','Beltworks Gate'],[71,'discover','Ferry Dock'],[72,'play','Mystery Pier'],
+  [70,'gate','Splitworks Gate'],[71,'discover','Ferry Dock'],[72,'play','Mystery Pier'],
   [73,'twist','Tandem Pier'],[74,'relief','Heavy Haul'],[75,'finale','Pier Finale'],
   [76,'discover','Lost & Found'],[77,'play','Smooth Turns'],[78,'twist','Scattered Streets'],
   [79,'relief','Bonus Breather'],[80,'gate','Old Town Gate'],
@@ -135,20 +135,20 @@ for (let n = 62; n <= 240; n++) {
   if (key(a) === key(b)) antiRepeat = false;
 }
 ok(antiRepeat, 'no identical role+combo+focus in consecutive levels 61-240');
-ok(G.arcFor(61).district === 'Market' && G.arcFor(66).district === 'Beltworks' &&
+ok(G.arcFor(61).district === 'Market' && G.arcFor(66).district === 'Splitworks' &&
    G.arcFor(71).district === 'Ferry Pier' && G.arcFor(76).district === 'Old Town',
   'combo families rotate every arc');
 
 // Generated levels carry the authored focus features that the generator can guarantee.
 // (Paint/tandem/heavy can be dropped by the solver fallback, so assert the board-level
-// structures that must exist: garages, belt cars, split, ferry slot feature, tilt.)
+// structures that must exist: garages, Split Cars, split, ferry slot feature, tilt.)
 for (const n of [61, 62, 65, 66, 67, 68, 70, 71, 72, 75, 78]) {
   const lv = G.genLevel(n);
   ok(lv.arc && lv.arc.focus === G.arcFor(n).focus, `generated level ${n} carries arc metadata`);
 }
 ok(G.genLevel(61).gars.length >= 1, 'level 61 generated with garage');
 // Market Rush keeps garage+paint+tourists; gar:2 made the no-booster solver fail L65.
-ok(G.genLevel(66).buses.some(b => b.belt), 'level 66 generated with belt cars');
+ok(G.genLevel(66).buses.some(b => b.sc !== undefined) && !G.genLevel(66).buses.some(b => b.belt), 'level 66 generated with Split Cars, no belt');
 ok(!!G.genLevel(68).split, 'level 68 generated split');
 ok(G.genLevel(71).feats.ferry === 1 && G.genLevel(71).beach, 'level 71 ferry pier beach');
 ok(G.genLevel(78).tilt, 'level 78 generated tilted/scattered');

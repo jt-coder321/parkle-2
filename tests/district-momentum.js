@@ -61,7 +61,7 @@ got=G.claimRouteReward(50);
 ok(got&&S.coins===30&&!S.ch.spot&&!S.ch.mix,'gate claims +20 coins, no boosters');
 st=G.routeState();
 ok(st.start===51&&st.doneCount===2&&st.pieces===1&&st.winsToLandmark===2,'current district 51-60 shows stop progress and next landmark in 2 wins');
-ok(G.routeState(61).district==='Market → Beltworks','61-70 route aligns with Arc districts');
+ok(G.routeState(61).district==='Market → Splitworks','61-70 route aligns with Arc districts');
 ok(G.routeState(71).district==='Ferry Pier → Old Town','71-80 route aligns with Arc districts');
 ok(G.claimRouteReward(55)===null,'unreached checkpoint cannot be claimed early');
 

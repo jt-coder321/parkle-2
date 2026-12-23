@@ -4,18 +4,24 @@
 let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1;
 function grpLeft(g){let n=0;for(const q of ring)if(q&&q.g===g)n++;for(const F of feeders)for(const q of F.q)if(q.g===g)n++;return n}
 // can rider q take a seat on parked vehicle b right now?
-function canBoard(q,b){if(q.c!==b.color)return false;if(q.lug&&fulls<1)return false;
+// Split Car halves: A=color holds cap/2, B=sc holds cap/2 (res2/load2 track
+// the B side; A reserved = res-res2). Per-side caps here are what make the
+// load>=cap departure rule mean "both halves full".
+const sideRoom=(b,c)=>b.sc===undefined?(c===b.color?b.cap-(b.res||0)-(b.hold||0):0)
+ :c===b.color?b.cap/2-((b.res||0)-(b.res2||0)):c===b.sc?b.cap/2-(b.res2||0):0;
+function canBoard(q,b){if(q.c!==b.color&&q.c!==b.sc)return false;if(q.lug&&fulls<1)return false;
  if(b.slot===7&&ferry&&!ferry.dock)return false;
  const hold=b.hold||0;
- if(q.g!==undefined){const o=grpOwner[q.g];if(o!==undefined){if(o===b.id)return true;const ob=buses[o];if(ob&&ob.st==='park')return false;delete grpOwner[q.g]}
-  const n=grpLeft(q.g);if(b.res+hold+n<=b.cap)return true;
+ if(q.g!==undefined){const o=grpOwner[q.g];if(o!==undefined){if(o===b.id)return sideRoom(b,q.c)>0;const ob=buses[o];if(ob&&ob.st==='park')return false;delete grpOwner[q.g]}
+  const n=grpLeft(q.g);if(b.sc===undefined&&b.res+hold+n<=b.cap)return true;
+  if(b.sc!==undefined&&sideRoom(b,q.c)>=n)return true;
   // a group too big for any vehicle still to come may split up, so the level can never get stuck
-  return b.res+hold<b.cap&&!grpFits(q.c,n)}
- return b.res+hold<b.cap}
+  return sideRoom(b,q.c)>0&&!grpFits(q.c,n)}
+ return sideRoom(b,q.c)>0}
 function wantsMore(b){return b.res+(b.hold||0)<b.cap||(b.hold||0)>0}
-function grpFits(c,n){for(const v of buses)if(v.color===c&&v.st!=='gone'&&v.st!=='leave'&&v.cap-(v.res||0)-(v.hold||0)>=n)return true;return false}
+function grpFits(c,n){for(const v of buses)if(v.st!=='gone'&&v.st!=='leave'&&sideRoom(v,c)>=n)return true;return false}
 function onBoard(q,b){if(q.g===undefined)return;if(grpOwner[q.g]===b.id){b.hold=Math.max(0,(b.hold||0)-1);return}
- const n=grpLeft(q.g);if(b.res+(b.hold||0)+1+n<=b.cap){grpOwner[q.g]=b.id;b.hold=(b.hold||0)+n}}  // the rider being released is already off the ring
+ const n=grpLeft(q.g);if(b.sc===undefined&&b.res+(b.hold||0)+1+n<=b.cap){grpOwner[q.g]=b.id;b.hold=(b.hold||0)+n}}  // the rider being released is already off the ring
 function anyBoardable(){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b))continue;for(const q of ring)if(q&&canBoard(q,b))return true}return false}
 // heavy buses need two bays side by side
 const grey=i=>slots[i]&&slots[i].open&&slots[i].k==='open';
@@ -360,11 +366,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
  {version:'5.54',date:'Dec 22',category:'riders',icon:'🧲',title:'Pull replaces Sort',body:['Tap Pull, then tap a parked car: its matching riders come to the front and board first','Every Sort you owned became a Pull, same amount']},
  {version:'5.53',date:'Dec 22',category:'levels',title:'Level 435 fixed',body:['Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else','It is reshaped now: normal-size cars, fair Hard difficulty']},
  {version:'5.52',date:'Dec 22',category:'fix',title:'Faster level endings',body:['Win and no-moves screens now arrive right away, no waiting for the last car to drive off','A stuck board is called sooner instead of sitting there']},
  {version:'5.51',date:'Dec 22',category:'polish',title:'Polished menus',body:['Every menu now has Back bottom-left and the main button bottom-right, always in the same spot for one thumb','Rewards, Ranks, Levels, District Route, How to Play and Pause share one clean sheet design','Pause is now just Resume, Restart, How to Play, Shop, Settings and Home','Daily spin can be closed before spinning, and Rewards is open from Level 1']},
- {version:'5.50',date:'Dec 22',category:'shop',title:'More free coins',body:['Free coins in Rewards now pays 15 coins every 6 hours','It was 5 coins once a day']},
 ];
 
 

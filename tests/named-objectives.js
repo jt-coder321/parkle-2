@@ -66,6 +66,9 @@ function solveObjective(n, lv, obj) {
   const gsz = {}; GP.forEach(g => { if (g) gsz[g] = (gsz[g] || 0) + 1; });
   const mk = seq => { const D = G.drain(P, bs, lv.gars, lv.bars, lv.split, false); for (const id of seq) D.go(bs[id]); return D; };
   const w = b => b.heavy ? 2 : 1, K = G.openSpots(lv);
+  const bayOf = b => ({c: b.color, sc: b.sc, left: b.sc !== undefined ? b.cap / 2 : b.cap, left2: b.sc !== undefined ? b.cap / 2 : 0, w: w(b)});
+  const roomOf = (x, c) => x.c === c ? x.left : x.sc !== undefined && x.sc === c ? x.left2 : 0;
+  const takeOf = (x, c, n) => { if (x.c === c) x.left -= n; else x.left2 -= n; };
   const hiddenIds = bs.filter(b => b.hid).map(b => b.id);
   const garageOf = id => bs[id].gar;
 
@@ -86,18 +89,18 @@ function solveObjective(n, lv, obj) {
             cnt++; if (GP[j] === g) idx.push(j);
           }
           if (idx.length < gsz[g]) continue;
-          const b = st.bays.find(x => x.c === c && x.left >= idx.length);
+          const b = st.bays.find(x => roomOf(x, c) >= idx.length);
           if (!b) continue;
-          b.left -= idx.length;
+          takeOf(b, c, idx.length);
           idx.forEach(j => { st.bd[j] = 1; if (LG[j]) st.luggage++; });
           st.groupDone++; prog = true; continue;
         }
-        const b = st.bays.find(x => x.c === c && x.left > 0);
-        if (b) { b.left--; st.bd[i] = 1; if (LG[i]) st.luggage++; prog = true; }
+        const b = st.bays.find(x => roomOf(x, c) > 0);
+        if (b) { takeOf(b, c, 1); st.bd[i] = 1; if (LG[i]) st.luggage++; prog = true; }
       }
       while (st.qp < Q.length && st.bd[st.qp]) st.qp++;
       const before = st.bays.length;
-      st.bays = st.bays.filter(x => x.left > 0);
+      st.bays = st.bays.filter(x => x.left > 0 || x.left2 > 0);
       st.fulls += before - st.bays.length;
     }
     if (obj.family === 'luggage' && st.luggage >= obj.target && !st.eventAt) st.eventAt = st.seq.length;
@@ -113,7 +116,7 @@ function solveObjective(n, lv, obj) {
       if (obj.family === 'heavy' && b.heavy && !st.eventAt) st.eventAt = at;
       if (obj.family === 'lights' && b.lt && !st.eventAt) st.eventAt = at;
       if (obj.family === 'tandem' && b.tan !== undefined && !st.eventAt) st.eventAt = at;
-      if (obj.family === 'belt' && b.belt) { st.belt++; if (st.belt >= obj.target && !st.eventAt) st.eventAt = at; }
+      if (obj.family === 'duo' && b.sc !== undefined) { st.belt++; if (st.belt >= obj.target && !st.eventAt) st.eventAt = at; }
       if (obj.family === 'scattered' && b.tilt) { st.scattered++; if (st.scattered >= obj.target && !st.eventAt) st.eventAt = at; }
       if (b.hid) st.mystery.add(id);
       if (garageOf(id) !== undefined) {
@@ -147,7 +150,7 @@ function solveObjective(n, lv, obj) {
       case 'par': return st.taps <= obj.target;
       case 'group': return st.groupDone >= 1;
       case 'luggage': return st.luggage >= obj.target && (!obj.deadline || (st.eventAt && st.eventAt <= obj.deadline));
-      case 'belt': return st.belt >= obj.target && (!obj.deadline || (st.eventAt && st.eventAt <= obj.deadline));
+      case 'duo': return st.belt >= obj.target && (!obj.deadline || (st.eventAt && st.eventAt <= obj.deadline));
       case 'scattered': return st.scattered >= obj.target && (!obj.deadline || (st.eventAt && st.eventAt <= obj.deadline));
       case 'mystery': return st.mystery.size >= obj.target && (!obj.deadline || (st.eventAt && st.eventAt <= obj.deadline));
       default: return !!st.eventAt && (!obj.deadline || st.eventAt <= obj.deadline);
@@ -166,7 +169,7 @@ function solveObjective(n, lv, obj) {
       case 'heavy': return b.heavy ? 100 : 0;
       case 'lights': return b.lt ? 100 : 0;
       case 'tandem': return b.tan !== undefined ? 100 : 0;
-      case 'belt': return b.belt ? 100 : 0;
+      case 'duo': return b.sc !== undefined ? 100 : 0;
       case 'scattered': return b.tilt ? 100 : 0;
       case 'garage': return b.gar !== undefined ? 60 : 0;
       case 'split': return b.part === 1 ? 100 : 0;
@@ -190,7 +193,7 @@ function solveObjective(n, lv, obj) {
     const used = st.bays.reduce((a, b) => a + b.w, 0);
     if (used >= K) return false;
     const key = st.seq.slice().sort((a, b) => a - b).join(',') + '|' +
-      st.bays.map(b => b.c + ':' + b.left).sort().join(',') + '|' + (st.fulls ? 1 : 0) + '|' +
+      st.bays.map(b => b.c + ':' + b.left + ':' + (b.left2 || 0)).sort().join(',') + '|' + (st.fulls ? 1 : 0) + '|' +
       (st.eventAt ? 1 : 0) + '|' + Math.min(st.luggage, obj.target || 1) + '|' +
       Math.min(st.belt, obj.target || 1) + '|' + st.mystery.size + '|' + st.taps;
     if (seen.has(key)) return false;
@@ -201,7 +204,7 @@ function solveObjective(n, lv, obj) {
       if (st.bd[i]) continue;
       cnt++; win[Q[i]] = (win[Q[i]] || 0) + 1;
     }
-    for (const b of st.bays) win[b.c] = (win[b.c] || 0) - b.left;
+    for (const b of st.bays) { win[b.c] = (win[b.c] || 0) - b.left; if (b.sc !== undefined) win[b.sc] = (win[b.sc] || 0) - b.left2; }
     const can = b => !D.locked(b) && G.canGo(D.eff(b), D.o, P.cols, P.rows) >= 0;
     const opts = [];
     for (const id of D.on) {
@@ -225,7 +228,7 @@ function solveObjective(n, lv, obj) {
     for (const o of opts) {
       const s2 = {
         seq: [...st.seq, ...o],
-        bays: st.bays.map(x => ({...x})).concat(o.map(id => ({c: bs[id].color, left: bs[id].cap, w: w(bs[id])}))),
+        bays: st.bays.map(x => ({...x})).concat(o.map(id => bayOf(bs[id]))),
         bd: st.bd.slice(), qp: st.qp, fulls: st.fulls, taps: st.taps + 1,
         eventAt: st.eventAt, groupDone: st.groupDone, luggage: st.luggage,
         belt: st.belt, mystery: new Set(st.mystery), garage: {...st.garage}, scattered: st.scattered,
@@ -295,8 +298,8 @@ function makeRun(family, over = {}) {
     setStart: 41, setPos: 1, total: 10, target: 1, deadline: 0, text: 'test', ...over};
   G.objRun = {obj, blocked: 0, taps: 0, sends: 0, boosters: 0, maxChain: 0,
     painted: 0, paintedAt: 0, groupDone: 0, groupBest: 0, groups: {}, splitAt: 0,
-    limoAt: 0, ferryParked: 0, ferryFull: 0, luggage: 0, luggageAt: 0, belt: 0,
-    beltAt: 0, unlockAt: 0, tandemAt: 0, mystery: {}, garageSent: {},
+    limoAt: 0, ferryParked: 0, ferryFull: 0, luggage: 0, luggageAt: 0, duo: 0,
+    duoAt: 0, unlockAt: 0, tandemAt: 0, mystery: {}, garageSent: {},
     garageDoneAt: 0, heavyAt: 0, barrierAt: 0, lightsAt: 0, gate: 0, scattered: 0,
     scatteredAt: 0, cleanBlocked: 0};
   return G.objRun;
@@ -336,10 +339,10 @@ run = makeRun('heavy'); G.objSend(bus({heavy: 1}));
 ok(G.objectiveEvaluate(run).complete, 'heavy tracks heavy send');
 run = makeRun('lights', {deadline: 99}); G.objSend(bus({lt: 1}));
 ok(G.objectiveEvaluate(run).complete, 'lights tracks light-vehicle send');
-run = makeRun('belt', {target: 2}); G.objSend(bus({belt: true}));
-ok(G.objectiveEvaluate(run).near, 'belt near-miss one short');
-G.objSend(bus({id: 2, belt: true}));
-ok(G.objectiveEvaluate(run).complete, 'belt completes at target belt cars');
+run = makeRun('duo', {target: 2}); G.objSend(bus({sc: 3}));
+ok(G.objectiveEvaluate(run).near, 'Split Car near-miss one short');
+G.objSend(bus({id: 2, sc: 4}));
+ok(G.objectiveEvaluate(run).complete, 'Split Car completes at target Split Cars');
 run = makeRun('tandem'); G.objTandem();
 ok(G.objectiveEvaluate(run).complete, 'tandem tracks pair send');
 run = makeRun('split', {deadline: 99}); G.objSplitOpen();

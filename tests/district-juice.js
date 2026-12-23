@@ -28,7 +28,7 @@ ok(G.districtStyleFor(41).k==='market'&&G.districtStyleFor(45).k==='market','41-
 ok(G.districtStyleFor(46).k==='signal'&&G.districtStyleFor(50).k==='signal','46-50 Signal Yards dressing');
 ok(G.districtStyleFor(51).k==='ferry'&&G.districtStyleFor(55).k==='ferry','51-55 Ferry Yards dressing');
 ok(G.districtStyleFor(56).k==='terminus'&&G.districtStyleFor(60).k==='terminus','56-60 Grand Terminus dressing');
-ok(G.districtStyleFor(61).k==='market'&&G.districtStyleFor(66).k==='signal','61+ authored families map Market/Beltworks');
+ok(G.districtStyleFor(61).k==='market'&&G.districtStyleFor(66).k==='signal','61+ authored families map Market/Splitworks');
 ok(G.districtStyleFor(71).k==='ferry'&&G.districtStyleFor(76).k==='terminus','71+ Ferry Pier/Old Town map');
 ok(G.districtStyleFor(101).k===G.districtStyleFor(61).k,'district family repeats with the cycle');
 const keys=[41,46,51,56].map(n=>G.districtStyleFor(n));

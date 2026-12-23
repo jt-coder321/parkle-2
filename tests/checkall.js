@@ -33,6 +33,10 @@ function solve(n,limit0){let limit=limit0;
  const wIn=st=>{if(!HASW)return null;const k=st.seq.join(',');let E=wcache.get(k);if(!E){const D=G.drain(P,bs,lv.gars,lv.bars,lv.split,false);for(const id of st.seq)D.go(bs[id]);E=new Set([...D.on,...st.seq]);if(wcache.size>20000)wcache.clear();wcache.set(k,E)}return E};
  const mk=seq=>{const D=G.drain(P,bs,lv.gars,lv.bars,lv.split,false);for(const id of seq)D.go(bs[id]);return D};
  const w=b=>b.heavy?2:1;
+ // Split Car bay: left=A half, left2=B half (sc); frees only when both are 0
+ const bayOf=b=>({c:b.color,sc:b.sc,left:b.sc!==undefined?b.cap/2:b.cap,left2:b.sc!==undefined?b.cap/2:0,w:w(b)});
+ const roomOf=(x,c)=>x.c===c?x.left:x.sc!==undefined&&x.sc===c?x.left2:0;
+ const takeOf=(x,c,n)=>{if(x.c===c)x.left-=n;else x.left2-=n};
  // riders: boarded flags; absorb within a window of the first C riders still waiting
  // a lost-luggage rider waits until one vehicle has filled; a tour group boards all together into one vehicle
  function absorb(st){const E=wIn(st);let prog=true;while(prog){prog=false;
@@ -43,28 +47,28 @@ function solve(n,limit0){let limit=limit0;
    for(let i=st.qp;i<Q.length;i++){if(st.bd[i]!==2)continue;const c=Q[i];
     if(LG[i]&&!st.fulls)continue;
     if(GP[i]){const g=GP[i],idx=[];for(let j=st.qp;j<Q.length;j++)if(st.bd[j]===2&&GP[j]===g)idx.push(j);
-     if(idx.length<gsz[g])continue;const b=st.bays.find(x=>x.c===c&&x.left>=idx.length);if(!b)continue;b.left-=idx.length;idx.forEach(j=>st.bd[j]=1);prog=true;continue}
-    const b=st.bays.find(x=>x.c===c&&x.left>0);if(b){b.left--;st.bd[i]=1;prog=true}}
+     if(idx.length<gsz[g])continue;const b=st.bays.find(x=>roomOf(x,c)>=idx.length);if(!b)continue;takeOf(b,c,idx.length);idx.forEach(j=>st.bd[j]=1);prog=true;continue}
+    const b=st.bays.find(x=>roomOf(x,c)>0);if(b){takeOf(b,c,1);st.bd[i]=1;prog=true}}
    while(st.qp<Q.length&&st.bd[st.qp]===1)st.qp++;
-   const before=st.bays.length;st.bays=st.bays.filter(x=>x.left>0);st.fulls+=before-st.bays.length}}
+   const before=st.bays.length;st.bays=st.bays.filter(x=>x.left>0||x.left2>0);st.fulls+=before-st.bays.length}}
  const seen=new Set();let nodes=0;
  function dfs(st){if(++nodes>limit)return null;
   absorb(st);
   if(st.seq.length===N&&!st.bays.length&&st.qp>=Q.length)return st.seq;
   const used=st.bays.reduce((a,b)=>a+b.w,0);if(used>=K)return false;
   let ah=0;if(HASW)for(let i=st.qp;i<Q.length;i++)if(st.bd[i]===2)ah=(ah*31+i)|0;
-  const key=st.seq.slice().sort((a,b)=>a-b).join(',')+'|'+ah+'|'+st.bays.map(b=>b.c+':'+b.left).sort().join(',')+'|'+(st.fulls?1:0);
+  const key=st.seq.slice().sort((a,b)=>a-b).join(',')+'|'+ah+'|'+st.bays.map(b=>b.c+':'+b.left+':'+(b.left2||0)).sort().join(',')+'|'+(st.fulls?1:0);
   if(seen.has(key))return false;seen.add(key);
   const D=mk(st.seq);
   const win={};for(let i=st.qp;i<Q.length;i++){if(st.bd[i]!==2)continue;win[Q[i]]=(win[Q[i]]||0)+1}
-  for(const b of st.bays)win[b.c]=(win[b.c]||0)-b.left;
+  for(const b of st.bays){win[b.c]=(win[b.c]||0)-b.left;if(b.sc!==undefined)win[b.sc]=(win[b.sc]||0)-b.left2}
   const can=(b,o)=>!D.locked(b)&&G.canGo(D.eff(b),o||D.o,P.cols,P.rows)>=0;
   const opts=[];for(const id of D.on){const b=bs[id];if(!can(b))continue;
    if(b.tan!==undefined){const p=bs[b.tan];if(!D.on.has(p.id)||D.locked(p))continue;const o2=D.o.slice();G.cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);if(G.canGo(D.eff(p),o2,P.cols,P.rows)<0)continue;if(used+2>K)continue;opts.push([id,p.id]);continue}
    if(used+w(b)>K)continue;opts.push([id])}
-  opts.sort((a,b)=>(win[bs[b[0]].color]||0)-(win[bs[a[0]].color]||0));
+  opts.sort((a,b)=>((win[bs[b[0]].color]||0)+(bs[b[0]].sc!==undefined?(win[bs[b[0]].sc]||0):0))-((win[bs[a[0]].color]||0)+(bs[a[0]].sc!==undefined?(win[bs[a[0]].sc]||0):0)));
   if(!opts.length)return false;
-  for(const o of opts){const s2={seq:[...st.seq,...o],bays:st.bays.map(x=>({...x})).concat(o.map(id=>({c:bs[id].color,left:bs[id].cap,w:w(bs[id])}))),bd:st.bd.slice(),qp:st.qp,fulls:st.fulls};
+  for(const o of opts){const s2={seq:[...st.seq,...o],bays:st.bays.map(x=>({...x})).concat(o.map(id=>bayOf(bs[id]))),bd:st.bd.slice(),qp:st.qp,fulls:st.fulls};
    const r=dfs(s2);if(r)return r;if(r===null)return null}
   return false}
  const K=G.openSpots(lv);const r=dfs({seq:[],bays:[],bd:new Uint8Array(Q.length),qp:0,fulls:0});
@@ -73,7 +77,7 @@ function solve(n,limit0){let limit=limit0;
  if(process.env.STRAT&&r){const init=()=>({seq:[],bays:[],bd:new Uint8Array(Q.length),qp:0,fulls:0});
   const optsOf=st=>{const used=st.bays.reduce((a,b)=>a+b.w,0);const D=mk(st.seq);const can=(b,o)=>!D.locked(b)&&G.canGo(D.eff(b),o||D.o,P.cols,P.rows)>=0;const opts=[];
    for(const id of D.on){const b=bs[id];if(!can(b))continue;if(b.tan!==undefined){const p=bs[b.tan];if(!D.on.has(p.id)||D.locked(p))continue;const o2=D.o.slice();G.cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);if(G.canGo(D.eff(p),o2,P.cols,P.rows)<0)continue;if(used+2>K)continue;opts.push([id,p.id]);continue}if(used+w(b)>K)continue;opts.push([id])}return opts};
-  const apply=(st,o)=>({seq:[...st.seq,...o],bays:st.bays.map(x=>({...x})).concat(o.map(id=>({c:bs[id].color,left:bs[id].cap,w:w(bs[id])}))),bd:st.bd.slice(),qp:st.qp,fulls:st.fulls});
+  const apply=(st,o)=>({seq:[...st.seq,...o],bays:st.bays.map(x=>({...x})).concat(o.map(id=>bayOf(bs[id]))),bd:st.bd.slice(),qp:st.qp,fulls:st.fulls});
   // ways: distinct opening pairs of moves (first two vehicles) from which a win can still be found
   const s0=init();absorb(s0);const o1=optsOf(s0);firsts=o1.length;const lim2=+(process.env.WAYLIM||4000);
   // a "way" is a different order for the first three vehicles that still wins (a forced first move can still leave choices after it)
