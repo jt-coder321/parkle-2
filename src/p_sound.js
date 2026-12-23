@@ -73,6 +73,12 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  const wa=+a.wxSeq||0,wb=+b.wxSeq||0;
  if(wa<1&&wb<1){r.wx=false;r.wxSeq=1}
  else{const newer=wb>wa?b:a;r.wx=newer.wx===true;r.wxSeq=Math.max(wa,wb)}
+ // Pull replaces Sort (v5.54): a pre-Pull copy's Sort count is Pull count,
+ // converted exactly once. pullSeq marks a converted copy, so merging an
+ // old copy can neither strand Sort nor double-count it as Pull.
+ {const eff=s=>{const ch=s&&s.ch&&typeof s.ch==='object'?s.ch:{};return Math.max(0,+ch.pull||0)+((+s.pullSeq||0)>=1?0:Math.max(0,+ch.sort||0))};
+  r.ch=r.ch&&typeof r.ch==='object'?r.ch:{};r.ch.pull=Math.max(eff(a),eff(b));r.ch.sort=0;r.pullSeq=1;
+  if(r.deal&&r.deal.k==='sort')r.deal={...r.deal,k:'pull'}}
  // Route Fork is a sequence: choices/visited union, while pending/carry/queue
  // come from the copy that made the later choice. An old copy can never
  // un-choose a started block or erase visited destinations.
@@ -138,7 +144,13 @@ recInit();
 // Main copy unreadable but a spare/native/import copy loaded: progress was
 // recovered. Flag it so the game can say so and re-persist the good copy.
 try{if(loaded&&(window.__p2saveBad||[]).includes('main')){window.__p2recovered=1;save.rec.saveRecovered++}}catch(e){}
-save.ch=save.ch||{};save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
+save.ch=save.ch||{};
+// Pull replaces Sort (v5.54): every Sort a player owns becomes one Pull,
+// same amount, converted once (pullSeq). A saved Sort daily deal becomes
+// a Pull deal. The sort field stays in the save, zeroed, never removed.
+if(!(+save.pullSeq>=1)){const srt=Math.max(0,+save.ch.sort||0);if(srt>0){save.ch.pull=Math.max(0,+save.ch.pull||0)+srt;save.ch.sort=0}save.pullSeq=1;
+ if(save.deal&&save.deal.k==='sort')save.deal.k='pull'}
+save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
 // District Route + Forgiving Momentum (fields only added). Old Road Trip stops
 // migrate into momentum count and are marked paid, so no reward is paid twice
 // and no earned stop is lost. Route claims are a level->1 union across copies.
