@@ -564,6 +564,20 @@ function addNew(P,F,buses,o3,r,lvl){const{cols,rows}=P;
 function clearNew(buses,lvl){buses.forEach(b=>{delete b.lt;delete b.tan;delete b.heavy;delete b.pc});lvl.arches=[]}
 // plan a winning run with K spots, then write the crowd from it in solid blocks of whole rows
 function planRun(P,F,buses,gars,bars,split,r){const it=planRunG(P,F,buses,gars,bars,split,r);let x;do x=it.next();while(!x.done);return x.value}
+// last-resort rider plan for levels whose normal plan deadlocks (empty queue): send vehicles out one at a
+// time in a drain order that works, each vehicle's riders arriving before the next vehicle is needed.
+// Only reached when every normal attempt failed, so tuned levels never re-roll.
+function planSeq(P,buses,gars,bars,split,r){
+ const D=drain(P,buses,gars,bars,split,false),queue=[],fc=[0,0];
+ while(D.gone.length<buses.length){
+  const free=shuffle(r,[...D.on].filter(id=>{const b=buses[id];return !D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0&&(b.tan===undefined||D.on.has(b.tan))}));
+  if(!free.length)return null;
+  const b=buses[free[0]],grp=b.tan!==undefined?[b,buses[b.tan]]:[b];
+  for(const v of grp){D.go(v);
+   if(v.sc!==undefined){for(let i=0;i<v.cap/2;i++){const f=P.nf>1&&fc[1]<fc[0]?1:0;fc[f]++;const q={c:v.color,f};if(v.wt)q.wv=v.id;queue.push(q)}
+    for(let i=0;i<v.cap/2;i++){const f=P.nf>1&&fc[1]<fc[0]?1:0;fc[f]++;const q={c:v.sc,f};if(v.wt)q.wv=v.id;queue.push(q)}}
+   else for(let i=0;i<v.cap;i++){const f=P.nf>1&&fc[1]<fc[0]?1:0;fc[f]++;const q={c:v.color,f};if(v.wt)q.wv=v.id;queue.push(q)}}}
+ return queue}
 function* planRunG(P,F,buses,gars,bars,split,r){
  const D=drain(P,buses,gars,bars,split,false),parked=[],queue=[],fc=[0,0];let used=0,fulls=0,gid=0,lugLeft=F.lug?ri(r,2,3):0;
  const can=b=>!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0;
@@ -677,8 +691,10 @@ const SALTP4={201:2,202:9,204:1,205:7,207:2,208:1,211:9,212:2,213:8,216:9,218:2,
 const SALTP5={308:8,325:2,328:13,338:4,348:3,355:14,358:5,362:4,365:2,368:11,375:2,378:3,388:16,395:1,398:4}; // Dec 20 phase 2, levels 301-400 picks
 const SALTP6={435:1,340:3,402:1,404:3,408:3,410:3,411:4,414:4,415:1,416:3,417:4,418:3,419:1,422:2,423:4,424:7,451:2,452:2,453:2,455:4,456:6,458:5,459:2,460:1,476:3,477:2,479:6,481:5,483:5,488:8}; // Dec 21 phase 2, levels 401-500 picks
 const SALTFIX={20:1,32:26,43:12,44:9,49:33,53:6,57:26,59:13,60:0,78:3,80:17,83:34,90:10,95:0,98:0,105:0,110:0,122:3,125:3,130:0,138:0,140:10,142:2,157:7,158:0,160:0,165:0,185:7,190:1,198:0,200:0,210:12,213:0,218:0,225:17,230:0,237:0,240:2,242:1,245:2,247:1,253:39,255:6,257:3,258:23,265:12,270:15,280:0,284:28,285:1,290:0,293:35,295:30,298:0,305:0,315:26,317:0,318:17,320:23,325:27,327:31,328:2,330:0,333:5,345:2,350:8,351:0,358:1,360:13,362:2,364:12,365:0,375:4,377:12,378:2,380:1,385:26,390:0,392:2,397:9,400:20,410:6,420:19,430:19,437:0,440:0,445:0,450:1,458:3,459:0,460:6,462:9,472:0,477:1,478:16,480:12,481:2,485:1,498:11,500:12}; // Dec 22 beatability: best rider-plan salts for the 100 under-5% levels
-const EASEPLAN={20:1,32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:1,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
-const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX};
+const EASEPLAN={310:2,395:1,20:1, // 310/395: Split Car former belt levels, gentler plan to clear the 5% floor
+32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:1,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
+const SALTSC={70:1,150:10,167:4,170:46,175:14,282:4,310:28,335:27,345:34,385:34,395:79,445:6,490:19}; // Dec 22 Split Car: rider-plan salts for former belt levels under the 5% floor
+const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC};
 const LAYOUTCACHE=new Map(); // layout depends only on level/params/feats/layout-salt, not rider-plan salt: reuse it when a level rebuilds
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
@@ -701,7 +717,10 @@ function* genSteps(n){
   best.gars.forEach(g=>g.q=g.q.map(id=>map.get(id)).filter(id=>id!==undefined));
   if(best.o3)best.o3=best.o3.map(v=>v>=0&&v<10000?(map.has(v)?map.get(v):-1):v);
   best.buses=keep;
-  if(best.split&&!(keep.some(b=>b.part===1)&&keep.some(b=>b.part===2))){best.split=null;keep.forEach(b=>delete b.part)}}
+  if(best.split&&!(keep.some(b=>b.part===1)&&keep.some(b=>b.part===2))){best.split=null;keep.forEach(b=>delete b.part)}
+  // barrier lift counts used to include belt departures; if the lot alone
+  // cannot drain (barrier never lifts), lift it after the first departure
+  if(best.bars.length&&!drainOK(P,best))best.bars.forEach(b=>b.n=1)}
  F.belt=0;
  const r=mulberry32(hashStr('parkle2q:'+n));const buses=best.buses,{gars,bars,split}=best;TB=buses;
  // limousines (a bus-length vehicle for 6 special riders), hidden vehicles, colors and seats
@@ -725,7 +744,7 @@ function* genSteps(n){
    if(others.length)b.sc=others[(i*2)%others.length]})}
  yield;TB=buses; // (the game may have used the shared list while this paused)
  const lvl={arches:[],cols_};let queue=null,F2={...F};
- for(let t=0;t<8&&!queue;t++){
+ for(let t=0;t<24&&!queue;t++){ // extra attempts only when the plan fails (empty-queue levels); successful levels never re-roll
   clearNew(buses,lvl);buses.forEach(b=>delete b.lock);
   if(t>=4)F2={...F2,lt:0,tan:0};if(t>=6)F2={...F2,heavy:0};
   const r2=mulberry32(hashStr('parkle2n:'+n+':'+t+(SALT[n]?':'+SALT[n]:'')));addNew(P,F2,buses,best.o3,r2,lvl);yield;TB=buses;
@@ -734,7 +753,7 @@ function* genSteps(n){
    const cand=ord.map((id,i)=>[id,i]).filter(([id,i])=>{const b=buses[id];return i>=3&&!b.wt&&b.gar===undefined&&!b.belt&&b.sc===undefined&&b.color!==LIMO&&!b.hid&&!b.turn&&!b.part&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined});
    shuffle(r2,cand).slice(0,F.lock).forEach(([id,i])=>buses[id].lock=Math.min(i,3+Math.floor(r2()*Math.min(6,i-2))));yield;TB=buses}
   queue=yield* planRunG(P,F2,buses,gars,bars,split,r2);if(!queue){yield;TB=buses}}
- if(!queue){clearNew(buses,lvl);buses.forEach(b=>delete b.lock);F2={...F2,lt:0,tan:0,heavy:0,paint:0};queue=planRun(P,F2,buses,gars,bars,split,mulberry32(hashStr('parkle2z:'+n)))||[]}
+ if(!queue){clearNew(buses,lvl);buses.forEach(b=>delete b.lock);F2={...F2,lt:0,tan:0,heavy:0,paint:0};for(let z=0;z<40&&!queue;z++)queue=planRun(P,F2,buses,gars,bars,split,mulberry32(hashStr('parkle2z:'+n+':'+z)));for(let z=0;z<40&&!queue;z++)queue=planSeq(P,buses,gars,bars,split,mulberry32(hashStr('parkle2q:'+n+':'+z)));queue=queue||[]}
  return{n,cols:P.cols,rows:P.rows,nf:P.nf,hard:P.hard,tier:P.tier,super:SUPER(n),tilt:P.tilt,beach:P.beach,nl:P.nl,letter:P.letter,shape:P.shape,arc:P.arc,buses:buses.map(b=>({...b})),gars,bars,split,queue:lineUp(queue,P.nf,n),arches:lvl.arches,feats:F2};
 }
 
