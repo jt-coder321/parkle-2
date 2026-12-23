@@ -7,8 +7,10 @@ ok(/const bigCars=\(\)=>!!\(typeof lv!=='undefined'&&lv\)/.test(veh),'bigCars ap
 ok(!veh.includes('lv.n<=500'),'no level-range size gate remains');
 ok(g1.includes('function fitCars(P,F,best)')&&g1.includes('addWaves(P,F,best,r);fitCars(P,F,best);'),'generation prunes cars that do not fit, after waves before colors/queue');
 ok(g3.includes("SLOT_W+(bigCars()?6:0)")&&g3.includes("SLOT_H+(bigCars()?12:0)"),'widened bays on every level');
-ok(g3.includes('b.jit=b.jx=b.jy=0'),'no scatter jitter: full-size cars keep their gap');
-ok(g3.includes("bigCars()?[0,2,-2]"),'settle slide capped so cars do not slide into neighbours');
+ok(g3.includes('lv.n>500'),'angle variety gated to levels 1-500, 501+ stay straight');
+ok(g3.includes('ANG_WANT=[35,15,25,12,40,18,30,10]')&&g3.includes('ANG_OFF=[[0,0],[2,0],[-2,0]'),'angle hash magnitudes with +-2px offsets only');
+ok(!g3.includes('routeHits(b,2)'),'settle never calls exact routeHits per candidate (perf blocker)');
+ok(g3.includes('exitWorst'),'settle uses the cheap early-exit drive-out proxy');
 // run the real vehDrawSize with stubbed level/layout: same size at any pitch/level
 const src=veh.slice(veh.indexOf('const bigCars='),veh.indexOf('function drawVehicle('));
 function sizer(n,u,sp){const lv={n},L={u,sp};return new Function('lv','L',src+';return vehDrawSize')(lv,L)}

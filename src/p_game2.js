@@ -12,11 +12,16 @@ if(typeof window!=='undefined'){window.addEventListener('pointerup',resetHold);w
 cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  const x=(e.clientX-ox)/s,y=e.clientY/s;
  if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36){slotTap(i);return}}}
- const gx=Math.floor((x-L.gx)/(L.u*(L.sp||1))),gy=Math.floor((y-L.gy)/(L.u*(L.sp||1)));
- let id=(gx>=0&&gy>=0&&gx<lv.cols&&gy<lv.rows)?occ[gy*lv.cols+gx]:-1;
- if(id>=0&&!(buses[id]&&buses[id].st==='lot'))id=-1; // a garage or barrier cell holds 10000+ or 20000+, not a vehicle
- if(id<0){let bd=Math.max(L.cs*.45,16); // vehicles are small now, so a near miss still counts
-for(const b of buses){if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=boardSize(b);const A=hAng(b),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx,dy=y-cy,lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<bd){bd=d;id=b.id}}}
+ // tap what you see: the drawn (angled) body wins first, then the logic cell, then a near miss
+ let id=-1,bz=-1e9; // frontmost drawn car wins ties (lot draws top rows first, so larger cy is in front)
+ for(const b of buses){if(b.st!=='lot'||b.drv>0||b.drvT>0||b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
+  const[cx,cy]=busCenter(b);const[bl,bw]=vehDrawSize(b,...boardSize(b));const A=hAng(b)+(b.jit||0),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx-(b.jx||0),dy=y-cy+2-(b.jy||0),lx=Math.abs(dx*ca+dy*sa)/(bl/2),ly=Math.abs(-dx*sa+dy*ca)/(bw/2),d=Math.max(lx,ly);
+  if(d<=1&&cy>bz){bz=cy;id=b.id}}
+ if(id<0){const gx=Math.floor((x-L.gx)/(L.u*(L.sp||1))),gy=Math.floor((y-L.gy)/(L.u*(L.sp||1)));
+  id=(gx>=0&&gy>=0&&gx<lv.cols&&gy<lv.rows)?occ[gy*lv.cols+gx]:-1;
+  if(id>=0&&!(buses[id]&&buses[id].st==='lot'))id=-1} // a garage or barrier cell holds 10000+ or 20000+, not a vehicle
+ if(id<0){let nd=Math.max(L.cs*.45,16); // vehicles are small now, so a near miss still counts
+for(const b of buses){if(b.st==='lot'&&(b.drv>0||b.drvT>0||b.lock>dep||(lv.split&&!partOpen&&b.part===2)))continue;if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=vehDrawSize(b,...boardSize(b));const A=hAng(b)+(b.jit||0),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx-(b.jx||0),dy=y-cy+2-(b.jy||0),lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<nd){nd=d;id=b.id}}}
  if(id>=0)busTap(buses[id]);else if(pick||pullPick){pick=false;pullPick=false;updateBar()}
 });
 function slotTap(i){const sl=slots[i];
@@ -54,7 +59,11 @@ function busTap(b){
   objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(r&&r.why==='spots'?'Needs 2 spots':'Both roads blocked');return}
  const pc=pathCheck(b,occ,lv.cols,lv.rows);
  if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');buzz('tap');return}
- if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;b.bump={t:0,dist:pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
+ if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;
+  let bd=pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4;
+  if(o&&o.st==='lot'){const[cx,cy]=busCenter(b),[ox,oy]=busCenter(o),a=hAng(b)+(b.jit||0);
+   bd=Math.max(4,(ox+(o.jx||0)-cx-(b.jx||0))*Math.cos(a)+(oy+(o.jy||0)-cy-(b.jy||0))*Math.sin(a)-boardSize(b)[0]/2-boardSize(o)[0]/2+4)}
+  b.bump={t:0,dist:bd,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
  if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
  objTap();sfx('tap');buzz('tap');sendOff(b,0);
 }
@@ -63,20 +72,20 @@ function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y]
  if(b.pc!==undefined){b.pc=undefined;b.painted=1}
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
  for(const br of bars)if(!br.open&&dep>=br.n){br.open=true;objBarrier();br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});sfx('lift');
-  const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'})}
+  const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'});resettleAllJit()} // barrier gone: angles may grow into the freed space
  // turning vehicles no longer flip round each time something else leaves (it looked like spinning in circles); tapping one that is blocked still turns it round
  checkPart();
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
  refreshLot()}
-function checkPart(){if(lv&&!partOpen&&!buses.some(o=>o.part===1&&(o.st==='lot'||o.st==='gar'))){partOpen=true;objSplitOpen();toast('Back open!',1400);sfx('lift');refreshLot()}}
-function flip(o){o.dir=(o.dir+2)%4;o.spin=1;if(reliefRun.hintId===o.id)clearReliefHint()}
+function checkPart(){if(lv&&!partOpen&&!buses.some(o=>o.part===1&&(o.st==='lot'||o.st==='gar'))){partOpen=true;objSplitOpen();toast('Back open!',1400);sfx('lift');resettleAllJit();refreshLot()}}
+function flip(o){o.jitFrom=o.jit||0;o.jxFrom=o.jx||0;o.jyFrom=o.jy||0;o.dir=(o.dir+2)%4;o.spin=1;if(o.st==='lot')settleJit(o);if(reliefRun.hintId===o.id)clearReliefHint()}
 function barCenter(br){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);return[gpx((Math.min(...xs)+Math.max(...xs)+1)/2),gpy((Math.min(...ys)+Math.max(...ys)+1)/2)]}
 // hidden vehicles show their color once their road is clear
 function refreshLot(){if(!lv)return;for(const o of buses)if(o.st==='lot'&&o.hid&&!(lv.split&&!partOpen&&o.part===2)&&canGo(o,occ,lv.cols,lv.rows)>=0){objReveal(o);o.hid=false;o.pop=0;const[cx,cy]=busCenter(o);
  for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,t:0,life:.5,c:COL[o.color].c})}}
 function liftToVip(b){if(slots[0].bus>=0){pick=false;toast('VIP full');updateBar();return}
  if(!pay('lift',BOOST[0].cost)){pick=false;toast('Lift · '+BOOST[0].cost+' coins');updateBar();return}
- pick=false;objTap();leaveLot(b);const[cx,cy]=busCenter(b);b.slot=0;slots[0].bus=b.id;b.st='drive';b.brk=0;b.rv=0;b.lift=true;b.rt=makeRoute([[cx,cy],slotCenter(0)]);b.d=0;b.v=0;b.hd=hAng(b);sfx('lift');warnT=-1;updateBar()}
+ pick=false;objTap();leaveLot(b);let[cx,cy]=busCenter(b);cx+=(b.jx||0);cy+=(b.jy||0);b.slot=0;slots[0].bus=b.id;b.st='drive';b.brk=0;b.rv=0;b.lift=true;b.rt=makeRoute([[cx,cy],slotCenter(0)]);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);sfx('lift');warnT=-1;updateBar()}
 function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<bo.lv)return;
  if(bo.k==='lift'){slotTap(0);return}
  const c=costOf(bo);if(!canPay(bo.k,c)){toast(bo.name+' · '+c+' coins');return}
@@ -512,7 +521,7 @@ function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b
   // Dec 21 (his call): wave cars drive in slowly, one at a time, easing to a stop
   // in their spot; the drive takes as long as the distance needs at a calm pace
   const off=Math.max(0,waveNextAt-time);waveNextAt=Math.max(time,waveNextAt)+.9;
-  b.st='lot';b.drv=1;b.drvT=off;b.drvDur=clamp((L.ry1+40-cy)/190,1.15,2.4);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);if(!off)sfx('tap');
+  b.st='lot';b.drv=1;b.drvT=off;b.drvDur=clamp((L.ry1+40-cy)/190,1.15,2.4);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);if(!off)sfx('tap');
   // never more people out of a car than actually fit in it
   const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
   // riders wait until their car has stopped, step out of the side facing their
@@ -531,7 +540,7 @@ function updateStep(dt,realDt){time+=dt;
  const pk=holdSpeed()*PPL_K;updateCrowd(dt*pk);if(state==='play'){checkPart();ferryTick(dt);lightsSettle();lugReveal()}if(state==='play'||state==='lost')beltPos(dt);
  // garages: the next vehicle rolls out once the one in front has gone
  for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
-  if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot()}else g.cool=.2}
+  if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);sfx('tap');refreshLot()}else g.cool=.2}
  for(const br of bars)if(br.open&&br.ot<1)br.ot=Math.min(1,br.ot+dt/.45);
  waveChip();if(state==='play')waveTick();
  for(const b of buses){
@@ -571,7 +580,7 @@ function updateStep(dt,realDt){time+=dt;
    emitSmoke(b,dv);
    if(b.st==='leave'&&b.d>22){if(slots[b.slot].bus===b.id)slots[b.slot].bus=-1;if(b.slot2!==undefined&&slots[b.slot2].bus===b.id)slots[b.slot2].bus=-1}
    if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');{const[px_,py_]=parkCenter(b);burstSmoke(b,px_,py_+16,7)}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
-    else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0}refreshLot()}else{b.st='gone'}}
+    else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0;settleJit(b)}refreshLot()}else{b.st='gone'}}
   }
   if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
  // back out along a curve: the nose swings from the parked angle round to face left, then it drives off forward
