@@ -70,6 +70,7 @@ const SUITES = [
   {id: 'waves', name: 'Second wave: wave levels played to a win', cmd: [node, ['tests/waves.js']], cwd: root, env: {LV: '100,150,200,500,640,950'}, timeout: 900000, tiers: ['full']},
   {id: 'levels-quick', name: 'Levels 1-60 + every 10th', cmd: [node, ['tests/checkall.js']], cwd: root, env: {QUICK: '1'}, timeout: 900000, tiers: ['quick']},
   {id: 'levels-full', name: 'All 1,000 levels', cmd: [node, ['tests/checkall.js']], cwd: root, timeout: 3600000, tiers: ['full', 'all']},
+  {id: 'beatability', name: 'Beatability 11-500 (solver win + random-tap floor 5%)', cmd: [node, ['tests/beatability.js']], cwd: root, env: {TRIALS: '200', OUT: '/tmp/parkle-beatability.json'}, timeout: 3600000, tiers: ['full', 'all']},
   {id: 'browser', name: 'Browser smoke/visual', cmd: [node, ['tests/browser.js']], cwd: root, timeout: 300000, tiers: ['browser', 'all'], snapshot: 'visual'},
 ];
 
