@@ -78,7 +78,7 @@ function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
   const pc=planBay(c,taken);if(pc)return{a,c,plans:[pa,pc]}}
  return{why:pathOk?'spots':'path'}}
 function sendOff(b,dly,plan){plan=plan||planBay(b);if(!plan)return false;
- commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
+ commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=(END.on?endDispatchRoute(b,b.slot):null)||ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
 // traffic lights: every 3 departures their vehicles turn round; if nothing else can move they turn at once
 function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
  const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
@@ -199,10 +199,22 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
 // self-heal: re-check the board row every minute while the game is open and visible
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
-function leaderMenu(back){clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless ranks, coming soon">\u221E Endless<span class="pmsoon">SOON</span></button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
-  a=>{if(a==='ldendless'){toast('Endless is coming soon',1800);return}
-   if(a==='ldlevels'){return}
+let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless best">\u221E Endless</button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
+  a=>{if(a==='ldendless'){ldMode='endless';const E=endInit(),best=E.best;
+    document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldendless';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
+    const note=document.querySelector('.pmnote');if(note)note.textContent='Your best on this device \u00b7 shared Endless ranks coming soon';
+    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 1 point per rider';
+    const form=document.querySelector('.ldform');if(form)form.hidden=true;
+    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+(best.score?'\u2B50 '+best.score.toLocaleString()+' \u00b7 \u{1F697} '+best.cars+' \u00b7 Lv '+best.lv:'No run yet')+'</span></div>'
+     +'<div class="pmrow muted"><span class="pmname">Runs</span><span class="pmlv">'+E.runs+'</span></div>'
+     +'<div class="pmrow muted">Shared Endless ranks coming soon</div>';return}
+   if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
+    document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
+    const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';
+    const me=document.querySelector('.ldme');if(me)me.textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
+    const form=document.querySelector('.ldform');if(form)form.hidden=false;
+    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders();return}
    if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
    clearInterval(ldRefresh);ldRefresh=0;closeModal();
    if(a==='ldplay'){if(back==='title'||state==='title'){$('title').hidden=true;begin()}else state='play';return}
@@ -210,7 +222,7 @@ function leaderMenu(back){clearInterval(ldRefresh);ldRefresh=0;const wasPlay=sta
  const nm=$('ldName');if(nm)nm.value=save.lbName||'';
  $('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
-async function loadLeaders(){const list=$('ldList');if(!list)return;
+async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList');if(!list)return;
  const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">You \u00b7 '+save.lbName.replace(/</g,'&lt;')+'</span><span class="pmlv">Lv '+myLevel()+'</span></div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>'},10000);
@@ -366,11 +378,11 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
 // icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
  {version:'5.54',date:'Dec 22',category:'riders',icon:'🧲',title:'Pull replaces Sort',body:['Tap Pull, then tap a parked car: its matching riders come to the front and board first','Every Sort you owned became a Pull, same amount']},
  {version:'5.53',date:'Dec 22',category:'levels',title:'Level 435 fixed',body:['Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else','It is reshaped now: normal-size cars, fair Hard difficulty']},
  {version:'5.52',date:'Dec 22',category:'fix',title:'Faster level endings',body:['Win and no-moves screens now arrive right away, no waiting for the last car to drive off','A stuck board is called sooner instead of sitting there']},
- {version:'5.51',date:'Dec 22',category:'polish',title:'Polished menus',body:['Every menu now has Back bottom-left and the main button bottom-right, always in the same spot for one thumb','Rewards, Ranks, Levels, District Route, How to Play and Pause share one clean sheet design','Pause is now just Resume, Restart, How to Play, Shop, Settings and Home','Daily spin can be closed before spinning, and Rewards is open from Level 1']},
 ];
 
 

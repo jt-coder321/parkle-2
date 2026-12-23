@@ -1,5 +1,11 @@
 # Parkle 2 — What's New archive
 
+## v5.51 — Dec 22 — Polished menus
+- Every menu now has Back bottom-left and the main button bottom-right, always in the same spot for one thumb
+- Rewards, Ranks, Levels, District Route, How to Play and Pause share one clean sheet design
+- Pause is now just Resume, Restart, How to Play, Shop, Settings and Home
+- Daily spin can be closed before spinning, and Rewards is open from Level 1
+
 ## v5.50 — Dec 22 — More free coins
 - Free coins in Rewards now pays 15 coins every 6 hours
 - It was 5 coins once a day

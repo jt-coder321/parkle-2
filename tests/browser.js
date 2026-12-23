@@ -359,9 +359,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await assertVisible(page, '#btnPlay', 'home after Settings back');
     ok((await page.locator('#btnRoute').innerText()).includes('District Route'),
       'home slim chip shows district route');
-    ok(await page.evaluate(() => !!document.querySelector('#btnEndless[aria-disabled="true"]') &&
-      document.querySelector('#btnEndless').textContent.includes('COMING SOON')),
-      'home Endless greyed Coming Soon');
+    ok(await page.evaluate(() => !!document.querySelector('#btnEndless') &&
+      !document.querySelector('#btnEndless').hasAttribute('aria-disabled') &&
+      document.querySelector('#btnEndless').textContent.includes('Endless')),
+      'home Endless live');
     await page.locator('#btnRoute').click();
     await assertVisible(page, '.routec h2', 'District Route heading');
     const routeText = await page.locator('.routec').innerText();
