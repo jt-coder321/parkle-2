@@ -1649,7 +1649,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(!endless&&opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
  ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;crowdKt=undefined;pourDone=false;lvT=0;seqMin=0;seqMax=lv.queue.length;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
- waveRid={};waveChipTxt=null;waveNextAt=0;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
+ waveRid={};waveChipTxt=null;waveNextAt=0;DROPS.length=0;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={};warnT=-1;pick=false;pullPick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
@@ -1897,16 +1897,47 @@ function endPlace(spec){
   if(route){x.c.route=route;return x.c}
  }
  return null}
-function endDropRiders(b,px){
- // riders step off the drop-off bus at the blue pad and walk to the very
- // back of the shorter queue line
- const F=feeders.find(f=>f.side>0)||feeders[0],side=1; // right feeder back
- for(let k=0;k<b.cap;k++){
-  const q={c:b.color,seq:++seqMax,j:END.rng(),x:px,y:L.laneY-9,mv:0,wk:0,
-   wdel:k*.13,wstage:0,wem:motionStill()?1:0,
-   wix:px,wiy:L.laneY-9,wox:px,woy:L.laneY-26,
-   wx:side<0?16:384,wy:L.laneY-26,sx:px,sy:L.laneY-26};
-  q.wpx=q.wix;q.wpy=q.wiy;F.q.push(q)}}
+// ===== Bus drop-off (J, Dec 23): campaign waves + Endless arrivals =====
+// Presentation only: generation, wave timing (wt), rider counts/colors/
+// groups, feeder assignment and queue order are exactly as before; no
+// level RNG is consumed and nothing is saved. A long coach drives in
+// from the right along the south lane below the bays (its body never
+// crosses a bay, a parking spot, a parked car, the queue or the crowd),
+// stops at the blue pad, riders step off and walk to the very back of
+// their queue line, the coach exits left along the same lane, and only
+// then does the arrival car drive in and park on a route that avoids
+// every parked car / garage / barrier (campArrivalRoute). If a wave
+// spot is truly enclosed by parked cars so no avoiding route exists,
+// the car pops into its spot in place (never driving over anything)
+// and DROP_STATS.fallback counts it; riders/queue logic is identical.
+let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
+const DROP_X=343;
+function dropRiderObjs(b,riders){
+ // endless riders are minted here; campaign riders arrive pre-made with
+ // their feeder (fi), group (g) and luggage tags intact
+ if(riders)return riders;
+ const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi:feeders.findIndex(f=>f.side>0),j:END.rng(),mv:0});
+ return out}
+function spawnDropRiders(d){
+ const rid=d.riders||[];
+ for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;
+ for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
+ rid.forEach((q,k)=>{
+  const F=feeders[q.fi]||feeders[feeders.length-1]||feeders[0];
+  const px=DROP_X-18+(k%5)*9; // spread along the coach door side
+  q.seq=++seqMax;q.wk=0;q.wdel=k*.13;q.wstage=0;
+  q.wx=384;q.wy=L.laneY-26;q.sx=px;q.sy=L.laneY-9;
+  q.wpx=px;q.wpy=L.laneY-9;q.x=px;q.y=L.laneY-9;
+  F.q.push(q)}); // very back of the line, original order preserved
+ d.riders=[]}
+function endDropRiders(b,px){spawnDropRiders({b,riders:dropRiderObjs(b,null)})}
+function dropQueue(b,riders,preRouted){
+ b.dropWait=1;b.drv=1;
+ const d={b,riders:dropRiderObjs(b,riders),preRouted:!!preRouted,t:0,phase:-1,x:452,stopX:DROP_X,
+  color:b.color,cap:b.cap,wait:0,
+  veh:{len:7,color:b.color,cap:b.cap,dropBus:1,st:'drive',v:0,hub:0,brk:0}};
+ DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
+ return d}
 function endArrive(){
  const spec=END.next[0];const spot=endPlace(spec);
  if(!spot)return false;
@@ -1918,35 +1949,172 @@ function endArrive(){
  b.hd=-Math.PI/2;const p0=b.drvRt?arrivalPose(b):{x:cx,y:cy};b.px=p0.x;b.py=p0.y;
  buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot();
  if(motionStill()||!b.drvRt){endDropRiders(b,343)}
- else{
-  // Bus drop-off (J, Dec 23): a bus drives in from the right on the road
-  // lane below the bays (never through parking spots), stops at the blue
-  // pad, riders exit to the back of the queue, the bus exits left, and
-  // only then does the car drive in and park (avoiding parked cars).
-  // The parking spot is reserved now; the car waits off-board (dropWait).
-  b.dropWait=1;
-  (END.drops=END.drops||[]).push({b,t:0,phase:0,x:450,stopX:343,color:spec.color,cap:spec.cap})}
+ else dropQueue(b,null,true); // spot reserved; car waits off-board (dropWait)
  END.next.shift();END.next.push(endSpec());END.timer=endInterval();END.grace=0;
  return true}
-function endDropTick(dt){
- if(!END.drops||!END.drops.length)return;
- END.drops.forEach((d,i)=>{if(d.phase<2)d.stopX=343+72*END.drops.slice(0,i).filter(o=>o.phase<2).length});
- for(const d of END.drops){d.t+=dt;
-  if(d.phase===0){d.x=Math.max(d.stopX,d.x-dt*260);
-   if(d.x<=d.stopX+.5&&d.stopX<=343){d.phase=1;d.t=0;sfx('tap');endDropRiders(d.b,343)}}
-  else if(d.phase===1){if(d.t>.3+d.cap*.015){d.phase=2;d.t=0;
-    // bus starts exiting left: release the car to drive in and park
-    d.b.dropWait=0;d.b.drv=1}}
-  else{const k=Math.min(1,d.t/.6);d.x=343+(-60-343)*k*k;
+
+function dropLaneClear(d){
+ // one coach at a time, and never head-on with a departing car in the
+ // south lane or a tapped car crossing it into a bay
+ for(const o of DROPS)if(o!==d&&o.phase>=0&&o.phase<3)return false;
+ for(const o of DROPS)if(o!==d&&o.carPark&&o.b.drv>0&&o.b.py!==undefined&&o.b.py<L.boardTop+16)return false;
+ for(const o of buses){
+  if(o.st==='leave'&&o.px>-90&&o.py>L.laneY-34)return false;
+  if(o.st==='drive'&&!o.lift&&o.py!==undefined&&o.py<L.boardTop+6&&o.px>270)return false}
+ return true}
+function dropReleaseCar(d){
+ const b=d.b;b.dropWait=0;d.carPark=1;
+ if(d.preRouted){b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
+ const rt=motionStill()?null:campArrivalRoute(b);
+ if(rt){b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
+  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
+ else{ // enclosed spot: pop in place, drive over nothing, logic intact
+  b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
+  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
+  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'})}
+ refreshLot()}
+function dropTick(dt){
+ if(!DROPS.length)return;
+ for(const d of DROPS){
+  if(d.phase===-1){d.wait+=dt;
+   if(dropLaneClear(d)){d.phase=0;d.t=0;d.veh.v=340}else continue}
+  if(d.phase===0){const travel=(d.x-d.stopX)/340;
+   d.veh.hub+=dt*340;
+   if(dt>=travel){d.x=d.stopX;d.phase=1;d.t=dt-travel;d.veh.v=0;d.veh.brk=.7;
+    sfx('tap');spawnDropRiders(d)}
+   else{d.x-=dt*340;continue}}
+  if(d.phase===1){d.veh.brk=Math.max(0,d.veh.brk-dt*3);
+   if(d.t>.3+d.cap*.015){d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
+   else{d.t+=dt;continue}}
+  if(d.phase===2){d.t+=dt;const k=Math.min(1,d.t/.6);
+   d.x=DROP_X+(-70-DROP_X)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
    if(k>=1)d.phase=3}}
- END.drops=END.drops.filter(d=>d.phase<3)}
-function endDrawDrops(){
- if(!END.on)return;
- // blue drop-off pad on the road lane below the bays, clear of spots/lot
+ DROPS=DROPS.filter(d=>d.phase<3);END.drops=DROPS}
+function endDropTick(dt){dropTick(dt)}
+function dropDraw(){
+ const show=END.on||DROPS.length||(lv&&lv.buses&&lv.buses.some(b=>b.wt));
+ if(!show)return;
+ // blue drop-off pad on the south lane below the bays, clear of spots/lot
  ctx.save();ctx.fillStyle='rgba(58,132,240,.85)';rr(305,L.laneY-7,76,24,7);ctx.fill();
  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.setLineDash([6,5]);rr(309,L.laneY-3,68,16,5);ctx.stroke();ctx.setLineDash([]);
- for(const d of END.drops||[])drawVehicle({len:7,color:d.color,cap:d.cap},d.x,L.laneY+3,Math.PI,58,24,{});
+ for(const d of DROPS)if(d.phase>=0)drawVehicle(d.veh,d.x,L.laneY+3,Math.PI,54,21,{});
  ctx.restore()}
+function endDrawDrops(){dropDraw()}
+// ---- avoiding route for a campaign arrival car ----
+// Obstacles: every parked lot car (incl. other reserved wave spots),
+// garage boxes and closed barriers. Bay cars / queue / crowd are kept
+// out by the pose bound: the body top never rises above the south lane.
+function dropObstacles(self){
+ const obs=[];
+ for(const o of buses){
+  if(o===self)continue;
+  if(o.st==='lot'||o.st==='belt'){
+   const[cx,cy]=busCenter(o),[bl,bw]=vehDrawSize(o,...boardSize(o));
+   obs.push({x:cx+(o.jx||0),y:cy+(o.jy||0)-2,a:hAng(o)+(o.jit||0),hl:bl/2,hw:bw/2})}
+  else if(o.st==='park'){
+   const[cx,cy]=parkCenter(o),[bl,bw]=vehDrawSize(o,...(o.sz||parkSize(o)));
+   obs.push({x:cx+(o.slide||0),y:cy-3,a:PARK_A,hl:bl/2,hw:bw/2})}}
+ for(const g of gars){const u=L.u;
+  obs.push({x:gpx(g.x+g.w/2),y:gpy(g.y+g.h/2)-2,a:0,hl:g.w*u/2,hw:g.h*u/2})}
+ for(const br of bars){if(br.open)continue;
+  const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);
+  const[x0,y0,x1,y1]=cellBox(Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1);
+  obs.push({x:(x0+x1)/2,y:(y0+y1)/2-2,a:0,hl:(x1-x0)/2,hw:(y1-y0)/2})}
+ for(const o of obs)o.r=Math.hypot(o.hl,o.hw);
+ return obs}
+function dropPoseHit(x,y,a,bl,bw,obs,pad){
+ const ey=Math.abs(Math.sin(a))*bl/2+Math.abs(Math.cos(a))*bw/2;
+ if(y-ey<L.laneY-12)return true; // never over bays / badges / queue / crowd
+ if(y>LH+86)return true;
+ const A={c:[x,y],a,hl:bl/2+(pad||0),hw:bw/2+(pad||0)},rr=Math.hypot(A.hl,A.hw);
+ for(const o of obs){const dx=x-o.x,dy=y-o.y;
+  if(dx*dx+dy*dy>(rr+o.r)*(rr+o.r))continue;
+  if(obbHit(A,{c:[o.x,o.y],a:o.a,hl:o.hl,hw:o.hw}))return true}
+ return false}
+function dropPathClear(pts,bl,bw,obs,pad,revIdx,revA){
+ for(let i=0;i<pts.length-1;i++){
+  const[x0,y0]=pts[i],[x1,y1]=pts[i+1],d=Math.hypot(x1-x0,y1-y0);
+  if(d<.01)continue;
+  const a=i===revIdx?revA:Math.atan2(y1-y0,x1-x0),n=Math.max(1,Math.ceil(d/3));
+  for(let k=0;k<=n;k++){const t=k/n;
+   if(dropPoseHit(x0+(x1-x0)*t,y0+(y1-y0)*t,a,bl,bw,obs,pad))return false}}
+ return true}
+function campArrivalRoute(b){
+ if(motionStill())return null;
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
+ const endA=hAng(b)+(b.jit||0),[bl,bw]=vehDrawSize(b,...boardSize(b));
+ const obs=dropObstacles(b);
+ if(dropPoseHit(cx,cy,endA,bl,bw,obs,-.5))return null; // spot itself enclosed/overlapped
+ const fx=Math.cos(endA),fy=Math.sin(endA);
+ const starts=[[438,L.laneY+3,Math.PI],[28,LH+46,-Math.PI/2],[372,LH+46,-Math.PI/2],[200,LH+46,-Math.PI/2]];
+ const finish=(pts,revIdx)=>{
+  if(!pts||pts.length<2)return null;
+  if(!dropPathClear(pts,bl,bw,obs,.5,revIdx,endA))return null;
+  const rt=makeRoute(pts);
+  if(revIdx!==undefined&&revIdx>=0)rt.revFrom=rt.len[revIdx];
+  return rt};
+ // cheap first: direct Dubins from each entry, and straight-in /
+ // reverse-in staging along the car's own axis
+ for(const[sx,sy,sa]of starts){
+  if(dropPoseHit(sx,sy,sa,bl,bw,obs,.5))continue;
+  for(const R of[28,40])for(const c of dubinsAll(sx,sy,sa,cx,cy,endA,R).slice(0,3)){
+   const rt=finish(c.pts);if(rt)return rt}
+  for(const dist of[52,78,108])for(const sgn of[-1,1]){
+   const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
+   if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
+   if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
+   for(const R of[28,40])for(const c of dubinsAll(sx,sy,sa,gx,gy,endA,R).slice(0,2)){
+    const pts=[...c.pts,[cx,cy]];
+    const rt=finish(pts,sgn>0?pts.length-2:-1);if(rt)return rt}}}
+ // A* over (x,y,heading) with car-like arcs, multi-start from the south
+ // lane and the bottom/side grass; weaves through genuinely empty lanes
+ const open=[],seen=new Map();
+ const key=n=>Math.round(n.x/6)+','+Math.round(n.y/6)+','+(((Math.round(n.a/(Math.PI/8))%16)+16)%16);
+ const push=n=>{open.push(n);let i=open.length-1;
+  while(i>0){const p=(i-1)>>1;if(open[p].f<=open[i].f)break;
+   [open[p],open[i]]=[open[i],open[p]];i=p}};
+ const pop=()=>{const top=open[0],last=open.pop();
+  if(open.length){open[0]=last;let i=0;
+   for(;;){let m=i;const l=2*i+1,r=l+1;
+    if(l<open.length&&open[l].f<open[m].f)m=l;
+    if(r<open.length&&open[r].f<open[m].f)m=r;
+    if(m===i)break;[open[m],open[i]]=[open[i],open[m]];i=m}}
+  return top};
+ for(const[x,y,a]of starts){
+  if(dropPoseHit(x,y,a,bl,bw,obs,.5))continue;
+  const n={x,y,a,g:0,parent:null};
+  n.f=Math.hypot(cx-x,cy-y);push(n);seen.set(key(n),0)}
+ let exp=0;
+ const goalTry=n=>{
+  const pts=[];for(let q=n;q;q=q.parent)pts.push([q.x,q.y]);pts.reverse();
+  for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,cx,cy,endA,R).slice(0,3)){
+   const rt=finish([...pts,...c.pts.slice(1)]);if(rt)return rt}
+  for(const dist of[46,72])for(const sgn of[-1,1]){
+   const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
+   if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
+   if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
+   for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,gx,gy,endA,R).slice(0,2)){
+    const full=[...pts,...c.pts.slice(1),[cx,cy]];
+    const rt=finish(full,sgn>0?full.length-2:-1);if(rt)return rt}}
+  return null};
+ while(open.length&&exp<3600){
+  const n=pop();exp++;
+  const dg=Math.hypot(cx-n.x,cy-n.y),da=Math.abs(wrapA(endA-n.a));
+  if(dg<88&&(da<1.25||dg<55)&&(exp%3===0||dg<40)){const rt=goalTry(n);if(rt)return rt}
+  for(const k of[-1/26,-1/44,0,1/44,1/26]){
+   const step=10,a2=n.a+k*step;
+   const mx=n.x+Math.cos(n.a+k*step/2)*step/2,my=n.y+Math.sin(n.a+k*step/2)*step/2;
+   const x2=n.x+Math.cos(n.a+k*step/2)*step,y2=n.y+Math.sin(n.a+k*step/2)*step;
+   if(x2<10||x2>445||y2<L.laneY-2||y2>LH+52)continue;
+   if(y2>L.boardTop&&x2>402)continue;
+   if(dropPoseHit(mx,my,n.a+k*step/4,bl,bw,obs,.5))continue;
+   if(dropPoseHit(x2,y2,a2,bl,bw,obs,.5))continue;
+   const node={x:x2,y:y2,a:wrapA(a2),g:n.g+step+Math.abs(k)*step*20,parent:n};
+   node.f=node.g+Math.hypot(cx-x2,cy-y2)+Math.abs(wrapA(endA-node.a))*12;
+   const kk=key(node);
+   if(seen.has(kk)&&seen.get(kk)<=node.g)continue;
+   seen.set(kk,node.g);push(node)}}
+ return null}
 const endLotCount=()=>buses.filter(b=>b.st==='lot').length;
 function endGraceHold(){
  if(jumpers.length||anyBoardable())return true;
@@ -1984,7 +2152,7 @@ function endlessCheck(dt){if(!END.on||END.over)return;
  // Faster end detection (J, Dec 22): leaving car only blocks while it
  // still holds its bay; riders still filing from feeders into ring space
  // are not a jam; gridlock is called after 1s, not 3s.
- const busy=(END.drops&&END.drops.length>0)||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
+ const busy=DROPS.length>0||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
  const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)));
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
@@ -2161,7 +2329,9 @@ function endDispatchRoute(b,si){
 
 function arrivalPose(b){
  const u=clamp(1-(b.drv||0),0,1),e=u*u*(3-2*u),d=b.drvRt.tot*e,p=routeAt(b.drvRt,d);
- let a=routeDir(b.drvRt,d);if(u>.88)a+=wrapA(hAng(b)-a)*((u-.88)/.12);
+ const finA=hAng(b)+(b.jit||0);
+ let a=b.drvRt.revFrom!==undefined&&d>b.drvRt.revFrom?finA:routeDir(b.drvRt,d);
+ if(u>.88)a+=wrapA(finA-a)*((u-.88)/.12);
  return{x:p.x,y:p.y,a,d,u,
   v:b.drvRt.tot*6*u*(1-u)/Math.max(.1,b.drvDur||1.6)};
 }
@@ -2757,26 +2927,21 @@ function departureJuice(b,sx,sy){
 // small chip for the next wave: how many cars drive in, and after how many more vehicles leave
 let waveChipTxt=null;
 function waveChip(){if(END.on)return;const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
- let txt='',lab='';if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
+ let txt='',lab='';
+ if(state==='play'&&DROPS.length){txt='🚌 +'+DROPS.length;lab=DROPS.length+' drop-off '+(DROPS.length>1?'buses':'bus')+' arriving'}
+ else if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
   txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.style.background='';el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
 let waveNextAt=0;
 function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
-  const[cx,cy]=busCenter(b);
-  // Dec 21 (his call): wave cars drive in slowly, one at a time, easing to a stop
-  // in their spot; the drive takes as long as the distance needs at a calm pace
-  const off=Math.max(0,waveNextAt-time);waveNextAt=Math.max(time,waveNextAt)+.9;
-  b.st='lot';b.drv=1;b.drvT=off;b.drvDur=clamp((L.ry1+40-cy)/190,1.15,2.4);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);if(!off)sfx('tap');
-  // never more people out of a car than actually fit in it
+  // Bus drop-off (J, Dec 23): spot reserved now, coach brings the riders
+  // in along the south lane, then the car parks on an avoiding route
+  // (or pops in place if its spot is enclosed). Riders are hard-capped
+  // at capacity and join the very back of their own queue line.
+  b.st='lot';b.drv=1;b.drvT=0;b.sz=boardSize(b);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);
   const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
-  // riders wait until their car has stopped, step out of the side facing their
-  // queue one by one, file to the side sidewalk, walk up it clear of driving
-  // cars, and join the very back of the line (never straight onto the loop)
-  for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
-  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0],side=F.side<0?-1:1,[bw]=boardSize(b);
-   q.seq=++seqMax;q.wk=0;q.wdel=(off+b.drvDur)*PPL_K+k*.16;q.wstage=0;q.wx=side<0?16:384;q.wy=cy+20;
-   q.sx=cx+side*(bw/2+4);q.sy=cy+((k%3)-1)*7;q.wpx=q.sx;q.wpy=q.sy;q.x=q.sx;q.y=q.sy;
-   F.q.push(q)});
+  if(motionStill()){b.drv=0;b.pop=0;spawnDropRiders({b,riders:rid})}
+  else dropQueue(b,rid,false);
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
 function updateStep(dt,realDt){time+=dt;
@@ -2787,7 +2952,7 @@ function updateStep(dt,realDt){time+=dt;
  for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
   if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);sfx('tap');refreshLot()}else g.cool=.2}
  for(const br of bars)if(br.open&&br.ot<1)br.ot=Math.min(1,br.ot+dt/.45);
- waveChip();if(state==='play'&&!END.on)waveTick();
+ waveChip();if(state==='play'&&!END.on){waveTick();dropTick(dt)}
  for(const b of buses){
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
   if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drvT>0){b.drvT-=dt;if(b.drvT<=0){b.drvT=0;sfx('tap')}}else if(b.drv)b.drv=Math.max(0,b.drv-dt/(b.drvDur||.7));if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
@@ -2837,7 +3002,7 @@ function updateStep(dt,realDt){time+=dt;
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play'){checkEnd(dt);if(END.on)endlessTick(dt)}
 }
-function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
+function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;for(const d of DROPS)w+=(d.riders||[]).length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
 // Is there a move that can actually change the board right now? A free bay
 // alone is not a move (nothing may be able to reach it), and an undocked
 // ferry is not a move unless someone is waiting to board it. Affordable
@@ -2856,7 +3021,7 @@ function checkEnd(dt){if(END.on){endlessCheck(dt);return}
  // Faster end detection (J, Dec 22): a leaving car cannot change the
  // outcome once its bay is freed, so it only counts as busy while it still
  // holds its slot. Win no longer waits for the last car to drive off.
- const busy=buses.some(b=>b.st==='drive'||b.st==='back'||b.drv>0||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined))||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
+ const busy=DROPS.length>0||buses.some(b=>b.st==='drive'||b.st==='back'||b.drv>0||b.dropWait||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined))||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
  // win once the last full car has started leaving (its departure credit
  // fires then), without waiting for it to drive off the board
  if(!crowdLeft()&&!jumpers.length&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave'||b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap))){endT+=dt;if(endT>.22)win();return}
@@ -3406,7 +3571,7 @@ function masteryWinHtml(award){
 // reported separately, and only a proven sequence highlights a vehicle.
 function reliefSnapshot(){
  if(!lv)return null;
- const busy=buses.some(b=>['drive','back','leave'].includes(b.st))||jumpers.length||gars.some(g=>g.cool>=0);
+ const busy=DROPS.length>0||buses.some(b=>['drive','back','leave'].includes(b.st)||b.drv>0||b.dropWait)||jumpers.length||gars.some(g=>g.cool>=0);
  const remaining=buses.filter(b=>['lot','gar','belt'].includes(b.st));
  const parked=buses.filter(b=>b.st==='park');
  // riders already in the middle loop come first; the rest join in queue order (second-wave walkers included)
@@ -4244,7 +4409,7 @@ function maybeSysSplash(n){
   ()=>{closeModal();state='play'});
  return true}
 
-function goHome(){const wasEnd=END.on;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
  if(!wasEnd)persist(); // endless exit never writes campaign save (best saved at endOver)
  closeModal();started=false;state='title';
@@ -4419,7 +4584,7 @@ const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)
 const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
 const giftReady=()=>supReady()||spinReady(); // Rewards is open from level 1 everywhere (v5.51)
 function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Rewards, ready':'Rewards')}
-let started=false;function begin(){if(started&&!END.on)return;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}started=false;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
@@ -4622,7 +4787,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 15f459</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 60e4ec</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4959,7 +5124,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='15f459';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='60e4ec';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5304,7 +5469,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  // wheels poking out under the side that faces the viewer
  ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill();
   // slow hub dot rolls with distance (capped rate, never strobes; no tread stripes)
-  if((b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
+  if((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.sc!==undefined&&!hid&&!lk){ctx.save();rr(-L2,-W2,len,wid,r);ctx.clip();
@@ -5312,9 +5477,25 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
  ctx.fillStyle='rgba(255,255,255,.42)';rr(-L2+2,-W2+1.5,len-4,wid*.36,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.65)';rr(-L2+4,-W2+2.5,len*.45,3.2,1.6);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.18)';ctx.lineWidth=1.2;rr(-L2+.6,-W2+.6,len-1.2,wid-1.2,r);ctx.stroke();
  const glass='#2b3556',cap=b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
- // one top design per capacity, readable at eagle view: wagon 8 bubble+rails, shuttle 16 white pod,
- // coach 24 glass canopy+cross spine, double bus 40 two decks with 12 black dots, limo 6 long and low
- if(cap>=40){ctx.fillStyle='#ffcd3c';rr(-L2+2,-2,len-4,4,2);ctx.fill();ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();
+ if(b.dropBus){ // drop-off coach (J, Dec 23): bold simple shapes that read
+  // at small size, unmistakably a bus: long slab body, one dark window row
+  // of big panes down each side, cream roof, windshield, double door.
+  // Glossy like the cars (sheen above), no words anywhere.
+  for(const sy of[-1,1]){const wy=sy>0?W2-9:-W2+1.8;
+   ctx.fillStyle=glass;rr(-L2+6,wy,len-18,7.2,3.4);ctx.fill();
+   ctx.fillStyle='rgba(170,220,255,.65)';rr(-L2+8.5,wy+1.2,len-23,2.6,1.3);ctx.fill();
+   ctx.fillStyle=c;for(let i=1;i<5;i++)ctx.fillRect(-L2+6+i*(len-18)/5-1.6,wy,3.2,7.2)} // 5-window row
+  ctx.fillStyle=glass;rr(L2-8.5,-W2+2.4,6,wid-4.8,3);ctx.fill(); // windshield
+  ctx.fillStyle='#ff7a59';rr(-L2+3,W2-2.6,len-6,2.2,1.1);ctx.fill(); // one coral stripe
+  ctx.fillStyle='#fff8ea';rr(-L2+7,-wid*.2,len-24,wid*.4,5.5);ctx.fill(); // cream roof
+  ctx.fillStyle='rgba(255,255,255,.8)';rr(-L2+10,-wid*.16,len*.4,2.8,1.4);ctx.fill();
+  ctx.fillStyle=lt;rr(-len*.16,-wid*.13,len*.32,wid*.26,4);ctx.fill(); // one roof pod
+  // double door by the front wheel, queue side: two pale leaves
+  ctx.fillStyle='#fff8ea';rr(L2-22,W2-11,11,10.2,2.2);ctx.fill();
+  ctx.fillStyle=glass;rr(L2-20.8,W2-9.8,3.8,4.6,1.4);ctx.fill();rr(L2-16,W2-9.8,3.8,4.6,1.4);ctx.fill();
+  ctx.strokeStyle='rgba(20,24,40,.45)';ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.moveTo(L2-16.5,W2-11);ctx.lineTo(L2-16.5,W2-.8);ctx.stroke()}
+ else if(cap>=40){ctx.fillStyle='#ffcd3c';rr(-L2+2,-2,len-4,4,2);ctx.fill();ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();
   ctx.fillStyle=lt;rr(-L2+5,-W2+3.5,len-16,wid-7,4);ctx.fill();ctx.fillStyle='#141824';
   for(let i=0;i<6;i++)for(const sy of[-1,1]){ctx.beginPath();ctx.arc(-L2+10+i*(len-24)/5,sy*wid*.22,Math.min(2.6,wid*.1),0,7);ctx.fill()}}
  else if(cap>=24){ctx.fillStyle=glass;rr(-L2+6,-W2+3.5,len-15,wid-7,5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-L2+9,-W2+5,len-22,wid*.3,3);ctx.fill();
@@ -5333,7 +5514,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(symOn()&&!hid&&!lk){const sr=Math.min(6.2,wid*.27),badge=(ci,bx)=>{if(ci>=SYM.length)return;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(bx,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,bx,-W2-1,sr*.64)};
   if(b.sc!==undefined){badge(b.color,len/4);badge(b.sc,-len/4)}else badge(b.pc!==undefined?b.pc:b.color,0)}
  if(!o.deco){ // lights (his pick #3): DRL strip + bright lenses moving, brake flare, white reverse lamp
-  const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0);
+  const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)||b.drv>0||b.roll>0);
   const head=moving?.35+.65*Math.min(1,(b.v||40)/280):.22,brk=hid||lk?0:(b.brk||0),rv=!hid&&!lk&&b.rv;
   if(moving){ctx.fillStyle=`rgba(255,246,200,${.35+.55*head})`;rr(L2-2.4,-W2+2.6,2.2,wid-5.2,1.1);ctx.fill()}
   ctx.strokeStyle='rgba(20,24,40,.45)';ctx.lineWidth=.8;
@@ -5415,14 +5596,28 @@ function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.06*Math.max(wx,lz),h*.32,2.6
 function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
 // a toy vehicle built along +x, one design per capacity (wagon 8, shuttle 16, coach 24,
 // double bus 40 with 12 black roof dots, limo 6 long and low); scaled to fit each call
-const vehKind=b=>b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
+const vehKind=b=>b.dropBus?99:b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
 function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);
- const L_={8:32,16:40,24:48,40:58,6:52}[kind]||32,W_=kind>=40?20:18,parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[],half:[],seam:[]};
+ const L_={8:32,16:40,24:48,40:58,6:52,99:64}[kind]||32,W_=kind===99?21:kind>=40?20:18,parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[],half:[],seam:[]};
  const glass=mat3('#1f2a48',.1,.5),rub=mat3('#1b1e27',.85,0),head=mat3('#fffbe6',.3,0),tail=mat3('#ff4a4a',.35,0),
   white=mat3('#ffffff',.35,0),gold=mat3('#ffcd3c',.3,.35),black=mat3('#141824',.5,0);
  const mk=(geo,m,x,y,z,kind2)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;body.add(o);if(kind2)parts[kind2].push(o);return o};
  const lift=3.2;let roof,bh;
- if(kind>=40){bh=19; // double-stacked: two window decks, gold waist, 12 black dots on top
+ if(kind===99){bh=15; // drop-off coach: bold simple shapes, long slab body,
+  // one window row, cream roof + single pod, windshield, double door
+  mk(geo3('busb',()=>rbox3(L_,W_,bh,5)),null,0,lift,0,'paint');
+  mk(geo3('busw',()=>rbox3(L_-14,W_+.8,5.4,1.8)),glass,-3,lift+bh-6.4,0);
+  const pg=geo3('busp',()=>rbox3(3.2,1.2,5.6,.5));
+  for(let i=0;i<4;i++)for(const sz of[-1,1])mk(pg,null,-L_/2+12+i*(L_-24)/4,lift+bh-6.4,sz*(W_/2+.25),'paint'); // 5-window row
+  mk(geo3('busc',()=>rbox3(L_-6,W_+.7,1.9,1)),mat3('#ff7a59',.35,.05),0,lift+3.6,0); // one coral stripe
+  mk(geo3('busr',()=>rbox3(L_-18,W_-6,2.8,4)),white,-4,lift+bh-.2,0);
+  mk(geo3('buspod',()=>rbox3(20,9,2.6,3.5)),null,-6,lift+bh+1.8,0,'light');
+  mk(geo3('busf',()=>rbox3(1.8,W_-3.5,8.5,.7)),glass,L_/2-.2,lift+bh-8,0);
+  mk(geo3('busd',()=>rbox3(11,1.1,11.5,.6)),white,L_/2-16,lift+6.4,W_/2+.3);
+  const dg2=geo3('busd2',()=>rbox3(4,.7,5.5,.5));
+  mk(dg2,glass,L_/2-18.6,lift+9,W_/2+.75);mk(dg2,glass,L_/2-13.4,lift+9,W_/2+.75);
+  roof=lift+bh+3.2;
+ }else if(kind>=40){bh=19; // double-stacked: two window decks, gold waist, 12 black dots on top
   mk(geo3('d40b',()=>rbox3(L_,W_,bh,6)),null,0,lift,0,'paint');
   mk(geo3('d40w1',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-13.5,0);
   mk(geo3('d40w2',()=>rbox3(L_-9,W_+.7,4.6,1.6)),glass,-1,lift+bh-6.2,0);
@@ -5465,7 +5660,7 @@ function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(b
  const revM=mk(geo3('rv3',()=>new T.BoxGeometry(1,2.6,3)),white,-L_/2+.05,lift+(kind>=16?6:4.8),0);revM.visible=false;revM.castShadow=false;parts.rev=revM;
  const wg=geo3('wh2',()=>{const q=new T.CylinderGeometry(3.9,3.9,3,16);q.rotateX(Math.PI/2);return q}),hg=geo3('hb2',()=>{const q=new T.CylinderGeometry(2.1,2.1,3.2,12);q.rotateX(Math.PI/2);return q});
  const dg=geo3('hd3',()=>new T.SphereGeometry(.85,8,6));
- const ax=kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
+ const ax=kind===99?[-L_/2+10,-L_/2+20,L_/2-11]:kind>=24?[-L_/2+9,0,L_/2-10]:kind>=16?[-L_/2+8,L_/2-9]:[-L_/2+7,L_/2-7];
  for(const x of ax)for(const sz of[-1,1]){mk(wg,rub,x,3.9,sz*(W_/2-1.2));const h=new T.Mesh(hg,rub);h.position.set(x,3.9,sz*(W_/2-1));body.add(h);parts.hub.push(h);
   const dot=new T.Mesh(dg,white);dot.castShadow=false;dot.position.set(x+1.4,3.9,sz*(W_/2+.55));body.add(dot);parts.dots.push({m:dot,x,sz})}
  return{g,body,parts,L:L_,W:W_,roof,kind}}
@@ -5514,11 +5709,11 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d,!hid&&!lk&&b.sc!==undefined?COL[b.sc].c:null);
   // lights (his pick #3): same brake/reverse/head state as the flat view, shared
   // emissive materials swapped per car; dim (alpha-cloned) cars keep their clones
-  if(!V.dim){const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0),brk=hid||lk?0:(b.brk||0);
+  if(!V.dim){const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)||b.drv>0||b.roll>0),brk=hid||lk?0:(b.brk||0);
    const hm=moving?matE('#fffbe0','#ffedb0',.85):mat3('#fffbe6',.3,0),tm=brk>.15?matE('#ff2222','#ff1a1a',1.1):mat3('#ff4a4a',.35,0);
    for(const m of V.parts.head)m.material=hm;for(const m of V.parts.tail)m.material=tm;
    if(V.parts.rev){V.parts.rev.visible=!hid&&!lk&&!!b.rv;if(V.parts.rev.visible)V.parts.rev.material=matE('#ffffff','#ffffff',.7)}
-   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk;
+   const ha=(b.hub||0)*.03,dotOn=(b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)&&!b.lift&&!hid&&!lk;
    for(const d of V.parts.dots){d.m.visible=dotOn;if(dotOn)d.m.position.set(d.x+Math.cos(ha)*1.4,3.9+Math.sin(ha)*1.4,d.sz*(V.W/2+.55))}}
   let k=1+(o.lift||0)*.25;if(b.pop!==undefined&&b.pop<1)k*=1+.22*Math.sin(b.pop*Math.PI)*(1-b.pop*.5);
   const sq=b.squ||0,sx=len/V.L*k,sz=wid/V.W*k,sy=sz*(1-.14*Math.sin(sq*Math.PI*2)*sq);
@@ -5756,7 +5951,7 @@ function render(){
  for(let i=0;i<slots.length;i++)drawSlot(i);
  // light pools on the ground (his pick #3), painted under the crowd, queue, cars
  // and badges so glow never covers anyone; tight reach, layered ellipses, no gradients
- if(!motionStill())for(const b of buses){if((b.st!=='drive'&&b.st!=='leave'&&b.st!=='back'&&!(END.on&&b.st==='lot'&&b.drv>0&&b.drvRt))||b.lift)continue;
+ if(!motionStill())for(const b of buses){if((b.st!=='drive'&&b.st!=='leave'&&b.st!=='back'&&!(b.st==='lot'&&b.drv>0&&b.drvRt))||b.lift)continue;
   const[bl,bw]=vehDrawSize(b,b.sz[0],b.sz[1]),ca=Math.cos(b.hd),sa=Math.sin(b.hd),head=.35+.65*Math.min(1,(b.v||0)/280);
   const pool=(lx,ly,rx,ry,rgb,a)=>{if(a<=.01)return;const x=b.px+lx*ca-ly*sa,y=b.py-3+lx*sa+ly*ca;
    ctx.fillStyle=`rgba(${rgb},${a*.55})`;ctx.beginPath();ctx.ellipse(x,y,rx,ry,b.hd,0,7);ctx.fill();
@@ -5785,20 +5980,20 @@ function render(){
  drawFootpath();
  // lot vehicles, top rows first
  drawBelt();drawSplit();if(g3)ctx=G3.ovx;
- const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)&&!b.dropWait).map(b=>{const[cx,cy]=busCenter(b);const sy=END.on&&b.drv&&b.drvRt?arrivalPose(b).y:cy;return[b,cx,cy,sy]}).sort((a,b)=>a[3]-b[3]);
+ const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)&&!b.dropWait).map(b=>{const[cx,cy]=busCenter(b);const sy=b.drv&&b.drvRt?arrivalPose(b).y:cy;return[b,cx,cy,sy]}).sort((a,b)=>a[3]-b[3]);
  for(let[b,cx,cy]of lot){const[bl,bw]=boardSize(b);
   if(b.bump){const t=b.bump.t,e=t<.45?Math.sin(t/.45*Math.PI/2):Math.cos((t-.45)/.55*Math.PI/2),ba=hAng(b)+(b.jit||0);cx+=Math.cos(ba)*b.bump.dist*e;cy+=Math.sin(ba)*b.bump.dist*e}
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
-  if(b.drv&&!(END.on&&b.drvRt)){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
+  if(b.drv&&!b.drvRt){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // legacy slide (no route cars pop in place instead)
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
   if(b.jit===undefined)settleJit(b); // normally pre-settled for the whole lot in startLevel
   const je=(1-Math.max(b.drv||0,b.roll||0)**2)*(b.pop===undefined?1:b.pop); // angle eases in as a wave/garage/back car stops, never crabbing on the way in
   const fe=b.spin?1-(b.spin*b.spin*(3-2*b.spin)):1; // flip: ease from the old angle to the new settled angle with the spin
   const jitD=((b.jitFrom||0)*(1-fe)+(b.jit||0)*fe)*je,jxD=((b.jxFrom||0)*(1-fe)+(b.jx||0)*fe)*je,jyD=((b.jyFrom||0)*(1-fe)+(b.jy||0)*fe)*je;
-  if(END.on&&b.drv&&b.drvRt){const p=arrivalPose(b);b.px=p.x;b.py=p.y;b.hd=p.a;b.v=p.v;drawVehicle(b,p.x,p.y-2,p.a,bl,bw,{arrow:0,glow:pick,turn:b.turn})}
+  if(b.drv&&b.drvRt){const p=arrivalPose(b);b.px=p.x;b.py=p.y;b.hd=p.a;b.v=p.v;drawVehicle(b,p.x,p.y-2,p.a,bl,bw,{arrow:0,glow:pick,turn:b.turn})}
   else drawVehicle(b,cx+jxD,cy-2+jyD,hAng(b)+sp+jitD,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
- drawLotExtras(lot);drawArches();drawGarages();drawBars();if(END.on)endDrawDrops();
+ drawLotExtras(lot);drawArches();drawGarages();drawBars();dropDraw();
  // parked vehicles and their seat counters
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}
  for(const b of buses){if(b.st!=='park')continue;const sx=parkCenter(b)[0]+(b.slide||0),lf=b.cap-b.load,k=COL[b.color];
@@ -5935,7 +6130,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,startEndless,endHud,endInterval,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,startEndless,endHud,endInterval,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
