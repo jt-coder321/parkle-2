@@ -403,7 +403,7 @@ S.coins = 100; S.ch = {};
 run = makeRun('tidy', {target: 1}); run.obj.level = 45;
 let award = G.awardObjective(45);
 ok(award.complete && award.newly && S.obj.stamps[45] === 1, 'completion earns stamp once');
-ok(award.set.complete && award.setGrant && S.coins === 110 && !S.ch.sort,
+ok(award.set.complete && award.setGrant && S.coins === 110 && !S.ch.pull,
   '5-stamp set grants claim-once +10 coins, no booster');
 const coinsAfterSet = S.coins;
 award = G.awardObjective(45);

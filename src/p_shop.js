@@ -3,7 +3,7 @@
 // coins come only from playing. No real money, no coin packs, no passes, no ads.
 // prices: a new-level win pays 5 coins (hard 10, gate 15), replay pays 0; a booster costs about 2 to 5 wins
 const SHOP_BOOST={lift:{one:25,pack:60,d:'Any vehicle to the VIP spot'},spot:{one:20,pack:50,d:'An extra spot for this level'},
- sort:{one:15,pack:35,d:'Right riders to the front'},mix:{one:10,pack:25,d:'Shuffle colors in the lot'}};
+ pull:{one:15,pack:35,d:'Matching riders to a bay car'},mix:{one:10,pack:25,d:'Shuffle colors in the lot'}};
 const STARTER={price:50,worth:70};
 const LOOKS={
  style:{title:'Vehicle styles',short:'Styles',free:'classic',items:[{k:'classic',n:'Classic',p:0},{k:'stripes',n:'Racing stripes',p:60},{k:'dots',n:'Polka dots',p:75},{k:'checker',n:'Checkers',p:90},{k:'gold',n:'Gold trim',p:150}]},
@@ -68,7 +68,7 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
     (open?`<span class="buy2">${priceBtn('one:'+b.k,sb.one,'×1')}${priceBtn('pack:'+b.k,sb.pack,'×3','pk')}</span>`:'')+`</div>`}
   body+='</div><h3>Offers</h3>';
   body+=`<div class="feat${showStar?'':' one'}"><div class="fcard deal"><span class="rib">${Math.round(DEAL_OFF*100)}% off</span><div class="fi">${di.icon}</div><span class="ft"><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> · ${d.sold?'sold out':fmtLeft(msToMidnight())+' left'}</small></span>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
-  if(showStar)body+=`<div class="fcard star"><span class="rib">One time</span><div class="fi quad">${['lift','spot','sort','mix'].map(k=>tile(k,'sm')).join('')}</div><span class="ft"><b>Starter bundle</b><small>1 of each booster</small><small class="was"><s>${STARTER.worth}</s> · save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</small></span>${priceBtn('starter',STARTER.price)}</div>`;
+  if(showStar)body+=`<div class="fcard star"><span class="rib">One time</span><div class="fi quad">${['lift','spot','pull','mix'].map(k=>tile(k,'sm')).join('')}</div><span class="ft"><b>Starter bundle</b><small>1 of each booster</small><small class="was"><s>${STARTER.worth}</s> · save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</small></span>${priceBtn('starter',STARTER.price)}</div>`;
   body+='</div>'}
  else if(shopTab==='looks'){body+=`<div class="chips">${Object.keys(LOOKS).map(c=>`<button data-a="cat:${c}" class="${lookCat===c?'on':''}" aria-pressed="${lookCat===c}">${LOOKS[c].short}</button>`).join('')}</div><div class="lgrid">`;
   for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
@@ -97,7 +97,7 @@ function confirmBuy(it){modal(`<div class="pmhead"><h2>Buy ${it.name}?</h2></div
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';save.coins-=it.cost;
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
- else if(a==='starter'){save.starter=1;for(const k of['lift','spot','sort','mix'])save.ch[k]=(save.ch[k]||0)+1;msg='Starter bundle added to your boosters'}
+ else if(a==='starter'){save.starter=1;for(const k of['lift','spot','pull','mix'])save.ch[k]=(save.ch[k]||0)+1;msg='Starter bundle added to your boosters'}
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu()}

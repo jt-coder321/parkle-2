@@ -58,7 +58,7 @@ function saveFixture() {
   return {
     v: 1, level: 29, max: 29, coins: 1500, won,
     sound: false, music: false, vib: false, fx: false, wx: false, g3: false,
-    ch: {lift: 5, spot: 5, sort: 4, mix: 4},
+    ch: {lift: 5, spot: 5, pull: 4, mix: 4},
     own: {style: ['classic'], hat: ['none'], theme: ['meadow']},
     eq: {style: 'classic', hat: 'none', theme: 'meadow'},
     seenVer: '3.9.4', lbName: 'Jonathan', seenSys: {goal:1,req:1,par:1,route:1,mom:1}, bakPrompt: 1,

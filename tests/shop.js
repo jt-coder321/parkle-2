@@ -20,7 +20,7 @@ ok(/Today's deal/.test(G.mcard)&&/Starter bundle/.test(G.mcard)&&/save 29%/.test
 S.coins=5;press('tab:boost');ok(/class="need/.test(G.mcard),'short on coins greys out the price');
 S.coins=1000;const ch0={...S.ch};
 press('one:lift');ok((S.ch.lift||0)===(ch0.lift||0)+1&&S.coins===975,'buy 1 Lift for 25');
-press('pack:sort');ok((S.ch.sort||0)===(ch0.sort||0)+3&&S.coins===940,'buy 3 Sort for 35');
+press('pack:pull');ok((S.ch.pull||0)===(ch0.pull||0)+3&&S.coins===940,'buy 3 Pull for 35');
 press('pack:lift');ok(/Buy 3 Lift boosters\?/.test(G.mcard),'60 coin pack asks to confirm');
 press('no');ok(S.coins===940&&/Shop/.test(G.mcard),'Back keeps coins');
 press('pack:lift');press('yes');ok(S.coins===880&&S.ch.lift===(ch0.lift||0)+4,'confirm buys the pack');
@@ -34,7 +34,7 @@ press('tab:mine');ok(/Crown/.test(G.mcard)&&/[2-9] of 6/.test(G.mcard)&&/Using/.
 press('eq:hat:none');ok(S.eq.hat==='none','switch back to no hat');press('eq:hat:crown');
 press('look:hat:crown');ok(S.own.hat.filter(x=>x==='crown').length===1,'cannot buy an owned look twice');
 press('close');step(20);ok(/Paused/.test(G.mcard),'shop close returns to Pause');press('resume');step(50);ok(G.state==='play','resume returns to play');
-G.barKey='';G.updateBar();const b0=els.b0.innerHTML,b2=els.b2.innerHTML;log('bar lift',b0.replace(/<svg.*?<\/svg>/,'[icon]'));log('bar sort',b2.replace(/<svg.*?<\/svg>/,'[icon]'));
+G.barKey='';G.updateBar();const b0=els.b0.innerHTML,b2=els.b2.innerHTML;log('bar lift',b0.replace(/<svg.*?<\/svg>/,'[icon]'));log('bar pull',b2.replace(/<svg.*?<\/svg>/,'[icon]'));
 ok(/tg ct">\d+</.test(b0)&&/tg ct">\d+</.test(b2),'bought boosters show as a red count on the bar');
 const n0=S.ch.lift;G.boost(0);step(30);log('pick after boost',G.state);
 press('tab:mine');press('close');step(20);handlers['btnPause:click']();step(20);ok(/Paused/.test(G.mcard)&&/Restart/.test(G.mcard),'pause opens');press('set');step(20);ok(/Settings/.test(G.mcard)&&/Vibration/.test(G.mcard),'settings opens from the gear');press('t:vib');ok(S.vib===false,'vibration off');press('t:fx');ok(S.fx===false,'effects off');press('sdone');step(20);ok(/Paused/.test(G.mcard),'settings goes back to pause');press('resume');step(20);ok(G.state==='play','resume returns to play');
