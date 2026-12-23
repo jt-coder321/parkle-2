@@ -824,7 +824,7 @@ const SALTFIX={20:1,32:26,43:12,44:9,49:33,53:6,57:26,59:13,60:0,78:3,80:17,83:3
 const EASEPLAN={233:2,275:2,475:2,461:1,310:2,395:1,20:1, // 310/395: Split Car former belt levels, gentler plan to clear the 5% floor
 32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:3,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
 const SALTSC={70:1,150:10,167:4,170:46,175:14,282:4,310:28,335:27,345:34,385:34,395:79,445:6,490:19}; // Dec 22 Split Car: rider-plan salts for former belt levels under the 5% floor
-const SALTFIT={29:18,50:0,170:11,233:27,240:3,275:6,320:1,360:36,438:24,461:9,475:18,480:8}; // Dec 22 sizing: rider-plan salts lifting pruned-board levels over the 5% floor
+const SALTFIT={29:50,50:7,170:66,233:43,240:3,275:0,320:73,360:71,438:24,461:6,475:18,480:8}; // Dec 22 sizing: rider-plan salts lifting pruned-board levels over the 5% floor
 const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC,...SALTFIT};
 const LAYOUTCACHE=new Map(); // layout depends only on level/params/feats/layout-salt, not rider-plan salt: reuse it when a level rebuilds
 function* genSteps(n){
