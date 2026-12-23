@@ -146,16 +146,47 @@ function endPlace(spec){
   if(route){x.c.route=route;return x.c}
  }
  return null}
-function endDropRiders(b,px){
- // riders step off the drop-off bus at the blue pad and walk to the very
- // back of the shorter queue line
- const F=feeders.find(f=>f.side>0)||feeders[0],side=1; // right feeder back
- for(let k=0;k<b.cap;k++){
-  const q={c:b.color,seq:++seqMax,j:END.rng(),x:px,y:L.laneY-9,mv:0,wk:0,
-   wdel:k*.13,wstage:0,wem:motionStill()?1:0,
-   wix:px,wiy:L.laneY-9,wox:px,woy:L.laneY-26,
-   wx:side<0?16:384,wy:L.laneY-26,sx:px,sy:L.laneY-26};
-  q.wpx=q.wix;q.wpy=q.wiy;F.q.push(q)}}
+// ===== Bus drop-off (J, Dec 23): campaign waves + Endless arrivals =====
+// Presentation only: generation, wave timing (wt), rider counts/colors/
+// groups, feeder assignment and queue order are exactly as before; no
+// level RNG is consumed and nothing is saved. A long coach drives in
+// from the right along the south lane below the bays (its body never
+// crosses a bay, a parking spot, a parked car, the queue or the crowd),
+// stops at the blue pad, riders step off and walk to the very back of
+// their queue line, the coach exits left along the same lane, and only
+// then does the arrival car drive in and park on a route that avoids
+// every parked car / garage / barrier (campArrivalRoute). If a wave
+// spot is truly enclosed by parked cars so no avoiding route exists,
+// the car pops into its spot in place (never driving over anything)
+// and DROP_STATS.fallback counts it; riders/queue logic is identical.
+let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
+const DROP_X=343;
+function dropRiderObjs(b,riders){
+ // endless riders are minted here; campaign riders arrive pre-made with
+ // their feeder (fi), group (g) and luggage tags intact
+ if(riders)return riders;
+ const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi:feeders.findIndex(f=>f.side>0),j:END.rng(),mv:0});
+ return out}
+function spawnDropRiders(d){
+ const rid=d.riders||[];
+ for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;
+ for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
+ rid.forEach((q,k)=>{
+  const F=feeders[q.fi]||feeders[feeders.length-1]||feeders[0];
+  const px=DROP_X-18+(k%5)*9; // spread along the coach door side
+  q.seq=++seqMax;q.wk=0;q.wdel=k*.13;q.wstage=0;
+  q.wx=384;q.wy=L.laneY-26;q.sx=px;q.sy=L.laneY-9;
+  q.wpx=px;q.wpy=L.laneY-9;q.x=px;q.y=L.laneY-9;
+  F.q.push(q)}); // very back of the line, original order preserved
+ d.riders=[]}
+function endDropRiders(b,px){spawnDropRiders({b,riders:dropRiderObjs(b,null)})}
+function dropQueue(b,riders,preRouted){
+ b.dropWait=1;b.drv=1;
+ const d={b,riders:dropRiderObjs(b,riders),preRouted:!!preRouted,t:0,phase:-1,x:452,stopX:DROP_X,
+  color:b.color,cap:b.cap,wait:0,
+  veh:{len:7,color:b.color,cap:b.cap,dropBus:1,st:'drive',v:0,hub:0,brk:0}};
+ DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
+ return d}
 function endArrive(){
  const spec=END.next[0];const spot=endPlace(spec);
  if(!spot)return false;
@@ -167,35 +198,172 @@ function endArrive(){
  b.hd=-Math.PI/2;const p0=b.drvRt?arrivalPose(b):{x:cx,y:cy};b.px=p0.x;b.py=p0.y;
  buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot();
  if(motionStill()||!b.drvRt){endDropRiders(b,343)}
- else{
-  // Bus drop-off (J, Dec 23): a bus drives in from the right on the road
-  // lane below the bays (never through parking spots), stops at the blue
-  // pad, riders exit to the back of the queue, the bus exits left, and
-  // only then does the car drive in and park (avoiding parked cars).
-  // The parking spot is reserved now; the car waits off-board (dropWait).
-  b.dropWait=1;
-  (END.drops=END.drops||[]).push({b,t:0,phase:0,x:450,stopX:343,color:spec.color,cap:spec.cap})}
+ else dropQueue(b,null,true); // spot reserved; car waits off-board (dropWait)
  END.next.shift();END.next.push(endSpec());END.timer=endInterval();END.grace=0;
  return true}
-function endDropTick(dt){
- if(!END.drops||!END.drops.length)return;
- END.drops.forEach((d,i)=>{if(d.phase<2)d.stopX=343+72*END.drops.slice(0,i).filter(o=>o.phase<2).length});
- for(const d of END.drops){d.t+=dt;
-  if(d.phase===0){d.x=Math.max(d.stopX,d.x-dt*260);
-   if(d.x<=d.stopX+.5&&d.stopX<=343){d.phase=1;d.t=0;sfx('tap');endDropRiders(d.b,343)}}
-  else if(d.phase===1){if(d.t>.3+d.cap*.015){d.phase=2;d.t=0;
-    // bus starts exiting left: release the car to drive in and park
-    d.b.dropWait=0;d.b.drv=1}}
-  else{const k=Math.min(1,d.t/.6);d.x=343+(-60-343)*k*k;
+
+function dropLaneClear(d){
+ // one coach at a time, and never head-on with a departing car in the
+ // south lane or a tapped car crossing it into a bay
+ for(const o of DROPS)if(o!==d&&o.phase>=0&&o.phase<3)return false;
+ for(const o of DROPS)if(o!==d&&o.carPark&&o.b.drv>0&&o.b.py!==undefined&&o.b.py<L.boardTop+16)return false;
+ for(const o of buses){
+  if(o.st==='leave'&&o.px>-90&&o.py>L.laneY-34)return false;
+  if(o.st==='drive'&&!o.lift&&o.py!==undefined&&o.py<L.boardTop+6&&o.px>270)return false}
+ return true}
+function dropReleaseCar(d){
+ const b=d.b;b.dropWait=0;d.carPark=1;
+ if(d.preRouted){b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
+ const rt=motionStill()?null:campArrivalRoute(b);
+ if(rt){b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
+  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
+ else{ // enclosed spot: pop in place, drive over nothing, logic intact
+  b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
+  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
+  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'})}
+ refreshLot()}
+function dropTick(dt){
+ if(!DROPS.length)return;
+ for(const d of DROPS){
+  if(d.phase===-1){d.wait+=dt;
+   if(dropLaneClear(d)){d.phase=0;d.t=0;d.veh.v=340}else continue}
+  if(d.phase===0){const travel=(d.x-d.stopX)/340;
+   d.veh.hub+=dt*340;
+   if(dt>=travel){d.x=d.stopX;d.phase=1;d.t=dt-travel;d.veh.v=0;d.veh.brk=.7;
+    sfx('tap');spawnDropRiders(d)}
+   else{d.x-=dt*340;continue}}
+  if(d.phase===1){d.veh.brk=Math.max(0,d.veh.brk-dt*3);
+   if(d.t>.3+d.cap*.015){d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
+   else{d.t+=dt;continue}}
+  if(d.phase===2){d.t+=dt;const k=Math.min(1,d.t/.6);
+   d.x=DROP_X+(-70-DROP_X)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
    if(k>=1)d.phase=3}}
- END.drops=END.drops.filter(d=>d.phase<3)}
-function endDrawDrops(){
- if(!END.on)return;
- // blue drop-off pad on the road lane below the bays, clear of spots/lot
+ DROPS=DROPS.filter(d=>d.phase<3);END.drops=DROPS}
+function endDropTick(dt){dropTick(dt)}
+function dropDraw(){
+ const show=END.on||DROPS.length||(lv&&lv.buses&&lv.buses.some(b=>b.wt));
+ if(!show)return;
+ // blue drop-off pad on the south lane below the bays, clear of spots/lot
  ctx.save();ctx.fillStyle='rgba(58,132,240,.85)';rr(305,L.laneY-7,76,24,7);ctx.fill();
  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.setLineDash([6,5]);rr(309,L.laneY-3,68,16,5);ctx.stroke();ctx.setLineDash([]);
- for(const d of END.drops||[])drawVehicle({len:7,color:d.color,cap:d.cap},d.x,L.laneY+3,Math.PI,58,24,{});
+ for(const d of DROPS)if(d.phase>=0)drawVehicle(d.veh,d.x,L.laneY+3,Math.PI,54,21,{});
  ctx.restore()}
+function endDrawDrops(){dropDraw()}
+// ---- avoiding route for a campaign arrival car ----
+// Obstacles: every parked lot car (incl. other reserved wave spots),
+// garage boxes and closed barriers. Bay cars / queue / crowd are kept
+// out by the pose bound: the body top never rises above the south lane.
+function dropObstacles(self){
+ const obs=[];
+ for(const o of buses){
+  if(o===self)continue;
+  if(o.st==='lot'||o.st==='belt'){
+   const[cx,cy]=busCenter(o),[bl,bw]=vehDrawSize(o,...boardSize(o));
+   obs.push({x:cx+(o.jx||0),y:cy+(o.jy||0)-2,a:hAng(o)+(o.jit||0),hl:bl/2,hw:bw/2})}
+  else if(o.st==='park'){
+   const[cx,cy]=parkCenter(o),[bl,bw]=vehDrawSize(o,...(o.sz||parkSize(o)));
+   obs.push({x:cx+(o.slide||0),y:cy-3,a:PARK_A,hl:bl/2,hw:bw/2})}}
+ for(const g of gars){const u=L.u;
+  obs.push({x:gpx(g.x+g.w/2),y:gpy(g.y+g.h/2)-2,a:0,hl:g.w*u/2,hw:g.h*u/2})}
+ for(const br of bars){if(br.open)continue;
+  const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);
+  const[x0,y0,x1,y1]=cellBox(Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1);
+  obs.push({x:(x0+x1)/2,y:(y0+y1)/2-2,a:0,hl:(x1-x0)/2,hw:(y1-y0)/2})}
+ for(const o of obs)o.r=Math.hypot(o.hl,o.hw);
+ return obs}
+function dropPoseHit(x,y,a,bl,bw,obs,pad){
+ const ey=Math.abs(Math.sin(a))*bl/2+Math.abs(Math.cos(a))*bw/2;
+ if(y-ey<L.laneY-12)return true; // never over bays / badges / queue / crowd
+ if(y>LH+86)return true;
+ const A={c:[x,y],a,hl:bl/2+(pad||0),hw:bw/2+(pad||0)},rr=Math.hypot(A.hl,A.hw);
+ for(const o of obs){const dx=x-o.x,dy=y-o.y;
+  if(dx*dx+dy*dy>(rr+o.r)*(rr+o.r))continue;
+  if(obbHit(A,{c:[o.x,o.y],a:o.a,hl:o.hl,hw:o.hw}))return true}
+ return false}
+function dropPathClear(pts,bl,bw,obs,pad,revIdx,revA){
+ for(let i=0;i<pts.length-1;i++){
+  const[x0,y0]=pts[i],[x1,y1]=pts[i+1],d=Math.hypot(x1-x0,y1-y0);
+  if(d<.01)continue;
+  const a=i===revIdx?revA:Math.atan2(y1-y0,x1-x0),n=Math.max(1,Math.ceil(d/3));
+  for(let k=0;k<=n;k++){const t=k/n;
+   if(dropPoseHit(x0+(x1-x0)*t,y0+(y1-y0)*t,a,bl,bw,obs,pad))return false}}
+ return true}
+function campArrivalRoute(b){
+ if(motionStill())return null;
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
+ const endA=hAng(b)+(b.jit||0),[bl,bw]=vehDrawSize(b,...boardSize(b));
+ const obs=dropObstacles(b);
+ if(dropPoseHit(cx,cy,endA,bl,bw,obs,-.5))return null; // spot itself enclosed/overlapped
+ const fx=Math.cos(endA),fy=Math.sin(endA);
+ const starts=[[438,L.laneY+3,Math.PI],[28,LH+46,-Math.PI/2],[372,LH+46,-Math.PI/2],[200,LH+46,-Math.PI/2]];
+ const finish=(pts,revIdx)=>{
+  if(!pts||pts.length<2)return null;
+  if(!dropPathClear(pts,bl,bw,obs,.5,revIdx,endA))return null;
+  const rt=makeRoute(pts);
+  if(revIdx!==undefined&&revIdx>=0)rt.revFrom=rt.len[revIdx];
+  return rt};
+ // cheap first: direct Dubins from each entry, and straight-in /
+ // reverse-in staging along the car's own axis
+ for(const[sx,sy,sa]of starts){
+  if(dropPoseHit(sx,sy,sa,bl,bw,obs,.5))continue;
+  for(const R of[28,40])for(const c of dubinsAll(sx,sy,sa,cx,cy,endA,R).slice(0,3)){
+   const rt=finish(c.pts);if(rt)return rt}
+  for(const dist of[52,78,108])for(const sgn of[-1,1]){
+   const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
+   if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
+   if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
+   for(const R of[28,40])for(const c of dubinsAll(sx,sy,sa,gx,gy,endA,R).slice(0,2)){
+    const pts=[...c.pts,[cx,cy]];
+    const rt=finish(pts,sgn>0?pts.length-2:-1);if(rt)return rt}}}
+ // A* over (x,y,heading) with car-like arcs, multi-start from the south
+ // lane and the bottom/side grass; weaves through genuinely empty lanes
+ const open=[],seen=new Map();
+ const key=n=>Math.round(n.x/6)+','+Math.round(n.y/6)+','+(((Math.round(n.a/(Math.PI/8))%16)+16)%16);
+ const push=n=>{open.push(n);let i=open.length-1;
+  while(i>0){const p=(i-1)>>1;if(open[p].f<=open[i].f)break;
+   [open[p],open[i]]=[open[i],open[p]];i=p}};
+ const pop=()=>{const top=open[0],last=open.pop();
+  if(open.length){open[0]=last;let i=0;
+   for(;;){let m=i;const l=2*i+1,r=l+1;
+    if(l<open.length&&open[l].f<open[m].f)m=l;
+    if(r<open.length&&open[r].f<open[m].f)m=r;
+    if(m===i)break;[open[m],open[i]]=[open[i],open[m]];i=m}}
+  return top};
+ for(const[x,y,a]of starts){
+  if(dropPoseHit(x,y,a,bl,bw,obs,.5))continue;
+  const n={x,y,a,g:0,parent:null};
+  n.f=Math.hypot(cx-x,cy-y);push(n);seen.set(key(n),0)}
+ let exp=0;
+ const goalTry=n=>{
+  const pts=[];for(let q=n;q;q=q.parent)pts.push([q.x,q.y]);pts.reverse();
+  for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,cx,cy,endA,R).slice(0,3)){
+   const rt=finish([...pts,...c.pts.slice(1)]);if(rt)return rt}
+  for(const dist of[46,72])for(const sgn of[-1,1]){
+   const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
+   if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
+   if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
+   for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,gx,gy,endA,R).slice(0,2)){
+    const full=[...pts,...c.pts.slice(1),[cx,cy]];
+    const rt=finish(full,sgn>0?full.length-2:-1);if(rt)return rt}}
+  return null};
+ while(open.length&&exp<3600){
+  const n=pop();exp++;
+  const dg=Math.hypot(cx-n.x,cy-n.y),da=Math.abs(wrapA(endA-n.a));
+  if(dg<88&&(da<1.25||dg<55)&&(exp%3===0||dg<40)){const rt=goalTry(n);if(rt)return rt}
+  for(const k of[-1/26,-1/44,0,1/44,1/26]){
+   const step=10,a2=n.a+k*step;
+   const mx=n.x+Math.cos(n.a+k*step/2)*step/2,my=n.y+Math.sin(n.a+k*step/2)*step/2;
+   const x2=n.x+Math.cos(n.a+k*step/2)*step,y2=n.y+Math.sin(n.a+k*step/2)*step;
+   if(x2<10||x2>445||y2<L.laneY-2||y2>LH+52)continue;
+   if(y2>L.boardTop&&x2>402)continue;
+   if(dropPoseHit(mx,my,n.a+k*step/4,bl,bw,obs,.5))continue;
+   if(dropPoseHit(x2,y2,a2,bl,bw,obs,.5))continue;
+   const node={x:x2,y:y2,a:wrapA(a2),g:n.g+step+Math.abs(k)*step*20,parent:n};
+   node.f=node.g+Math.hypot(cx-x2,cy-y2)+Math.abs(wrapA(endA-node.a))*12;
+   const kk=key(node);
+   if(seen.has(kk)&&seen.get(kk)<=node.g)continue;
+   seen.set(kk,node.g);push(node)}}
+ return null}
 const endLotCount=()=>buses.filter(b=>b.st==='lot').length;
 function endGraceHold(){
  if(jumpers.length||anyBoardable())return true;
@@ -233,7 +401,7 @@ function endlessCheck(dt){if(!END.on||END.over)return;
  // Faster end detection (J, Dec 22): leaving car only blocks while it
  // still holds its bay; riders still filing from feeders into ring space
  // are not a jam; gridlock is called after 1s, not 3s.
- const busy=(END.drops&&END.drops.length>0)||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
+ const busy=DROPS.length>0||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
  const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)));
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
@@ -410,7 +578,9 @@ function endDispatchRoute(b,si){
 
 function arrivalPose(b){
  const u=clamp(1-(b.drv||0),0,1),e=u*u*(3-2*u),d=b.drvRt.tot*e,p=routeAt(b.drvRt,d);
- let a=routeDir(b.drvRt,d);if(u>.88)a+=wrapA(hAng(b)-a)*((u-.88)/.12);
+ const finA=hAng(b)+(b.jit||0);
+ let a=b.drvRt.revFrom!==undefined&&d>b.drvRt.revFrom?finA:routeDir(b.drvRt,d);
+ if(u>.88)a+=wrapA(finA-a)*((u-.88)/.12);
  return{x:p.x,y:p.y,a,d,u,
   v:b.drvRt.tot*6*u*(1-u)/Math.max(.1,b.drvDur||1.6)};
 }

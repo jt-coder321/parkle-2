@@ -1026,7 +1026,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(!endless&&opt&&opt.relief==='scenic'){const li=slots.findIndex(sl=>sl.k==='lock'&&!sl.open);if(li>=0){slots[li].open=true;slots[li].k='open';slots[li].relief=true}}
  ring=new Array(NR*NLR).fill(null);ringN=0;phi=0;ringV=RSPD;crowdK=1;crowdKt=undefined;pourDone=false;lvT=0;seqMin=0;seqMax=lv.queue.length;
  feeders=(lv.nf===1?[1]:[-1,1]).map(side=>({side,q:[]}));
- waveRid={};waveChipTxt=null;waveNextAt=0;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
+ waveRid={};waveChipTxt=null;waveNextAt=0;DROPS.length=0;lv.queue.forEach((q,i)=>{const F=feeders[lv.nf===1?0:q.f],o={c:rc(q.c),g:q.g,lug:q.lug,seq:i,j:(hashStr('j'+i)%100)/100,x:0,y:0,mv:0};if(q.wv!==undefined){o.fi=lv.nf===1?0:q.f;(waveRid[q.wv]=waveRid[q.wv]||[]).push(o)}else F.q.push(o)}); // a wave car's riders wait inside it until it parks
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={};warnT=-1;pick=false;pullPick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
