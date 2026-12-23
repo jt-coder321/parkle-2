@@ -69,6 +69,7 @@ ok(/\.winwrap \.btns\{width:min\(260px,100%\)\}/.test(head), 'buttons stay withi
 ok(/bconf-fall/.test(head) && /bspark/.test(head), 'confetti + sparkles while waiting');
 ok(/prefers-reduced-motion:reduce\)\{\.bz5/.test(head), 'reduced motion calms mini-game');
 ok(/<b>\$\{m\}<\/b><i>x<\/i>/.test(g2), 'zone multiplier x below number');
+ok(/per=reduced\?2880:1200/.test(g2), 'caret sweep 25% faster: one-way 1500->1200ms (reduced 3600->2880)');
 
 console.log(fails ? fails + ' failed' : 'bonus-minigame all passed');
 process.exit(fails ? 1 : 0);

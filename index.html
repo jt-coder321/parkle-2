@@ -614,12 +614,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .winpanel .nextprev>span{font-size:12px}
 .progressw .mastline{color:#7a5200;font-weight:800}
 .progressw .scenicline{color:#176b2d;font-weight:800}
-.winchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(330px,100%);margin:0 auto 7px}
+.winchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(340px,100%);margin:0 auto}
 .hchip:after,.winchip:after{content:'›';opacity:.55;font-weight:800}
-.winchip{min-height:36px;border:2px solid rgba(20,24,40,.14);border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);padding:5px 12px;font:800 15px var(--display);cursor:pointer}
+.winchip{min-height:46px;border:2px solid rgba(20,24,40,.14);border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(20,24,40,.12);padding:5px 10px;font:800 14px var(--display);cursor:pointer;white-space:nowrap}
+.winchip.objwin,.winchip.reqwin{width:auto;margin:0}
 .winchip.done{background:linear-gradient(#fff3c4,#ffe58a);border-color:#f5b82e}
 .winchip.near{background:linear-gradient(#e9f6ff,#d4ecff);border-color:#7cc0ff}
-.windetail{width:min(330px,100%);margin:0 auto 7px;padding:8px 12px;border-radius:14px;background:#fff;color:#39415f;box-shadow:0 2px 0 rgba(20,24,40,.12);font:700 13px/1.35 var(--display);text-align:center}
+.windetail{width:min(340px,100%);margin:0 auto;padding:8px 12px;border-radius:14px;background:#fff;color:#39415f;box-shadow:0 2px 0 rgba(20,24,40,.12);font:700 13px/1.35 var(--display);text-align:center}
 button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:center;gap:8px;align-items:center}
 @media(max-width:380px){.hchip{font-size:11.5px;padding:0 6px}#lvl{font-size:20px;min-width:84px}.reliefchoice{font-size:15px}}
 .huddetail{margin:0 0 10px;padding:9px 12px;border-radius:16px;background:#fff;text-align:left;box-shadow:0 2px 0 rgba(20,24,40,.12)}
@@ -952,17 +953,38 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc .pmtab.on{background:linear-gradient(180deg,#ffd34d,#ffb52e);color:#173a5e;box-shadow:0 2px 0 #d98a00}
 @media (max-height:680px){#modal.bb .card.pmc,#modal.bb .card.shopc,#modal.bb .card.newsc{height:calc(100dvh - 24px);padding-top:14px}}
 /* Victory: full-bleed art window, crop shifted lower so characters and
-   cars stay in frame (same scale, less sky); cream sheet below the art
-   with zero overlap; Replay secondary, Home + Next bottom bar. */
+   cars stay in frame (less sky); cream sheet below the art with zero
+   overlap. One screen, never scrolls (J, Dec 22): heading + coins share
+   one row, chips wrap 1-2 rows, Next preview + Replay share one row,
+   tap detail overlays above that row instead of pushing height, and
+   Home + Next keep the exact bottom-bar spot/size. */
 #modal.winbb{padding:0;place-items:stretch;background:rgba(8,10,22,.72)}
 #modal.winbb .card.win{width:min(430px,100%);margin:0 auto;padding:0}
-.winwrap{height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;background-size:100% auto;background-position:center calc(-18.46vw)}
-.winpanel{flex:1;min-height:0;margin-top:min(360px,42dvh);border-radius:0;padding:14px clamp(16px,8.5vw,33px) calc(env(safe-area-inset-bottom,0px) + 32px);background:linear-gradient(180deg,#fff8e8,#fff1d6);overflow-y:auto;overscroll-behavior:contain}
-.winpanel .pmfoot{width:100%;margin-top:auto;padding-top:12px}
-.winpanel .pmsecond{width:100%;justify-content:center}
-.winpanel .pmsecond .replay{flex:0 0 160px;height:48px;border:0;border-radius:14px;background:#fff;color:#173a5e;font:600 16px var(--display);box-shadow:inset 0 0 0 2px #ffb52e,0 3px 0 #eadfc6;cursor:pointer;touch-action:manipulation}
+.winwrap{height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;background-size:115% auto;background-position:center calc(-25vw)}
+.winpanel{position:relative;flex:1;min-height:0;margin-top:min(450px,53dvh);border-radius:0;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 32px);background:linear-gradient(180deg,#fff8e8,#fff1d6);overflow:hidden}
+.winpanel>*{flex:none}
+.winpanel:not(:has(.bonusbar)){justify-content:space-between}
+.winpanel:not(:has(.bonusbar)) .winnextrow{margin-top:0}
+.winhead{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:38px}
+.winpanel .gj{font-size:clamp(28px,8vw,36px)!important;margin:0!important;white-space:nowrap}
+.winpanel .gj.bonus-h{font-size:clamp(19px,5.6vw,25px)!important}
+.winpanel .pile{margin:0;font-size:22px}
+.winpanel .pile .stack{width:34px;height:30px}.winpanel .pile .stack .coin{width:24px;height:24px}
+.winpanel .bonusbar{height:52px;margin:18px auto 10px}
+.winpanel .bzone b{font-size:20px}.winpanel .bzone i{font-size:12px}
+.winpanel .barrow{top:-21px;font-size:18px}
+.winpanel .choiceRow{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 152px);z-index:6;width:min(340px,calc(100% - 32px));margin:0}
+.winpanel:has(.choiceRow) .windetail{bottom:calc(env(safe-area-inset-bottom,0px) + 208px)}
+.winpanel .choiceRow button{min-height:44px}
+.winpanel .windetail{position:absolute;left:16px;right:16px;width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 152px);z-index:5;box-shadow:0 6px 18px rgba(20,24,40,.22),0 2px 0 rgba(20,24,40,.12)}
+.winnextrow{display:flex;gap:8px;width:100%;margin-top:auto;padding:8px calc(clamp(16px,8.5vw,33px) - 16px) 0}
+.winpanel .nextprev{flex:1;min-width:0;width:auto;min-height:44px;margin:0;padding:6px 8px;white-space:nowrap;gap:6px}
+.winpanel .nextprev b{font-size:14px}.winpanel .nextprev>span{font-size:11.5px}
+.winpanel .arcdotsw{gap:3px}.winpanel .arcdotsw i{width:6px;height:6px}
+.winpanel .replay{flex:0 0 104px;height:44px;border:0;border-radius:14px;background:#fff;color:#173a5e;font:600 15px var(--display);box-shadow:inset 0 0 0 2px #ffb52e,0 3px 0 #eadfc6;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.winpanel .pmfoot{width:100%;margin-top:8px;padding:0 calc(clamp(16px,8.5vw,33px) - 16px)}
 .winwrap .btns{width:100%}
-@media (max-height:680px){.winpanel{margin-top:min(280px,38dvh)}}
+@media (max-height:780px){.winwrap{background-position:center calc(-40vw)}.winpanel{margin-top:min(330px,45dvh)}}
 </style>
 </head>
 <body>
@@ -1017,7 +1039,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='f40d04';window.__p2build=__P2_BUILD;
+const __P2_BUILD='335e55';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -4412,7 +4434,7 @@ function bonusConfetti(wrap,n){if(!wrap||reduced)return;const cols=['#ffd23a','#
   c.style.animationDelay=(Math.random()*1.2)+'s';wrap.appendChild(c);setTimeout(()=>c.remove(),3600)}}
 function bonusStart(){const bar=document.getElementById('bonusbar'),ar=document.getElementById('barrow');
  if(!bar||!ar)return;bonusConfetti(bar.closest('.winwrap'),36);
- const t0=performance.now(),per=reduced?3600:1500;
+ const t0=performance.now(),per=reduced?2880:1200; // caret sweep 25% faster (J, Dec 22): one-way 1500->1200ms
  const step=t=>{if(!document.body.contains(bar)){bonusRaf=0;return}
   const ph=((t-t0)%(per*2))/per;bonusPos=ph<1?ph:2-ph;
   ar.style.left='calc('+(bonusPos*100)+'% - 11px)';bonusRaf=requestAnimationFrame(step)};
@@ -4432,16 +4454,16 @@ function win(){resetHold();anaEnd('win',lvT);state='won';const n=lv.n,old=save.c
  rewNow=save.coins-old;const bonus=bonusOffer(n,frontier,rewNow);persist();try{checkUpdate('win')}catch(e){}coinShow=old;sfx('win');buzz('win');updateBar();updateHomeProgress();updateMasteryHud();updateReliefBtn();
  const routeLine=beat?`${beat.district} · Stop ${beat.stop}/10 · Landmark ${beat.pieces}/5${beat.landmarkBuilt?' · Piece built!':beat.winsToLandmark?' · Next piece in '+beat.winsToLandmark+' win'+(beat.winsToLandmark===1?'':'s'):''}${routeClaim?' · '+routeClaim.text:''}`
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
- const momChip=winChip('momwin','Momentum 🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Momentum · '+mom.text);
+ const momChip=winChip('momwin','🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Momentum · '+mom.text); // icon+number chip; word in tap detail
  const routeChip=winChip('routewin','Route 🗺️ '+(beat?beat.stop+'/10 🏗️ '+beat.pieces+'/5':'41'),'🗺️ Route · '+routeLine);
- const progressHtml='<div class="winchips">'+reqWinHtml(reqAward)+objectiveWinHtml(objAward)+masteryWinHtml(mastAward)+momChip+routeChip+'</div><div class="windetail" id="windetail" hidden></div>';
+ const progressHtml='<div class="winchips">'+reqWinHtml(reqAward)+objectiveWinHtml(objAward)+momChip+masteryWinHtml(mastAward)+routeChip+'</div><div class="windetail" id="windetail" hidden></div>';
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins" aria-label="Choose 10 coins">+10 🪙</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
  let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
  const nextBest=nextMast?masteryBest(n+1):null;
  const nextDetail=`Next · Level ${next.n} · ${next.focus} · ${next.district} · ${next.beat}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}`;
- const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n}</b>${nextObj?`<span>Goal ${nextObj.icon}</span>`:''}${nextMast?`<span>Par ${nextMast.par}</span>`:''}</button>`;
- setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;if(typeof newBuild!=='undefined'&&newBuild){try{checkUpdate('win')}catch(e){}return}winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><h2 class="gj${bonus?' bonus-h':''}" id="winh">${bonus?'Coin bonus multiplier':wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b id="pileN">+${bonus?bonus.amt:rewNow}</b></div>${bonus?bonusBarHtml():''}${progressHtml}${choiceHtml}${nextHtml}<div class="pmsecond"><button class="replay" data-a="replay">\u{1F501} Replay</button></div><div class="pmfoot"><button class="bbexit" data-a="winhome">\u2302 Home</button>${bonus?'<button class="bbprim gold bonustap" data-a="bonus">TAP!</button>':'<button class="bbprim" data-a="next">Next \u25B6</button>'}</div></div></div>`,
+ const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n}</b>${nextObj?`<span>${nextObj.icon}</span>`:''}${nextMast?`<span>Par ${nextMast.par}</span>`:''}</button>`;
+ setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;if(typeof newBuild!=='undefined'&&newBuild){try{checkUpdate('win')}catch(e){}return}winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><div class="winhead"><h2 class="gj${bonus?' bonus-h':''}" id="winh">${bonus?'Coin bonus multiplier':wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b id="pileN">+${bonus?bonus.amt:rewNow}</b></div></div>${bonus?bonusBarHtml():''}${progressHtml}${choiceHtml}<div class="winnextrow">${nextHtml}<button class="replay" data-a="replay">\u{1F501} Replay</button></div><div class="pmfoot"><button class="bbexit" data-a="winhome">\u2302 Home</button>${bonus?'<button class="bbprim gold bonustap" data-a="bonus">TAP!</button>':'<button class="bbprim" data-a="next">Next \u25B6</button>'}</div></div></div>`,
   (a,btn)=>{if(a==='windetail'){const d=document.getElementById('windetail');if(d){const show=d.hidden||d.textContent!==btn.dataset.detail;d.textContent=btn.dataset.detail;d.hidden=!show}return}
    if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 ✓':'Lift ✓';coinShow=null;updateBar()}return}
@@ -5053,7 +5075,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f40d04</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 335e55</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5378,7 +5400,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='f40d04';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='335e55';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
