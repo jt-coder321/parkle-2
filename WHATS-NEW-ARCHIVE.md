@@ -1,5 +1,9 @@
 # Parkle 2 — What's New archive
 
+## v5.50 — Dec 22 — More free coins
+- Free coins in Rewards now pays 15 coins every 6 hours
+- It was 5 coins once a day
+
 ## v5.49 — Dec 22 — Cleaner home, Endless soon
 - One big Play button, slim Market chip, tidy dock for Levels, Shop, Ranks and Rewards
 - Settings moved to the top-left gear, with What's new inside it

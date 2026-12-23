@@ -5,7 +5,7 @@
 const FORK_TOWNS=[
  ['harbor-market','Harbor Market','#e8572a','#0e7c7b','market','Ana','🏠 Garages','🚩 Groups','Market stall'],
  ['ferry-pier','Ferry Pier','#1673b8','#e23b3b','ferry','Maya','⛴️ Ferry','🧳 Luggage','Ferry dock'],
- ['signal-yards','Signal Yards','#d98a00','#14666b','signal','Theo','🎢 Belt','🚦 Lights','Signal gantry'],
+ ['signal-yards','Signal Yards','#d98a00','#14666b','signal','Theo','◐ Split Cars','🚦 Lights','Signal gantry'],
  ['old-town','Old Town','#7a3b8f','#c98a12','terminus','Bram','🧳 Luggage','↩️ Turns','Clock arch'],
  ['sunny-farms','Sunny Farms','#58a832','#f2b705','market','Pip','🚩 Groups','🎩 Limos','Barn'],
  ['snowcap-village','Snowcap Village','#5aa7d6','#23406b','signal','Noor','❓ Mystery','🚧 Barriers','Snow cabin'],
@@ -17,7 +17,7 @@ const FORK_TOWNS=[
  ['pinewood-camp','Pinewood Camp','#2e6b4f','#e8d8a8','market','Ash','🏠 Garages','🚧 Barriers','Campfire'],
  ['balloon-festival','Balloon Festival','#3a9ad9','#ff7eb6','ferry','Sky','🧭 Scattered','🎩 Limos','Balloons'],
  ['library-quarter','Library Quarter','#7b2d43','#d9a441','terminus','Ivy','🔓 Locked','❓ Mystery','Library arch'],
- ['robot-works','Robot Works','#607d8b','#00bcd4','signal','Bolt','🎢 Belt','⛓️ Tandems','Robot works'],
+ ['robot-works','Robot Works','#607d8b','#00bcd4','signal','Bolt','◐ Split Cars','⛓️ Tandems','Robot works'],
  ['candy-lane','Candy Lane','#ff5f9e','#3ecf8e','market','Coco','🎨 Paint','🚩 Groups','Candy signs'],
  ['volcano-spa','Volcano Spa','#37474f','#ff5722','terminus','Koa','🚛 Heavy','🌉 Gate','Steam pools'],
  ['moon-observatory','Moon Observatory','#3949ab','#cfd8dc','signal','Luna','❓ Mystery','🚦 Lights','Observatory'],

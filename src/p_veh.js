@@ -51,6 +51,8 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
   if((b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
+ if(b.sc!==undefined&&!hid&&!lk){ctx.save();rr(-L2,-W2,len,wid,r);ctx.clip();
+  ctx.fillStyle=COL[b.sc].c;ctx.fillRect(-L2,-W2,len/2,wid);ctx.restore()}
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
  ctx.fillStyle='rgba(255,255,255,.42)';rr(-L2+2,-W2+1.5,len-4,wid*.36,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.65)';rr(-L2+4,-W2+2.5,len*.45,3.2,1.6);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.18)';ctx.lineWidth=1.2;rr(-L2+.6,-W2+.6,len-1.2,wid-1.2,r);ctx.stroke();
  const glass='#2b3556',cap=b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
@@ -69,8 +71,11 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  else{ctx.fillStyle=glass;rr(-len*.28,-W2+3.6,len*.52,wid-7.2,6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-len*.24,-W2+5,len*.4,wid*.28,3);ctx.fill();
   ctx.strokeStyle='#fff';ctx.lineWidth=2;for(const sy of[-1,1]){ctx.beginPath();ctx.moveTo(-len*.3,sy*(W2-3.4));ctx.lineTo(len*.26,sy*(W2-3.4));ctx.stroke()}}
  }
+ if(b.sc!==undefined&&!hid&&!lk){ctx.fillStyle='#fff';ctx.fillRect(-1.3,-W2+1,2.6,wid-2);
+  ctx.strokeStyle='rgba(20,24,40,.35)';ctx.lineWidth=.8;ctx.strokeRect(-1.3,-W2+1,2.6,wid-2)}
  if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
- if(symOn()&&!hid&&!lk){const ci=b.pc!==undefined?b.pc:b.color;if(ci<SYM.length){const sr=Math.min(6.2,wid*.27);ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,0,-W2-1,sr*.64)}}
+ if(symOn()&&!hid&&!lk){const sr=Math.min(6.2,wid*.27),badge=(ci,bx)=>{if(ci>=SYM.length)return;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(bx,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,bx,-W2-1,sr*.64)};
+  if(b.sc!==undefined){badge(b.color,len/4);badge(b.sc,-len/4)}else badge(b.pc!==undefined?b.pc:b.color,0)}
  if(!o.deco){ // lights (his pick #3): DRL strip + bright lenses moving, brake flare, white reverse lamp
   const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0);
   const head=moving?.35+.65*Math.min(1,(b.v||40)/280):.22,brk=hid||lk?0:(b.brk||0),rv=!hid&&!lk&&b.rv;
@@ -87,7 +92,12 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(o.turn&&!hid&&!lk){const rx_=-L2+Math.min(9,len*.2),rr_=Math.min(4.6,wid*.2);ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(rx_,0,rr_,.4,5.4);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(rx_+rr_*Math.cos(5.4)+2.4,rx_*0+rr_*Math.sin(5.4));ctx.lineTo(rx_+rr_*Math.cos(5.4)-1.6,rr_*Math.sin(5.4)-2.2);ctx.lineTo(rx_+rr_*Math.cos(5.4)-.4,rr_*Math.sin(5.4)+2.6);ctx.fill()}
  if(o.arrow&&!hid&&!lk){const s_=Math.min(len*.22,wid*.5),ax=L2-s_*1.15;ctx.lineCap=ctx.lineJoin='round';
   for(const[col,lw,dy]of[['rgba(20,24,40,.45)',s_*.315,1.2],['#fff',s_*.255,0]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(ax-s_*.8,dy);ctx.lineTo(ax+s_*.7,dy);ctx.moveTo(ax+s_*.2,-s_*.5+dy);ctx.lineTo(ax+s_*.75,dy);ctx.lineTo(ax+s_*.2,s_*.5+dy);ctx.stroke()}}
- if(o.seats){const n=b.cap,per=n/2,x0=-L2+(isBus(b)?8:11),x1=L2-(isBus(b)?11:16),sp=(x1-x0)/(per-1||1),rad=Math.min(2.4,sp*.42);
+ if(o.seats&&b.sc!==undefined){const half=b.cap/2,per=half/2,rad=Math.min(2.4,wid*.11);
+  for(const[sgn,ld,dk]of[[1,b.load-(b.load2||0),d],[-1,b.load2||0,COL[b.sc].d]])
+   for(let i=0;i<half;i++){const row=i%2,ci=Math.floor(i/2),px=sgn*(4+ci*Math.max(4.5,(L2-12)/Math.max(1,per-1))),py=row?W2-6:-W2+6,full=i<ld;
+    ctx.fillStyle=full?dk:'rgba(20,24,40,.16)';ctx.beginPath();ctx.arc(px,py,rad,0,7);ctx.fill();
+    if(full){ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(px-.6,py-.7,rad*.4,0,7);ctx.fill()}}}
+ else if(o.seats){const n=b.cap,per=n/2,x0=-L2+(isBus(b)?8:11),x1=L2-(isBus(b)?11:16),sp=(x1-x0)/(per-1||1),rad=Math.min(2.4,sp*.42);
   for(let i=0;i<n;i++){const row=i%2,ci=Math.floor(i/2),px=x1-ci*sp,py=row?W2-6:-W2+6,full=i<b.load;
    ctx.fillStyle=full?d:'rgba(20,24,40,.16)';ctx.beginPath();ctx.arc(px,py,rad,0,7);ctx.fill();
    if(full){ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(px-.6,py-.7,rad*.4,0,7);ctx.fill()}}}

@@ -88,12 +88,12 @@ const ARC_FAMILIES=[
   {name:'Paint Party',feats:{gar:1,paint:1}},
   {name:'Chain Lane',feats:{limo:1}},
   {name:'Market Rush',feats:{gar:1,paint:1,grp:1}}]},
- {district:'Beltworks',levels:[
-  {name:'Belt Line',feats:{belt:8}},
-  {name:'Locked Belt',feats:{belt:8,lock:1}},
+ {district:'Splitworks',levels:[
+  {name:'Split Cars',feats:{belt:8}},
+  {name:'Locked Split',feats:{belt:8,lock:1}},
   {name:'Split Shift',feats:{split:true,hid:1}},
   {name:'Limo Parade',feats:{limo:2}},
-  {name:'Beltworks Gate',feats:{belt:9,gar:1,lock:1,bar:1}}]},
+  {name:'Splitworks Gate',feats:{belt:9,gar:1,lock:1,bar:1}}]},
  {district:'Ferry Pier',beach:true,levels:[
   {name:'Ferry Dock',feats:{ferry:1}},
   {name:'Mystery Pier',feats:{ferry:1,hid:3}},
@@ -120,10 +120,10 @@ function arcFor(n){
   nc:role.nc,dens:role.dens,minBlocked:role.minBlocked,minBus:role.minBus,K:role.K,gate};
 }
 const HAND_ARCS=[
- {district:'Harbor Market',focus:['Scattered Lost & Found','Paint & Locks','Heavy Ferry','Tour Gate','Belt Garage Rush']},
+ {district:'Harbor Market',focus:['Scattered Lost & Found','Paint & Locks','Heavy Ferry','Tour Gate','Split Garage Rush']},
  {district:'Signal Yards',focus:['Limo Tour Scatter','Tandem Lights','Split Lost & Found','Heavy Paint Garage','Locked Garage Gate']},
- {district:'Ferry Yards',focus:['Ferry Tour Gate','Locked Scatter','Belt Lights','Heavy Tandem','Paint Garages']},
- {district:'Grand Terminus',focus:['Ferry Lost & Found','Mystery Limo Scatter','Split Tandem Lights','Heavy Belt Barriers','Grand Garage Gate']}];
+ {district:'Ferry Yards',focus:['Ferry Tour Gate','Locked Scatter','Split Lights','Heavy Tandem','Paint Garages']},
+ {district:'Grand Terminus',focus:['Ferry Lost & Found','Mystery Limo Scatter','Split Tandem Lights','Heavy Split Barriers','Grand Garage Gate']}];
 function arcLabelFor(n){
  const a=arcFor(n);if(a)return a;
  if(n<41||n>60)return null;
@@ -132,7 +132,7 @@ function arcLabelFor(n){
  return{n,arcIndex,pos:pos+1,district:dest?dest.label:HAND_ARCS[arcIndex].district,destination:dest||null,role:role[0],roleLabel:role[1],
   tier,focus:HAND_ARCS[arcIndex].focus[pos],gate,hand:true};
 }
-const ARC_FOCUS={gar:'Garages',belt:'Belt Line',hid:'Mystery Vehicles',turn:'Turning Vehicles',bar:'Barriers',limo:'Limo Parade',split:'Split Lot',lock:'Locked Vans',grp:'Tour Groups',lug:'Lost & Found',paint:'Paint Party',tan:'Tandem Pairs',lt:'Traffic Lights',heavy:'Heavy Haul',ferry:'Ferry Dock',gates:'Second Gate',tilt:'Scattered Streets'};
+const ARC_FOCUS={gar:'Garages',belt:'Split Cars',hid:'Mystery Vehicles',turn:'Turning Vehicles',bar:'Barriers',limo:'Limo Parade',split:'Split Lot',lock:'Locked Vans',grp:'Tour Groups',lug:'Lost & Found',paint:'Paint Party',tan:'Tandem Pairs',lt:'Traffic Lights',heavy:'Heavy Haul',ferry:'Ferry Dock',gates:'Second Gate',tilt:'Scattered Streets'};
 function previewFor(n){
  const a=arcLabelFor(n);
  if(a)return{...a,beat:a.gate?'District gate next':a.role==='finale'?'Finale next':a.role==='discover'?'New arc begins':'Arc stop '+a.pos+' of 5'};
@@ -149,7 +149,7 @@ const DISTRICT_STYLES={
  signal:{k:'signal',accent:'#d98a00',accent2:'#14666b',lot:'rgba(217,138,0,.16)',edge:'#4f9a63',edge2:'#35704a',bay:'#ffd98a',sign:'Signal gantry'},
  ferry:{k:'ferry',accent:'#1673b8',accent2:'#e23b3b',lot:'rgba(22,115,184,.15)',edge:'#4da36b',edge2:'#2f7d57',bay:'#a8d8f2',sign:'Ferry dock'},
  terminus:{k:'terminus',accent:'#7a3b8f',accent2:'#c98a12',lot:'rgba(122,59,143,.15)',edge:'#5d9a52',edge2:'#40763c',bay:'#e3c2ef',sign:'Clock arch'}};
-const DISTRICT_FAMILY={'Harbor Market':'market','Market':'market','Signal Yards':'signal','Beltworks':'signal',
+const DISTRICT_FAMILY={'Harbor Market':'market','Market':'market','Signal Yards':'signal','Splitworks':'signal',
  'Ferry Yards':'ferry','Ferry Pier':'ferry','Grand Terminus':'terminus','Old Town':'terminus'};
 function districtStyleFor(n){
  const dest=destinationForLevel(n),a=arcLabelFor(n);
@@ -179,7 +179,7 @@ const OBJ_FAMILIES={
  par:{name:'Under Par',icon:'⛳',generic:true},
  ferry:{name:'Ferry Departure',icon:'⛴️'},
  luggage:{name:'Lost & Found',icon:'🧳'},
- belt:{name:'Belt Line',icon:'🎢'},
+ duo:{name:'Split Cars',icon:'◐'},
  unlock:{name:'Early Unlock',icon:'🔓'},
  noboost:{name:'Pure Parking',icon:'🌟',generic:true},
  tandem:{name:'Tandem Team',icon:'⛓️'},
@@ -194,10 +194,10 @@ const OBJ_FAMILIES={
  scattered:{name:'Scattered Streets',icon:'🧭'}};
 const OBJ_GROUPS=[
  ['tidy','paint','group','split','limo'],
- ['par','ferry','luggage','belt','unlock'],
+ ['par','ferry','luggage','duo','unlock'],
  ['noboost','tandem','mystery','garage','chain'],
  ['cleanstart','heavy','barrier','lights']];
-const OBJ_FOCUS={paint:'paint',group:'grp',split:'split',limo:'limo',ferry:'ferry',luggage:'lug',belt:'belt',unlock:'lock',tandem:'tan',mystery:'hid',garage:'gar',heavy:'heavy',barrier:'bar',lights:'lt',gates:'gates',scattered:'tilt'};
+const OBJ_FOCUS={paint:'paint',group:'grp',split:'split',limo:'limo',ferry:'ferry',luggage:'lug',duo:'belt',unlock:'lock',tandem:'tan',mystery:'hid',garage:'gar',heavy:'heavy',barrier:'bar',lights:'lt',gates:'gates',scattered:'tilt'};
 function objectiveFacts(board){
  const bs=board.buses||[],q=board.queue||[],groups={};
  for(const r of q)if(r.g!==undefined){const g=groups[r.g]=groups[r.g]||{size:0,color:r.c};g.size++}
@@ -210,7 +210,7 @@ function objectiveFacts(board){
   limo:bs.filter(b=>b.color===LIMO).length,
   ferry:!!(board.feats&&board.feats.ferry),
   luggage:q.filter(r=>r.lug).length,
-  belt:bs.filter(b=>b.belt).length,
+  duo:bs.filter(b=>b.sc!==undefined).length,
   unlock:locks.length,minLock:locks.length?Math.min(...locks):0,
   tandem:bs.filter(b=>b.tan!==undefined).length/2,
   mystery:bs.filter(b=>b.hid).length,
@@ -229,7 +229,7 @@ function objectiveAvailable(family,f){
   case 'limo':return f.limo>0;
   case 'ferry':return f.ferry;
   case 'luggage':return f.luggage>0;
-  case 'belt':return f.belt>=2;
+  case 'duo':return f.duo>=1;
   case 'unlock':return f.unlock>0&&f.minLock<Math.ceil(f.total*.75);
   case 'tandem':return f.tandem>0;
   case 'mystery':return f.mystery>0;
@@ -313,8 +313,8 @@ function objectiveFor(n,board){
   case 'ferry':o.text='Fill a vehicle on the ferry';break;
   case 'luggage':o.target=f.luggage;o.deadline=deadline(.82);
    o.text='Board every luggage rider'+(o.deadline?' by send '+o.deadline:'');break;
-  case 'belt':o.target=Math.min(3,f.belt);o.deadline=deadline(.78);
-   o.text='Send '+o.target+' belt cars'+(o.deadline?' by send '+o.deadline:'');break;
+  case 'duo':o.target=Math.min(2,f.duo);o.deadline=deadline(.78);
+   o.text='Send '+o.target+' Split Car'+(o.target===1?'':'s')+(o.deadline?' by send '+o.deadline:'');break;
   case 'unlock':o.deadline=Math.min(f.total,Math.max(f.minLock+3,Math.ceil(f.total*.58)));
    o.text='Send a locked van by send '+o.deadline;break;
   case 'tandem':o.deadline=deadline(.72);o.text='Send a chained pair together'+(o.deadline?' by send '+o.deadline:'');break;
@@ -544,7 +544,7 @@ function* placeLotG(r,P,F){let ops=0;
  return{buses:nb,gars:gNew,bars:barNew,split,blocked,o3,free:lotB.length-nBlk};
 }
 const capOf=b=>b.color===LIMO?6:b.len>=7?40:b.len===6?24:b.len===5?16:8; // one design per capacity: wagon 8, shuttle 16, coach 24, double bus 40, limo 6
-const plainV=b=>!b.wt&&b.gar===undefined&&!b.belt&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&!b.lock&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined&&!b.part;
+const plainV=b=>!b.wt&&b.gar===undefined&&!b.belt&&b.sc===undefined&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&!b.lock&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined&&!b.part;
 const bays=b=>b.heavy?2:1;
 // the new ideas that change the lot: traffic lights, linked pairs, heavy rigs, paint arches
 function addNew(P,F,buses,o3,r,lvl){const{cols,rows}=P;
@@ -571,7 +571,7 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  // last. Sending one out early ties up a spot for most of the level, so on hard levels an early slip costs the level.
  const fs={};let fsN=0;const pL=EASEPLAN[P.n]?({8:.9,1:.85,7:.78,2:.7,6:.62,3:.55,5:.3,4:0})[EASEPLAN[P.n]]:P.n<=10?0:P.n>200&&P.n<=500?1:P.tier==='x'?1:P.tier==='h'?1:P.tier==='m'?.92:.55;
  const decoys=new Set();{const nd0=P.n>100&&P.n<=200?(P.tier==='e'?8:P.tier==='m'?16:P.tier==='h'?40:30):P.n<=100||(P.n>200&&P.n<=500)?(P.tier==='e'?8:P.tier==='m'?14:P.tier==='h'?22:P.tier==='x'?26:0):P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;const nd=EASEPLAN[P.n]===8?Math.ceil(nd0*3/4):EASEPLAN[P.n]===1?Math.ceil(nd0/2):EASEPLAN[P.n]===7?Math.ceil(nd0/4):EASEPLAN[P.n]?0:nd0;if(nd&&P.n>10){
-  const free=[...D.on].filter(id=>{const b=buses[id];return can(b)&&!b.belt&&b.gar===undefined&&b.tan===undefined&&!b.heavy&&!b.lt&&!b.hid&&b.color!==LIMO&&!b.lock&&b.pc===undefined});
+  const free=[...D.on].filter(id=>{const b=buses[id];return can(b)&&!b.belt&&b.sc===undefined&&b.gar===undefined&&b.tan===undefined&&!b.heavy&&!b.lt&&!b.hid&&b.color!==LIMO&&!b.lock&&b.pc===undefined});
   const others=[...D.on].map(id=>buses[id]).filter(b=>!b.belt);
   for(const id of shuffle(r,free)){if(decoys.size>=nd)break;const b=buses[id],o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);
    if(others.every(o=>o===b||(canGo(D.eff(o),D.o,P.cols,P.rows)>=0)===(canGo(D.eff(o),o2,P.cols,P.rows)>=0)))decoys.add(id)}}}
@@ -584,9 +584,17 @@ function* planRunG(P,F,buses,gars,bars,split,r){
    for(const id of free)if(fs[id]===undefined)fs[id]=++fsN;
    const pick=r()<pL?free.reduce((m,id)=>fs[id]>fs[m]?id:m,free[0]):free[Math.floor(r()*free.length)];
    const b=buses[pick],grp=b.tan!==undefined?[b,buses[b.tan]]:[b];
-   for(const v of grp){D.go(v);parked.push({id:v.id,left:v.cap,w:bays(v)});used+=bays(v)}}
+   for(const v of grp){D.go(v);parked.push(v.sc!==undefined?{id:v.id,left:v.cap,leftA:v.cap/2,leftB:v.cap/2,side:0,w:bays(v)}:{id:v.id,left:v.cap,w:bays(v)});used+=bays(v)}}
   if(!parked.length)break;
-  const p=P.n>100&&P.n<=200?parked[0]:parked[Math.floor(r()*parked.length)],k=Math.min(p.left,P.nl*ri(r,P.rmin,P.rmax));
+  const p=P.n>100&&P.n<=200?parked[0]:parked[Math.floor(r()*parked.length)];
+  // Split Car: emit chunks alternating halves (A=color, B=sc), each half exactly cap/2 riders,
+  // never a tour-group or luggage tag; the bay frees only when both halves are done.
+  if(p.leftA!==undefined){if(!p.leftA)p.side=1;else if(!p.leftB)p.side=0;const side=p.side,room=side?p.leftB:p.leftA,k=Math.min(room,P.nl*ri(r,P.rmin,P.rmax));
+   const f=P.nf>1&&fc[1]<fc[0]?1:0;fc[f]+=k;
+   for(let i=0;i<k;i++){const q={c:side?buses[p.id].sc:buses[p.id].color,f};if(buses[p.id].wt)q.wv=p.id;queue.push(q)}
+   if(side)p.leftB-=k;else p.leftA-=k;p.left-=k;p.side=side?0:1;
+   if(!p.left){parked.splice(parked.indexOf(p),1);used-=p.w;fulls++}continue}
+  const k=Math.min(p.left,P.nl*ri(r,P.rmin,P.rmax));
   const f=P.nf>1&&fc[1]<fc[0]?1:0;fc[f]+=k;
   const g=F.grp&&k>=6&&r()<.3?++gid:0,lug=lugLeft>0&&fulls>=1&&!g&&r()<.35;if(lug)lugLeft--;
   for(let i=0;i<k;i++){const q={c:buses[p.id].color,f};if(g)q.g=g;if(lug)q.lug=1;if(buses[p.id].wt)q.wv=p.id;queue.push(q)}
@@ -684,6 +692,17 @@ function* genSteps(n){
   if(sc>=2.7&&best===g)break;yield;
  }
  if(!LAYOUTCACHE.has(layKey)){LAYOUTCACHE.set(layKey,cloneLv(best));while(LAYOUTCACHE.size>4)LAYOUTCACHE.delete(LAYOUTCACHE.keys().next().value)}
+ // Split Car replaces the belt (v5.55): belt cars are dropped AFTER layout
+ // choice (so non-belt levels and layout tuning never re-roll), ids and
+ // garage queues are remapped, and former belt levels get Split Cars below.
+ const wasBelt=F.belt>0;
+ if(best.buses.some(b=>b.belt)){const keep=best.buses.filter(b=>!b.belt),map=new Map(keep.map((b,i)=>[b.id,i]));
+  keep.forEach((b,i)=>{b.id=i;if(b.tan!==undefined)b.tan=map.get(b.tan)});
+  best.gars.forEach(g=>g.q=g.q.map(id=>map.get(id)).filter(id=>id!==undefined));
+  if(best.o3)best.o3=best.o3.map(v=>v>=0&&v<10000?(map.has(v)?map.get(v):-1):v);
+  best.buses=keep;
+  if(best.split&&!(keep.some(b=>b.part===1)&&keep.some(b=>b.part===2))){best.split=null;keep.forEach(b=>delete b.part)}}
+ F.belt=0;
  const r=mulberry32(hashStr('parkle2q:'+n));const buses=best.buses,{gars,bars,split}=best;TB=buses;
  // limousines (a bus-length vehicle for 6 special riders), hidden vehicles, colors and seats
  addWaves(P,F,best,r);
@@ -692,6 +711,18 @@ function* genSteps(n){
  order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b));
  const blockedNow=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.turn&&canGo(b,best.o3,P.cols,P.rows)<0);
  shuffle(r,blockedNow).slice(0,F.hid).forEach(b=>b.hid=true);
+ // Split Cars on former belt levels only: up to 3 plain lot cars, preferring
+ // len5/cap16 (8+8). b.sc is the second color; color stays A, cap stays total.
+ // plainV and the lock candidates exclude sc, so no other special stacks on.
+ if(wasBelt){const elig=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&b.cap%2===0);
+  const tiers=[elig.filter(b=>b.len===5&&b.cap===16&&!b.part),elig.filter(b=>!b.part),elig,
+   buses.filter(b=>!b.wt&&b.gar===undefined&&!b.tilt&&b.color!==LIMO&&b.cap%2===0)];
+  const pool=tiers.find(t=>t.length)||[];
+  const picks=[];if(pool.length){const idx=[0,Math.floor(pool.length/2),pool.length-1];
+   for(const i of idx)if(picks.length<3&&!picks.includes(pool[i]))picks.push(pool[i]);
+   for(const b of pool){if(picks.length>=3)break;if(!picks.includes(b))picks.push(b)}}
+  picks.forEach((b,i)=>{const others=cols_.filter(c=>c!==b.color&&c!==LIMO);
+   if(others.length)b.sc=others[(i*2)%others.length]})}
  yield;TB=buses; // (the game may have used the shared list while this paused)
  const lvl={arches:[],cols_};let queue=null,F2={...F};
  for(let t=0;t<8&&!queue;t++){
@@ -700,7 +731,7 @@ function* genSteps(n){
   const r2=mulberry32(hashStr('parkle2n:'+n+':'+t+(SALT[n]?':'+SALT[n]:'')));addNew(P,F2,buses,best.o3,r2,lvl);yield;TB=buses;
   // locked vans: white until enough vehicles have left; the count never asks for more than a greedy run can send out first
   if(F.lock){const G2=drain(P,buses,gars,bars,split,false),ord=[];for(let prog=true;prog;){prog=false;for(const id of[...G2.on]){const b=buses[id];if(G2.locked(b)||canGo(G2.eff(b),G2.o,P.cols,P.rows)<0)continue;ord.push(id);G2.go(b);prog=true}}
-   const cand=ord.map((id,i)=>[id,i]).filter(([id,i])=>{const b=buses[id];return i>=3&&!b.wt&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.hid&&!b.turn&&!b.part&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined});
+   const cand=ord.map((id,i)=>[id,i]).filter(([id,i])=>{const b=buses[id];return i>=3&&!b.wt&&b.gar===undefined&&!b.belt&&b.sc===undefined&&b.color!==LIMO&&!b.hid&&!b.turn&&!b.part&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined});
    shuffle(r2,cand).slice(0,F.lock).forEach(([id,i])=>buses[id].lock=Math.min(i,3+Math.floor(r2()*Math.min(6,i-2))));yield;TB=buses}
   queue=yield* planRunG(P,F2,buses,gars,bars,split,r2);if(!queue){yield;TB=buses}}
  if(!queue){clearNew(buses,lvl);buses.forEach(b=>delete b.lock);F2={...F2,lt:0,tan:0,heavy:0,paint:0};queue=planRun(P,F2,buses,gars,bars,split,mulberry32(hashStr('parkle2z:'+n)))||[]}
@@ -816,9 +847,9 @@ function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fil
 function startLevel(n,opt){try{resetHold()}catch(e){}
  save.level=n;anaStart(n);lv=genLevel(n);buses=[];MUSIC.level(n);pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
- const used=[...new Set(lv.buses.map(b=>b.color).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
+ const used=[...new Set(lv.buses.flatMap(b=>b.sc!==undefined?[b.color,b.sc]:[b.color]).filter(c=>c!==LIMO))],pm=shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
  arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
- buses=lv.buses.map(b=>({...b,color:rc(b.color),pc:b.pc===undefined?undefined:rc(b.pc),st:b.wt?'wave':b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
+ buses=lv.buses.map(b=>({...b,color:rc(b.color),sc:b.sc===undefined?undefined:rc(b.sc),pc:b.pc===undefined?undefined:rc(b.pc),res2:0,load2:0,st:b.wt?'wave':b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
  if(L.nf!==lv.nf||L.arch!==!!lv.hard||L.beach!==!!lv.beach)layout();else{const k0=L.ovKey,n0=NR;fitOval();if(L.ovKey!==k0||NR!==n0)bg=null;fitLot()}

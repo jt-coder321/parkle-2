@@ -88,7 +88,7 @@ function boost(i){const bo=BOOST[i];ensureAudio();if(state!=='play'||!lv||lv.n<b
   pick=false;pullPick=true;sfx('ui');toast('🧲 Tap a car',1600);updateBar();return}
  if(bo.k==='mix'){if(!mixLot()){toast('Nothing to mix');return}pay('mix',c);sfx('lift');toast('🎨 Mixed!');updateBar()}}
 // Mix: shuffle colors among lot and garage vehicles with the same seat count, so every rider still has a ride
-function mixLot(){const grp={};for(const b of buses)if((b.st==='lot'||b.st==='gar'||b.st==='belt')&&b.color!==LIMO&&b.pc===undefined)(grp[b.cap]=grp[b.cap]||[]).push(b);
+function mixLot(){const grp={};for(const b of buses)if((b.st==='lot'||b.st==='gar'||b.st==='belt')&&b.color!==LIMO&&b.pc===undefined&&b.sc===undefined)(grp[b.cap]=grp[b.cap]||[]).push(b);
  let ch=false;const r=Math.random;
  for(const k in grp){const g=grp[k];if(g.length<2)continue;const cs=g.map(b=>b.color);for(let t=0;t<6;t++){shuffle(r,cs);if(cs.some((c,i)=>c!==g[i].color))break}
   g.forEach((b,i)=>{if(b.color!==cs[i]){b.color=cs[i];ch=true;if(b.st==='lot'){b.pop=0;const[cx,cy]=busCenter(b);for(let q=0;q<6;q++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*140,vy:(Math.random()-.5)*140,t:0,life:.45,c:COL[b.color].c})}}})}
@@ -98,7 +98,7 @@ function mixLot(){const grp={};for(const b of buses)if((b.st==='lot'||b.st==='ga
 // front of the line and board it first. Sort only moved ring cells, and
 // the line re-packed by arrival order, so it felt like it did nothing;
 // Pull changes the order itself (seq) and marks the riders for that car.
-function needColors(){const n=new Set();for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&wantsMore(b))n.add(b.color)}return n}
+function needColors(){const n=new Set();for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&wantsMore(b)){if(sideRoom(b,b.color)>0)n.add(b.color);if(b.sc!==undefined&&sideRoom(b,b.sc)>0)n.add(b.sc)}}return n}
 function pullCandidates(b){const out=[];
  for(const q of ring)if(q&&canBoard(q,b))out.push(q);
  for(const F of feeders)for(const q of F.q)if(canBoard(q,b))out.push(q);
@@ -112,7 +112,7 @@ function pullTargets(){clearStalePull();const out=[],seen=new Set();
  return out}
 function applyPull(i){const sl=slots[i],b=sl&&sl.bus>=0?buses[sl.bus]:null;
  if(!b||b.st!=='park'||!wantsMore(b)){pullPick=false;updateBar();return false}
- const cand=pullCandidates(b).slice(0,Math.max(0,b.cap-b.res));
+ const cand=[];{let ra=sideRoom(b,b.color),rb=b.sc!==undefined?sideRoom(b,b.sc):0;for(const q of pullCandidates(b)){if(q.c===b.color&&ra>0){cand.push(q);ra--}else if(b.sc!==undefined&&q.c===b.sc&&rb>0){cand.push(q);rb--}}}
  if(!cand.length){pullPick=false;toast('No riders yet');updateBar();return false}
  if(!pay('pull',BOOST[2].cost)){pullPick=false;toast('Pull · '+BOOST[2].cost+' coins');updateBar();return false}
  pullPick=false;
@@ -130,7 +130,7 @@ $('b0').onclick=()=>boost(0);$('b1').onclick=()=>boost(1);$('b2').onclick=()=>bo
 function rowPos(){const a=[];for(let r=0;r<NR;r++){const p=ringAt(r*ROWR+phi);a.push([p.x,p.y,-Math.sin(p.a),Math.cos(p.a)])}return a}
 function cellXY(rp,r,l){const p=rp[r],o=(l-(NLR-1)/2)*LANE;return[p[0]+p[2]*o,p[1]+p[3]*o]}
 const crossed=(a0,a1,S)=>Math.floor((a1-S)/RT)!==Math.floor((a0-S)/RT);
-function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&b.color===c&&b.res<b.cap)return b}return null}
+function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st==='park'&&sideRoom(b,c)>0)return b}return null}
 function myTurn(F){const sq=F.q[0].seq;for(const G of feeders)if(G!==F&&G.q.length&&G.q[0].seq<sq)return false;return true}
 let RP=[];
 let crowdK=1,crowdKt,pourDone=false;
@@ -440,7 +440,7 @@ function frontPick0b(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q
  for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.wk!==undefined)continue; // a wave rider still walking to the back of the line never steps straight onto the loop
   if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
  return best&&best.seq<=other+NLR*3?best:null}
-function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;
+function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;if(b.sc!==undefined&&q.c===b.sc)b.res2=(b.res2||0)+1;
  (b.boarded=b.boarded||[]).push({c:q.c,g:q.g,lug:q.lug,j:q.j}); // Rescue returns these exact riders
  // walk the loop track to the designated opening at the bottom, then the
  // footpath to the bay; only rush (no car left to select) cuts straight
@@ -578,7 +578,7 @@ function updateStep(dt,realDt){time+=dt;
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
- for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;j.b.squ=1;sfx('board',boardNote(j.c))}}
+ for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play')checkEnd(dt);
@@ -665,7 +665,7 @@ function objStart(board){
  const obj=board&&board.n>=41?objectiveFor(board.n,board):null;
  objRun=obj?{obj,blocked:0,taps:0,sends:0,boosters:0,maxChain:0,
   painted:0,paintedAt:0,groupDone:0,groupBest:0,groups:{},splitAt:0,limoAt:0,
-  ferryParked:0,ferryFull:0,luggage:0,luggageAt:0,belt:0,beltAt:0,unlockAt:0,
+  ferryParked:0,ferryFull:0,luggage:0,luggageAt:0,duo:0,duoAt:0,unlockAt:0,
   tandemAt:0,mystery:{},garageSent:{},garageDoneAt:0,heavyAt:0,barrierAt:0,lightsAt:0,gate:0,scattered:0,scatteredAt:0,
   cleanBlocked:0}:null;
  if(obj){
@@ -687,7 +687,7 @@ function objSend(b){
  const at=Math.max(1,dep);objRun.sends=at;
  if(b.pc!==undefined){objRun.painted++;if(!objRun.paintedAt)objRun.paintedAt=at}
  if(b.color===LIMO&&!objRun.limoAt)objRun.limoAt=at;
- if(b.belt){objRun.belt++;if(objRun.belt>=objRun.obj.target&&!objRun.beltAt)objRun.beltAt=at}
+ if(b.sc!==undefined){objRun.duo++;if(objRun.duo>=objRun.obj.target&&!objRun.duoAt)objRun.duoAt=at}
  if(b.lock&&!objRun.unlockAt)objRun.unlockAt=at;
  if(b.heavy&&!objRun.heavyAt)objRun.heavyAt=at;
  if(b.lt&&!objRun.lightsAt)objRun.lightsAt=at;
@@ -747,9 +747,9 @@ function objectiveEvaluate(run){
   case 'luggage':complete=run.luggage>=o.target&&byDeadline(run.luggageAt||dep);
    near=!complete&&run.luggage>=o.target-1;
    progress=run.luggage+' of '+o.target+' luggage riders aboard';break;
-  case 'belt':complete=run.belt>=o.target&&byDeadline(run.beltAt||dep);
-   near=!complete&&run.belt>=o.target-1;
-   progress=run.belt+' of '+o.target+' belt cars sent';break;
+  case 'duo':complete=run.duo>=o.target&&byDeadline(run.duoAt||dep);
+   near=!complete&&run.duo>=o.target-1;
+   progress=run.duo+' of '+o.target+' Split Cars sent';break;
   case 'unlock':complete=byDeadline(run.unlockAt);near=nearDeadline(run.unlockAt);
    progress=run.unlockAt?'Locked van sent on send '+run.unlockAt:'Locked van not sent';break;
   case 'tandem':complete=byDeadline(run.tandemAt);near=nearDeadline(run.tandemAt);
@@ -1145,7 +1145,7 @@ function masteryWinHtml(award){
 
 // --- solver-valid hint from the current reachable state ---
 // The search proves a full no-booster clear sequence under the same bay,
-// queue-window, group, luggage, garage, barrier, lock, split, belt, tandem,
+// queue-window, group, luggage, garage, barrier, lock, split, Split Car, tandem,
 // heavy, ferry-slot, paint-color and traffic-light rules the game uses.
 // It never guesses: busy, unknown (search budget) and proven-dead are
 // reported separately, and only a proven sequence highlights a vehicle.
@@ -1185,8 +1185,13 @@ function solveReliefHint(snap,opt){
  const groupSizes={},groupOwner={};
  Q.forEach(q=>{if(q.g!==undefined)groupSizes[q.g]=(groupSizes[q.g]||0)+1});
  for(const g in grpOwner)if(buses[grpOwner[g]]&&buses[grpOwner[g]].st==='park')groupOwner[g]=grpOwner[g];
- const initialBays=snap.parked.map(b=>({id:b.id,c:b.color,left:Math.max(0,b.cap-b.res),
-  w:b.heavy?2:1,slot:b.slot,slot2:b.slot2}));
+ const bayOf=(b,slot,slot2)=>({id:b.id,c:b.color,sc:b.sc,
+  left:b.sc!==undefined?Math.max(0,b.cap/2-((b.res||0)-(b.res2||0))):Math.max(0,b.cap-(b.res||0)),
+  left2:b.sc!==undefined?Math.max(0,b.cap/2-(b.res2||0)):0,
+  w:b.heavy?2:1,slot,slot2});
+ const roomOf=(x,c)=>x.c===c?x.left:x.sc!==undefined&&x.sc===c?x.left2:0;
+ const takeOf=(x,c,n)=>{if(x.c===c)x.left-=n;else x.left2-=n};
+ const initialBays=snap.parked.map(b=>bayOf(b,b.slot,b.slot2));
  const slotKind=snap.slots.map(sl=>({k:sl.k,open:sl.open}));
  const limit=opt.limit||140000,deadline=Date.now()+(opt.ms||900);
  let nodes=0,unknown=false;
@@ -1209,29 +1214,29 @@ function solveReliefHint(snap,opt){
       cnt++;if(Q[j].g===q.g)idx.push(j);
      }
      const remainingGroup=Q.reduce((a,x,j)=>a+(x.g===q.g&&!st.bd[j]?1:0),0);
-     const fitsSomewhere=st.bays.some(x=>x.c===q.c&&x.left>=remainingGroup)||
-      clones.some(b=>!st.seq.includes(b.id)&&b.color===q.c&&b.cap>=remainingGroup);
+     const fitsSomewhere=st.bays.some(x=>roomOf(x,q.c)>=remainingGroup)||
+      clones.some(b=>!st.seq.includes(b.id)&&(b.color===q.c?(b.sc!==undefined?b.cap/2:b.cap):b.sc===q.c?b.cap/2:0)>=remainingGroup);
      if(owner!==undefined){
       const bay=st.bays.find(x=>x.id===owner);
       if(!bay||idx.length<remainingGroup)continue;
-      if(bay.left<idx.length)continue;
-      bay.left-=idx.length;idx.forEach(j=>st.bd[j]=1);prog=true;continue;
+      if(roomOf(bay,q.c)<idx.length)continue;
+      takeOf(bay,q.c,idx.length);idx.forEach(j=>st.bd[j]=1);prog=true;continue;
      }
      if(fitsSomewhere){
       if(idx.length<remainingGroup)continue;
-      const bay=st.bays.find(x=>x.c===q.c&&x.left>=idx.length);
+      const bay=st.bays.find(x=>roomOf(x,q.c)>=idx.length);
       if(!bay)continue;
-      bay.left-=idx.length;idx.forEach(j=>st.bd[j]=1);prog=true;continue;
+      takeOf(bay,q.c,idx.length);idx.forEach(j=>st.bd[j]=1);prog=true;continue;
      }
      // A group too big for every remaining vehicle may split, as in canBoard.
     }
-    const bay=st.bays.find(x=>x.c===q.c&&x.left>0&&
+    const bay=st.bays.find(x=>roomOf(x,q.c)>0&&
      (q.g===undefined||groupOwner[q.g]===undefined||groupOwner[q.g]===x.id));
-    if(bay){bay.left--;st.bd[i]=1;prog=true}
+    if(bay){takeOf(bay,q.c,1);st.bd[i]=1;prog=true}
    }
    while(st.qp<Q.length&&st.bd[st.qp])st.qp++;
    const before=st.bays.length;
-   st.bays=st.bays.filter(x=>x.left>0);
+   st.bays=st.bays.filter(x=>x.left>0||x.left2>0); // Split Car frees its bay only when both halves fill
    st.fulls+=before-st.bays.length;
   }
  }
@@ -1299,7 +1304,7 @@ function solveReliefHint(snap,opt){
     if(!pairOk)continue;
     const first=claimSlot(st,b);
     if(!first)continue;
-    const st2={...st,bays:first.bays.concat([{id:b.id,c:b.color,left:b.cap,w:b.heavy?2:1,slot:first.slot,slot2:first.slot2}])};
+    const st2={...st,bays:first.bays.concat([bayOf({...b,res:0,res2:0},first.slot,first.slot2)])};
     const second=claimSlot(st2,p);
     if(!second)continue;
     opts.push({ids:[b.id,p.id],claims:[first,second]});
@@ -1321,10 +1326,10 @@ function solveReliefHint(snap,opt){
    if(st.bd[i])continue;
    cnt++;win[Q[i].c]=(win[Q[i].c]||0)+1;
   }
-  for(const bay of st.bays)win[bay.c]=(win[bay.c]||0)-bay.left;
+  for(const bay of st.bays){win[bay.c]=(win[bay.c]||0)-bay.left;if(bay.sc!==undefined)win[bay.sc]=(win[bay.sc]||0)-bay.left2}
   const score=o=>o.ids.reduce((a,id)=>{
    const b=byId.get(id);
-   return a+(win[b.color]||0)-b.cap+(b.gar!==undefined?4:0)+(b.lock?2:0);
+   return a+(win[b.color]||0)+(b.sc!==undefined?(win[b.sc]||0):0)-b.cap+(b.gar!==undefined?4:0)+(b.lock?2:0);
   },o.flip?-20:0);
   opts.sort((a,b)=>score(b)-score(a));
   return opts;
@@ -1338,7 +1343,7 @@ function solveReliefHint(snap,opt){
   }
   const key=st.seq.slice().sort((a,b)=>a-b).join(',')+'|'+
    [...st.flipped].sort((a,b)=>a-b).join(',')+'|'+
-   st.bays.map(b=>b.id+':'+b.left+':'+b.slot+':'+(b.slot2??'')).sort().join(',')+'|'+
+   st.bays.map(b=>b.id+':'+b.left+':'+(b.left2||0)+':'+b.slot+':'+(b.slot2??'')).sort().join(',')+'|'+
    st.qp+'|'+st.bd.join('')+'|'+(st.fulls?1:0);
   if(seen.has(key))return false;
   seen.add(key);
@@ -1347,7 +1352,7 @@ function solveReliefHint(snap,opt){
    if(!o.flip){
     o.ids.forEach((id,i)=>{
      const b=byId.get(id),claim=o.claims[i];
-     bays=claim.bays.concat([{id,c:b.color,left:b.cap,w:b.heavy?2:1,slot:claim.slot,slot2:claim.slot2}]);
+     bays=claim.bays.concat([bayOf({...b,res:0,res2:0},claim.slot,claim.slot2)]);
     });
    }
    const next={actions:st.actions.concat(o.flip?[{id:o.ids[0],flip:true}]:o.ids.map(id=>({id}))),
@@ -1838,11 +1843,13 @@ function rescue(){const c=unlockCost();if(state!=='lost'||save.coins<c)return;
   for(const g in grpOwner)if(grpOwner[g]===b.id)delete grpOwner[g];b.hold=0;
   if(b.slot2!==undefined){slots[b.slot2].bus=-1;delete b.slot2}
   const riders=(b.boarded&&b.boarded.length)?b.boarded.slice():
+   b.sc!==undefined?[...Array.from({length:Math.max(0,b.load-(b.load2||0))},()=>({c:b.color})),
+    ...Array.from({length:b.load2||0},()=>({c:b.sc}))]:
    Array.from({length:b.load},()=>({c:b.color}));
   for(const q of riders)back.push({c:q.c,g:q.g,lug:q.lug,j:q.j,
    x:SLOT_X(b.slot)+(Math.random()-.5)*10,y:L.slotY+(Math.random()-.5)*10});
   const rt=ringRoute(b,b.slot);b.rt=makeRoute(rt.pts.slice().reverse());b.st='back';b.brk=0;b.rv=1;b.d=0;b.v=0;b.sz0=parkSize(b);
-  b.load=0;b.res=0;b.boarded=[];b.wait=0;b.lift=false;
+  b.load=0;b.res=0;b.load2=0;b.res2=0;b.boarded=[];b.wait=0;b.lift=false;
   if(dest==='belt'){b.toBelt=true;beltBack.push(b)}
   else if(dest==='gar')b.toGar=true;
   else cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);
@@ -1927,7 +1934,7 @@ const MECH_INTRO=[
  {k:'turn',lv:8,icon:'↩️',name:'Turning',line:'Tap blocked to flip.'},
  {k:'pull',lv:8,icon:'🧲',name:'Pull',line:'Tap a bay car.'},
  {k:'bar',lv:9,icon:'🚧',name:'Barriers',line:'Lift later.'},
- {k:'belt',lv:11,icon:'🎞️',name:'Belt',line:'Tap when clear.'},
+ {k:'splitcar',lv:11,icon:'◐',name:'Split Car',line:'Both halves fill.'},
  {k:'limo',lv:12,icon:'🎩',name:'Limo',line:'VIP riders.'},
  {k:'mix',lv:13,icon:'🎨',name:'Mix',line:'Shuffle colors.'},
  {k:'split',lv:14,icon:'🧱',name:'Split lot',line:'Clear front first.'},

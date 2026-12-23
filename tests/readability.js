@@ -9,7 +9,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); i
 // --- symbols: one unique shape per rider color (10 colors + limo, which has its top hat) ---
 const sym = (veh.match(/const SYM=\[([^\]]+)\]/) || [])[1].split(',').map(s => s.replace(/['\s]/g, ''));
 ok(sym.length === 10 && new Set(sym).size === 10, '10 unique color symbols: ' + sym.join(' '));
-ok(/drawSym\(ctx,ci,0,-W2-1/.test(veh), 'vehicle roof-sign symbol drawn');
+ok(/drawSym\(ctx,ci,bx,-W2-1/.test(veh), 'vehicle roof-sign symbol drawn (two on Split Cars)');
 ok(/drawSym\(g,ci,0,-R\*\.42/.test(g1), 'rider chest symbol in sprite');
 ok(/drawSym\(o,ci,x,y-8\*kk/.test(g3), '3D rider overlay symbol');
 ok(/drawSym\(ctx,a\.c,cx,cy/.test(g3), 'paint arch symbol');
@@ -93,7 +93,7 @@ ok(G.SYM.length === 10 && G.symOn() === false && G.save.sym === false && G.save.
 ok(G.save.wx === false && G.save.wxSeq >= 1, 'weather OFF by default for new saves (v3.9.3 hotfix)');
 G.startLevel(1); step(200); G.barKey = ''; G.updateBar();
 ok(G.scene.w === 'none', 'weather off scene has no overlay');
-for (const [i, name, lv] of [[0, 'Lift', 4], [1, 'Spot', 6], [2, 'Sort', 8], [3, 'Mix', 13]]) {
+for (const [i, name, lv] of [[0, 'Lift', 4], [1, 'Spot', 6], [2, 'Pull', 8], [3, 'Mix', 13]]) {
   const html = els['b' + i].innerHTML;
   ok(html.includes(name) && html.includes('Lv ' + lv) && /<svg/.test(html),
     `locked booster ${name} shows art + name + Lv ${lv}`);
