@@ -17,7 +17,9 @@ ok(end.includes('F.q.push(q)'),'drop riders join the very back of the line');
 ok(!g2.includes('F.q.splice(i,0,q)'),'wave riders are no longer inserted mid-line by old seq');
 ok(g2.includes('if(q.wk!==undefined)continue; // a wave rider still walking'),'walking wave riders cannot step straight onto the loop');
 ok(/phase===-1/.test(end)&&/dropLaneClear/.test(end),'bus waits for a clear south lane (no head-on with departures)');
-ok(/DROP_X=343/.test(end)&&/rr\(305,L\.laneY-7,76,24,7\)/.test(end),'blue pad on south lane below the bays');
+ok(/const LANE_X=175\.5/.test(end)&&end.includes('stopX:END.on?DROP_X:LANE_X'),'campaign BUS LANE anchor x175.5: dropQueue stopX is END.on?DROP_X:LANE_X');
+ok(/const DROP_X=343/.test(end)&&end.includes('busLanePaint(DROP_X,L.laneY+5,76,24,bright)'),'endless pad stays at DROP_X=343: busLanePaint(DROP_X,L.laneY+5,76,24,bright)');
+ok(end.includes('busLanePaint(LANE_X,L.laneY+.5,88,23,bright)')&&!end.includes('rgba(58,132,240'),'campaign BUS LANE marking painted at the anchor, blue pad gone');
 ok(/campArrivalRoute/.test(end)&&/DROP_STATS\.fallback\+\+/.test(end),'car parks via avoiding route, enclosed spot pops in place (counted)');
 ok(/y-ey<L\.laneY-12/.test(end),'arrival route body never rises over bays/queue/crowd');
 ok(/b\.dropBus/.test(veh)&&/window row/.test(veh)&&/cream roof/.test(veh)&&/double door/.test(veh),
@@ -63,8 +65,8 @@ G.waveTick();
 ok(G.DROPS.length===1&&wave.dropWait===1&&wave.st==='lot','wave spot reserved, car waits off-board for the bus');
 ok(G.crowd===crowdBefore,'riders still counted in crowd while bus arrives');
 ok(G.solveReliefHint().status==='busy','hint guard busy during bus arrival');
-G.dropTick(0.4);
-ok(G.DROPS[0].phase===1&&Math.abs(G.DROPS[0].x-343)<2,'bus stops at blue pad x343 on south lane');
+for(let i=0;i<30&&G.DROPS.length&&G.DROPS[0].phase<1;i++)G.dropTick(0.1); // coach drives 452->175.5, longer than the old 343 run
+ok(G.DROPS[0].phase===1&&Math.abs(G.DROPS[0].x-175.5)<2,'bus stops at campaign BUS LANE anchor x175.5 on south lane');
 const qAfter=G.feeders.reduce((a,F)=>a+F.q.length,0);
 ok(qAfter-qBefore===wave.cap,'riders exit at pad: exactly cap ('+wave.cap+') to back of queue');
 const walkers=G.feeders.flatMap(F=>F.q).filter(q=>q.wk!==undefined);
