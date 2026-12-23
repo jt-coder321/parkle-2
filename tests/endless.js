@@ -52,7 +52,7 @@ const before = campaign();
 
 G.startEndless(12345);
 ok(G.state === 'play' && G.lv.n === 120 && G.END.on, 'Endless opens Level 120 board');
-ok(G.buses.filter(b => b.st === 'lot').length === 18, 'opening has 18 plain cars');
+ok(G.buses.filter(b => b.st === 'lot').length === 19, 'opening has 19 plain cars (full Level 120 beige pool)');
 ok(G.buses.every(b => !b.belt && b.sc === undefined && b.color !== 10), 'opening: no belt, no Split, no limo');
 ok(G.slots.filter(s => s.k === 'open' && s.open).length === 4, 'exactly 4 open bays');
 ok(els.bar.style.display === 'none', 'booster bar hidden');

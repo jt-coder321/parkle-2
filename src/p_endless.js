@@ -32,6 +32,9 @@ function endParkOk(b){
  const q=endParkBox(b);
  return q.x0>=END_PARK_X0&&q.x1<=END_PARK_X1&&q.y0>=L.boardTop+3&&q.y1<=LH-12;
 }
+function endClampJit(){for(const b of buses){if(b.st!=='lot')continue;const q=endParkBox(b);
+ if(q.x0+(b.jx||0)<END_PARK_X0||q.x1+(b.jx||0)>END_PARK_X1)b.jx=0;
+ if(q.y0+(b.jy||0)<L.boardTop+3||q.y1+(b.jy||0)>LH-12)b.jy=0}}
 function endSpec(){const L=END.lv,r=END.rng;
  const lens=L<2?[4,4,5]:L<4?[4,5,5,6]:L<7?[4,5,6,6,7]:[5,6,6,7,7];
  const len=lens[Math.floor(r()*lens.length)];
@@ -46,11 +49,12 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  let plain=base.buses.filter(b=>!b.belt&&b.gar===undefined&&!b.wt&&b.tan===undefined&&!b.heavy&&!b.lt&&b.pc===undefined&&b.sc===undefined&&!b.lock&&!b.hid&&!b.turn&&b.color!==LIMO&&!b.tilt);
  endApplyFit(base.cols,base.rows);
  plain=plain.filter(b=>endParkOk(b));
+ if(plain.length<19&&typeof console!=='undefined')console.warn('Endless opening pool',plain.length,'< 19');
  // Opening-luck guard: reroll the shuffle (seeded, <=20 tries) until at
  // least 2 sendable opening cars match the queue-head colors.
  let opening=null,queue=null;
  for(let t=0;t<20;t++){
-  const cand=shuffle(END.rng,plain.slice()).slice(0,18);
+  const cand=shuffle(END.rng,plain.slice()).slice(0,19); // J approved 19: Level 120 plain+beige pool is exactly 19
   cand.forEach((b,i)=>{b.id=i;b.cap=capOf(b);delete b.wt;delete b.part;delete b.sc});
   const q=[];let acc=0;const tot=cand.reduce((a,x)=>a+x.cap,0);
   // no tourist-group tag (g) in endless: a group sized to a big car refuses a
@@ -62,7 +66,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
   const head=new Set(lined.slice(0,24).map(x=>x.c));
   const sendable=cand.filter(b=>head.has(b.color)&&canGo(b,occ0,base.cols,base.rows)>=0).length;
   opening=cand;queue=lined;
-  if(sendable>=2||plain.length<18)break;
+  if(sendable>=2||plain.length<19)break;
  }
  const clean={...base,n:120,buses:opening,gars:[],bars:[],split:false,arches:[],hard:false,super:false,tilt:false,beach:false,letter:null,
   feats:{gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0},
@@ -71,7 +75,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  for(let c=0;c<10&&END.palette.length<8;c++)if(!END.palette.includes(c))END.palette.push(c);
  END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.refillArmed=true;END.refills=0;END.retry=0;END.prevTapSend=false;
  END.next=[endSpec(),endSpec()];
- started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});
+ started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
  if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
  anaRun=null;objRun=null;reqRun=null;mastRun=null; // no campaign leakage from the borrowed board
  $('bar').style.display='none';$('hard').hidden=true;
