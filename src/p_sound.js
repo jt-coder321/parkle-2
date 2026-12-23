@@ -3,6 +3,12 @@ let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; // no symSeq/wx
 // Frontier = furthest level reached. save.level is only a replay/resume pointer and can sit far
 // below save.max after replaying an early level; Play must always open the frontier, never the pointer.
 function frontierLevel(){return Math.max(save.level||1,save.max||1)}
+// Endless best is additive only (v5.56): one whole tuple from one run,
+// never a Franken-best mixed across copies. Key/format unchanged.
+const endInt=v=>{v=Math.floor(+v);return isFinite(v)?Math.max(0,Math.min(1e9,v)):0};
+function endBestClean(v){v=v&&typeof v==='object'&&!Array.isArray(v)?v:{};return{score:endInt(v.score),cars:endInt(v.cars),lv:endInt(v.lv)}}
+function endInit(){save.endless=save.endless&&typeof save.endless==='object'&&!Array.isArray(save.endless)?save.endless:{};
+ save.endless.best=endBestClean(save.endless.best);save.endless.runs=endInt(save.endless.runs);save.endless.lastAt=endInt(save.endless.lastAt);return save.endless}
 function refreshPlayLabel(){try{if(typeof document==='undefined')return;const b=document.getElementById('btnPlay');if(b)b.textContent=frontierLevel()>1?'Play level '+frontierLevel():'Play'}catch(e){}}
 // ---- keeping progress safe ----
 // Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
@@ -91,6 +97,11 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
    choices:{...(older.choices||{}),...(newer.choices||{})},
    visited:{...(fa.visited||{}),...(fb.visited||{})}};
   if(r.fork.pending&&r.fork.choices[+r.fork.pending.after+1])r.fork.pending=null}
+ if((a.endless&&typeof a.endless==='object')||(b.endless&&typeof b.endless==='object')){
+  const ea=a.endless&&typeof a.endless==='object'?a.endless:{},eb=b.endless&&typeof b.endless==='object'?b.endless:{};
+  const ba=endBestClean(ea.best),bb=endBestClean(eb.best);
+  const pick=bb.score>ba.score||(bb.score===ba.score&&(bb.cars>ba.cars||(bb.cars===ba.cars&&bb.lv>ba.lv)))?bb:ba;
+  r.endless={best:pick,runs:Math.max(endInt(ea.runs),endInt(eb.runs)),lastAt:Math.max(endInt(ea.lastAt),endInt(eb.lastAt))}}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -201,7 +212,7 @@ function reqInit(){
  save.req.cur=c&&typeof c==='object'&&+c.start>=41&&(c.part===1||c.part===2)?{start:+c.start,part:c.part}:null;
  return save.req;
 }
-reqInit();
+reqInit();endInit();
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
 let saveFailToasted=false;
 function persist(){save.updatedAt=Date.now();const r=writeSave();
@@ -255,7 +266,7 @@ try{window.addEventListener('storage',e=>{
 // save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
 // Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
-function anaQueue(level,event,booster,moves,sec){try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+function anaQueue(level,event,booster,moves,sec){if(typeof END!=='undefined'&&END.on)return;try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
 
 // ===== local “one more level” telemetry (aggregate only; not sent to Supabase) =====
 // Sequence counts merge by max, so an old copy cannot resurrect a pending win after Next
@@ -355,12 +366,12 @@ function loopExport(){const L=loopInit(),roles={};
 
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
-function anaStart(n){try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
-function anaMove(){try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
-function anaBoost(k){try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0);persist()}}catch(e){}}
-function anaRescue(){try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;persist()}}catch(e){}}
-function anaUnlock(){try{if(anaRun){anaL(anaRun.n).unlocks++;persist()}}catch(e){}}
-function anaEnd(kind,sec){try{if(!anaRun||anaRun.done)return;const L=anaL(anaRun.n),s=Math.max(0,Math.round(sec||0));L.sec+=s;
+function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
+function anaMove(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
+function anaBoost(k){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0);persist()}}catch(e){}}
+function anaRescue(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;persist()}}catch(e){}}
+function anaUnlock(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).unlocks++;persist()}}catch(e){}}
+function anaEnd(kind,sec){if(typeof END!=='undefined'&&END.on)return;try{if(!anaRun||anaRun.done)return;const L=anaL(anaRun.n),s=Math.max(0,Math.round(sec||0));L.sec+=s;
  if(kind==='win'){L.wins++;L.winSec+=s;L.winMoves+=anaRun.moves;const used=Object.keys(anaRun.boost).filter(k=>anaRun.boost[k]>0);
   if(used.length){L.winBoost++;for(const k of used)L.boostWin[k]=(L.boostWin[k]||0)+1}else L.winClean++}
  else{L.fails++;L.dead++}

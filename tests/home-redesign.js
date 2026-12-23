@@ -1,6 +1,6 @@
 'use strict';
-// VP home redesign (v5.49, Dec 22): one primary Play, Endless greyed
-// Coming Soon (inert), slim Market chip, cream dock Levels/Shop/Ranks/
+// VP home redesign (v5.49, Dec 22): one primary Play, Endless live
+// (v5.56), slim Market chip, cream dock Levels/Shop/Ranks/
 // Rewards, Settings gear top-left with What's new inside Settings.
 // Visual only: every old destination keeps its ID/handler/badge.
 const fs = require('fs'), path = require('path');
@@ -18,12 +18,13 @@ ok(/data-a="snews">📝 What's new/.test(shop), 'What\'s new lives in Settings')
 ok(/function updateNewsBadge\(\)\{const b=\$\('btnSet2'\)/.test(mech), 'unread dot rides the gear');
 ok(/Settings, unread update in What's new/.test(mech), 'gear aria announces unread update');
 
-// Play primary + centered; Endless greyed, locked, inert.
+// Play primary + centered; Endless live (v5.56), same slot/size.
 ok(/id="btnPlay" data-mb="play">Play<\/button>/.test(title), 'Play button kept');
 ok(/#btnPlay\{min-height:76px[^}]*justify-content:center;text-align:center/.test(head), 'Play text centered');
-ok(/class="endlessbtn" id="btnEndless" type="button" aria-disabled="true" tabindex="-1" aria-label="Endless, coming soon"/.test(title)
-  && /COMING SOON/.test(title), 'Endless greyed Coming Soon');
-ok(!/btnEndless'\)\.addEventListener|btnEndless'\)\.onclick/.test(g2), 'Endless has no handler');
+ok(/class="endlessbtn" id="btnEndless" type="button" aria-label="Endless"><span aria-hidden="true">∞<\/span>Endless<\/button>/.test(title)
+  && !/COMING SOON/.test(title), 'Endless live, no Coming Soon badge');
+ok(/\.endlessbtn\{[^}]*min-height:62px[^}]*linear-gradient\(#18b8a6,#0b8578/.test(head), 'Endless teal, same 62px slot');
+ok(/\$\('btnEndless'\)\.addEventListener\('click'[\s\S]{0,80}startEndless/.test(g2), 'Endless handler starts a run');
 ok(/closest\('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,\.dock,\.tbtns'\)/.test(g2),
   'tapping Endless/gear/dock/chip never starts a level');
 
