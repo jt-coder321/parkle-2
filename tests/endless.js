@@ -158,6 +158,21 @@ const mInf = G.mergeSave({max: 1, endless: {best: {score: Infinity, cars: 1e20, 
 ok(isFinite(mInf.endless.best.score) && mInf.endless.best.score <= 1e9 && isFinite(mInf.endless.runs),
   'Infinity/huge endless fields clamp finite');
 
+// Bus drop-off: bus in from right -> blue pad -> riders to back of queue
+// -> bus exits left -> car released to park. Spot reserved, car hidden.
+G.startEndless(777);
+const qBefore = G.feeders.reduce((a, F) => a + F.q.length, 0);
+ok(G.endArrive() === true, 'drop-off arrival accepted');
+ok(G.END.drops.length === 1 && G.END.drops[0].x > 400, 'drop bus enters from the right');
+const dropCar = G.END.drops[0].b;
+ok(dropCar.dropWait === 1, 'car waits off-board during drop-off');
+G.endlessTick(0.6);
+ok(G.END.drops[0].phase === 1 && Math.abs(G.END.drops[0].x - 343) < 2, 'bus stops at blue pad (x343 right strip, below bays)');
+const qAfter = G.feeders.reduce((a, F) => a + F.q.length, 0);
+ok(qAfter - qBefore === dropCar.cap, 'riders exit at pad to back of queue (' + dropCar.cap + ')');
+for (let i = 0; i < 40 && G.END.drops.length; i++) G.endlessTick(0.1);
+ok(G.END.drops.length === 0 && !dropCar.dropWait, 'bus exits left, car released to park');
+
 // Home exit writes nothing campaign-side; Play then opens frontier 42.
 G.goHome();
 ok(!G.END.on && els.bar.style.display === '' && G.save.level === 42 && campaign() === before,
