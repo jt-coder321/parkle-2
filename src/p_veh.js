@@ -46,7 +46,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  // wheels poking out under the side that faces the viewer
  ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill();
   // slow hub dot rolls with distance (capped rate, never strobes; no tread stripes)
-  if((b.st==='drive'||b.st==='leave'||b.st==='back')&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
+  if((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
  if(b.sc!==undefined&&!hid&&!lk){ctx.save();rr(-L2,-W2,len,wid,r);ctx.clip();
@@ -54,9 +54,25 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(b.heavy&&!hid&&!lk){ctx.fillStyle='rgba(20,24,40,.28)';rr(-L2+3,-W2+2,len-6,3,1.5);ctx.fill();rr(-L2+3,W2-5,len-6,3,1.5);ctx.fill()}
  ctx.fillStyle='rgba(255,255,255,.42)';rr(-L2+2,-W2+1.5,len-4,wid*.36,r*.6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.65)';rr(-L2+4,-W2+2.5,len*.45,3.2,1.6);ctx.fill();ctx.strokeStyle='rgba(20,24,40,.18)';ctx.lineWidth=1.2;rr(-L2+.6,-W2+.6,len-1.2,wid-1.2,r);ctx.stroke();
  const glass='#2b3556',cap=b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
- // one top design per capacity, readable at eagle view: wagon 8 bubble+rails, shuttle 16 white pod,
- // coach 24 glass canopy+cross spine, double bus 40 two decks with 12 black dots, limo 6 long and low
- if(cap>=40){ctx.fillStyle='#ffcd3c';rr(-L2+2,-2,len-4,4,2);ctx.fill();ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();
+ if(b.dropBus){ // drop-off coach (J, Dec 23): bold simple shapes that read
+  // at small size, unmistakably a bus: long slab body, one dark window row
+  // of big panes down each side, cream roof, windshield, double door.
+  // Glossy like the cars (sheen above), no words anywhere.
+  for(const sy of[-1,1]){const wy=sy>0?W2-9:-W2+1.8;
+   ctx.fillStyle=glass;rr(-L2+6,wy,len-18,7.2,3.4);ctx.fill();
+   ctx.fillStyle='rgba(170,220,255,.65)';rr(-L2+8.5,wy+1.2,len-23,2.6,1.3);ctx.fill();
+   ctx.fillStyle=c;for(let i=1;i<5;i++)ctx.fillRect(-L2+6+i*(len-18)/5-1.6,wy,3.2,7.2)} // 5-window row
+  ctx.fillStyle=glass;rr(L2-8.5,-W2+2.4,6,wid-4.8,3);ctx.fill(); // windshield
+  ctx.fillStyle='#ff7a59';rr(-L2+3,W2-2.6,len-6,2.2,1.1);ctx.fill(); // one coral stripe
+  ctx.fillStyle='#fff8ea';rr(-L2+7,-wid*.2,len-24,wid*.4,5.5);ctx.fill(); // cream roof
+  ctx.fillStyle='rgba(255,255,255,.8)';rr(-L2+10,-wid*.16,len*.4,2.8,1.4);ctx.fill();
+  ctx.fillStyle=lt;rr(-len*.16,-wid*.13,len*.32,wid*.26,4);ctx.fill(); // one roof pod
+  // double door by the front wheel, queue side: two pale leaves
+  ctx.fillStyle='#fff8ea';rr(L2-22,W2-11,11,10.2,2.2);ctx.fill();
+  ctx.fillStyle=glass;rr(L2-20.8,W2-9.8,3.8,4.6,1.4);ctx.fill();rr(L2-16,W2-9.8,3.8,4.6,1.4);ctx.fill();
+  ctx.strokeStyle='rgba(20,24,40,.45)';ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.moveTo(L2-16.5,W2-11);ctx.lineTo(L2-16.5,W2-.8);ctx.stroke()}
+ else if(cap>=40){ctx.fillStyle='#ffcd3c';rr(-L2+2,-2,len-4,4,2);ctx.fill();ctx.fillStyle=glass;rr(L2-8,-W2+3,5,wid-6,2.2);ctx.fill();
   ctx.fillStyle=lt;rr(-L2+5,-W2+3.5,len-16,wid-7,4);ctx.fill();ctx.fillStyle='#141824';
   for(let i=0;i<6;i++)for(const sy of[-1,1]){ctx.beginPath();ctx.arc(-L2+10+i*(len-24)/5,sy*wid*.22,Math.min(2.6,wid*.1),0,7);ctx.fill()}}
  else if(cap>=24){ctx.fillStyle=glass;rr(-L2+6,-W2+3.5,len-15,wid-7,5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-L2+9,-W2+5,len-22,wid*.3,3);ctx.fill();
@@ -75,7 +91,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(symOn()&&!hid&&!lk){const sr=Math.min(6.2,wid*.27),badge=(ci,bx)=>{if(ci>=SYM.length)return;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(bx,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,bx,-W2-1,sr*.64)};
   if(b.sc!==undefined){badge(b.color,len/4);badge(b.sc,-len/4)}else badge(b.pc!==undefined?b.pc:b.color,0)}
  if(!o.deco){ // lights (his pick #3): DRL strip + bright lenses moving, brake flare, white reverse lamp
-  const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back')||b.drv>0||b.roll>0);
+  const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)||b.drv>0||b.roll>0);
   const head=moving?.35+.65*Math.min(1,(b.v||40)/280):.22,brk=hid||lk?0:(b.brk||0),rv=!hid&&!lk&&b.rv;
   if(moving){ctx.fillStyle=`rgba(255,246,200,${.35+.55*head})`;rr(L2-2.4,-W2+2.6,2.2,wid-5.2,1.1);ctx.fill()}
   ctx.strokeStyle='rgba(20,24,40,.45)';ctx.lineWidth=.8;
