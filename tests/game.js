@@ -1292,7 +1292,137 @@ function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.ga
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
 // levels whose first pick of layout left only one vehicle free at the start: these need at least 3 free, so there is a real choice
 const OPEN3=new Set([96,193,287,336,453,512,515,532,588,647,773,830,837,863,932,940,980]);
-const LSALT={354:1,381:1,382:1,388:1,406:1,421:1,489:1,118:2,178:1,188:1,180:1,252:1,250:2,260:3,208:2,212:2,248:2,268:2,270:1,297:2,368:2,125:2,440:1,480:1,580:1,630:1,950:2,159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2}; // a different set of layouts to pick from, for levels that need one
+// Dec 22 (his call): consistent car size on every map. If a board's occupied
+// rectangle is too tall/wide for full-size cars at pitch >= 10.5 on a phone,
+// remove the fewest edge cars that make it fit (wave spots are re-placed inside
+// the kept rectangle first). Runs after placement + waves, before colors/queue,
+// so riders, par and objectives rebuild from the pruned board automatically.
+// Save is keyed by level number and untouched: progress cannot be erased here.
+// Candidate rectangles are tried cheapest-first until one still drains fully
+// (every car can leave) and keeps OPEN3's free choice: pruning/re-placing a
+// wave car across an exit lane must never make a level unwinnable (W1/W2).
+const FIT_W=33.5,FIT_H=31.0;
+function fitCars(P,F,best){
+ const maxH=FIT_H; // belt is gone (Split Cars park in the lot): one height for every map
+ const fp=b=>{if(b.tilt){const ca=Math.abs(Math.cos(b.ang)),sa=Math.abs(Math.sin(b.ang)),ex=ca*b.len/2+sa*VW/2,ey=sa*b.len/2+ca*VW/2;return[b.cx-ex,b.cy-ey,b.cx+ex,b.cy+ey]}const[w,h]=dims(b);return[b.x,b.y,b.x+w,b.y+h]};
+ const uni=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+ const itemsOf=W=>{const items=[];
+  for(const b of W.buses){if(b.gar!==undefined&&W.gars[b.gar].q[0]!==b.id)continue;
+   let box=fp(b);if(b.gar!==undefined){const g=W.gars[b.gar];box=uni(box,[g.x,g.y,g.x+g.w,g.y+g.h])}
+   items.push({b,box,cost:b.gar!==undefined?W.gars[b.gar].q.length:1})}
+  for(const br of W.bars){const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]);
+   items.push({bar:br,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1],cost:0})}
+  return items};
+ const items0=itemsOf(best);if(!items0.length)return 0;
+ let bb=items0[0].box;for(const it of items0)bb=uni(bb,it.box);
+ const fitsAlready=bb[2]-bb[0]<=FIT_W&&bb[3]-bb[1]<=maxH;
+ // blockers are worth keeping (difficulty); specials and capacity too
+ const occ=new Array(P.cols*P.rows).fill(-1);
+ best.gars.forEach(g=>g.box.forEach(([x,y])=>occ[y*P.cols+x]=10000+g.id));
+ best.bars.forEach(br=>br.cells.forEach(([x,y])=>occ[y*P.cols+x]=20000+br.id));
+ for(const b of best.buses)if(!b.wt&&(b.gar===undefined||best.gars[b.gar].q[0]===b.id)&&!b.tilt)cellsOf(b).forEach(([x,y])=>occ[y*P.cols+x]=b.id);
+ const capGuess=len=>len>=7?40:len===6?24:len===5?16:8;
+ for(const it of items0){if(it.bar){it.pen=12;continue}const b=it.b;
+  it.pen=capGuess(b.len)/20+(b.turn?4:0)+(b.part?2:0)+(b.wt?1:0)+(b.gar!==undefined?6:0);
+  if(!b.wt&&!b.tilt&&canGo(b,occ,P.cols,P.rows)<0)it.pen+=2}
+ // kept-rectangle candidates: fewest cars removed, then lowest penalty
+ const xs=new Set(),ys=new Set();
+ for(const it of items0){xs.add(it.box[0]);xs.add(it.box[2]-FIT_W);ys.add(it.box[1]);ys.add(it.box[3]-maxH)}
+ const cands=[],seen=new Set();
+ for(const x0 of xs)for(const y0 of ys){const k=x0+','+y0;if(seen.has(k))continue;seen.add(k);let cost=0,pen=0;
+  for(const it of items0){const[xa,ya,xb,yb]=it.box;
+   if(xa<x0-1e-9||ya<y0-1e-9||xb>x0+FIT_W+1e-9||yb>y0+maxH+1e-9){cost+=it.cost;pen+=it.pen}}
+  cands.push({x0,y0,cost,pen})}
+ cands.sort((a,b)=>a.cost-b.cost||a.pen-b.pen);
+ const snap=cloneLv({buses:best.buses,gars:best.gars,bars:best.bars,split:best.split,o3:best.o3,blocked:best.blocked,free:best.free});
+ const apply=(W,x0,y0)=>{const items=itemsOf(W),x1=x0+FIT_W,y1=y0+maxH;
+  const outside=it=>it.box[0]<x0-1e-9||it.box[1]<y0-1e-9||it.box[2]>x1+1e-9||it.box[3]>y1+1e-9;
+  const remove=new Set(),removeBars=new Set();
+  // wave cars outside the rectangle: re-place the spot inside it if one exists
+  const lane=new Set();W.gars.forEach(g=>g.lane.forEach(([x,y])=>lane.add(y*P.cols+x)));
+  const taken=new Set();
+  for(const b of W.buses)if((b.wt||b.gar===undefined||W.gars[b.gar].q[0]===b.id)&&!b.tilt)cellsOf(b).forEach(([x,y])=>taken.add(y*P.cols+x)); // wave spots too: no overlap with a wave car already inside
+  W.gars.forEach(g=>g.box.forEach(([x,y])=>taken.add(y*P.cols+x)));
+  W.bars.forEach(br=>br.cells.forEach(([x,y])=>taken.add(y*P.cols+x)));
+  const M=shapeMask(P.shape.k,P.cols,P.rows);
+  for(const it of items){if(!outside(it))continue;
+   if(it.bar){removeBars.add(it.bar.id);continue}
+   const b=it.b;
+   if(b.wt&&!b.tilt){let placed=false;const[w,h]=dims(b);
+    for(let y=Math.ceil(y0);y+h<=y1&&!placed;y++)for(let x=Math.ceil(x0);x+w<=x1&&!placed;x++){
+     const cand={...b,x,y};
+     if(!cellsOf(cand).every(([cx,cy])=>cx>=0&&cy>=0&&cx<P.cols&&cy<P.rows&&M[cy*P.cols+cx]&&!taken.has(cy*P.cols+cx)&&!lane.has(cy*P.cols+cx)))continue;
+     b.x=x;b.y=y;cellsOf(b).forEach(([cx,cy])=>taken.add(cy*P.cols+cx));placed=true}
+    if(placed)continue}
+   if(b.gar!==undefined)for(const id of W.gars[b.gar].q)remove.add(id);else remove.add(b.id)}
+  if(!remove.size&&!removeBars.size)return 0;
+  const keep=W.buses.filter(b=>!remove.has(b.id)),map=new Map();keep.forEach((b,i)=>map.set(b.id,i));
+  const gars=W.gars.filter(g=>g.q.some(id=>map.has(id))).map((g,i)=>({...g,id:i,q:g.q.filter(id=>map.has(id)).map(id=>map.get(id))}));
+  const garIdx=new Map();W.gars.forEach((g,i)=>{const ng=gars.find(q=>q.x===g.x&&q.y===g.y&&q.dir===g.dir);if(ng)garIdx.set(i,ng.id)});
+  const bs=keep.map((b,i)=>{const c={...b,id:i};if(b.gar!==undefined)c.gar=garIdx.get(b.gar);return c});
+  const bars=W.bars.filter(br=>!removeBars.has(br.id)).map((br,i)=>({id:i,cells:br.cells,n:br.n,dir:br.dir,h:br.h}));
+  let split=W.split;
+  if(split&&!(bs.some(b=>b.part===1)&&bs.some(b=>b.part===2))){split=null;bs.forEach(b=>delete b.part)}
+  const nonWave=bs.filter(b=>!b.wt).length;
+  bs.forEach(b=>{if(b.wt)b.wt=Math.min(b.wt,Math.max(2,nonWave-1))});
+  const o3=new Array(P.cols*P.rows).fill(-1);
+  gars.forEach(g=>g.box.forEach(([x,y])=>o3[y*P.cols+x]=10000+g.id));
+  bars.forEach(br=>br.cells.forEach(([x,y])=>o3[y*P.cols+x]=20000+br.id));
+  const lotB=bs.filter(b=>!b.wt&&(b.gar===undefined||gars[b.gar].q[0]===b.id));
+  lotB.forEach(b=>{if(!b.tilt)cellsOf(b).forEach(([x,y])=>o3[y*P.cols+x]=b.id)});
+  TB=bs;const nBlk=lotB.filter(b=>canGo(b,o3,P.cols,P.rows)<0).length;
+  W.buses=bs;W.gars=gars;W.bars=bars;W.split=split;W.o3=o3;
+  W.blocked=nBlk/Math.max(1,lotB.length);W.free=lotB.length-nBlk;W.pruned=remove.size;
+  return remove.size};
+ // planRun can still deadlock with K spots (a car's exit lane gets
+ // parked over by a wave car), leaving an empty queue: simulate K-spot runs
+ // in a few send orders and require one to clear the board.
+ const planOK=W=>{for(let ord=0;ord<12;ord++){const D=drain(P,W.buses,W.gars,W.bars,W.split,false);let used=0,parked=0;
+   const rr=mulberry32(hashStr('fitplan:'+P.n+':'+ord));
+   for(let guard=0;guard<4000&&D.gone.length<W.buses.length;guard++){
+    let free=[...D.on].filter(id=>{const b=W.buses[id];return!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0});
+    if(ord===1)free.reverse();else if(ord>1)shuffle(rr,free);
+    if(free.length&&used<P.K){D.go(W.buses[free[0]]);used++;parked++}
+    else if(parked){parked--;used--}
+    else break}
+   if(D.gone.length!==W.buses.length)return false}return true};
+ let chosen=null;
+ if(fitsAlready){if(planOK(best))return 0;chosen={W:cloneLv(snap),pruned:0}} // fits but plan-deadlocked (pre-existing broken levels): repair below
+ for(const c of fitsAlready?[]:cands.slice(0,400)){const W=cloneLv(snap),pruned=apply(W,c.x0,c.y0);
+  if(drainOK(P,W)&&planOK(W)&&(!OPEN3.has(P.n)||W.free>=3)){chosen={W,pruned};break}
+  if(!chosen)chosen={W,pruned}} // fallback: cheapest rectangle (checkall is the net)
+ // repair fallback: no rectangle planned cleanly (mutually blocking cars);
+ // remove stuck cars, wave first, until a K-spot plan clears
+ if(!planOK(chosen.W)){const W=chosen.W;
+  for(let iter=0;iter<12&&!planOK(W);iter++){
+   const D=drain(P,W.buses,W.gars,W.bars,W.split,false);let used=0,parked=0;
+   for(let guard=0;guard<4000&&D.gone.length<W.buses.length;guard++){
+    const free=[...D.on].filter(id=>{const b=W.buses[id];return!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0});
+    if(free.length&&used<P.K){D.go(W.buses[free[0]]);used++;parked++}
+    else if(parked){parked--;used--}else break}
+   const stuck=[...D.on,...D.wpend.map(b=>b.id)].map(id=>W.buses[id]).filter(b=>b);
+   if(!stuck.length)break;
+   stuck.sort((a,b)=>((b.wt?1:0)-(a.wt?1:0))||a.len-b.len);
+   const victim=stuck[0],remove=new Set([victim.id]);
+   if(victim.gar!==undefined)for(const id of W.gars[victim.gar].q)remove.add(id);
+   const keep=W.buses.filter(b=>!remove.has(b.id)),map=new Map();keep.forEach((b,i)=>map.set(b.id,i));
+   const gars=W.gars.filter(g=>g.q.some(id=>map.has(id))).map((g,i)=>({...g,id:i,q:g.q.filter(id=>map.has(id)).map(id=>map.get(id))}));
+   const garIdx=new Map();W.gars.forEach((g,i)=>{const ng=gars.find(q=>q.x===g.x&&q.y===g.y&&q.dir===g.dir);if(ng)garIdx.set(i,ng.id)});
+   const bs=keep.map((b,i)=>{const c={...b,id:i};if(b.gar!==undefined)c.gar=garIdx.get(b.gar);return c});
+   let split=W.split;if(split&&!(bs.some(b=>b.part===1)&&bs.some(b=>b.part===2))){split=null;bs.forEach(b=>delete b.part)}
+   const nonWave=bs.filter(b=>!b.wt).length;bs.forEach(b=>{if(b.wt)b.wt=Math.min(b.wt,Math.max(2,nonWave-1))});
+   const o3=new Array(P.cols*P.rows).fill(-1);
+   gars.forEach(g=>g.box.forEach(([x,y])=>o3[y*P.cols+x]=10000+g.id));
+   W.bars.forEach(br=>br.cells.forEach(([x,y])=>o3[y*P.cols+x]=20000+br.id));
+   const lotB=bs.filter(b=>!b.wt&&(b.gar===undefined||gars[b.gar].q[0]===b.id));
+   lotB.forEach(b=>{if(!b.tilt)cellsOf(b).forEach(([x,y])=>o3[y*P.cols+x]=b.id)});
+   TB=bs;const nBlk=lotB.filter(b=>canGo(b,o3,P.cols,P.rows)<0).length;
+   W.buses=bs;W.gars=gars;W.split=split;W.o3=o3;W.blocked=nBlk/Math.max(1,lotB.length);W.free=lotB.length-nBlk;
+   W.pruned=(W.pruned||0)+remove.size;chosen.pruned=W.pruned}}
+ Object.assign(best,chosen.W);TB=best.buses;
+ return chosen.pruned;
+}
+const LSALT={313:1,458:1,354:1,381:1,382:1,388:1,406:1,421:1,489:1,118:2,178:1,188:1,180:1,252:1,250:2,260:3,208:2,212:2,248:2,268:2,270:1,297:2,368:2,125:2,440:1,480:1,580:1,630:1,950:2,159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2}; // a different set of layouts to pick from, for levels that need one (313/458: full-size cars drove over neighbours on the base layout)
 const SALT40={40:8,45:7,46:4,47:8,49:8,50:3,55:3,59:2,60:7,63:9,65:4,68:9,70:4,73:1,75:7,82:2,83:8,85:3,87:3,88:3,90:8,93:7,95:2,98:1,100:1,102:9,105:2,108:9,115:3,117:2,120:1,122:9,125:7,130:4,135:4,137:2,138:7,140:7,142:1,145:9,147:9,148:4,150:3,153:1,155:4,157:3,160:3,163:1,165:2,167:1,170:8,173:1,175:1,177:1,178:6,180:7,182:5,185:1,187:1,190:4,195:9,197:4,198:7,200:4,202:2,203:9,205:2,208:9,220:6,225:4,227:1,228:1,230:8,235:5,237:2,238:2,242:8,245:3,250:2,252:4,255:8,257:1,260:5,262:4,263:2,268:4,270:9,273:2,275:6,277:7,278:2,280:5,282:6,283:2,288:6,290:5,292:5,293:6,295:2,300:7,302:8,308:7,310:6,313:4,315:2,317:5,320:1,322:1,327:2,328:8,330:4,333:1,335:6,338:2,340:1,345:3,347:1,350:7,355:1,357:6,358:7,360:1,362:7,365:2,367:1,368:1,370:9,375:5,377:2,378:2,380:4,382:3,385:4,387:1,388:1,390:9,395:8,397:1,398:7,400:3,402:5,405:3,408:6,410:7,415:6,417:1,418:5,420:9,422:7,425:2,427:1,428:2,430:1,435:7,437:2,438:5,440:4,442:9,447:1,448:2,450:4,455:5,457:1,458:4,460:3,465:8,467:2,468:3,470:7,473:1,475:1,477:7,478:5,480:9,482:1,485:2,488:5,490:4,493:3,495:7,497:8,498:8,500:5,502:7,505:6,508:6,510:6,517:4,518:6,522:9,525:8,527:8,528:6,530:1,533:7,535:3,537:6,538:7,540:3,542:1,545:5,548:8,550:5,553:5,555:1,557:1,558:8,560:4,568:1,573:2,575:1,577:1,578:2,580:7,582:3,585:5,588:8,590:2,593:1,595:4,597:2,598:3,600:3,602:1,607:1,608:7,610:9,612:1,613:4,615:9,617:6,618:5,620:1,622:1,623:4,625:7,628:8,630:3,635:6,637:4,638:6,642:4,645:1,647:3,648:1,650:2,653:1,655:2,658:6,660:9,662:5,663:4,665:2,668:3,670:2,673:1,675:9,677:4,678:4,680:2,682:1,685:1,690:2,695:7,697:6,698:4,700:5,702:9,703:9,705:2,708:2,715:8,717:5,718:9,720:7,722:1,725:1,728:1,735:2,738:5,740:1,742:2,745:2,747:3,748:8,750:7,753:1,755:4,758:2,760:2,762:3,763:1,767:1,770:3,773:6,775:3,777:3,780:6,785:1,787:5,788:6,790:2,795:9,797:1,798:4,800:2,802:2,803:1,807:4,808:2,810:6,813:1,815:8,817:6,818:3,820:2,827:1,832:1,833:6,837:6,838:5,840:7,847:6,850:1,852:6,853:3,855:1,857:8,858:7,860:2,862:6,865:2,868:2,870:3,873:9,875:1,877:1,880:1,882:2,885:5,887:7,890:9,893:9,895:4,897:2,898:1,905:7,910:7,913:3,915:1,917:1,918:7,920:1,922:8,925:2,928:5,930:4,937:2,938:6,940:4,942:5,945:5,947:5,950:3,955:7,957:4,958:8,960:1,962:9,965:2,967:6,970:6,973:8,977:3,978:4,980:7,982:8,985:1,990:6,995:2,997:1,998:1}; // levels 40+: the rider plan picked so that sending whatever color has the most riders showing does not win by itself
 // levels whose plan stopped being winnable once second-wave cars were added (found by tests/checkall.js FIX)
 const SALTW={105:1,168:23,225:3,285:1,295:1,325:1,402:7,408:1,420:1,425:1,442:1,445:4,605:1,615:4,642:1,742:1,765:4,899:2,935:1,982:1,56:1,839:1,869:2,865:1};
@@ -1303,10 +1433,11 @@ const SALTP4={201:2,202:9,204:1,205:7,207:2,208:1,211:9,212:2,213:8,216:9,218:2,
 const SALTP5={308:8,325:2,328:13,338:4,348:3,355:14,358:5,362:4,365:2,368:11,375:2,378:3,388:16,395:1,398:4}; // Dec 20 phase 2, levels 301-400 picks
 const SALTP6={435:1,340:3,402:1,404:3,408:3,410:3,411:4,414:4,415:1,416:3,417:4,418:3,419:1,422:2,423:4,424:7,451:2,452:2,453:2,455:4,456:6,458:5,459:2,460:1,476:3,477:2,479:6,481:5,483:5,488:8}; // Dec 21 phase 2, levels 401-500 picks
 const SALTFIX={20:1,32:26,43:12,44:9,49:33,53:6,57:26,59:13,60:0,78:3,80:17,83:34,90:10,95:0,98:0,105:0,110:0,122:3,125:3,130:0,138:0,140:10,142:2,157:7,158:0,160:0,165:0,185:7,190:1,198:0,200:0,210:12,213:0,218:0,225:17,230:0,237:0,240:2,242:1,245:2,247:1,253:39,255:6,257:3,258:23,265:12,270:15,280:0,284:28,285:1,290:0,293:35,295:30,298:0,305:0,315:26,317:0,318:17,320:23,325:27,327:31,328:2,330:0,333:5,345:2,350:8,351:0,358:1,360:13,362:2,364:12,365:0,375:4,377:12,378:2,380:1,385:26,390:0,392:2,397:9,400:20,410:6,420:19,430:19,437:0,440:0,445:0,450:1,458:3,459:0,460:6,462:9,472:0,477:1,478:16,480:12,481:2,485:1,498:11,500:12}; // Dec 22 beatability: best rider-plan salts for the 100 under-5% levels
-const EASEPLAN={310:2,395:1,20:1, // 310/395: Split Car former belt levels, gentler plan to clear the 5% floor
-32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:1,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
+const EASEPLAN={233:2,275:2,475:2,461:1,310:2,395:1,20:1, // 310/395: Split Car former belt levels, gentler plan to clear the 5% floor
+32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:3,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
 const SALTSC={70:1,150:10,167:4,170:46,175:14,282:4,310:28,335:27,345:34,385:34,395:79,445:6,490:19}; // Dec 22 Split Car: rider-plan salts for former belt levels under the 5% floor
-const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC};
+const SALTFIT={29:50,50:7,170:66,233:43,240:3,275:0,320:73,360:71,438:24,461:6,475:18,480:8}; // Dec 22 sizing: rider-plan salts lifting pruned-board levels over the 5% floor
+const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC,...SALTFIT};
 const LAYOUTCACHE=new Map(); // layout depends only on level/params/feats/layout-salt, not rider-plan salt: reuse it when a level rebuilds
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
@@ -1334,9 +1465,10 @@ function* genSteps(n){
   // cannot drain (barrier never lifts), lift it after the first departure
   if(best.bars.length&&!drainOK(P,best))best.bars.forEach(b=>b.n=1)}
  F.belt=0;
- const r=mulberry32(hashStr('parkle2q:'+n));const buses=best.buses,{gars,bars,split}=best;TB=buses;
+ const r=mulberry32(hashStr('parkle2q:'+n));TB=best.buses;
  // limousines (a bus-length vehicle for 6 special riders), hidden vehicles, colors and seats
- addWaves(P,F,best,r);
+ addWaves(P,F,best,r);fitCars(P,F,best);
+ const buses=best.buses,{gars,bars,split}=best;TB=buses;
  const plain=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.len>=7&&!b.turn);shuffle(r,plain).slice(0,F.limo).forEach(b=>b.color=LIMO);
  const cols_=shuffle(r,[0,1,2,3,4,5,6,7,8,9]).slice(0,P.nc);const order=shuffle(r,buses.filter(b=>b.color!==LIMO).map(b=>b.id));
  order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b));
@@ -1386,22 +1518,26 @@ function layout(){
  fitOval();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
 function fitLot(){
- // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 1: stretches to cover its cells; 2: corner list (tilted)
+ // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 2: corner list (tilted)
  const it=[];
- for(const b of buses.length?buses:lv.buses){if(b.belt)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
+ for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
  for(const g of lv.gars)it.push([g.x+g.w/2,g.y+g.h/2,g.w/2,g.h/2,0]);for(const br of lv.bars)br.cells.forEach(([x,y])=>it.push([x+.5,y+.5,.5,.5,0]));
- const hasBelt=lv.buses.some(b=>b.belt);L.beltTop=hasBelt?lv.rows+.4:-1;
  const box=s=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const e=(a,b,c,d)=>{x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,c);y1=Math.max(y1,d)};
   for(const[cx,cy,hx,hy,k]of it){if(k===2){for(const[dx,dy]of hx)e(cx*s+dx,cy*s+dy,cx*s+dx,cy*s+dy)}else e(cx*s-hx,cy*s-hy,cx*s+hx,cy*s+hy)}
-  if(hasBelt)e(0,L.beltTop*s,lv.cols*s,L.beltTop*s+5.4);if(x0>x1){x0=y0=0;x1=lv.cols*s;y1=lv.rows*s}return[x0,y0,x1,y1]};
- const M=14,availW=400-2*M-16,availH=L.boardBot-L.boardTop-2*M-14;
- let[x0,y0,x1,y1]=box(1),bw=x1-x0,bh=y1-y0;
- const cs=Math.min(availW/(bw/2),availH/(bh/2),18),u=cs/2;
- // vehicles keep their size; when the lot has room, their places spread apart so they don't look squeezed together
- let sp=1;if(cs>=18){const mx=lv.buses.some(b=>b.tilt)?SPMAX_T:SPMAX;for(let s=mx;s>1;s-=.025){const[a,b,c,d]=box(s);if((c-a)*u<=availW&&(d-b)*u<=availH){sp=s;break}}}
- L.sp=sp;[x0,y0,x1,y1]=box(sp);bw=x1-x0;bh=y1-y0;
- L.cs=cs;L.u=u;L.gx=200-(x0+bw/2)*u;L.gy=L.boardTop+M+6+Math.max(0,(availH-bh*u)*.42)-y0*u;
- L.rx0=Math.max(10,L.gx+x0*u-M);L.rx1=Math.min(390,L.gx+x1*u+M);L.ry0=Math.max(L.boardTop+6,L.gy+y0*u-M);L.ry1=Math.min(L.boardBot,L.gy+y1*u+M);
+  if(x0>x1){x0=y0=0;x1=lv.cols;y1=lv.rows}
+  return[x0,y0,x1,y1]};
+ // Dec 22 consistent car size: reclaim the old margins so full-size cars fit at
+ // pitch >= 10.5 (u fixed at 9, centres spread sp >= 10.5/9). Generation prunes
+ // any car that still does not fit, so this spread is achievable on every map.
+ const M=16,availW=348,availH=L.boardBot-L.boardTop-2*M,u=9; // M reserves the outside driving lane round the lot
+ const fits=s=>{const[a,b,c,d]=box(s);return(c-a)*u<=availW&&(d-b)*u<=availH};
+ let sp=1;const mx=lv.buses.some(b=>b.tilt)?SPMAX_T:SPMAX;
+ for(let s=mx;s>=10.5/9;s-=.01){if(fits(s)){sp=s;break}}
+ if(sp===1){for(let s=10.5/9;s>0.6;s-=.01){if(fits(s)){sp=s;break}}} // fallback only if a board somehow was not pruned / very short screen
+ L.sp=sp;let[x0,y0,x1,y1]=box(sp);const bw=x1-x0,bh=y1-y0;
+ L.cs=18;L.u=u;L.gx=200-(x0+bw/2)*u;L.gy=L.boardTop+M+Math.max(0,(availH-bh*u)*.42)-y0*u;
+ L.rx0=Math.max(10,L.gx+x0*u-M);L.rx1=Math.min(390,L.gx+x1*u+M);L.ry0=Math.max(L.boardTop,L.gy+y0*u-M);L.ry1=Math.min(L.boardBot,L.gy+y1*u+M);
+ L.beltTop=-1; // no belt strip: Split Cars park in the lot
 }
 const SPMAX=1.6,SPMAX_T=1.3; // tilted boards are already loose, so they spread less
 // grid point to screen; a block of cells stretched so it still covers the lanes it sits across
@@ -1586,7 +1722,7 @@ const beltVis=b=>{const bw=boardSize(b)[1],cx=gpx(b.x+VW/2),t=L.u*1.1;return cx-
 function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);if(b.belt&&L.beltTop>=0)return[gpx(b.x+w/2),gpy(L.beltTop)+(b.y+h/2-L.beltTop)*L.u];return[gpx(b.x+w/2),gpy(b.y+h/2)]}
 const dirAng=d=>[-Math.PI/2,0,Math.PI/2,Math.PI][d],hAng=b=>b.tilt?b.ang:dirAng(b.dir);
 // a vehicle looks the same size in the lot as in its parking bay, so nothing grows or shrinks on the way
-function boardSize(b){if(b.heavy)return[b.len*L.u-3,VW*L.u-4];const[pl,pw]=parkSize(b),k=Math.min(1,L.u/9);return[pl*k,pw*k]}
+function boardSize(b){if(b.heavy)return[b.len*9-3,VW*9-4];return parkSize(b)} // fixed size every map: no pitch shrink (Dec 22)
 function parkSize(b){if(b.heavy)return[52,58];if(b.color===LIMO)return[50,21];return b.cap>=40?[56,27]:b.cap>=24?[46,25]:b.cap>=16?[38,23]:[30,21]}
 const slotOk=i=>slots[i].open&&slots[i].bus<0&&(slots[i].k!=='ferry'||(ferry&&ferry.dock));
 function freeSlot(){for(let i=1;i<slots.length;i++)if(slotOk(i))return i;return-1}
@@ -4022,7 +4158,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 335e55</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build ac16d9</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4347,7 +4483,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='335e55';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='ac16d9';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -4672,14 +4808,12 @@ function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.transl
 // body is wider/longer than its cell pitch, so neighbours overlapped. In the lot a car now fits
 // inside its own pitch with a small breathing gap; boards with room (spread lot) keep full size.
 // The cap relaxes as a car drives to its bay (and tightens coming back), so nothing pops.
-const bigCars=()=>!!(typeof lv!=='undefined'&&lv&&lv.n<=500);
+const bigCars=()=>!!(typeof lv!=='undefined'&&lv); // Dec 22 (his call): same car size on every map, 1-1000
 function vehDrawSize(b,len,wid){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;
- if(b.st==='park'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}
- else if(typeof L!=='undefined'&&L.u){const p=L.u*(L.sp||1),g=(L.sp||1)<1.1?Math.max(4.5,.7*p):Math.max(2,.32*p); // Dec 22, he asked for even more space: tight boards get a ~5px+ gap
-  let capL=b.len*p-g,capW=3*p-g;
-  if(b.st==='drive'||b.st==='back'){const f=b.rt?Math.min(1,Math.max(0,(b.d||0)/(b.rt.tot*.5||1))):0,k=b.st==='drive'?f:1-f;
-   capL+=( (b.heavy?65:62)-capL)*k;capW+=((b.heavy?76:33)-capW)*k}
-  len=Math.min(len,capL);wid=Math.min(wid,capW)}}return[len,wid]}
+ // consistent size: never shrink a car to its cell pitch. Generation prunes cars that
+ // do not fit at full size (fitCars) and fitLot spreads centres to pitch >= 10.5,
+ // so neighbours keep their breathing gap without the car itself changing size.
+ if(b.st==='park'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}}return[len,wid]}
 function drawVehicle(b,x,y,a,len,wid,o){[len,wid]=vehDrawSize(b,len,wid);if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
 function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)))};
@@ -5064,7 +5198,7 @@ function render(){
   if(b.roll){const e=b.roll*b.roll;cx-=Math.cos(hAng(b))*b.len*L.u*e;cy-=Math.sin(hAng(b))*b.len*L.u*e}
   if(b.drv){const e=b.drv*b.drv;cy+=(L.ry1+40-cy)*e} // a wave car driving in from the bottom of the lot
   const sp=b.spin?Math.PI*(b.spin*b.spin*(3-2*b.spin)):0,dim=lv.split&&!partOpen&&b.part===2;if(dim)ctx.globalAlpha=.5;
-  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.tilt?0:(h1-.5)*(bigCars()?.05:.34);b.jx=b.tilt?0:(h2-.5)*(bigCars()?1:7);b.jy=b.tilt?0:(h3-.5)*(bigCars()?1:7);settleJit(b)} // scattered parking, calmer since the 25% cars: tiny angle/offset so neighbours keep their breathing gap
+  if(b.jit===undefined){const h1=hashStr(lv.n+':j:'+b.id)%1000/1000,h2=hashStr(lv.n+':x:'+b.id)%1000/1000,h3=hashStr(lv.n+':y:'+b.id)%1000/1000;b.jit=b.jx=b.jy=0;settleJit(b)} // no scatter jitter: full-size cars keep their breathing gap on every map
   drawVehicle(b,cx+(b.jx||0),cy-2+(b.jy||0),hAng(b)+sp+b.jit,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
  drawLotExtras(lot);drawArches();drawGarages();drawBars();
  // parked vehicles and their seat counters
