@@ -512,26 +512,21 @@ function departureJuice(b,sx,sy){
 // small chip for the next wave: how many cars drive in, and after how many more vehicles leave
 let waveChipTxt=null;
 function waveChip(){if(END.on)return;const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
- let txt='',lab='';if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
+ let txt='',lab='';
+ if(state==='play'&&DROPS.length){txt='🚌 +'+DROPS.length;lab=DROPS.length+' drop-off '+(DROPS.length>1?'buses':'bus')+' arriving'}
+ else if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
   txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.style.background='';el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
 let waveNextAt=0;
 function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; // never park in a garage's exit lane
-  const[cx,cy]=busCenter(b);
-  // Dec 21 (his call): wave cars drive in slowly, one at a time, easing to a stop
-  // in their spot; the drive takes as long as the distance needs at a calm pace
-  const off=Math.max(0,waveNextAt-time);waveNextAt=Math.max(time,waveNextAt)+.9;
-  b.st='lot';b.drv=1;b.drvT=off;b.drvDur=clamp((L.ry1+40-cy)/190,1.15,2.4);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);if(!off)sfx('tap');
-  // never more people out of a car than actually fit in it
+  // Bus drop-off (J, Dec 23): spot reserved now, coach brings the riders
+  // in along the south lane, then the car parks on an avoiding route
+  // (or pops in place if its spot is enclosed). Riders are hard-capped
+  // at capacity and join the very back of their own queue line.
+  b.st='lot';b.drv=1;b.drvT=0;b.sz=boardSize(b);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);
   const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
-  // riders wait until their car has stopped, step out of the side facing their
-  // queue one by one, file to the side sidewalk, walk up it clear of driving
-  // cars, and join the very back of the line (never straight onto the loop)
-  for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
-  rid.forEach((q,k)=>{const F=feeders[q.fi]||feeders[0],side=F.side<0?-1:1,[bw]=boardSize(b);
-   q.seq=++seqMax;q.wk=0;q.wdel=(off+b.drvDur)*PPL_K+k*.16;q.wstage=0;q.wx=side<0?16:384;q.wy=cy+20;
-   q.sx=cx+side*(bw/2+4);q.sy=cy+((k%3)-1)*7;q.wpx=q.sx;q.wpy=q.sy;q.x=q.sx;q.y=q.sy;
-   F.q.push(q)});
+  if(motionStill()){b.drv=0;b.pop=0;spawnDropRiders({b,riders:rid})}
+  else dropQueue(b,rid,false);
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
 function updateStep(dt,realDt){time+=dt;
@@ -542,7 +537,7 @@ function updateStep(dt,realDt){time+=dt;
  for(const g of gars){if(g.cool<0)continue;g.cool-=dt;if(g.cool>0)continue;if(g.qi>=g.q.length){g.cool=-1;continue}const b=buses[g.q[g.qi]];
   if(cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]<0)){g.qi++;g.cool=-1;b.st='lot';b.roll=1;b.pop=.4;b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);sfx('tap');refreshLot()}else g.cool=.2}
  for(const br of bars)if(br.open&&br.ot<1)br.ot=Math.min(1,br.ot+dt/.45);
- waveChip();if(state==='play'&&!END.on)waveTick();
+ waveChip();if(state==='play'&&!END.on){waveTick();dropTick(dt)}
  for(const b of buses){
   if(b.bump){b.bump.t+=dt/.3;if(b.bump.t>=1)b.bump=null;else if(b.bump.t>.45&&b.bump.blk>=0&&!b.bump.hit){b.bump.hit=1;const o=buses[b.bump.blk];if(o)o.shake=.25}}
   if(b.shake)b.shake=Math.max(0,b.shake-dt);if(b.spin)b.spin=Math.max(0,b.spin-dt/.35);if(b.roll)b.roll=Math.max(0,b.roll-dt/.35);if(b.drvT>0){b.drvT-=dt;if(b.drvT<=0){b.drvT=0;sfx('tap')}}else if(b.drv)b.drv=Math.max(0,b.drv-dt/(b.drvDur||.7));if(b.pop!==undefined&&b.pop<1)b.pop=Math.min(1,b.pop+dt/.32);if(b.squ)b.squ=Math.max(0,b.squ-dt*6);
@@ -592,7 +587,7 @@ function updateStep(dt,realDt){time+=dt;
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play'){checkEnd(dt);if(END.on)endlessTick(dt)}
 }
-function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
+function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;for(const d of DROPS)w+=(d.riders||[]).length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
 // Is there a move that can actually change the board right now? A free bay
 // alone is not a move (nothing may be able to reach it), and an undocked
 // ferry is not a move unless someone is waiting to board it. Affordable
@@ -611,7 +606,7 @@ function checkEnd(dt){if(END.on){endlessCheck(dt);return}
  // Faster end detection (J, Dec 22): a leaving car cannot change the
  // outcome once its bay is freed, so it only counts as busy while it still
  // holds its slot. Win no longer waits for the last car to drive off.
- const busy=buses.some(b=>b.st==='drive'||b.st==='back'||b.drv>0||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined))||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
+ const busy=DROPS.length>0||buses.some(b=>b.st==='drive'||b.st==='back'||b.drv>0||b.dropWait||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined))||gars.some(g=>g.cool>=0&&g.qi<g.q.length&&cellsOf(buses[g.q[g.qi]]).every(([x,y])=>occ[y*lv.cols+x]<0));
  // win once the last full car has started leaving (its departure credit
  // fires then), without waiting for it to drive off the board
  if(!crowdLeft()&&!jumpers.length&&!buses.some(b=>b.st==='lot'||b.st==='gar'||b.st==='belt'||b.st==='wave'||b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap))){endT+=dt;if(endT>.22)win();return}
@@ -1161,7 +1156,7 @@ function masteryWinHtml(award){
 // reported separately, and only a proven sequence highlights a vehicle.
 function reliefSnapshot(){
  if(!lv)return null;
- const busy=buses.some(b=>['drive','back','leave'].includes(b.st))||jumpers.length||gars.some(g=>g.cool>=0);
+ const busy=DROPS.length>0||buses.some(b=>['drive','back','leave'].includes(b.st)||b.drv>0||b.dropWait)||jumpers.length||gars.some(g=>g.cool>=0);
  const remaining=buses.filter(b=>['lot','gar','belt'].includes(b.st));
  const parked=buses.filter(b=>b.st==='park');
  // riders already in the middle loop come first; the rest join in queue order (second-wave walkers included)
@@ -1999,7 +1994,7 @@ function maybeSysSplash(n){
   ()=>{closeModal();state='play'});
  return true}
 
-function goHome(){const wasEnd=END.on;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
  if(!wasEnd)persist(); // endless exit never writes campaign save (best saved at endOver)
  closeModal();started=false;state='title';
@@ -2174,7 +2169,7 @@ const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)
 const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
 const giftReady=()=>supReady()||spinReady(); // Rewards is open from level 1 everywhere (v5.51)
 function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Rewards, ready':'Rewards')}
-let started=false;function begin(){if(started&&!END.on)return;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}started=false;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
