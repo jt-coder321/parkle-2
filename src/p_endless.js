@@ -152,7 +152,7 @@ function endPlace(spec){
 // level RNG is consumed and nothing is saved. A long coach drives in
 // from the right along the south lane below the bays (its body never
 // crosses a bay, a parking spot, a parked car, the queue or the crowd),
-// stops at the blue pad, riders step off and walk to the very back of
+// stops at the painted BUS LANE marking, riders step off and walk to the very back of
 // their queue line, the coach exits left along the same lane, and only
 // then does the arrival car drive in and park on a route that avoids
 // every parked car / garage / barrier (campArrivalRoute). If a wave
@@ -161,6 +161,7 @@ function endPlace(spec){
 // and DROP_STATS.fallback counts it; riders/queue logic is identical.
 let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
 const DROP_X=343;
+const LANE_X=175.5; // campaign bus stop: fixed BUS LANE anchor under the open bays, same spot on every level
 function dropRiderObjs(b,riders){
  // endless riders are minted here; campaign riders arrive pre-made with
  // their feeder (fi), group (g) and luggage tags intact
@@ -173,7 +174,7 @@ function spawnDropRiders(d){
  for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
  rid.forEach((q,k)=>{
   const F=feeders[q.fi]||feeders[feeders.length-1]||feeders[0];
-  const px=DROP_X-18+(k%5)*9; // spread along the coach door side
+  const px=(d.stopX===undefined?DROP_X:d.stopX)-18+(k%5)*9; // spread along the coach door side
   q.seq=++seqMax;q.wk=0;q.wdel=k*.13;q.wstage=0;
   q.wx=384;q.wy=L.laneY-26;q.sx=px;q.sy=L.laneY-9;
   q.wpx=px;q.wpy=L.laneY-9;q.x=px;q.y=L.laneY-9;
@@ -182,7 +183,7 @@ function spawnDropRiders(d){
 function endDropRiders(b,px){spawnDropRiders({b,riders:dropRiderObjs(b,null)})}
 function dropQueue(b,riders,preRouted){
  b.dropWait=1;b.drv=1;
- const d={b,riders:dropRiderObjs(b,riders),preRouted:!!preRouted,t:0,phase:-1,x:452,stopX:DROP_X,
+ const d={b,riders:dropRiderObjs(b,riders),preRouted:!!preRouted,t:0,phase:-1,x:452,stopX:END.on?DROP_X:LANE_X,
   color:b.color,cap:b.cap,wait:0,
   veh:{len:7,color:b.color,cap:b.cap,dropBus:1,st:'drive',v:0,hub:0,brk:0}};
  DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
@@ -236,16 +237,38 @@ function dropTick(dt){
    if(d.t>.3+d.cap*.015){d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
    else{d.t+=dt;continue}}
   if(d.phase===2){d.t+=dt;const k=Math.min(1,d.t/.6);
-   d.x=DROP_X+(-70-DROP_X)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
+   d.x=d.stopX+(-70-d.stopX)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
    if(k>=1)d.phase=3}}
  DROPS=DROPS.filter(d=>d.phase<3);END.drops=DROPS}
 function endDropTick(dt){dropTick(dt)}
+function busLanePaint(cx,cy,w,h,bright){
+ ctx.save();
+ const a=bright?1:.55,x=cx-w/2,y=cy-h/2;
+ ctx.lineWidth=2;
+ // worn white border: short perimeter segments with deterministic per-segment alpha
+ const seg=9,gap=1.5,step=seg+gap,edges=[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]];
+ let d0=0;
+ for(const[x0,y0,x1,y1]of edges){
+  const len=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/len,uy=(y1-y0)/len;
+  for(let d=0;d<len;d+=step){
+   const e=Math.min(seg,len-d);if(e<=0)continue;
+   const v=Math.sin((d0+d)*127.1)*43758.5453,frac=v-Math.floor(v);
+   ctx.strokeStyle=`rgba(246,247,242,${a*(.45+.55*Math.abs(frac))})`;
+   ctx.beginPath();ctx.moveTo(x0+ux*d,y0+uy*d);ctx.lineTo(x0+ux*(d+e),y0+uy*(d+e));ctx.stroke()}
+  d0+=len}
+ // yellow curb line along the bottom inside edge
+ ctx.strokeStyle=`rgba(255,196,44,${a})`;ctx.lineWidth=2.5;
+ ctx.beginPath();ctx.moveTo(x+4,y+h-3.5);ctx.lineTo(x+w-4,y+h-3.5);ctx.stroke();
+ ctx.fillStyle=`rgba(246,247,242,${a*.92})`;ctx.font='700 11px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('BUS LANE',cx,cy-1);
+ ctx.restore()}
+function dropPaint(){
+ if(!END.on&&!lv)return;
+ const bright=DROPS.some(d=>d.phase>=0);
+ if(END.on)busLanePaint(DROP_X,L.laneY+5,76,24,bright);
+ else busLanePaint(LANE_X,L.laneY+.5,88,23,bright)}
 function dropDraw(){
- const show=END.on||DROPS.length||(lv&&lv.buses&&lv.buses.some(b=>b.wt));
- if(!show)return;
- // blue drop-off pad on the south lane below the bays, clear of spots/lot
- ctx.save();ctx.fillStyle='rgba(58,132,240,.85)';rr(305,L.laneY-7,76,24,7);ctx.fill();
- ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.setLineDash([6,5]);rr(309,L.laneY-3,68,16,5);ctx.stroke();ctx.setLineDash([]);
+ if(!DROPS.length)return;
+ ctx.save();
  for(const d of DROPS)if(d.phase>=0)drawVehicle(d.veh,d.x,L.laneY+3,Math.PI,54,21,{});
  ctx.restore()}
 function endDrawDrops(){dropDraw()}
