@@ -1169,8 +1169,8 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  const can=b=>!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0;
  // decoys (medium and harder levels): a few vehicles that are free from the start and block nobody, whose riders come
  // last. Sending one out early ties up a spot for most of the level, so on hard levels an early slip costs the level.
- const fs={};let fsN=0;const pL=P.n<=10?0:P.n>200&&P.n<=500?1:P.tier==='x'?1:P.tier==='h'?1:P.tier==='m'?.92:.55;
- const decoys=new Set();{const nd=P.n>100&&P.n<=200?(P.tier==='e'?8:P.tier==='m'?16:P.tier==='h'?40:30):P.n<=100||(P.n>200&&P.n<=500)?(P.tier==='e'?8:P.tier==='m'?14:P.tier==='h'?22:P.tier==='x'?26:0):P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;if(nd&&P.n>10){
+ const fs={};let fsN=0;const pL=EASEPLAN[P.n]?({8:.9,1:.85,7:.78,2:.7,6:.62,3:.55,5:.3,4:0})[EASEPLAN[P.n]]:P.n<=10?0:P.n>200&&P.n<=500?1:P.tier==='x'?1:P.tier==='h'?1:P.tier==='m'?.92:.55;
+ const decoys=new Set();{const nd0=P.n>100&&P.n<=200?(P.tier==='e'?8:P.tier==='m'?16:P.tier==='h'?40:30):P.n<=100||(P.n>200&&P.n<=500)?(P.tier==='e'?8:P.tier==='m'?14:P.tier==='h'?22:P.tier==='x'?26:0):P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;const nd=EASEPLAN[P.n]===8?Math.ceil(nd0*3/4):EASEPLAN[P.n]===1?Math.ceil(nd0/2):EASEPLAN[P.n]===7?Math.ceil(nd0/4):EASEPLAN[P.n]?0:nd0;if(nd&&P.n>10){
   const free=[...D.on].filter(id=>{const b=buses[id];return can(b)&&!b.belt&&b.gar===undefined&&b.tan===undefined&&!b.heavy&&!b.lt&&!b.hid&&b.color!==LIMO&&!b.lock&&b.pc===undefined});
   const others=[...D.on].map(id=>buses[id]).filter(b=>!b.belt);
   for(const id of shuffle(r,free)){if(decoys.size>=nd)break;const b=buses[id],o2=D.o.slice();cellsOf(b).forEach(([x,y])=>o2[y*P.cols+x]=-1);
@@ -1268,16 +1268,22 @@ const SALTP3={168:28,102:4,105:1,106:9,107:5,108:3,109:1,111:2,112:1,113:8,115:8
 const SALTP4={201:2,202:9,204:1,205:7,207:2,208:1,211:9,212:2,213:8,216:9,218:2,219:7,220:6,222:7,223:6,225:8,226:4,227:1,228:12,229:2,231:4,232:3,233:7,234:7,235:6,236:2,237:6,238:8,240:1,241:3,242:9,243:2,244:3,246:5,247:2,248:3,250:1,252:1,253:2,254:6,255:6,258:2,259:6,260:2,261:5,262:1,263:1,264:9,266:3,267:5,268:2,269:4,270:1,271:2,272:3,273:2,274:7,275:4,276:5,277:8,281:4,283:6,284:8,285:7,286:1,287:8,288:5,289:6,292:5,294:4,295:1,296:1,297:3,299:3,300:2}; // Dec 20 phase 2, levels 201-300 picks
 const SALTP5={308:8,325:2,328:13,338:4,348:3,355:14,358:5,362:4,365:2,368:11,375:2,378:3,388:16,395:1,398:4}; // Dec 20 phase 2, levels 301-400 picks
 const SALTP6={435:1,340:3,402:1,404:3,408:3,410:3,411:4,414:4,415:1,416:3,417:4,418:3,419:1,422:2,423:4,424:7,451:2,452:2,453:2,455:4,456:6,458:5,459:2,460:1,476:3,477:2,479:6,481:5,483:5,488:8}; // Dec 21 phase 2, levels 401-500 picks
-const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6};
+const SALTFIX={20:1,32:26,43:12,44:9,49:33,53:6,57:26,59:13,60:0,78:3,80:17,83:34,90:10,95:0,98:0,105:0,110:0,122:3,125:3,130:0,138:0,140:10,142:2,157:7,158:0,160:0,165:0,185:7,190:1,198:0,200:0,210:12,213:0,218:0,225:17,230:0,237:0,240:2,242:1,245:2,247:1,253:39,255:6,257:3,258:23,265:12,270:15,280:0,284:28,285:1,290:0,293:35,295:30,298:0,305:0,315:26,317:0,318:17,320:23,325:27,327:31,328:2,330:0,333:5,345:2,350:8,351:0,358:1,360:13,362:2,364:12,365:0,375:4,377:12,378:2,380:1,385:26,390:0,392:2,397:9,400:20,410:6,420:19,430:19,437:0,440:0,445:0,450:1,458:3,459:0,460:6,462:9,472:0,477:1,478:16,480:12,481:2,485:1,498:11,500:12}; // Dec 22 beatability: best rider-plan salts for the 100 under-5% levels
+const EASEPLAN={20:1,32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,125:3,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:1,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
+const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX};
+const LAYOUTCACHE=new Map(); // layout depends only on level/params/feats/layout-salt, not rider-plan salt: reuse it when a level rebuilds
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
- for(let at=0;at<120;at++){
+ const layKey=n+':'+(LSALT[n]||0)+':'+JSON.stringify([P,F]);
+ const layHit=LAYOUTCACHE.has(layKey);if(layHit)best=cloneLv(LAYOUTCACHE.get(layKey));
+ for(let at=0;!layHit&&at<120;at++){
   const r=mulberry32(hashStr('parkle2c:'+n+':'+at+(LSALT[n]?':L'+LSALT[n]:''))),g=P.tilt?yield* placeTiltG(r,P,F):yield* placeLotG(r,P,F);
   const area=shapeMask(P.shape.k,P.cols,P.rows).reduce((a,v)=>a+v,0)/(P.cols*P.rows);
   const sc=Math.min(g.buses.length/(P.minBus*Math.max(.6,area)),1)+Math.min(g.blocked/P.minBlocked,1)+(g.gars.length>=F.gar?.2:0)+(g.buses.filter(b=>b.belt).length>=F.belt?.1:0)+(g.bars.length>=F.bar?.2:0)+(!F.split||g.split?.2:0);
   if(sc>bs&&(drainOK(P,g)||!best)&&(!OPEN3.has(n)||g.free>=3||!best)){bs=sc;best=g}
   if(sc>=2.7&&best===g)break;yield;
  }
+ if(!LAYOUTCACHE.has(layKey)){LAYOUTCACHE.set(layKey,cloneLv(best));while(LAYOUTCACHE.size>4)LAYOUTCACHE.delete(LAYOUTCACHE.keys().next().value)}
  const r=mulberry32(hashStr('parkle2q:'+n));const buses=best.buses,{gars,bars,split}=best;TB=buses;
  // limousines (a bus-length vehicle for 6 special riders), hidden vehicles, colors and seats
  addWaves(P,F,best,r);
@@ -1355,7 +1361,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>200&&lv.n<=500?(lv.tier==='e'?.18:lv.tier==='m'?.14:lv.tier==='h'?.12:.10):lv.n>100&&lv.n<=200?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.07:.08):lv.n>10&&lv.n<=100?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.12:.10):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;return lv.queue.length*fr} // Dec 20: smaller loop 11-500 to hit his win-rate targets
+function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>200&&lv.n<=500?(lv.tier==='e'?.18:lv.tier==='m'?.14:lv.tier==='h'?.12:.10):lv.n>100&&lv.n<=200?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.07:.08):lv.n>10&&lv.n<=100?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.12:.10):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;return lv.queue.length*(EASEPLAN[lv.n]?Math.min(.3,fr*({8:1.12,1:1.25,7:1.32,2:1.4,6:1.5,3:1.6,5:2,4:3})[EASEPLAN[lv.n]]):fr)} // Dec 20: smaller loop 11-500 to hit his win-rate targets
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
@@ -3893,7 +3899,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 4d61ea</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 1419cc</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4212,7 +4218,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='4d61ea';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='1419cc';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
