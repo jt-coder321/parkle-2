@@ -1824,7 +1824,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
   queue};
  END.palette=[...new Set(opening.map(b=>b.color))];
  for(let c=0;c<10&&END.palette.length<8;c++)if(!END.palette.includes(c))END.palette.push(c);
- END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.refillArmed=true;END.refills=0;END.retry=0;END.prevTapSend=false;
+ END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.drops=[];END.refillArmed=true;END.refills=0;END.retry=0;END.prevTapSend=false;
  END.next=[endSpec(),endSpec()];
  started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
  if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
@@ -1897,33 +1897,62 @@ function endPlace(spec){
   if(route){x.c.route=route;return x.c}
  }
  return null}
+function endDropRiders(b,px){
+ // riders step off the drop-off bus at the blue pad and walk to the very
+ // back of the shorter queue line
+ const F=feeders.find(f=>f.side>0)||feeders[0],side=1; // right feeder back
+ for(let k=0;k<b.cap;k++){
+  const q={c:b.color,seq:++seqMax,j:END.rng(),x:px,y:L.laneY-9,mv:0,wk:0,
+   wdel:k*.13,wstage:0,wem:motionStill()?1:0,
+   wix:px,wiy:L.laneY-9,wox:px,woy:L.laneY-26,
+   wx:side<0?16:384,wy:L.laneY-26,sx:px,sy:L.laneY-26};
+  q.wpx=q.wix;q.wpy=q.wiy;F.q.push(q)}}
 function endArrive(){
  const spec=END.next[0];const spot=endPlace(spec);
  if(!spot)return false;
  const b={...spot,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:1,drvT:0,jit:0,jx:0,jy:0,brk:0,hub:0,v:0};
  const[cx,cy]=busCenter(b);b.sz=boardSize(b);
- b.drvRt=spot.route||arrivalRoute(b,cx,cy);delete b.route;
+ b.drvRt=spot.route||null;delete b.route; // reduced motion: no route, parks at once
  b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,4.4):0;
  if(!b.drvRt)b.drv=0; // reduced motion: parked at once, no slide
  b.hd=-Math.PI/2;const p0=b.drvRt?arrivalPose(b):{x:cx,y:cy};b.px=p0.x;b.py=p0.y;
- buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);sfx('tap');refreshLot();
- // riders stay inside while it drives, then step out of the side door facing
- // their queue one by one and walk to the very back of the line
- const side=cx<200?-1:1,F=feeders.find(f=>(f.side<0?-1:1)===side)||feeders[0];
- for(let k=0;k<b.cap;k++){const dr=doorExit(b,cx,cy,side,k,b.cap);
-  const q={c:b.color,seq:++seqMax,j:END.rng(),x:dr.ix,y:dr.iy,mv:0,wk:0,
-   wdel:(b.drvDur+.25)*PPL_K+k*.13,wstage:0,wem:motionStill()?1:0,
-   wix:dr.ix,wiy:dr.iy,wox:dr.ox,woy:dr.oy,
-   wx:side<0?16:384,wy:dr.oy,sx:dr.ox,sy:dr.oy};
-  q.wpx=dr.ix;q.wpy=dr.iy;F.q.push(q)}
+ buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot();
+ if(motionStill()||!b.drvRt){endDropRiders(b,343)}
+ else{
+  // Bus drop-off (J, Dec 23): a bus drives in from the right on the road
+  // lane below the bays (never through parking spots), stops at the blue
+  // pad, riders exit to the back of the queue, the bus exits left, and
+  // only then does the car drive in and park (avoiding parked cars).
+  // The parking spot is reserved now; the car waits off-board (dropWait).
+  b.dropWait=1;
+  (END.drops=END.drops||[]).push({b,t:0,phase:0,x:450,stopX:343,color:spec.color,cap:spec.cap})}
  END.next.shift();END.next.push(endSpec());END.timer=endInterval();END.grace=0;
  return true}
+function endDropTick(dt){
+ if(!END.drops||!END.drops.length)return;
+ END.drops.forEach((d,i)=>{if(d.phase<2)d.stopX=343+72*END.drops.slice(0,i).filter(o=>o.phase<2).length});
+ for(const d of END.drops){d.t+=dt;
+  if(d.phase===0){d.x=Math.max(d.stopX,d.x-dt*260);
+   if(d.x<=d.stopX+.5&&d.stopX<=343){d.phase=1;d.t=0;sfx('tap');endDropRiders(d.b,343)}}
+  else if(d.phase===1){if(d.t>.3+d.cap*.015){d.phase=2;d.t=0;
+    // bus starts exiting left: release the car to drive in and park
+    d.b.dropWait=0;d.b.drv=1}}
+  else{const k=Math.min(1,d.t/.6);d.x=343+(-60-343)*k*k;
+   if(k>=1)d.phase=3}}
+ END.drops=END.drops.filter(d=>d.phase<3)}
+function endDrawDrops(){
+ if(!END.on)return;
+ // blue drop-off pad on the road lane below the bays, clear of spots/lot
+ ctx.save();ctx.fillStyle='rgba(58,132,240,.85)';rr(305,L.laneY-7,76,24,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.setLineDash([6,5]);rr(309,L.laneY-3,68,16,5);ctx.stroke();ctx.setLineDash([]);
+ for(const d of END.drops||[])drawVehicle({len:7,color:d.color,cap:d.cap},d.x,L.laneY+3,Math.PI,58,24,{});
+ ctx.restore()}
 const endLotCount=()=>buses.filter(b=>b.st==='lot').length;
 function endGraceHold(){
  if(jumpers.length||anyBoardable())return true;
  if(buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap)||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))))return true;
  return sendableExists()&&!sendableExists(true)}
-function endlessTick(dt){if(!END.on||END.over)return;
+function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b of buses)if(b.dropWait)b.drv=1;
  const tapSend=sendableExists(true);
  if(tapSend&&!END.prevTapSend&&END.grace>0)END.grace=Math.min(END.grace,1.5); // a newly tappable car always gets a reaction window
  END.prevTapSend=tapSend;
@@ -1955,7 +1984,7 @@ function endlessCheck(dt){if(!END.on||END.over)return;
  // Faster end detection (J, Dec 22): leaving car only blocks while it
  // still holds its bay; riders still filing from feeders into ring space
  // are not a jam; gridlock is called after 1s, not 3s.
- const busy=buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
+ const busy=(END.drops&&END.drops.length>0)||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
  const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)));
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
@@ -4593,7 +4622,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 116b1e</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 15f459</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -4930,7 +4959,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='116b1e';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='15f459';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5756,7 +5785,7 @@ function render(){
  drawFootpath();
  // lot vehicles, top rows first
  drawBelt();drawSplit();if(g3)ctx=G3.ovx;
- const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)).map(b=>{const[cx,cy]=busCenter(b);const sy=END.on&&b.drv&&b.drvRt?arrivalPose(b).y:cy;return[b,cx,cy,sy]}).sort((a,b)=>a[3]-b[3]);
+ const lot=buses.filter(b=>b.st==='lot'&&!(b.drvT>0)&&!b.dropWait).map(b=>{const[cx,cy]=busCenter(b);const sy=END.on&&b.drv&&b.drvRt?arrivalPose(b).y:cy;return[b,cx,cy,sy]}).sort((a,b)=>a[3]-b[3]);
  for(let[b,cx,cy]of lot){const[bl,bw]=boardSize(b);
   if(b.bump){const t=b.bump.t,e=t<.45?Math.sin(t/.45*Math.PI/2):Math.cos((t-.45)/.55*Math.PI/2),ba=hAng(b)+(b.jit||0);cx+=Math.cos(ba)*b.bump.dist*e;cy+=Math.sin(ba)*b.bump.dist*e}
   if(b.shake){const k=Math.sin(time*70)*2*b.shake/.25;cx+=k*(b.h?0:1);cy+=k*(b.h?1:0)}
@@ -5769,7 +5798,7 @@ function render(){
   const jitD=((b.jitFrom||0)*(1-fe)+(b.jit||0)*fe)*je,jxD=((b.jxFrom||0)*(1-fe)+(b.jx||0)*fe)*je,jyD=((b.jyFrom||0)*(1-fe)+(b.jy||0)*fe)*je;
   if(END.on&&b.drv&&b.drvRt){const p=arrivalPose(b);b.px=p.x;b.py=p.y;b.hd=p.a;b.v=p.v;drawVehicle(b,p.x,p.y-2,p.a,bl,bw,{arrow:0,glow:pick,turn:b.turn})}
   else drawVehicle(b,cx+jxD,cy-2+jyD,hAng(b)+sp+jitD,bl,bw,{arrow:1,glow:pick,turn:b.turn});ctx.globalAlpha=1}
- drawLotExtras(lot);drawArches();drawGarages();drawBars();
+ drawLotExtras(lot);drawArches();drawGarages();drawBars();if(END.on)endDrawDrops();
  // parked vehicles and their seat counters
  for(const b of buses){if(b.st!=='park')continue;const[sx0,sy]=parkCenter(b),sx=sx0+(b.slide||0);drawVehicle(b,sx,sy-3,PARK_A,b.sz[0],b.sz[1],{seats:1,h:6})}
  for(const b of buses){if(b.st!=='park')continue;const sx=parkCenter(b)[0]+(b.slide||0),lf=b.cap-b.load,k=COL[b.color];
@@ -5906,7 +5935,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,startEndless,endHud,endInterval,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,startEndless,endHud,endInterval,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
