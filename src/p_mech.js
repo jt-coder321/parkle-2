@@ -392,6 +392,10 @@ const NOTES=[
 ];
 
 
+// Version label (top-right, every screen): same version + build the
+// Settings line shows (Parkle 2 · version X · build Y), set once at boot.
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · @BUILDCODE@';})();
+
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
 function updateNewsBadge(){const b=$('btnSet2');if(!b)return;let badge=b.querySelector?b.querySelector('.newsdot'):null;if(!badge){if(!b.appendChild)return;badge=document.createElement('span');badge.className='newsdot';badge.textContent='NEW';badge.setAttribute('aria-hidden','true');b.appendChild(badge)}badge.hidden=!newsUnread();b.setAttribute('aria-label',newsUnread()?"Settings, unread update in What's new":'Settings')}

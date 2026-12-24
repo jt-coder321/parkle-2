@@ -8,6 +8,10 @@
 /* Critical first paint: Sunny Toy Town loading screen before any game art,
    canvas, HUD or title markup can flash. Kept tiny and asset-free. */
 html,body{margin:0;height:100%;background:#8fd07a}
+/* Version label (J, Dec 24): tiny 7px faint white, bottom-left corner
+   (safe-area aware), topmost layer so it shows on EVERY screen including
+   panels; never blocks a tap. Text set from NOTES + build code. */
+#verlab{position:fixed;left:env(safe-area-inset-left,0px);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);z-index:60;font:600 7px/1.2 var(--display,system-ui,sans-serif);text-align:left;color:rgba(255,255,255,.4);text-shadow:0 0 2px rgba(20,24,40,.25);letter-spacing:.02em;pointer-events:none;user-select:none;-webkit-user-select:none}
 #bootLoad{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;box-sizing:border-box;
  background:radial-gradient(ellipse 220px 70px at 12% 10%,rgba(255,255,255,.95),transparent 70%),
  radial-gradient(ellipse 260px 80px at 88% 7%,rgba(255,255,255,.9),transparent 70%),
@@ -987,6 +991,7 @@ button.pmrow:active{transform:translateY(2px)}
 </style>
 </head>
 <body>
+<div id="verlab" aria-hidden="true"></div>
 <div id="bootLoad" role="status" aria-label="Parkle 2 loading">
  <div class="bootCard">
   <div class="bootLogo">Parkle<b>2</b></div>
