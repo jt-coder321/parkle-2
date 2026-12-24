@@ -1,9 +1,13 @@
 'use strict';
-// Endless escalation (Dec 23 plan + HARDER retune): clear tiers
-// 1/2/3 with TEMPORARY gap cuts (60s), tier advance gated to one step
-// per 90s, run-time ramp x0.96 per 10s, anti-stall at <=8 cars (25s)
-// or no clear for 60s, no-floor late guarantee, one spawn authority,
-// wave cars never invisibly blocking (late occ write), old-rules best.
+// Endless escalation (Dec 23 plan + HARDER retune + pressure-floor
+// retune): clear tiers 1/2/3 with TEMPORARY gap cuts (60s), tier
+// advance gated to one step per 90s, level ramp (+1 level per 4
+// departed cars, gap x0.97 per level), pressure floor convoys (lot
+// never sparse, arrivals never single), deep park at tier 2+, bus
+// drops of 4 cars' worth of riders under the 260 queue visual cap,
+// anti-stall at <=8 cars (25s) or no clear for 60s, no-floor late
+// guarantee, one spawn authority, wave cars never invisibly blocking
+// (late occ write), old-rules best.
 const fs = require('fs'), path = require('path');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
@@ -46,16 +50,16 @@ const E = G.END;
 const clearLot = keep => { const lot = G.buses.filter(b => b.st === 'lot');
   lot.slice(keep || 0).forEach(b => { G.cellsOf(b).forEach(([x, y]) => G.occ[y * G.lv.cols + x] = -1); b.st = 'gone'; b.load = 0; }); };
 
-// --- gap math: run-time ramp, temporary tier cuts, late creep, floors ---
+// --- gap math: level ramp, temporary tier cuts, late creep, floors ---
 G.startEndless(111);
 E.lv = 1; E.gone = 0; E.tierF = 1; E.runT = 0; E.stall = false;
 ok(Math.abs(G.endGap() - 9) < 1e-9, 'gap at start = 9s base');
-E.runT = 10; ok(Math.abs(G.endGap() - 9 * 0.96) < 1e-9, 'ramp: 10s run time = x0.96 (4%)');
-E.runT = 20; ok(Math.abs(G.endGap() - 9 * 0.96 * 0.96) < 1e-9, 'ramp stacks per 10s of run time');
-E.gone = 500; ok(Math.abs(G.endGap() - 9 * 0.96 * 0.96) < 1e-9, 'ramp ignores departure count');
-E.tierF = 0.5; ok(Math.abs(G.endGap() - 9 * 0.96 * 0.96 * 0.5) < 1e-9, 'tier cut stacks with ramp');
-E.runT = 510; ok(Math.abs(G.endGap() - 9 * Math.pow(0.96, 51) * 0.5 * Math.pow(0.93, 7)) < 1e-9, 'late creep: x0.93 per 30s past 5:00');
-E.lv = 5; E.tierF = 1; E.runT = 0; ok(Math.abs(G.endGap() - 2.2) < 1e-9, 'base gap plateau = 2.2s at Lv5');
+E.runT = 20; ok(Math.abs(G.endGap() - 9) < 1e-9, 'gap ignores run time (level ramp replaced the run-time ramp)');
+E.lv = 2; ok(Math.abs(G.endGap() - (9 - 1.75) * 0.97) < 1e-9, 'level ramp: Lv2 gap = base 7.25 x 0.97');
+E.lv = 3; ok(Math.abs(G.endGap() - (9 - 2 * 1.75) * Math.pow(0.97, 2)) < 1e-9, 'level ramp compounds: Lv3 gap = base 5.5 x 0.97^2');
+E.tierF = 0.5; ok(Math.abs(G.endGap() - (9 - 2 * 1.75) * Math.pow(0.97, 2) * 0.5) < 1e-9, 'tier cut stacks with level ramp');
+E.lv = 1; E.runT = 510; ok(Math.abs(G.endGap() - 9 * 0.5 * Math.pow(0.93, 7)) < 1e-9, 'late creep: x0.93 per 30s past 5:00');
+E.lv = 5; E.tierF = 1; E.runT = 0; ok(Math.abs(G.endGap() - 2 * Math.pow(0.97, 4)) < 1e-9, 'base gap plateau = 2.0s at Lv5 (level ramp on top)');
 E.lv = 30; E.tierF = 0.01; E.runT = 0; E.stall = false;
 ok(G.endGap() === 0.75, 'normal play floor = 0.75s');
 E.stall = true; ok(G.endGap() === 0.12, 'stall removes the floor (hard min 0.12s)');
@@ -100,7 +104,7 @@ for (let t = 0; t < 40 && (E.wave || G.buses.some(b => b.endLate)); t += 0.1) {
   for (const b of G.buses) if (b.endLate) for (const [x, y] of G.cellsOf(b)) if (G.occ[y * G.lv.cols + x] === b.id) viol++;
   for (const c of G.buses) { if (c.st !== 'lot' || c.dropWait || G.canTap(c)) continue;
     const pc = G.pathCheck(c); if (pc && pc.blocker >= 0 && G.buses[pc.blocker] && G.buses[pc.blocker].endLate) viol += 100; }
-  if (E.refill !== 0) viol += 10000; // refill must stay suppressed during the wave
+  if (E.refill !== 0 || E.convoy !== 0) viol += 10000; // refill/convoys must stay suppressed during the wave
 }
 landed = G.buses.filter(b => b.st === 'lot').length;
 ok(viol === 0, 'wave cars: zero invisible blockers, zero refill stacking');
@@ -133,6 +137,76 @@ ok(G.buses.filter(b => b.st === 'lot').length > 8, 'no-clear setup: lot above th
 E.sinceClear = 59.9; const sc1 = E.score;
 G.endlessTick(0.2);
 ok(E.wave && E.wave.soft === true && E.score === sc1 && E.tier === 1, 'no clear for 60s: soft wave fires, no bonus, no advance');
+
+// --- level ramp: +1 level every 4 departed cars ---
+G.startEndless(1212);
+for (let i = 0; i < 8; i++) G.buses.push({id: 900 + i, st: 'gone', load: 8, cap: 8, color: 0, len: 4});
+G.endlessTick(0.05);
+ok(E.gone === 8 && E.lv === 3, 'level = 1 + floor(departed/4): 8 departed = Lv3');
+E.runT = 0; E.tierF = 1; E.stall = false;
+ok(Math.abs(G.endGap() - (9 - 2 * 1.75) * Math.pow(0.97, 2)) < 1e-9, 'gap at Lv3 = base 5.5 x 0.97^2 (0.97 per level)');
+for (let i = 0; i < 4; i++) G.buses.push({id: 920 + i, st: 'gone', load: 8, cap: 8, color: 0, len: 4});
+G.endlessTick(0.05);
+ok(E.gone === 12 && E.lv === 4, '12 departed = Lv4');
+
+// --- pressure floor: convoys the moment the lot drops sparse ---
+const lotN = () => G.buses.filter(b => b.st === 'lot').length;
+const cutTo = n => { const lot = G.buses.filter(b => b.st === 'lot');
+  lot.slice(n).forEach(b => { G.cellsOf(b).forEach(([x, y]) => G.occ[y * G.lv.cols + x] = -1); b.st = 'gone'; b.load = 0; }); };
+G.startEndless(2024);
+cutTo(7); E.timer = 999; // interval parked far away: arrivals now can only be the floor firing
+for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
+ok(lotN() === 10, 'pressure floor: lot 7 -> convoy of 3 at once -> floor 10 (no interval wait)');
+cutTo(9);
+for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
+ok(lotN() === 12, 'floor refires below the floor: 9 -> +3 convoy -> 12');
+for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
+ok(lotN() === 12, 'no convoy while the lot is at or above the floor');
+E.tier = 2; cutTo(12);
+for (let t = 0; t < 4; t += 0.1) G.endlessTick(0.1);
+ok(lotN() === 17, 'tier 2: floor is 13 and the convoy is 5 (12 -> 17)');
+G.startEndless(2025);
+E.timer = 0;
+for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
+ok(lotN() === 22, 'interval fire lands a convoy of 3 (19 -> 22), never a single car');
+
+// --- deep park: tier 2+ fills the back rows first ---
+G.startEndless(3131); G.END.rng = () => 0.5;
+clearLot(0); E.tier = 1;
+const dpSpec = {len: 5, color: 1, cap: 16};
+const p1 = G.endPlace(dpSpec), cy1 = p1 ? G.arrowTest().busCenter(p1)[1] : -1;
+G.startEndless(3131); G.END.rng = () => 0.5;
+clearLot(0); E.tier = 2;
+const p2 = G.endPlace(dpSpec), cy2 = p2 ? G.arrowTest().busCenter(p2)[1] : -1;
+ok(!!p1 && !!p2, 'endPlace finds spots on a cleared board at tier 1 and tier 2');
+ok(cy2 > cy1, 'deep park: tier 2+ spot is deeper (back row) than tier 1 (' + cy1.toFixed(1) + ' -> ' + cy2.toFixed(1) + ')');
+
+// --- bus drop-off: four cars' worth of riders, grouped by color ---
+G.startEndless(4141);
+const Fq = G.feeders.find(f => f.side > 0);
+const q0 = Fq.q.length;
+ok(G.endArrive() === true, 'drop test: arrival accepted');
+const dropCar = G.DROPS[0].b;
+for (let i = 0; i < 40 && G.DROPS.length; i++) G.endlessTick(0.1);
+const ld = E.lastDrop;
+ok(ld && ld.groups.length === 4, 'bus drop delivers four car groups');
+ok(ld.groups[0].cap === dropCar.cap && ld.groups[0].color === dropCar.color, 'first drop group is the arriving car itself');
+ok(ld.capped === 0 && ld.total === ld.groups.reduce((a, g) => a + g.cap, 0), 'uncapped drop delivers all four groups whole (' + ld.total + ' riders)');
+ok(Fq.q.length - q0 === ld.total, 'feeder gained exactly the dropped riders');
+let segOk = ld.total > 0;
+{ const tail = Fq.q.slice(Fq.q.length - ld.total); let gi = 0;
+  for (const g of ld.groups) for (let k = 0; k < g.cap; k++) { const r = tail[gi++]; if (!r || r.c !== g.color) segOk = false; } }
+ok(segOk, 'dropped riders stand grouped by color, group-sized to fill 4 cars');
+
+// --- the queue visual cap binds: whole groups withheld, counted ---
+G.startEndless(4242);
+const Fc = G.feeders.find(f => f.side > 0), fcIdx = G.feeders.indexOf(Fc);
+while (Fc.q.filter(q => q.wk === undefined).length < 250) Fc.q.push({c: 0, fi: fcIdx, wk: undefined, mv: 0, j: 0});
+const capBefore = E.dropCapped;
+ok(G.endArrive() === true, 'cap test: arrival accepted');
+for (let i = 0; i < 40 && G.DROPS.length; i++) G.endlessTick(0.1);
+ok(E.lastDrop.capped > 0 && E.dropCapped > capBefore, 'queue cap binds at 260 standing: later groups withheld and counted (' + E.lastDrop.capped + ' riders held)');
+ok(Fc.q.filter(q => q.wk === undefined).length <= 260, 'standing queue never exceeds the 260 visual cap');
 
 // --- old-rules best: side key only, save gains no fields ---
 ok(!('parkle2.endv2' in store), 'no side best before any new-rules run ends');

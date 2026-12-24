@@ -1042,7 +1042,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='37fc2f';window.__p2build=__P2_BUILD;
+const __P2_BUILD='5f8aa8';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2807,15 +2807,18 @@ function freeCount(){let n=0;for(let i=1;i<slots.length;i++)if(slotOk(i))n++;ret
 function slotCenter(i){return[SLOT_X(i)+(slots[i]&&slots[i].dx||0),L.slotY]}
 // ===== ENDLESS (v5.56): Tetris-style arrivals on the real engine =====
 // Ported from the Dec 22 prototype deltas only (never the old file):
-// continuous arrivals, harder every 10 departed cars, 10-car refill at
-// 5 lot cars, beige interior with both side lanes clear, cars drive
+// continuous arrivals, +1 level every 4 departed cars (each level
+// speeds arrivals x0.97), a pressure floor that launches convoys the
+// moment the lot drops sparse (cars never arrive one at a time after
+// the opening), beige interior with both side lanes clear, cars drive
 // around parked cars, riders file to the back of the line, 1 point per
 // rider. No boosts, no VIP, no buy-spot, no belt, no next-car swap.
 // Campaign progress is never touched: startLevel's endless opt skips
 // save.level/analytics/objective/request/mastery/relief, and the only
 // save write is save.endless.best/runs at game over (tuple merge).
 const END={on:false,score:0,gone:0,lv:1,timer:7,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,refillT:0,refillArmed:true,refills:0,retry:0,prevTapSend:false,seed:0,rng:Math.random,opening:120,
- tier:1,tierF:1,tierCutT:0,lastTierAt:-999,sinceClear:0,runT:0,wave:null,waveT:0,waveGrace:0,stallT:0,stall:false,clearArm:false,walkMul:1,wavesFired:0,tierMaxFired:0,firstClearAt:0,tierAt:{}};
+ tier:1,tierF:1,tierCutT:0,lastTierAt:-999,sinceClear:0,runT:0,wave:null,waveT:0,waveGrace:0,stallT:0,stall:false,clearArm:false,walkMul:1,wavesFired:0,tierMaxFired:0,firstClearAt:0,tierAt:{},
+ convoy:0,convoyT:0,dropCapped:0,lastDrop:null};
 window.__end=END;
 const END_SIDE_L=34,END_SIDE_R=366,END_PARK_X0=53,END_PARK_X1=347;
 function endFitValues(cols,rows){
@@ -2896,6 +2899,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  for(let c=0;c<10&&END.palette.length<8;c++)if(!END.palette.includes(c))END.palette.push(c);
  END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.drops=[];END.refillArmed=true;END.refills=0;END.retry=0;END.prevTapSend=false;
  END.tier=1;END.tierF=1;END.tierCutT=0;END.lastTierAt=-999;END.sinceClear=0;END.runT=0;END.wave=null;END.waveT=0;END.waveGrace=0;END.stallT=0;END.stall=false;END.clearArm=false;END.walkMul=1;END.wavesFired=0;END.tierMaxFired=0;END.firstClearAt=0;END.tierAt={};
+ END.convoy=0;END.convoyT=0;END.dropCapped=0;END.lastDrop=null;
  END.next=[endSpec(),endSpec()];
  started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
  if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
@@ -2912,24 +2916,25 @@ function endHud(){if(!END.on)return;
  if(n&&a){const sym=typeof symOn==='function'&&symOn(),GLYPH=['●','■','▲','◆','★','✚','♥','⬢','☾','◎'];
   const chip=(c,px,op)=>'<span style="display:inline-block;width:'+px+'px;height:'+px+'px;border-radius:3px;background:'+COL[c].c+';vertical-align:-1px'+(op?';opacity:.65':'')+(sym?';color:#fff;font-size:8px;line-height:'+px+'px;text-align:center':'')+'">'+(sym?(GLYPH[c]||''):'')+'</span>';
   const wv=END.wave?END.wave.left+buses.filter(b=>b.endLate).length:0;
-  const key=[n.color,n.cap,a.color,a.cap,END.refill,wv,sym?1:0].join(':');
+  const key=[n.color,n.cap,a.color,a.cap,END.refill,END.convoy,wv,sym?1:0].join(':');
   if(END.hudKey!==key){END.hudKey=key;w.hidden=false;
-   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(wv?' ×'+wv:END.refill>0?' ×'+END.refill:'');
-   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(wv?', wave '+wv+' cars coming':END.refill>0?', refill '+END.refill+' cars coming':''))}
-  const pct=Math.round(END.refill>0?(10-END.refill)*10:Math.max(0,Math.min(100,100*(1-END.timer/endGap()))));
+   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(wv?' ×'+wv:END.convoy>0?' ×'+END.convoy:END.refill>0?' ×'+END.refill:'');
+   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(wv?', wave '+wv+' cars coming':END.convoy>0?', convoy '+END.convoy+' cars coming':END.refill>0?', refill '+END.refill+' cars coming':''))}
+  const pct=Math.round(END.convoy>0?(END_CONVOY_N()-END.convoy)/END_CONVOY_N()*100:END.refill>0?(10-END.refill)*10:Math.max(0,Math.min(100,100*(1-END.timer/endGap()))));
   if(END.hudPct!==pct){END.hudPct=pct;w.style.background='linear-gradient(90deg,rgba(255,210,43,.45) '+pct+'%,rgba(27,35,64,.92) '+pct+'%)'}}
  const o=$('obj');if(o)o.hidden=true;const rq=$('req');if(rq)rq.hidden=true;const rb=$('reliefBtn');if(rb)rb.hidden=true}
 const endInterval=()=>END.lv<=10?Math.max(2.8,9-(END.lv-1)*.7):Math.max(.75,2.8-(END.lv-10)*.18); // past Lv11 arrivals keep speeding up: bay boarding throughput, not finger speed, ends the run
-// Escalation gap (Dec 23 plan, HARDER retune Dec 23 late): base interval
-// (plateau 2.2s, reached at Lv5) x run-time ramp (x0.96 per 10s of run
-// time, 4% steps) x TEMPORARY tier cut (tierF: x0.5 at tier 2, x0.375 at
+// Escalation gap (Dec 23 plan, HARDER retune, pressure-floor retune):
+// base interval (plateau 2.0s, reached at Lv5) x LEVEL ramp (every 4
+// departed cars = +1 level, each level multiplies the gap by 0.97,
+// compounding) x TEMPORARY tier cut (tierF: x0.5 at tier 2, x0.375 at
 // tier 3, lasts 60s of run time then reverts) x late creep (x0.93 per
-// 30s past 5:00 of run time).
+// 30s past 5:00 of run time, the end guarantee).
 // The 0.75s floor holds only in normal play: while a stall is detected
-// or past 5:00 the floor is gone, so arrivals eventually beat the fixed
-// 4-bay boarding throughput and every run ends.
-function endBaseInterval(){const l=END.lv;return l<=10?Math.max(2.2,9-(l-1)*1.7):Math.max(.5,2.2-(l-10)*.18)}
-function endGap(){let f=endBaseInterval()*Math.pow(.96,Math.floor(END.runT/10))*END.tierF;
+// or past 5:00 the floor is gone (0.12s hard min), so arrivals
+// eventually beat the fixed 4-bay boarding throughput and runs end.
+function endBaseInterval(){const l=END.lv;return l<=10?Math.max(2,9-(l-1)*1.75):Math.max(.5,2-(l-10)*.18)}
+function endGap(){let f=endBaseInterval()*Math.pow(.97,END.lv-1)*END.tierF;
  if(END.runT>300)f*=Math.pow(.93,Math.floor((END.runT-300)/30));
  return Math.max(f,(END.stall||END.runT>300)?.12:.75)}
 function endPlace(spec){
@@ -2957,7 +2962,7 @@ function endPlace(spec){
    const depth=canGo(c,occ2,cols,rows)>=0?0:1;
    cands.push({c,depth})}}
  if(!cands.length)return null;
- const maxDepth=END.lv<3?0:1;
+ const maxDepth=END.tier>=2?1:(END.lv<3?0:1); // deep park: tier 2+ may use blocked-in spots
  const pool=cands.filter(x=>x.depth<=maxDepth);
  const tries=pool.length?pool:cands; // depth cap: shallow spots win when they exist
  for(const x of tries){
@@ -2970,6 +2975,10 @@ function endPlace(spec){
   }
   const[cxp]=busCenter(c);
   x.score=x.depth*25-(total?empty/total:0)*42+Math.min(Math.abs(cxp-END_SIDE_L),Math.abs(cxp-END_SIDE_R))*.12+END.rng()*64;
+  // Deep park (tier 2+): prefer the back rows, far from the bays at the
+  // top of the board, and spots that are blocked in, so every exit path
+  // is longer and passes more parked cars. Endless placement only.
+  if(END.tier>=2){const ny=clamp((busCenter(c)[1]-L.boardTop)/Math.max(1,LH-L.boardTop),0,1);x.score-=x.depth*40+ny*36}
  }
  tries.sort((a,b)=>a.score-b.score);
  if(motionStill()){const x=tries.find(x=>x.depth<=maxDepth)||tries[0];if(x){x.c.route=null;return x.c}return null}
@@ -2999,11 +3008,32 @@ function endPlace(spec){
 let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
 const DROP_X=343;
 const LANE_X=175.5; // campaign bus stop: fixed BUS LANE anchor under the open bays, same spot on every level
+const END_QCAP=260; // queue visual cap: standing riders past index 260 in a feeder line are never drawn (p_game3 draw)
 function dropRiderObjs(b,riders){
  // endless riders are minted here; campaign riders arrive pre-made with
  // their feeder (fi), group (g) and luggage tags intact
  if(riders)return riders;
- const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi:feeders.findIndex(f=>f.side>0),j:END.rng(),mv:0});
+ const fi=feeders.findIndex(f=>f.side>0);
+ if(!END.on){const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi,j:END.rng(),mv:0});return out}
+ // Endless (J, Dec 23 late): every bus drop-off delivers FOUR cars'
+ // worth of people, grouped by color so the groups can fill 4 cars:
+ // the arriving car itself, the next queued spec, and two fresh specs.
+ // The queue visual cap binds: a group is delivered whole only while
+ // it fits under the cap (standing riders in the line plus riders
+ // already riding in on earlier coaches); withheld riders are counted
+ // in END.dropCapped, never silently dropped.
+ const specs=[{color:b.color,cap:b.cap}];
+ if(END.next[1])specs.push({color:END.next[1].color,cap:END.next[1].cap});
+ while(specs.length<4){const s=endSpec();specs.push({color:s.color,cap:s.cap})}
+ const F=feeders[fi];
+ let room=END_QCAP-(F?F.q.filter(q=>q.wk===undefined).length:0);
+ for(const d of DROPS)room-=(d.riders||[]).length;
+ const out=[];let capped=0;
+ for(const s of specs){
+  if(s.cap<=room){room-=s.cap;for(let k=0;k<s.cap;k++)out.push({c:s.color,fi,j:END.rng(),mv:0})}
+  else capped+=s.cap}
+ END.dropCapped+=capped;
+ END.lastDrop={groups:specs,total:out.length,capped};
  return out}
 function spawnDropRiders(d){
  const rid=d.riders||[];
@@ -3251,6 +3281,18 @@ function endGraceHold(){
  if(buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap)||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))))return true;
  return sendableExists()&&!sendableExists(true)}
 const END_TIER_N=[0,8,14,20],END_TIER_PTS=[0,25,50,100];
+// Pressure floor (J, Dec 23 late): the lot may never sit sparse. The
+// floor is 10 cars at tier 1, +3 per tier (13 / 16). Below it a convoy
+// launches immediately, with no interval wait; interval arrivals are
+// convoys too (3 cars, 5 from tier 2, 0.35s stagger), so after the
+// opening cars never arrive one at a time. The old refill-at-5 is
+// subsumed: the floor always fires first (END.refill stays 0).
+function END_FLOOR(){return 10+3*Math.max(0,END.tier-1)}
+function END_CONVOY_N(){return END.tier>=2?5:3}
+function endStartConvoy(dt){
+ END.convoy=END_CONVOY_N();END.convoyT=.35;
+ if(endArrive()){END.convoy--;if(END.convoy<=0)END.timer=endGap()}
+ else if(!endGraceHold())END.grace+=Math.max(.35,dt||0)}
 function endFireWave(tier,bonus,advance,soft){
  END.wave={tier,left:END_TIER_N[tier],soft:!!soft};END.waveT=0;END.waveGrace=0;END.wavesFired++;
  END.tierMaxFired=Math.max(END.tierMaxFired,tier);
@@ -3274,15 +3316,15 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);END.runT+=d
   for(const b of buses){if((b.st==='leave'||b.st==='gone')&&b.load>=b.cap&&!END.seen.has(b.id)){
   END.seen.add(b.id);END.gone++;END.score+=b.cap;
   END.timer+=END.lv<11?.4:Math.max(0,.4-(END.lv-10)*.08); // departure relief fades past Lv11
-  const nl=1+Math.floor(END.gone/10);
+  const nl=1+Math.floor(END.gone/4); // level ramp: +1 level every 4 departed cars
   if(nl>END.lv){END.lv=nl;toast('∞ Lv '+nl,1200);sfx('full');END.timer=Math.max(END.timer,3)}}}
  const lot=endLotCount();
  if(lot>0&&END.gone>0)END.clearArm=true;
  if(lot>8){END.stallT=0;END.stall=false}
  else if(!END.wave){END.stallT+=dt;if(END.stallT>5)END.stall=true} // stalled (lot <=8): gap floor removed until the lot refills (endGap)
  // One spawn authority (plan gotcha 1): while a tier wave is queued or
- // landing, interval arrivals and the refill are suppressed; the wave
- // replaces both for its cycle.
+ // landing, convoys, the pressure floor and the interval are all
+ // suppressed; the wave replaces them for its cycle.
  if(END.wave){
   END.waveT-=dt;
   if(END.waveT<=0){END.waveT=.35; // convoy stagger
@@ -3298,31 +3340,28 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);END.runT+=d
   endFireWave(END.tier,true,END.runT-END.lastTierAt>=90);
  }else if(END.stallT>=25||END.sinceClear>=60){
   endFireWave(END.tier,false,false,true); // anti-stall: <=8 cars for 25s, or no clear for 60s at any lot level, forces the pending wave; no bonus, no advance, soft landing
+ }else if(END.convoy>0){
+  // A convoy is landing: one car every 0.35s until it is done. A car
+  // that cannot place holds the convoy at the gate on the same grace
+  // rule as waves; the floor and the interval stay silent meanwhile
+  // (one spawn authority).
+  END.convoyT-=dt;
+  if(END.convoyT<=0){
+   if(endArrive()){END.convoy--;END.convoyT=.35;END.grace=0;if(END.convoy<=0)END.timer=endGap()}
+   else{END.convoyT=.35;if(!endGraceHold())END.grace+=Math.max(.35,dt);
+    if(END.grace>2.5&&!END.over)endOver('Lot Full')}}
+ }else if(lot<END_FLOOR()){
+  endStartConvoy(dt); // pressure floor: convoy now, no interval wait
  }else{
- if(END.refill<=0&&lot>5)END.refillArmed=true;
- if(END.refill<=0&&END.refillArmed&&lot<=5&&!END.over){
-  END.refill=10;END.refillT=0;END.refillArmed=false;END.refills++;END.grace=0;
-  toast('🚗×10',1100);sfx('full')}
- if(END.refill>0){
-  END.refillT-=dt;
-  if(END.refillT<=0){
-   if(endArrive()){END.refill--;END.refillT=.5;END.grace=0;
-    if(END.refill<=0)END.timer=endGap()}
-   else{END.refillT=.35;if(!endGraceHold())END.grace+=.35; // no clean spot yet: hold at gate, retry
-    if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
- else{
   END.timer-=dt;
-  if(END.timer<=0){END.retry=(END.retry||0)-dt;let arrived=false;
-   if(END.retry<=0){END.retry=.35;arrived=endArrive()}
-   if(arrived)END.grace=0;else{if(!endGraceHold())END.grace+=dt;END.timer=0;
-    if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
+  if(END.timer<=0)endStartConvoy(dt); // interval arrivals are convoys too, never single cars
  }
  endHud()}
 function endlessCheck(dt){if(!END.on||END.over)return;
  // Faster end detection (J, Dec 22): leaving car only blocks while it
  // still holds its bay; riders still filing from feeders into ring space
  // are not a jam; gridlock is called after 1s, not 3s.
- const busy=DROPS.length>0||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
+ const busy=DROPS.length>0||END.convoy>0||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
  const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)));
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
@@ -5966,7 +6005,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 37fc2f</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 5f8aa8</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -6309,7 +6348,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='37fc2f';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='5f8aa8';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}

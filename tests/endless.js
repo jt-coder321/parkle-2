@@ -1,6 +1,7 @@
 'use strict';
-// Endless real game (v5.56): Level 120 opening, Tetris arrivals, refill,
-// escalation, beige/lanes, no boosts/VIP/buy/belt/swap, honest local
+// Endless real game (v5.56): Level 120 opening, Tetris arrivals,
+// pressure-floor convoys, escalation, beige/lanes, no
+// boosts/VIP/buy/belt/swap, honest local
 // best, and Priority #1: campaign progress byte-identical throughout.
 const fs = require('fs'), path = require('path');
 let fails = 0;
@@ -82,9 +83,11 @@ for (const [lv, want] of [[1, 9], [10, 2.8], [11, 2.62], [20, 1.0], [30, 0.75]])
 G.startEndless(777);
 for (let i = 0; i < 10; i++) G.buses.push({id: 900 + i, st: 'gone', load: 8, cap: 8, color: 0, len: 4});
 G.END.timer = 999; G.endlessTick(0.01);
-ok(G.END.gone === 10 && G.END.score === 80 && G.END.lv === 2, '10 departed x 8 riders = 80pts, Lv2 (1pt/rider)');
+ok(G.END.gone === 10 && G.END.score === 80 && G.END.lv === 3, '10 departed x 8 riders = 80pts, Lv3 (level every 4 departed, 1pt/rider)');
 
-// Refill: 10 at 5, staggered, no chain, re-arms for a second refill.
+// Pressure floor: below 10 lot cars convoys of 3 launch immediately
+// until the lot is back at the floor; the old refill-at-5 is subsumed
+// (END.refill stays 0), and arrivals never come one at a time.
 G.startEndless(999);
 const cutTo5 = () => { const lot = G.buses.filter(b => b.st === 'lot');
   lot.slice(5).forEach(b => { G.cellsOf(b).forEach(([x, y]) => G.occ[y * G.lv.cols + x] = -1); b.st = 'gone'; b.load = 0; }); };
@@ -93,15 +96,15 @@ let arrivals = 0, lastLot = 5;
 for (let t = 0; t < 8; t += 0.1) { G.endlessTick(0.1);
   const lot = G.buses.filter(b => b.st === 'lot').length;
   if (lot > lastLot) arrivals += lot - lastLot; lastLot = lot; }
-ok(arrivals === 10 && lastLot === 15 && G.END.refills === 1 && G.END.refill === 0, 'refill: exactly 10 arrivals at 5 lot cars (5→15)');
-ok(G.buses.filter(b => b.st === 'lot').every(b => G.endParkOk(b)), 'refill cars beige-only, lanes clear');
+ok(arrivals === 6 && lastLot === 11 && G.END.refill === 0, 'pressure floor: 5 -> two convoys of 3 -> 11, no refill, no singles');
+ok(G.buses.filter(b => b.st === 'lot').every(b => G.endParkOk(b)), 'floor cars beige-only, lanes clear');
 G.END.timer = 999;
 for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
-ok(G.END.refills === 1, 'no chain-refill while lot > 5');
+ok(G.buses.filter(b => b.st === 'lot').length === 11, 'no chain convoy while lot >= floor');
 cutTo5(); G.END.timer = 999;
 for (let t = 0; t < 8; t += 0.1) G.endlessTick(0.1);
-ok(G.END.refills === 2, 'second clear triggers second refill');
-ok(campaign() === before, 'campaign still byte-identical after refills');
+ok(G.buses.filter(b => b.st === 'lot').length === 11, 'second dip below the floor refires convoys');
+ok(campaign() === before, 'campaign still byte-identical after floor convoys');
 
 // Gridlocked after 1.0s of true jam, not before.
 G.startEndless(31337);
@@ -169,7 +172,8 @@ ok(dropCar.dropWait === 1, 'car waits off-board during drop-off');
 G.endlessTick(0.6);
 ok(G.END.drops[0].phase === 1 && Math.abs(G.END.drops[0].x - 343) < 2, 'bus stops at blue pad (x343 right strip, below bays)');
 const qAfter = G.feeders.reduce((a, F) => a + F.q.length, 0);
-ok(qAfter - qBefore === dropCar.cap, 'riders exit at pad to back of queue (' + dropCar.cap + ')');
+ok(qAfter - qBefore === G.END.lastDrop.total && G.END.lastDrop.groups.length === 4 && G.END.lastDrop.groups[0].cap === dropCar.cap,
+  'bus drops 4 cars worth of riders at pad to back of queue (' + G.END.lastDrop.total + ', first group = the car itself)');
 for (let i = 0; i < 40 && G.END.drops.length; i++) G.endlessTick(0.1);
 ok(G.END.drops.length === 0 && !dropCar.dropWait, 'bus exits left, car released to park');
 
