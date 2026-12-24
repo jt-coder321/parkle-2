@@ -6,19 +6,29 @@
 // spots. Clearing every wave car pays +25 x N points and a ~3s
 // breather (quick pop on the Lv pill, no panel) before the next wave.
 // No arrivals between waves except the anti-stall trickle (a wave
-// uncleared after 75s takes one extra car every 15s). Level = wave
-// number. A wave car that cannot be placed after the 2.5s grace ends
-// the run (Lot Full). Difficulty is puzzle depth, never speed:
-// dependency chains and color/bay traps grow with N, and from wave 3
-// every wave is solver-verified zero-slack (exactly one first move
-// survives; any wrong boarding move dead-ends the wave). Cars per
-// wave 8 + 2(N-1) capped at 24; coaches (24) join at wave 4, double
-// buses (40) at wave 7; deep park from wave 4. Points only, no coins,
-// no boosts/VIP/buy/belt/swap. Campaign progress is never touched:
-// the only save writes are save.endless at game over (tuple merge);
-// the wave-mode best lives in its own key (parkle2.endv3).
+// uncleared after 75s takes one extra car every 15s, its riders
+// joining the BACK of the queue). Level = wave number. A wave car
+// that cannot be placed after the 2.5s grace ends the run (Lot
+// Full). Difficulty is puzzle depth, never speed: dependency chains
+// and color/bay traps grow with N, and EVERY wave — wave 1 included,
+// no on-ramp — is solver-verified zero-slack under QUEUE rules
+// (exactly one first move survives; any wrong boarding move
+// dead-ends the wave; random play clears under 5%).
+// QUEUE (J, Dec 24): riders stand in ONE line in drop order, split
+// into one group per car. Only the front 4 groups in the line can
+// board (one per bay): riders of later groups wait in the feeder
+// line and never step onto the loop until their group reaches the
+// front 4. The generator sets the queue order deliberately — the
+// front groups usually belong to blocked payoff cars, so the bays
+// must be spent on their unfillable blockers first. Cars per wave
+// 8 + 2(N-1) capped at 24; coaches (24) join at wave 4, double
+// buses (40) at wave 7; deep park from wave 4. Points only, no
+// coins, no boosts/VIP/buy/belt/swap. Campaign progress is never
+// touched: the only save writes are save.endless at game over
+// (tuple merge); the queue-mode best lives in its own key
+// (parkle2.endv4); endv3/endv2 bests show as Old rules in Ranks.
 const END={on:false,score:0,gone:0,lv:1,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,seed:0,rng:Math.random,opening:120,
- phase:'idle',waveN:0,waveDef:null,nextDef:null,waveArr:[],arriveT:0,waveTarget:0,playT:0,trickleT:0,popT:0,waveGrace:0,
+ phase:'idle',waveN:0,waveDef:null,nextDef:null,waveArr:[],arriveT:0,waveTarget:0,playT:0,trickleT:0,popT:0,waveGrace:0,qGroups:null,
  runT:0,walkMul:1,genMs:0,relaxed:false,drops:[],dropCapped:0,lastDrop:null,
  colFrom:'#ffd23c',colCur:'#ffd23c',colDraw:'#ffd23c',colT:1,hudKey:null,hudPct:null};
 window.__end=END;
@@ -82,10 +92,41 @@ function waveSpecs(n,rng){
  if(n>=7&&K>=8&&!specs.some(s=>s.len===7)){specs[K-2].len=7;specs[K-2].cap=40}
  return specs}
 function waveSpecOne(n){const s=waveSpecs(n,END.rng);return s[Math.floor(END.rng()*s.length)]}
-// --- abstract solver: lot set (bitmask) + 4 single bays + FIFO rider
-// queue (color runs). Boarding resolves deterministically: the front
-// rider group boards a matching bay car; a bay car departs at cap.
+// --- abstract solver: lot set (bitmask) + 4 single bays + the wave
+// QUEUE as an ordered list of rider groups (one group per car, in
+// drop order). QUEUE RULE (J, Dec 24): only the front 4 groups that
+// still have riders can board — a bay car draws riders from the
+// earliest active group of its color (riders are fungible by color,
+// exactly like the live engine), and departs at cap. Boarding
+// resolves deterministically to a fixpoint after every baying.
 function waveRuns(queue){const runs=[];for(const c of queue){const l=runs[runs.length-1];if(l&&l.c===c)l.n++;else runs.push({c,n:1})}return runs}
+// Queue groups in drop order: one group per car, EXCEPT split
+// cars, whose riders form two clusters — the first half at the
+// car's order position, the second half at the very back of the
+// line. A split car bayed early fills only halfway and then clogs
+// its bay until the whole line ahead of its second cluster has
+// boarded: that is what makes a wrong early bay unrecoverable
+// instead of self-healing as the window slides.
+function waveGroupsOf(cars,order,splitSet){
+ const groups=[],tail=[];
+ for(const ci of order){
+  const c=cars[ci];
+  if(splitSet&&splitSet.has(ci)&&c.cap>=4){
+   const first=Math.ceil(c.cap/2);
+   groups.push({car:ci,c:c.color,n:first});tail.push({car:ci,c:c.color,n:c.cap-first})}
+  else groups.push({car:ci,c:c.color,n:c.cap})}
+ return groups.concat(tail)}
+// Split candidates per layout: the payoffs and the lead segment's
+// mid blockers split first (a bayed mid blocker that can only
+// half-fill is the clog that kills deviations), then the other
+// segments' deepest blockers too, then no splits.
+function waveSplitSets(segs,K){
+ const payoffs=segs.map(s=>s[s.length-1]);
+ let lead=segs[0];for(const s of segs)if(s.length>lead.length)lead=s;
+ const leadMid=lead.slice(0,-2);
+ const deepOthers=segs.filter(s=>s!==lead).map(s=>s[s.length-2]).filter(ci=>ci!==undefined);
+ return[new Set([...payoffs,...leadMid]),new Set([...payoffs,...leadMid,...deepOthers]),new Set()]}
+function waveActiveIdx(groups,rem){const out=[];for(let g=0;g<groups.length&&out.length<4;g++)if(rem[g]>0)out.push(g);return out}
 function waveOcc(cars,mask,cols,rows){const o=new Array(cols*rows).fill(-1);
  for(let i=0;i<cars.length;i++)if(mask&(1<<i))cellsOf(cars[i]).forEach(([x,y])=>{o[y*cols+x]=i});return o}
 function waveExitable(ctx,cars,mask,cols,rows){
@@ -94,72 +135,71 @@ function waveExitable(ctx,cars,mask,cols,rows){
  for(let i=0;i<cars.length;i++)if((mask&(1<<i))&&canGo(cars[i],o,cols,rows)>=0)out.push(i);
  if(ctx.cache.size>6000)ctx.cache.clear();
  ctx.cache.set(mask,out);return out}
-function waveResolve(cars,runs,st){
+function waveResolve(cars,groups,st){
  for(;;){
-  if(st.ri>=runs.length)return;
-  const fc=runs[st.ri].c;let moved=false;
+  const act=waveActiveIdx(groups,st.rem);let moved=false;
   for(let s=0;s<4;s++){const bi=st.bays[s];if(bi<0)continue;const car=cars[bi];
-   if(car.color!==fc||st.loads[bi]>=car.cap)continue;
-   const take=Math.min(car.cap-st.loads[bi],runs[st.ri].n-st.ro);
-   st.loads[bi]+=take;st.ro+=take;
-   if(st.ro>=runs[st.ri].n){st.ri++;st.ro=0}
-   if(st.loads[bi]>=car.cap)st.bays[s]=-1;
-   moved=true;break}
+   if(st.loads[bi]>=car.cap)continue;
+   for(const g of act){
+    if(groups[g].c!==car.color||st.rem[g]<=0)continue;
+    const take=Math.min(car.cap-st.loads[bi],st.rem[g]);
+    st.loads[bi]+=take;st.rem[g]-=take;
+    if(st.loads[bi]>=car.cap)st.bays[s]=-1;
+    moved=true;break}}
   if(!moved)return}}
-function waveSolve(cars,queue,cap){
+function waveStateKey(st){return st.mask+'|'+st.bays.join(',')+'|'+st.bays.map(b=>b<0?0:st.loads[b]).join(',')+'|'+st.rem.join(',')}
+function waveSolve(cars,groups,cap){
  const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1;
- const runs=waveRuns(queue),ctx={cache:new Map()};
+ const ctx={cache:new Map()};
  let nodes=0;const CAP=cap||60000,dead=new Set();
- const key=st=>st.mask+'|'+st.bays.join(',')+'|'+st.bays.map(b=>b<0?0:st.loads[b]).join(',')+'|'+st.ri+':'+st.ro;
  function dfs(st){
   if(st.mask===0&&st.bays[0]<0&&st.bays[1]<0&&st.bays[2]<0&&st.bays[3]<0)return true;
   if(++nodes>CAP)return false;
-  const k=key(st);if(dead.has(k))return false;
+  const k=waveStateKey(st);if(dead.has(k))return false;
   const free=st.bays.indexOf(-1);let any=false;
   if(free>=0){
    for(const i of waveExitable(ctx,cars,st.mask,cols,rows)){
-    const ch={mask:st.mask&~(1<<i),bays:st.bays.slice(),loads:st.loads.slice(),ri:st.ri,ro:st.ro};
-    ch.bays[free]=i;ch.loads[i]=0;waveResolve(cars,runs,ch);
+    const ch={mask:st.mask&~(1<<i),bays:st.bays.slice(),loads:st.loads.slice(),rem:st.rem.slice()};
+    ch.bays[free]=i;ch.loads[i]=0;waveResolve(cars,groups,ch);
     if(dfs(ch)){any=true;break}}}
   if(!any)dead.add(k);
   return any}
  const firstMoves=waveExitable(ctx,cars,FULL,cols,rows),survivors=[];
  for(const i of firstMoves){
-  const ch={mask:FULL&~(1<<i),bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),ri:0,ro:0};
-  ch.bays[0]=i;waveResolve(cars,runs,ch);
+  const ch={mask:FULL&~(1<<i),bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),rem:groups.map(g=>g.n)};
+  ch.bays[0]=i;waveResolve(cars,groups,ch);
   if(dfs(ch))survivors.push(i);
   if(nodes>CAP)break}
  return{win:survivors.length>0,survivors,firstMoves,nodes,capped:nodes>CAP}}
-function waveLine(cars,queue){
+function waveLine(cars,groups){
  const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1;
- const runs=waveRuns(queue),ctx={cache:new Map()};
+ const ctx={cache:new Map()};
  let nodes=0;const CAP=120000,dead=new Set();
- const key=st=>st.mask+'|'+st.bays.join(',')+'|'+st.bays.map(b=>b<0?0:st.loads[b]).join(',')+'|'+st.ri+':'+st.ro;
  function dfs(st,path){
   if(st.mask===0&&st.bays[0]<0&&st.bays[1]<0&&st.bays[2]<0&&st.bays[3]<0)return path;
   if(++nodes>CAP)return null;
-  const k=key(st);if(dead.has(k))return null;
+  const k=waveStateKey(st);if(dead.has(k))return null;
   const free=st.bays.indexOf(-1);
   if(free>=0){
    for(const i of waveExitable(ctx,cars,st.mask,cols,rows)){
-    const ch={mask:st.mask&~(1<<i),bays:st.bays.slice(),loads:st.loads.slice(),ri:st.ri,ro:st.ro};
-    ch.bays[free]=i;ch.loads[i]=0;waveResolve(cars,runs,ch);
+    const ch={mask:st.mask&~(1<<i),bays:st.bays.slice(),loads:st.loads.slice(),rem:st.rem.slice()};
+    ch.bays[free]=i;ch.loads[i]=0;waveResolve(cars,groups,ch);
     const r=dfs(ch,path.concat(i));if(r)return r}}
   dead.add(k);return null}
- const root={mask:FULL,bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),ri:0,ro:0};
+ const root={mask:FULL,bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),rem:groups.map(g=>g.n)};
  return dfs(root,[])}
-function waveRandom(cars,queue,trials,rng){
- const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1,runs=waveRuns(queue),ctx={cache:new Map()};
+function waveRandom(cars,groups,trials,rng){
+ const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1,ctx={cache:new Map()};
  let wins=0;
  for(let t=0;t<trials;t++){
-  const st={mask:FULL,bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),ri:0,ro:0};
+  const st={mask:FULL,bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),rem:groups.map(g=>g.n)};
   let won=false;
   for(let step=0;step<100;step++){
    if(st.mask===0&&st.bays.every(b=>b<0)){won=true;break}
    const free=st.bays.indexOf(-1);if(free<0)break;
    const ex=waveExitable(ctx,cars,st.mask,cols,rows);if(!ex.length)break;
    const i=ex[Math.floor(rng()*ex.length)];
-   st.mask&=~(1<<i);st.bays[free]=i;st.loads[i]=0;waveResolve(cars,runs,st)}
+   st.mask&=~(1<<i);st.bays[free]=i;st.loads[i]=0;waveResolve(cars,groups,st)}
   if(won)wins++}
  return wins/trials}
 function wavePeelOrder(cars,rng){
@@ -168,47 +208,55 @@ function wavePeelOrder(cars,rng){
  while(mask){const ex=waveExitable(ctx,cars,mask,cols,rows);if(!ex.length)return null;
   const i=ex[Math.floor(rng()*ex.length)];order.push(i);mask&=~(1<<i)}
  return order}
-// Blocking depth via the solution order pi: a car's depth is 0 if it
-// exits with the full set parked, else 1 + the deepest car whose
-// departure finally unblocks it (the critical blockers in the
-// pi-prefix that must leave before it first becomes exitable). Cars
-// sharing one exit corridor are all critical, and a payoff car boxed
-// behind an earlier segment's deep car chains through it — so the
-// average grows as the lot densifies with wave number.
-function waveChainDepth(cars,pi){
+// Blocking structure via the solution order pi: a car's depth is 0
+// if it exits with the full set parked, else 1 + the deepest car
+// whose departure finally unblocks it. The critical blockers of a
+// car are the pi-prefix cars whose individual return re-blocks it.
+// Cars sharing one exit corridor are all critical, and a payoff car
+// boxed behind an earlier segment's deep car chains through it —
+// cross-segment dependence is what the queue trap order is built
+// from (waveTrapOrder).
+function waveBlockMap(cars,pi){
  const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1;
- const pos=new Array(K);pi.forEach((ci,i)=>{pos[ci]=i});
- const depth=new Array(K).fill(0);
+ const depth=new Array(K).fill(0),blockers=Array.from({length:K},()=>new Set());
  const exitIn=(i,set)=>{const o=waveOcc(cars,set,cols,rows);return canGo(cars[i],o,cols,rows)>=0};
  for(let p=0;p<K;p++){
   const i=pi[p];
-  if(exitIn(i,FULL)){depth[i]=0;continue}
+  if(exitIn(i,FULL))continue;
   // smallest pi-prefix whose removal makes i exitable
-  let set=FULL,pref=[];
+  let set=FULL;const pref=[];
   for(let q=0;q<p;q++){set&=~(1<<pi[q]);pref.push(pi[q]);if(exitIn(i,set))break}
   let d=1;
   for(const j of pref){
    const set2=set|(1<<j); // put j back: if i is blocked again, j was critical
-   if(!exitIn(i,set2))d=Math.max(d,depth[j]+1)}
+   if(!exitIn(i,set2)){blockers[i].add(j);d=Math.max(d,depth[j]+1)}}
   depth[i]=d}
- let s=0;for(let i=0;i<K;i++)s+=depth[i];return s/K}
-// Wave layout = chain segments, placed in solution order under a
-// corridor-protection rule: a new car may never make an earlier car
-// un-exitable at its solution moment (the set present when it
-// leaves: everything except its own predecessors). That keeps the
-// segment order pi a valid exit order by construction, while later
-// cars remain free to crowd earlier corridors and to be blocked by
-// earlier cars themselves (cross-segment depth). Segment 1 is placed
-// first, in the open lot, so its chain is always a clean tile.
-// A segment is usually a TILE — a line of same-facing cars spaced a
-// car-length apart, so each blocks the next nose-to-tail (the
-// engine's exit band reaches 3 cells ahead of the nose). If no tile
-// fits, the segment's cars scatter into legal spots that keep the
-// rule. The queue runs [X,b3,b2,b1] per segment: bay the blockers
-// (3 bays), then X (4th bay) — X's group is at the front, so X fills
-// and departs, then the blockers fill in reverse. The bays are
-// exactly saturated at the peak, so ANY other car bayed before X
-// departs clogs the bays and dead-ends the wave.
+ return{depth,blockers}}
+function waveChainDepth(cars,pi){
+ const{depth}=waveBlockMap(cars,pi);
+ let s=0;for(let i=0;i<depth.length;i++)s+=depth[i];return s/depth.length}
+// Wave layout = chain segments (chunks of a column stack's peel
+// order), placed under a corridor-protection rule: a new car may
+// never make an earlier car un-exitable at its solution moment (the
+// set present when it leaves: everything except its own
+// predecessors). That keeps the segment order pi a valid exit order
+// by construction, while later cars remain free to crowd earlier
+// corridors and to be blocked by earlier cars themselves
+// (cross-segment depth). A segment is a line of same-facing cars
+// spaced a car-length apart in a column, so each blocks the next
+// nose-to-tail (the engine's exit band reaches 3 cells ahead of the
+// nose); the segment's LAST car in peel order is its payoff (X),
+// the cars ahead of it are its blockers.
+// QUEUE TRAP (front-4 rules): the queue leads with the segments'
+// payoff groups — cars that cannot even reach a bay until their
+// blockers are bayed — while the blockers' own groups sit beyond
+// the front-4 window, unboardable. Freeing a payoff takes all 4
+// bays at the peak (3 unfillable blockers + the payoff), so any
+// other car bayed first clogs the bays and dead-ends the wave.
+// waveGen tries several queue orders per layout (payoffs-first with
+// blockers in segment order or reverse segment order, biggest
+// segment first, and the per-segment cascade) and keeps the first
+// order the solver verifies as zero-slack.
 function waveGroups(K){
  if(K<=12){const groups=[];for(let s=0;s<K;){const sz=K-s===5?3:Math.min(4,K-s);groups.push(sz);s+=sz}return groups}
  const sizes=[4,4];let R=K-8;
@@ -228,25 +276,35 @@ function wavePlaceSegs(specs,rng){
  const totalLen=specs.reduce((a,sp)=>a+sp.len+1.3,0);
  const minCols=specs.length<=8?2:specs.length<=12?2:specs.length<=18?3:4;
  const nCols=Math.max(2,Math.min(5,Math.max(minCols,Math.ceil(totalLen/34))));
- const colLadder={2:[11,17],3:[9,13,19],4:[9,13,17,21],5:[9,12,15,18,21]};
+ // ladders are 4 apart (3 at five columns): a car's exit band is 6
+ // cells wide, so a neighbour column's cars CAN sit in the band —
+ // stacks lean on each other (cross-blocking) instead of standing
+ // independent. Two independent stacks can each be solved first,
+ // which is exactly the slack the queue trap must not allow.
+ const colLadder={2:[10,14],3:[9,13,17],4:[9,13,17,21],5:[9,12,15,18,21]};
  const colX=colLadder[nCols];
  const order=specs.map((sp,i)=>i);
  for(let i=order.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const t=order[i];order[i]=order[j];order[j]=t}
- // on-ramp waves keep a few cars loose (parked free, depth 0); the
- // loose share shrinks to zero as waves grow, so average blocking
- // depth rises with the wave number
- const looseN=specs.length<=8?4:specs.length<=10?3:specs.length<=12?2:specs.length<=16?2:0;
+ // SUPER HARD EVERYWHERE (J, Dec 24): no loose cars at any wave —
+ // every car is dealt into a stack chain, wave 1 included. There is
+ // no on-ramp: the first wave is built to the same zero-slack bar
+ // as every later wave.
+ const looseN=0;
  const looseSpecs=order.slice(order.length-looseN),stackOrder=order.slice(0,order.length-looseN);
  const stacks=colX.map(x=>({x,dir:-1,cursor:0,cars:[],span:0}));
  // fill stacks toward a target car count that grows with the wave
  // (longer stacks = longer chains = deeper puzzles); the span budget
- // still caps a stack when the cars are big
- const stackTarget=specs.length<=12?4:specs.length<=16?5:6;
+ // still caps a stack when the cars are big. Small waves fill the
+ // fullest stack first (sequential fill): one long stack of 5 gives
+ // the queue trap a segment that can saturate all 4 bays.
+ const stackTarget=specs.length<=12?5:specs.length<=16?5:6;
+ const seqFill=specs.length<=12;
  let dealN=0;
  for(const gi of stackOrder){
   const spec=specs[gi];
   const open=stacks.map((st,i)=>i).filter(i=>stacks[i].cars.length<stackTarget&&stacks[i].span+spec.len+1.3<=37);
-  const cand=(dealN<4&&stacks[0].span+spec.len+1.3<=37)?[0]:(open.length?open.sort((a,b)=>stacks[a].span-stacks[b].span):stacks.map((st,i)=>i).sort((a,b)=>stacks[a].span-stacks[b].span));
+  const byPref=(a,b)=>seqFill?stacks[b].cars.length-stacks[a].cars.length||stacks[a].span-stacks[b].span:stacks[a].span-stacks[b].span;
+  const cand=(dealN<4&&stacks[0].span+spec.len+1.3<=37)?[0]:(open.length?open.sort(byPref):stacks.map((st,i)=>i).sort(byPref));
   dealN++;
   let done=false;
   for(const ci of cand){
@@ -285,82 +343,224 @@ function wavePlaceSegs(specs,rng){
  const segs=[];
  for(const st of stacks){
   if(!st.cars.length)continue;
-  let rest=st.cars.slice();
-  if(!segs.length&&rest.length>=4){segs.push(rest.slice(0,4));rest=rest.slice(4)}
-  while(rest.length){const sz=rest.length===5?3:Math.min(4,rest.length);segs.push(rest.slice(0,sz));rest=rest.slice(sz)}}
+  segs.push(...waveChunks(st.cars))}
  for(const gi of loosePlaced)segs.push([gi]);
  return{cars:placed,segs,pi:segs.flat()}}
-// Segment colors: distinct inside a segment, every segment's X color
-// unique across segments, and no other car uses the first segment's
-// X color — rider fungibility must not leak the trap.
-function waveAssignColors(cars,segs,rng){
- const pool=END.palette.slice(0,Math.max(4,Math.min(8,3+Math.floor(segs.length*4/3))));
+// Split one stack's peel order into queue segments (a segment's
+// last car is its payoff, the rest are its blockers). Prefer a
+// segment of 5 first at every wave size: with the deepest blocker
+// inside the front-4 window, the other 3 blockers bayed stuck +
+// the payoff's bay saturate all 4 bays, so any foreign car bayed
+// first makes the payoff unreachable. Never leave a remainder
+// of 1.
+function waveChunks(list){
+ const out=[];let rest=list.slice();
+ while(rest.length){const L=rest.length;
+  const sz=L<=4?L:L===5?5:L===6?3:L-5===1?3:5;
+  out.push(rest.slice(0,sz));rest=rest.slice(sz)}
+ return out}
+// Segment colors, assigned per queue order (frontCars = the first
+// 4 groups of the order being scored): the front-4 cars get 4
+// DISTINCT colors (hard rule — if a later car shared a front car's
+// color, its riders could drain the front group and free a bay
+// early, leaking the trap). Beyond that, colors are kept globally
+// distinct whenever the 11-color pool covers the wave (waves 1-2
+// always): with every car a unique color, no bayed car can ever
+// drain another car's group. For bigger waves the fallbacks prefer,
+// in order: globally fresh, non-front, segment-distinct — rider
+// fungibility must not leak the trap.
+function waveAssignColors(cars,segs,rng,frontCars){
+ const pool=END.palette.slice(0,Math.min(END.palette.length,Math.max(8,cars.length)));
+ const frontSet=new Set(frontCars||[]),frontColors=new Set(),usedAll=new Set();
+ const take=banned=>{
+  const opts=pool.filter(c=>!banned.has(c));
+  if(!opts.length)return null;
+  const c=opts[Math.floor(rng()*opts.length)];usedAll.add(c);return c};
+ for(const ci of frontSet){
+  const c=take(new Set([...usedAll,...frontColors]))??pool.find(c=>!frontColors.has(c))??pool[0];
+  cars[ci].color=c;frontColors.add(c);usedAll.add(c)}
  const xColors=[];
  for(const seg of segs){
-  const avail=pool.filter(c=>!xColors.includes(c));
-  const xc=avail[Math.floor(rng()*avail.length)];xColors.push(xc);
-  cars[seg[seg.length-1]].color=xc;
-  const used=new Set([xc]);
+  const xcCar=waveSegX(seg);
+  if(frontSet.has(xcCar)){xColors.push(cars[xcCar].color);continue}
+  const xc=take(new Set([...usedAll,...frontColors]))??take(new Set([...xColors,...frontColors]))??take(new Set(xColors))??pool[0];
+  cars[xcCar].color=xc;xColors.push(xc);usedAll.add(xc)}
+ for(const seg of segs){
+  const used=new Set([cars[waveSegX(seg)].color]);
   for(let i=0;i<seg.length-1;i++){
-   const opts=pool.filter(c=>!used.has(c)&&c!==xColors[0]);
-   const c=opts.length?opts[Math.floor(rng()*opts.length)]:pool.filter(c=>c!==xColors[0])[0];
-   cars[seg[i]].color=c;used.add(c)}}}
-// Rider/arrival order: segment by segment — the front car's group
-// first, then its blockers in reverse bay order (b3,b2,b1), exactly
-// the order the cascade consumes them.
+   const ci=seg[i];
+   if(frontSet.has(ci)){used.add(cars[ci].color);continue}
+   const c=take(new Set([...usedAll,...frontColors]))??take(new Set([...used,...frontColors]))??take(new Set(used))??pool.find(c=>c!==xColors[0])??pool[0];
+   cars[ci].color=c;used.add(c);usedAll.add(c)}}}
+// Queue orders (car indices in drop order = group order = arrival
+// order). A segment's payoff X is its last car in peel order; its
+// blockers are the cars ahead of it. Candidates tried per layout:
+//  paySeg  — every payoff first (segment order), then each
+//            segment's blockers in reverse peel order, segments in
+//            order: the current segment's blockers cascade first
+//            once its payoff departs.
+//  payRev  — payoffs first, blockers in REVERSE segment order: the
+//            first segment's blockers sit deepest in the line, so
+//            its payoff's bay saturation is the tightest (the
+//            two-segment case).
+//  payBig  — payoffs first with the biggest segment leading.
+//  segCat  — the per-segment cascade [X, blockers reversed] per
+//            segment, concatenated (the pre-queue order; kept as
+//            diversity for cross-blocked layouts).
+function waveSegX(seg){return seg[seg.length-1]}
+function waveSegBlockersRev(seg){const out=[];for(let i=seg.length-2;i>=0;i--)out.push(seg[i]);return out}
+function waveOrderPay(segs,segOrder){
+ const A=[];
+ for(const si of segOrder)A.push(waveSegX(segs[si]));
+ for(const si of segOrder)A.push(...waveSegBlockersRev(segs[si]));
+ return A}
 function waveQueueOrder(placed,segs){
  const A=[];
- for(const seg of segs){A.push(seg[seg.length-1]);for(let i=seg.length-2;i>=0;i--)A.push(seg[i])}
+ for(const seg of segs){A.push(waveSegX(seg));A.push(...waveSegBlockersRev(seg))}
+ return A}
+function waveOrderCandidates(placed,wp){
+ const segs=wp.segs,idx=segs.map((s,i)=>i),rev=idx.slice().reverse();
+ const big=idx.slice().sort((a,b)=>segs[b].length-segs[a].length||a-b);
+ const orders=[waveTrapOrder(placed,wp),waveOrderPay(segs,idx),waveOrderPay(segs,rev),waveOrderPay(segs,big),waveQueueOrder(placed,segs)];
+ const seen=new Set(),out=[];
+ for(const A of orders){const k=A.join(',');if(!seen.has(k)){seen.add(k);out.push(A)}}
+ return out}
+// Trap order, built from the layout's actual blocking DAG: the
+// front of the queue is the lead payoff (the payoff with the most
+// critical blockers), then the other payoffs by blocker count,
+// then SHIELD cars — deep cars of other segments that are blocked
+// by the lead segment's cars, so they cannot even reach a bay until
+// the lead segment resolves. The front 4 groups therefore belong
+// only to cars that are stuck behind the lead segment, while the
+// lead blockers' groups sit beyond the window: freeing the lead
+// payoff needs all 4 bays at once (its unfillable blockers + the
+// payoff), and any foreign car bayed first makes that impossible.
+// After the front: the lead blockers in reverse peel order (they
+// cascade once the payoff departs), then each remaining segment's
+// blockers in reverse peel order, segment by segment.
+function waveTrapOrder(placed,wp){
+ const segs=wp.segs,{depth,blockers}=waveBlockMap(placed,wp.pi);
+ const pay=segs.map(s=>waveSegX(s));
+ let lead=0;
+ for(let s=1;s<segs.length;s++)if(blockers[pay[s]].size>blockers[pay[lead]].size)lead=s;
+ const leadCars=new Set(segs[lead]),used=new Set(),A=[];
+ const push=ci=>{if(!used.has(ci)){used.add(ci);A.push(ci)}};
+ push(pay[lead]);
+ const restPay=pay.filter((c,s)=>s!==lead).sort((a,b)=>blockers[b].size-blockers[a].size||depth[b]-depth[a]);
+ for(const c of restPay){if(A.length>=4)break;push(c)}
+ if(A.length<4){
+  const shields=[];
+  for(let i=0;i<placed.length;i++){
+   if(used.has(i)||leadCars.has(i))continue;
+   let hit=0;for(const j of blockers[i])if(leadCars.has(j))hit++;
+   if(hit>0)shields.push(i)}
+  shields.sort((a,b)=>depth[b]-depth[a]||blockers[b].size-blockers[a].size);
+  for(const c of shields){if(A.length>=4)break;push(c)}}
+ // a size-5+ lead segment NEEDS its deepest blocker inside the
+ // window: it is the one blocker that fills to open the payoff's
+ // bay (the other 3 sit stuck). Deviation-safe because a foreign
+ // stuck car + the 3 stuck blockers fill all 4 bays before it can
+ // ever be bayed.
+ if(A.length<4&&segs[lead].length>=5)push(segs[lead][segs[lead].length-2]);
+ if(A.length<4){
+  const rest=placed.map((c,i)=>i).filter(i=>!used.has(i)&&!leadCars.has(i)).sort((a,b)=>depth[b]-depth[a]||blockers[b].size-blockers[a].size);
+  for(const c of rest){if(A.length>=4)break;push(c)}}
+ for(const ci of waveSegBlockersRev(segs[lead]))push(ci);
+ for(let s=0;s<segs.length;s++){
+  if(s===lead)continue;
+  push(pay[s]);
+  for(const ci of waveSegBlockersRev(segs[s]))push(ci)}
+ for(const ci of wp.pi)push(ci);
  return A}
 function waveMinDepth(n){return n<=1?0:n===2?0.9:n===3?1.0:n<=5?1.5:n<=7?1.6:n<=9?1.7:1.75}
-// Generate one wave: candidate layouts are scored with the solver.
-// Waves 1-2 (on-ramp): a perfect line must exist and random play must
-// clear under 15% of the time. Waves 3+: ZERO SLACK — exactly one
-// first move may survive (and at least two first moves must exist, so
-// a wrong tap is always available to make) and random play clears
-// under 5%. A candidate that misses the bar is re-placed, never
-// shipped loose; if every try misses, the tightest winnable candidate
-// is used and flagged relaxed so tests can see it.
+// Generate one wave: candidate layouts x queue orders are scored
+// with the solver under QUEUE rules. EVERY wave is ZERO SLACK
+// (super hard everywhere, J Dec 24): a perfect line must exist,
+// exactly one first move may survive (and at least two first moves
+// must exist, so a wrong tap is always available to make), and
+// random play must clear under 5%. A candidate that misses the bar
+// is re-placed, never shipped loose; if every try misses, the
+// tightest winnable candidate is used and flagged relaxed so tests
+// can see it.
 function waveGen(n){
- const t0=Date.now(),rng=END.rng,tries=n>=12?90:n>=8?60:40;
- let fallback=null;
+ const t0=Date.now(),rng=END.rng,tries=n>=12?90:n>=8?60:n>=4?60:80;
+ let fallback=null,fallbackRc=Infinity;
+ // colors are assigned per order on a snapshot of the layout: the
+ // front-4 distinctness rule depends on which order is being scored.
+ // Each order is then scored under each split candidate; the
+ // fewest-survivors scoring wins the order.
+ const consider=(placed,wp,A)=>{
+  const cars=placed.map(c=>({...c}));
+  waveAssignColors(cars,wp.segs,rng,A.slice(0,4));
+  let best=null;
+  for(const ss of waveSplitSets(wp.segs,cars.length)){
+   const groups=waveGroupsOf(cars,A,ss);
+   const sol=waveSolve(cars,groups);
+   if(sol.capped||!sol.win)continue;
+   const queue=[];for(const g of groups)for(let k=0;k<g.n;k++)queue.push(g.c);
+   const rec={n,cars,queue,groups,order:A.slice(),pi:wp.pi,depth:waveChainDepth(cars,wp.pi),survivors:sol.survivors.slice(),firstMoves:sol.firstMoves.slice(),nodes:sol.nodes,relaxed:false};
+   if(!best||rec.survivors.length<best.survivors.length)best=rec;
+   if(rec.survivors.length===1)break}
+  return best};
+ // score one order of one layout; returns the record when it
+ // passes the full bar (caller returns it), else null. Fallback
+ // tracking is a side effect. Random play is verified in two
+ // stages on small waves (cheap prefilter, then a 2000-trial
+ // confirmation): the generator scores many candidates, so a
+ // single short measurement can be selection luck that an outside
+ // re-measure exposes. lastSurv1 records whether the current
+ // layout produced any one-survivor candidate at all.
+ let lastSurv1=false;
+ const score=(placed,wp,A)=>{
+  const rec=consider(placed,wp,A);
+  if(!rec)return null;
+  const small=rec.cars.length<=12;
+  if(rec.survivors.length===1&&rec.firstMoves.length>=2){
+   lastSurv1=true;
+   let rc=waveRandom(rec.cars,rec.groups,small?300:200,rng);
+   if(small&&rc<=.045)rc=waveRandom(rec.cars,rec.groups,2000,rng);
+   rec.random=rc;
+   if(!fallback||rec.survivors.length<fallback.survivors.length||rc<fallbackRc){fallback=rec;fallbackRc=rc}
+   if(rc>(small?.035:.04))return null;
+   if(rec.depth<waveMinDepth(n))return null;
+   return rec}
+  if(!fallback||rec.survivors.length<fallback.survivors.length){fallback=rec;fallbackRc=Infinity}
+  return null};
+ let mutBudget=140;
  for(let t=0;t<tries;t++){
   const specs=waveSpecs(n,rng),wp=wavePlaceSegs(specs,rng);
   if(!wp)continue;
   const placed=wp.cars;
-  waveAssignColors(placed,wp.segs,rng);
-  const A=waveQueueOrder(placed,wp.segs);
-  const queue=[];for(const ci of A)for(let k=0;k<placed[ci].cap;k++)queue.push(placed[ci].color);
-  const sol=waveSolve(placed,queue);
-  if(sol.capped||!sol.win)continue;
-  const rec={n,cars:placed,queue,order:A,pi:wp.pi,depth:0,survivors:sol.survivors.slice(),firstMoves:sol.firstMoves.slice(),nodes:sol.nodes,tries:t+1,relaxed:false};
-  if(!fallback)fallback=rec;
-  else if(n>=3&&(rec.survivors.length<fallback.survivors.length))fallback=rec;
-  else if(n<3)fallback=rec;
-  if(n>=3){if(sol.survivors.length===1&&sol.firstMoves.length>=2){const rc=waveRandom(placed,queue,200,rng);rec.random=rc;
-    if(rc>.04)continue;
-    rec.depth=waveChainDepth(placed,wp.pi);
-    if(rec.depth<waveMinDepth(n))continue;
-    END.genMs=Date.now()-t0;END.relaxed=false;return rec}}
-  else{const rc=waveRandom(placed,queue,200,rng);rec.random=rc;
-   if(rc>.12)continue;
-   rec.depth=waveChainDepth(placed,wp.pi);
-   if(rec.depth<waveMinDepth(n))continue;
-   END.genMs=Date.now()-t0;END.relaxed=false;return rec}}
- if(fallback){fallback.relaxed=true;fallback.depth=waveChainDepth(fallback.cars,fallback.pi);END.genMs=Date.now()-t0;END.relaxed=true;return fallback}
- // last resort: any winnable column layout, slack unchecked — a wave
- // must always exist (the run can never stall on generation)
+  const orders=waveOrderCandidates(placed,wp);
+  let hit=null;lastSurv1=false;
+  for(const A of orders){hit=score(placed,wp,A);if(hit)break}
+  if(!hit&&(lastSurv1||placed.length>12)&&mutBudget>0){
+   // the layout can be made one-survivor but the stock orders
+   // leave random play too many lines (or, on big waves, no
+   // one-survivor order was found yet): mutate the trap order
+   // and rescore — queue order, not geometry, is what is missing
+   const base=orders[0],cap=Math.min(40,mutBudget);
+   for(let s=0;s<cap&&!hit;s++){
+    mutBudget--;
+    const A=base.slice(),sw=2+Math.floor(rng()*4);
+    for(let k=0;k<sw;k++){const i=Math.floor(rng()*A.length),j=Math.floor(rng()*A.length);const tmp=A[i];A[i]=A[j];A[j]=tmp}
+    hit=score(placed,wp,A)}}
+  if(hit){END.genMs=Date.now()-t0;END.relaxed=false;return hit}}
+ if(fallback){fallback.relaxed=true;END.genMs=Date.now()-t0;END.relaxed=true;return fallback}
+ // last resort: the tightest winnable column layout found in 40
+ // more tries, slack unchecked — a wave must always exist (the
+ // run can never stall on generation)
+ let lastBest=null;
  for(let t=0;t<40;t++){
   const specs=waveSpecs(n,rng),wp=wavePlaceSegs(specs,rng);
   if(!wp)continue;
   const placed=wp.cars;
-  waveAssignColors(placed,wp.segs,rng);
-  const A=waveQueueOrder(placed,wp.segs);
-  const queue=[];for(const ci of A)for(let k=0;k<placed[ci].cap;k++)queue.push(placed[ci].color);
-  const sol=waveSolve(placed,queue);
-  if(sol.capped||!sol.win)continue;
-  END.genMs=Date.now()-t0;END.relaxed=true;
-  return{n,cars:placed,queue,order:A,pi:wp.pi,depth:waveChainDepth(placed,wp.pi),survivors:sol.survivors.slice(),firstMoves:sol.firstMoves.slice(),nodes:sol.nodes,tries:-1,relaxed:true,lastResort:true}}
+  for(const A of waveOrderCandidates(placed,wp)){
+   const rec=consider(placed,wp,A);
+   if(!rec)continue;
+   if(!lastBest||rec.survivors.length<lastBest.survivors.length)lastBest=rec}}
+ if(lastBest){lastBest.relaxed=true;lastBest.lastResort=true;lastBest.tries=-1;
+  END.genMs=Date.now()-t0;END.relaxed=true;return lastBest}
  return null}
 function startEndless(seedOpt){ensureAudio();sfx('ui');
  const keepScene=scene;
@@ -376,10 +576,10 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  const clean={...base,n:120,buses:[],gars:[],bars:[],split:false,arches:[],hard:false,super:false,tilt:false,beach:false,letter:null,
   feats:{gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0},
   queue:[]};
- END.palette=shuffle(END.rng,[0,1,2,3,4,5,6,7]);
+ END.palette=shuffle(END.rng,[0,1,2,3,4,5,6,7,8,9,10]);
  END.on=true;END.score=0;END.gone=0;END.lv=1;END.next=[];END.grace=0;END.over=false;END.seen=new Set();END.drops=[];
  END.phase='idle';END.waveN=0;END.waveDef=null;END.nextDef=null;END.waveArr=[];END.waveTarget=0;END.arriveT=0;END.playT=0;END.trickleT=0;END.popT=0;END.waveGrace=0;
- END.jam=0;END.refill=0;END.dropCapped=0;END.lastDrop=null;END.runT=0;END.walkMul=1;END.genMs=0;END.relaxed=false;
+ END.jam=0;END.refill=0;END.dropCapped=0;END.lastDrop=null;END.runT=0;END.walkMul=1;END.genMs=0;END.relaxed=false;END.qGroups=null;
  END.colFrom=END.colCur=END.colDraw=waveColor(1);END.colT=1;END.hudKey=null;END.hudPct=null;
  started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
  if(keepScene){scene=keepScene;bg=null;wxInit()}
@@ -492,8 +692,9 @@ function dropRiderObjs(b,riders){
  // Endless wave mode: a drop carries exactly the car's own riders
  // — one color group, no extra minting. (The wave coach pre-makes
  // the whole wave's riders and passes them in, returned untouched
- // above; an anti-stall trickle car mints just its own group here.)
- const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi,j:END.rng(),mv:0});return out}
+ // above; an anti-stall trickle car mints just its own group here,
+ // tagged with the group endArriveGo appended at the queue's back.)
+ const out=[];for(let k=0;k<b.cap;k++){const o={c:b.color,fi,j:END.rng(),mv:0};if(b.wgGroup!==undefined)o.wg=b.wgGroup;out.push(o)}return out}
 function spawnDropRiders(d){
  const rid=d.riders||[];
  for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;
@@ -520,6 +721,9 @@ function endArriveGo(specW){
  if(!spot)return false;
  const b={...spot,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:1,drvT:0,jit:0,jx:0,jy:0,brk:0,hub:0,v:0};
  const[cx,cy]=busCenter(b);b.sz=boardSize(b);
+ // anti-stall trickle: the car joins with its riders as a NEW group
+ // at the very back of the wave queue
+ if(END.qGroups){b.wgGroup=END.qGroups.length;END.qGroups.push({c:spec.color,left:spec.cap})}
  b.drvRt=spot.route||null;delete b.route; // reduced motion: no route, parks at once
  b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,4.4):0;
  if(!b.drvRt)b.drv=0; // reduced motion: parked at once, no slide
@@ -733,6 +937,23 @@ function campArrivalRoute(b){
    if(seen.has(kk)&&seen.get(kk)<=node.g)continue;
    seen.set(kk,node.g);push(node)}}
  return null}
+// ===== Wave QUEUE gate (live engine) =====
+// END.qGroups mirrors the generated queue: one entry per car in
+// drop order, left = riders of that group not yet boarded. A group
+// is ACTIVE while it sits among the first 4 groups with riders
+// left. Riders of inactive groups never step from the feeder line
+// onto the loop (the gate sits in updateCrowd's entry pick), so
+// they can never board early; a group, once active, stays active
+// until it is exhausted (the window only slides forward).
+function endGroupActive(gi){
+ const Q=END.qGroups;
+ if(!Q||gi===undefined||gi<0||gi>=Q.length)return true;
+ if(Q[gi].left<=0)return true;
+ let before=0;
+ for(let g=0;g<gi;g++)if(Q[g].left>0)before++;
+ return before<4}
+function endNoteBoard(q){
+ if(END.qGroups&&q.wg!==undefined&&END.qGroups[q.wg]&&END.qGroups[q.wg].left>0)END.qGroups[q.wg].left--}
 const endLotCount=()=>buses.filter(b=>b.st==='lot').length;
 function endGraceHold(){
  if(jumpers.length||anyBoardable())return true;
@@ -761,8 +982,12 @@ function startWave(n){
  END.phase='arrive';END.playT=0;END.trickleT=0;END.arriveT=.2;END.waveGrace=0;
  END.waveBase=END.gone;END.waveTarget=END.gone+(def?def.cars.length:0);
  if(!def){endOver('Lot Full');return}
+ // the live QUEUE: one group per car in drop order; each rider is
+ // tagged with its group (wg) so the feeder gate can hold back every
+ // group past the front 4 (see endGroupActive / updateCrowd)
+ END.qGroups=def.groups.map(g=>({c:g.c,left:g.n}));
  const fi=feeders.findIndex(f=>f.side>0),riders=[];
- for(const ci of def.order)for(let k=0;k<def.cars[ci].cap;k++)riders.push({c:def.cars[ci].color,fi,j:END.rng(),mv:0});
+ def.groups.forEach((g,gi)=>{for(let k=0;k<g.n;k++)riders.push({c:g.c,fi,j:END.rng(),mv:0,wg:gi})});
  END.waveArr=def.order.map(ci=>{
   const c=def.cars[ci];
   const b={x:c.x,y:c.y,dir:c.dir,len:c.len,h:c.h,color:c.color,cap:c.cap,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:0,drvT:0,brk:0,hub:0,v:0,jit:0,jx:c.jx||0,jy:c.jy||0,endLate:1,dropWait:1,waveCar:1};
@@ -805,7 +1030,9 @@ function endlessCheck(dt){if(!END.on||END.over)return;
  // still holds its bay; riders still filing from feeders into ring space
  // are not a jam; gridlock is called after 1s, not 3s.
  const busy=DROPS.length>0||END.phase==='arrive'||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
- const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)));
+ // filing counts only riders who may actually board: a feeder rider
+ // of an inactive queue group is parked by rule, not on its way in
+ const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)&&(q.wg===undefined||endGroupActive(q.wg))));
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
 
@@ -813,10 +1040,15 @@ function endlessCheck(dt){if(!END.on||END.over)return;
 // key, like parkle2.boot): the save gains no fields, and Ranks can show
 // a pre-escalation best with an Old rules label instead of mixing it
 // silently with new-rules runs (plan: score comparability).
-const ENDV_KEY='parkle2.endv3';
-function endNewBest(){try{const v=JSON.parse(localStorage.getItem(ENDV_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?endBestClean(v):null}catch(e){return null}}
+const ENDV_KEY='parkle2.endv4';
+const ENDV3_KEY='parkle2.endv3';
 const ENDV2_KEY='parkle2.endv2';
-function endPrevBest(){try{const v=JSON.parse(localStorage.getItem(ENDV2_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?endBestClean(v):null}catch(e){return null}}
+function endSideBest(key){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?endBestClean(v):null}catch(e){return null}}
+function endNewBest(){return endSideBest(ENDV_KEY)}
+// previous-rules bests (pre-queue waves in endv3, pre-waves in
+// endv2): the better whole tuple of the two, shown as Old rules
+function endPrevBest(){const cands=[endSideBest(ENDV2_KEY),endSideBest(ENDV3_KEY)].filter(Boolean);
+ return cands.reduce((a,b)=>!a||b.score>a.score||(b.score===a.score&&(b.cars>a.cars||(b.cars===a.cars&&b.lv>a.lv)))?b:a,null)}
 function endNoteRun(){try{const prev=endNewBest()||{score:0,cars:0,lv:0},cand={score:END.score,cars:END.gone,lv:END.lv};
  const better=cand.score>prev.score||(cand.score===prev.score&&(cand.cars>prev.cars||(cand.cars===prev.cars&&cand.lv>prev.lv)));
  localStorage.setItem(ENDV_KEY,JSON.stringify(better?cand:prev))}catch(e){}}
@@ -1007,5 +1239,5 @@ function doorExit(b,cx,cy,side,k,cap){
  const dx=cx+fx*along,dy=cy+fy*along;
  return{ix:dx+nx*(bw/2-7),iy:dy+ny*(bw/2-7),ox:dx+nx*(bw/2+8),oy:dy+ny*(bw/2+8)};
 }
-END._wave={gen:waveGen,solve:waveSolve,line:waveLine,random:waveRandom,depth:waveChainDepth,place:wavePlaceSegs,specs:waveSpecs,queueOrder:waveQueueOrder,color:waveColor,sky:waveColor,cars:waveCars,bonus:waveBonus,peel:wavePeelOrder,runs:waveRuns,resolve:waveResolve,
- exitable:(cars,mask)=>waveExitable({cache:new Map()},cars,mask,lv.cols,lv.rows),palette:WAVE_COLORS};
+END._wave={gen:waveGen,solve:waveSolve,line:waveLine,random:waveRandom,depth:waveChainDepth,place:wavePlaceSegs,specs:waveSpecs,queueOrder:waveQueueOrder,orders:waveOrderCandidates,groupsOf:waveGroupsOf,active:endGroupActive,color:waveColor,sky:waveColor,cars:waveCars,bonus:waveBonus,peel:wavePeelOrder,runs:waveRuns,resolve:waveResolve,
+ exitable:(cars,mask)=>waveExitable({cache:new Map()},cars,mask,lv.cols,lv.rows),palette:WAVE_COLORS,assign:waveAssignColors,blockMap:waveBlockMap};
