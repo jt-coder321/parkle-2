@@ -1797,12 +1797,15 @@ function endSpec(){const L=END.lv,r=END.rng;
 // from fewer palette entries so same-color groups form and the bus drops
 // genuinely more riders per car at each tier.
 function endSpecTier(t){const r=END.rng;
- if(t<=1)return endSpec();
+ // HARDER retune: every tier wave car carries +50% riders vs the old
+ // tier loads (bus drops more people at every tier); riders flow
+ // through the same queue the caps always used, so its cap holds.
+ if(t<=1){const s=endSpec();s.cap=Math.round(s.cap*1.5);return s}
  const lens=t===2?[5,6,6,7]:[6,7,7];
  const len=lens[Math.floor(r()*lens.length)];
  const nc=Math.min(END.palette.length,t===2?4:3);
  const color=END.palette[Math.floor(r()*nc)];
- return{len,color,cap:capOf({len,color})}}
+ return{len,color,cap:Math.round(capOf({len,color})*1.5)}}
 function startEndless(seedOpt){ensureAudio();sfx('ui');
  const keepScene=END.on&&typeof scene!=='undefined'?{...scene}:null; // restart/Again keeps the same skin
  END.seed=(seedOpt!==undefined?seedOpt:(globalThis.__endSeed!==undefined?globalThis.__endSeed:(Date.now()^Math.floor(Math.random()*1e9))))>>>0;
@@ -1861,17 +1864,18 @@ function endHud(){if(!END.on)return;
   if(END.hudPct!==pct){END.hudPct=pct;w.style.background='linear-gradient(90deg,rgba(255,210,43,.45) '+pct+'%,rgba(27,35,64,.92) '+pct+'%)'}}
  const o=$('obj');if(o)o.hidden=true;const rq=$('req');if(rq)rq.hidden=true;const rb=$('reliefBtn');if(rb)rb.hidden=true}
 const endInterval=()=>END.lv<=10?Math.max(2.8,9-(END.lv-1)*.7):Math.max(.75,2.8-(END.lv-10)*.18); // past Lv11 arrivals keep speeding up: bay boarding throughput, not finger speed, ends the run
-// Escalation gap (Dec 23 plan, tuning fixes Dec 23 night): base interval
-// x run-time ramp (x0.985 per 10s of run time, ~1.5% steps) x TEMPORARY
-// tier cut (tierF: x0.5 at tier 2, x0.375 at tier 3, lasts 20s of run
-// time then reverts) x late creep (x0.95 per 30s past 8:00 of run time).
+// Escalation gap (Dec 23 plan, HARDER retune Dec 23 late): base interval
+// (plateau 2.2s, reached at Lv5) x run-time ramp (x0.96 per 10s of run
+// time, 4% steps) x TEMPORARY tier cut (tierF: x0.5 at tier 2, x0.375 at
+// tier 3, lasts 60s of run time then reverts) x late creep (x0.93 per
+// 30s past 5:00 of run time).
 // The 0.75s floor holds only in normal play: while a stall is detected
-// or past 8:00 the floor is gone, so arrivals eventually beat the fixed
+// or past 5:00 the floor is gone, so arrivals eventually beat the fixed
 // 4-bay boarding throughput and every run ends.
-function endBaseInterval(){const l=END.lv;return l<=10?Math.max(2.8,9-(l-1)*.7):Math.max(.5,2.8-(l-10)*.18)}
-function endGap(){let f=endBaseInterval()*Math.pow(.985,Math.floor(END.runT/10))*END.tierF;
- if(END.runT>480)f*=Math.pow(.95,Math.floor((END.runT-480)/30));
- return Math.max(f,(END.stall||END.runT>480)?.12:.75)}
+function endBaseInterval(){const l=END.lv;return l<=10?Math.max(2.2,9-(l-1)*1.7):Math.max(.5,2.2-(l-10)*.18)}
+function endGap(){let f=endBaseInterval()*Math.pow(.96,Math.floor(END.runT/10))*END.tierF;
+ if(END.runT>300)f*=Math.pow(.93,Math.floor((END.runT-300)/30));
+ return Math.max(f,(END.stall||END.runT>300)?.12:.75)}
 function endPlace(spec){
  const cols=lv.cols,rows=lv.rows,mask=shapeMask(lv.shape.k,cols,rows);
  const live=buses.filter(b=>b.st==='lot');
@@ -2190,7 +2194,7 @@ function endGraceHold(){
  if(jumpers.length||anyBoardable())return true;
  if(buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap)||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))))return true;
  return sendableExists()&&!sendableExists(true)}
-const END_TIER_N=[0,5,10,15],END_TIER_PTS=[0,25,50,100];
+const END_TIER_N=[0,8,14,20],END_TIER_PTS=[0,25,50,100];
 function endFireWave(tier,bonus,advance,soft){
  END.wave={tier,left:END_TIER_N[tier],soft:!!soft};END.waveT=0;END.waveGrace=0;END.wavesFired++;
  END.tierMaxFired=Math.max(END.tierMaxFired,tier);
@@ -2198,13 +2202,13 @@ function endFireWave(tier,bonus,advance,soft){
  if(bonus){END.score+=END_TIER_PTS[tier];
   fx.push({k:'pts',x:200,y:L.laneY-16,txt:'+'+END_TIER_PTS[tier],t:0,life:1.1});sfx('full')}
  if(advance){
-  // TEMPORARY cut (tuning fix): 20s of run time, then gaps revert.
+  // TEMPORARY cut (tuning fix): 60s of run time, then gaps revert.
   // Tier 2 = x0.5, tier 3 = x0.375 (the stacked value, applied fresh).
-  if(tier===2){END.tierF=.5;END.tierCutT=20}else if(tier>=3){END.tierF=.375;END.tierCutT=20}
+  if(tier===2){END.tierF=.5;END.tierCutT=60}else if(tier>=3){END.tierF=.375;END.tierCutT=60}
   END.tier=Math.min(3,tier+1);END.lastTierAt=END.runT}
  END.walkMul=Math.max(END.walkMul,tier===2?1.25:tier>=3?1.5:1);
  END.clearArm=false;END.stallT=0;END.stall=false;END.sinceClear=0;
- toast(tier===1?'🚗×5':tier===2?'🚗×10':'🚗×15',1100)}
+ toast(tier===1?'🚗×8':tier===2?'🚗×14':'🚗×20',1100)}
 function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);END.runT+=dt;END.sinceClear+=dt;
  if(END.tierCutT>0){END.tierCutT-=dt;if(END.tierCutT<=0){END.tierCutT=0;END.tierF=1}} // temporary tier cut expires
  for(const b of buses)if(b.dropWait)b.drv=1;
@@ -2236,8 +2240,8 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);END.runT+=d
   // A gated clear still lands the pending tier's wave with its bonus,
   // but the tier does not step up and no new cut is applied.
   endFireWave(END.tier,true,END.runT-END.lastTierAt>=90);
- }else if(END.stallT>=45||END.sinceClear>=90){
-  endFireWave(END.tier,false,false,true); // anti-stall: <=8 cars for 45s, or no clear for 90s at any lot level, forces the pending wave; no bonus, no advance, soft landing
+ }else if(END.stallT>=25||END.sinceClear>=60){
+  endFireWave(END.tier,false,false,true); // anti-stall: <=8 cars for 25s, or no clear for 60s at any lot level, forces the pending wave; no bonus, no advance, soft landing
  }else{
  if(END.refill<=0&&lot>5)END.refillArmed=true;
  if(END.refill<=0&&END.refillArmed&&lot<=5&&!END.over){
@@ -4906,7 +4910,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build e81917</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 37fc2f</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5249,7 +5253,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='e81917';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='37fc2f';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
