@@ -71,6 +71,7 @@ const SUITES = [
   {id: 'home-redesign', name: 'VP home redesign (gear/Market chip/Play/Endless live/dock)', cmd: [node, ['tests/home-redesign.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'polished-menus', name: 'Polished menus (one sheet system, pause trim, one name each)', cmd: [node, ['tests/polished-menus.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'wave-arrival', name: 'Wave arrivals: slow cars, capped riders, back of line', cmd: [node, ['tests/wave-arrival.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
+  {id: 'bus-lane', name: 'BUS LANE marking: fixed anchor all levels, layering, no blue pad', cmd: [node, ['tests/bus-lane.js']], cwd: root, timeout: 1200000, tiers: ['full', 'all']},
   {id: 'waves', name: 'Second wave: wave levels played to a win', cmd: [node, ['tests/waves.js']], cwd: root, env: {LV: '100,150,200,500,640,950'}, timeout: 900000, tiers: ['full']},
   {id: 'levels-quick', name: 'Levels 1-60 + every 10th', cmd: [node, ['tests/checkall.js']], cwd: root, env: {QUICK: '1'}, timeout: 900000, tiers: ['quick']},
   {id: 'levels-full', name: 'All 1,000 levels', cmd: [node, ['tests/checkall.js']], cwd: root, timeout: 3600000, tiers: ['full', 'all']},

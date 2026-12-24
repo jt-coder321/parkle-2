@@ -1,7 +1,9 @@
 // Parked-car immutability gate (Dec 23, 2026): once a car is parked in the lot, its cell and
 // drawn pose (x, y, dir, jit, jx, jy) must NEVER change when other cars depart, barriers lift,
 // the Split back lot opens, the window resizes, or new cars arrive. Only the tapped car's own
-// movement may move it, and traffic-light (lt) cars may flip themselves (dir/jit only, never x/y).
+// movement may move it, traffic-light (lt) cars may flip themselves (dir/jit only, never x/y),
+// and a tapped turn car may flip ITSELF around when its way is blocked (busTap -> flip(b),
+// p_game2.js): that is the turn mechanic working on the tapped car, not a re-pose by others.
 // Regression for the Level 128 bug: leaveLot/checkPart/resize used to re-run resettleAllJit(),
 // which re-posed every remaining car against the new board.
 // Usage: node tests/position-immutability.js            levels 1-500, all three orders
@@ -29,12 +31,13 @@ eval(SRC.slice(SRC.indexOf('function solve('),SRC.indexOf('function REALC(')));
 function REALC(n){G.g3=null;G.startLevel(n);return G.NR*G.NLR}
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const pose=b=>[b.x,b.y,b.dir,b.jit,b.jx,b.jy];
-function check(base,viol,n,order,when){
+function check(base,viol,n,order,when,targetId){
  for(const b of G.buses){
   if(b.st!=='lot')continue;
   const p=pose(b),q=base.get(b.id);
   if(!q){base.set(b.id,p);continue} // entrant (wave/garage/bus arrival): joins the baseline as it parks
   if(p[0]!==q[0]||p[1]!==q[1]){viol.push('L'+n+' '+order+' '+when+': car '+b.id+' cell '+q[0]+','+q[1]+' -> '+p[0]+','+p[1]);continue}
+  if(b.id===targetId&&b.turn){base.set(b.id,p);continue} // tapped turn car flipped ITSELF (its own mechanic): re-baseline, cell already checked above
   if(b.lt)continue; // traffic-light cars flip themselves by design: dir/jit may change, cell may not
   if(p[2]!==q[2]||p[3]!==q[3]||p[4]!==q[4]||p[5]!==q[5])
    viol.push('L'+n+' '+order+' '+when+': car '+b.id+' pose dir/jit/jx/jy ['+q.slice(2)+'] -> ['+p.slice(2)+']');
@@ -60,11 +63,11 @@ function playOrder(n,order,seq){
   }
   if(!target){step(240);if(++idle>14)break;continue}
   idle=0;const st0=target.st;G.busTap(target.id);
-  check(base,viol,n,order,'tap'+(taps+1)+' immediate');
+  check(base,viol,n,order,'tap'+(taps+1)+' immediate',target.id);
   if(target.st!==st0){
    taps++;stall=0;
    step(340); // garage rollouts, wave/bus arrivals and the split-open all fire within this window
-   check(base,viol,n,order,'tap'+taps+' settled');
+   check(base,viol,n,order,'tap'+taps+' settled',target.id);
    if(order==='solver')si++;
   }else{step(160);if(++stall>10)break} // bumped or no bay: let boarding clear, but do not spin
  }
