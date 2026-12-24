@@ -1903,7 +1903,7 @@ function endPlace(spec){
 // level RNG is consumed and nothing is saved. A long coach drives in
 // from the right along the south lane below the bays (its body never
 // crosses a bay, a parking spot, a parked car, the queue or the crowd),
-// stops at the blue pad, riders step off and walk to the very back of
+// stops at the painted BUS LANE marking, riders step off and walk to the very back of
 // their queue line, the coach exits left along the same lane, and only
 // then does the arrival car drive in and park on a route that avoids
 // every parked car / garage / barrier (campArrivalRoute). If a wave
@@ -1912,6 +1912,7 @@ function endPlace(spec){
 // and DROP_STATS.fallback counts it; riders/queue logic is identical.
 let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
 const DROP_X=343;
+const LANE_X=175.5; // campaign bus stop: fixed BUS LANE anchor under the open bays, same spot on every level
 function dropRiderObjs(b,riders){
  // endless riders are minted here; campaign riders arrive pre-made with
  // their feeder (fi), group (g) and luggage tags intact
@@ -1924,7 +1925,7 @@ function spawnDropRiders(d){
  for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
  rid.forEach((q,k)=>{
   const F=feeders[q.fi]||feeders[feeders.length-1]||feeders[0];
-  const px=DROP_X-18+(k%5)*9; // spread along the coach door side
+  const px=(d.stopX===undefined?DROP_X:d.stopX)-18+(k%5)*9; // spread along the coach door side
   q.seq=++seqMax;q.wk=0;q.wdel=k*.13;q.wstage=0;
   q.wx=384;q.wy=L.laneY-26;q.sx=px;q.sy=L.laneY-9;
   q.wpx=px;q.wpy=L.laneY-9;q.x=px;q.y=L.laneY-9;
@@ -1933,7 +1934,7 @@ function spawnDropRiders(d){
 function endDropRiders(b,px){spawnDropRiders({b,riders:dropRiderObjs(b,null)})}
 function dropQueue(b,riders,preRouted){
  b.dropWait=1;b.drv=1;
- const d={b,riders:dropRiderObjs(b,riders),preRouted:!!preRouted,t:0,phase:-1,x:452,stopX:DROP_X,
+ const d={b,riders:dropRiderObjs(b,riders),preRouted:!!preRouted,t:0,phase:-1,x:452,stopX:END.on?DROP_X:LANE_X,
   color:b.color,cap:b.cap,wait:0,
   veh:{len:7,color:b.color,cap:b.cap,dropBus:1,st:'drive',v:0,hub:0,brk:0}};
  DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
@@ -1987,16 +1988,38 @@ function dropTick(dt){
    if(d.t>.3+d.cap*.015){d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
    else{d.t+=dt;continue}}
   if(d.phase===2){d.t+=dt;const k=Math.min(1,d.t/.6);
-   d.x=DROP_X+(-70-DROP_X)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
+   d.x=d.stopX+(-70-d.stopX)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
    if(k>=1)d.phase=3}}
  DROPS=DROPS.filter(d=>d.phase<3);END.drops=DROPS}
 function endDropTick(dt){dropTick(dt)}
+function busLanePaint(cx,cy,w,h,bright){
+ ctx.save();
+ const a=bright?1:.55,x=cx-w/2,y=cy-h/2;
+ ctx.lineWidth=2;
+ // worn white border: short perimeter segments with deterministic per-segment alpha
+ const seg=9,gap=1.5,step=seg+gap,edges=[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]];
+ let d0=0;
+ for(const[x0,y0,x1,y1]of edges){
+  const len=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/len,uy=(y1-y0)/len;
+  for(let d=0;d<len;d+=step){
+   const e=Math.min(seg,len-d);if(e<=0)continue;
+   const v=Math.sin((d0+d)*127.1)*43758.5453,frac=v-Math.floor(v);
+   ctx.strokeStyle=`rgba(246,247,242,${a*(.45+.55*Math.abs(frac))})`;
+   ctx.beginPath();ctx.moveTo(x0+ux*d,y0+uy*d);ctx.lineTo(x0+ux*(d+e),y0+uy*(d+e));ctx.stroke()}
+  d0+=len}
+ // yellow curb line along the bottom inside edge
+ ctx.strokeStyle=`rgba(255,196,44,${a})`;ctx.lineWidth=2.5;
+ ctx.beginPath();ctx.moveTo(x+4,y+h-3.5);ctx.lineTo(x+w-4,y+h-3.5);ctx.stroke();
+ ctx.fillStyle=`rgba(246,247,242,${a*.92})`;ctx.font='700 11px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('BUS LANE',cx,cy-1);
+ ctx.restore()}
+function dropPaint(){
+ if(!END.on&&!lv)return;
+ const bright=DROPS.some(d=>d.phase>=0);
+ if(END.on)busLanePaint(DROP_X,L.laneY+5,76,24,bright);
+ else busLanePaint(LANE_X,L.laneY+.5,88,23,bright)}
 function dropDraw(){
- const show=END.on||DROPS.length||(lv&&lv.buses&&lv.buses.some(b=>b.wt));
- if(!show)return;
- // blue drop-off pad on the south lane below the bays, clear of spots/lot
- ctx.save();ctx.fillStyle='rgba(58,132,240,.85)';rr(305,L.laneY-7,76,24,7);ctx.fill();
- ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.setLineDash([6,5]);rr(309,L.laneY-3,68,16,5);ctx.stroke();ctx.setLineDash([]);
+ if(!DROPS.length)return;
+ ctx.save();
  for(const d of DROPS)if(d.phase>=0)drawVehicle(d.veh,d.x,L.laneY+3,Math.PI,54,21,{});
  ctx.restore()}
 function endDrawDrops(){dropDraw()}
@@ -4787,7 +4810,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 6bbbec</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f2b7ff</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5124,7 +5147,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='6bbbec';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='f2b7ff';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5960,6 +5983,7 @@ function render(){
   for(const sy of[-1,1])pool(bl/2+reach*.55,sy*bw*.3,reach*.62,bw*.3,'255,238,170',.17*head);
   pool(-bl/2-3,0,7,bw*.42,'255,60,50',.3*(b.brk||0));
   if(b.rv)pool(-bl/2-4,0,8,bw*.34,'255,255,255',.2)}
+ dropPaint();
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
  const vis=[],rp=RP.length===NR?RP:rowPos(),walk=reduced?0:1;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),q,1])}
@@ -6130,7 +6154,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,startEndless,endHud,endInterval,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,startEndless,endHud,endInterval,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
