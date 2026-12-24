@@ -18,7 +18,7 @@ ok(/\.pmfoot \.bbprim\{flex:1;height:60px/.test(head), 'primary slot 208x60 at 3
 ok(/\.pmfoot\{flex:none;display:flex;gap:12px/.test(head), 'footer gap 12, never scrolls');
 ok(/height:calc\(100dvh - 64px\)/.test(head), 'sheet anchors bottom, board strip on top');
 ok(!/class="pmx"|class="newsx"|class="x back"/.test(g2 + mech + shop), 'no top back/X/Close buttons');
-for (const fn of ['bbFoot(\'home\'', 'bbFoot(\'close\'', 'bbFoot(\'ldback\'', 'bbFoot(\'lvback\'', 'bbFoot(\'rback\'', 'bbFoot(\'sdone\'', 'bbFoot(\'nback\''])
+for (const fn of ['bbFoot(\'home\'', 'bbFoot(\'close\'', 'bbFoot(\'ldback\'', 'bbFoot(\'lvback\'', 'bbFoot(\'sdone\'', 'bbFoot(\'nback\''])
   ok((g2 + mech + shop).includes(fn), 'bottom bar on ' + fn);
 ok(/\.pmbtn\.green\{background:linear-gradient\(180deg,#63e374,#22b84b\)/.test(head), 'one green primary');
 ok(/\.pmbtn\.gold\{background:linear-gradient\(180deg,#ffdc57,#ffb52e\)/.test(head), 'gold = reward');
@@ -26,9 +26,12 @@ ok(/\.pmcard\.ring\{box-shadow:inset 0 0 0 2\.5px #ffb52e/.test(head), 'ready ri
 ok(/\.pmtile\.cur\{[^}]*background:linear-gradient/.test(head) && !/\.pmtile\.cur\{[^}]*transform:scale/.test(head),
   'current tile colored, never scaled');
 
-// Every polished screen opens as pmc.
-for (const fn of ['rewardsMenu', 'spinMenu', 'howToMenu', 'pauseMenu', 'levelBrowserMenu', 'routeMenu'])
+// Every polished screen opens as pmc. District Route is the one approved
+// exception (A2 redesign, J Dec 24 2026): a full-page 'routec' screen with
+// the Play button inside its single card and the burger as its exit.
+for (const fn of ['rewardsMenu', 'spinMenu', 'howToMenu', 'pauseMenu', 'levelBrowserMenu'])
   ok(new RegExp('function ' + fn + '[\\s\\S]*?},\\s*\'pmc\'\\)').test(g2), fn + ' opens polished sheet');
+ok(/function routeMenu[\s\S]*?},\s*'routec'\)/.test(g2), 'routeMenu opens the A2 full-page screen');
 ok(/function leaderMenu[\s\S]*?},\s*'pmc'\)/.test(mech), 'leaderMenu opens polished sheet');
 
 // One name per destination.
@@ -84,8 +87,8 @@ ok(/Play level '\+frontierLevel\(\)/.test(g2), 'Levels Play opens frontier');
 ok(/landmarkHtml\(st\)/.test(g2), 'route keeps real landmark art');
 const route = g2.slice(g2.indexOf('function routeMenu'), g2.indexOf('// ===== Route Fork'));
 ok(!/momLadderHtml/.test(route), 'no Momentum ladder duplicated on Route');
-ok(/reqCardHtml\(\)/.test(route) && /objCard/.test(route) && /mastCard/.test(route),
-  'request/objectives/mastery kept on Route');
+ok(/reqCardHtml\(\)/.test(route) && !/objCard/.test(route) && !/mastCard/.test(route) && /routeplay/.test(route),
+  'A2 Route: request row + in-card Play kept; objectives/mastery cards removed (win screen carries them)');
 
 // How to Play: 3 steps + boosters + More door keeps every mechanic.
 ok(/Tap a vehicle/.test(g2) && /It parks, they board/.test(g2) && /Full\? It drives away/.test(g2),
