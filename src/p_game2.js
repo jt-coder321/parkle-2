@@ -435,7 +435,7 @@ function updateLinesOnly(dt){
     if(q.wstage===0){tx=q.wx;ty=q.wy}else if(q.wstage===1){tx=q.wx;ty=q.ly}else{tx=q.lx;ty=q.ly}
     const dx=tx-q.wpx,dy=ty-q.wpy,d=Math.hypot(dx,dy);
     if(d<2.5){if(q.wstage<2)q.wstage++;else{delete q.wk;delete q.wdel;delete q.wstage;delete q.wx;delete q.wy;delete q.wpx;delete q.wpy;q.x=q.lx;q.y=q.ly;delete q.lx;delete q.ly}}
-    else{const v=(100+q.j*20)*(q.wstage===2?clamp(d/30,.35,1):1),st=Math.min(d,v*dt);q.wpx+=dx/d*st;q.wpy+=dy/d*st}}
+    else{const v=(100+q.j*20)*(END.on?(END.walkMul||1):1)*(q.wstage===2?clamp(d/30,.35,1):1),st=Math.min(d,v*dt);q.wpx+=dx/d*st;q.wpy+=dy/d*st}}
    if(q.wk!==undefined){q.x=q.wpx;q.y=q.wpy}}
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
@@ -582,7 +582,7 @@ function updateStep(dt,realDt){time+=dt;
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
- for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
+ for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*(END.on?(END.walkMul||1):1)*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk; Endless tiers 2-3 walk faster so bigger buses board by volume, not by walker speed (plan gotcha 2) */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play'){checkEnd(dt);if(END.on)endlessTick(dt)}

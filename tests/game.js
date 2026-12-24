@@ -1758,7 +1758,8 @@ function slotCenter(i){return[SLOT_X(i)+(slots[i]&&slots[i].dx||0),L.slotY]}
 // Campaign progress is never touched: startLevel's endless opt skips
 // save.level/analytics/objective/request/mastery/relief, and the only
 // save write is save.endless.best/runs at game over (tuple merge).
-const END={on:false,score:0,gone:0,lv:1,timer:7,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,refillT:0,refillArmed:true,refills:0,retry:0,prevTapSend:false,seed:0,rng:Math.random,opening:120};
+const END={on:false,score:0,gone:0,lv:1,timer:7,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,refillT:0,refillArmed:true,refills:0,retry:0,prevTapSend:false,seed:0,rng:Math.random,opening:120,
+ tier:1,tierF:1,tierCutT:0,lastTierAt:-999,sinceClear:0,runT:0,wave:null,waveT:0,waveGrace:0,stallT:0,stall:false,clearArm:false,walkMul:1,wavesFired:0,tierMaxFired:0,firstClearAt:0,tierAt:{}};
 window.__end=END;
 const END_SIDE_L=34,END_SIDE_R=366,END_PARK_X0=53,END_PARK_X1=347;
 function endFitValues(cols,rows){
@@ -1790,6 +1791,16 @@ function endSpec(){const L=END.lv,r=END.rng;
  const lens=L<2?[4,4,5]:L<4?[4,5,5,6]:L<7?[4,5,6,6,7]:[5,6,6,7,7];
  const len=lens[Math.floor(r()*lens.length)];
  const nc=Math.min(END.palette.length,3+Math.floor((L-1)/2));
+ const color=END.palette[Math.floor(r()*nc)];
+ return{len,color,cap:capOf({len,color})}}
+// Tier wave cars (Dec 23 escalation plan): bigger vehicles, colors drawn
+// from fewer palette entries so same-color groups form and the bus drops
+// genuinely more riders per car at each tier.
+function endSpecTier(t){const r=END.rng;
+ if(t<=1)return endSpec();
+ const lens=t===2?[5,6,6,7]:[6,7,7];
+ const len=lens[Math.floor(r()*lens.length)];
+ const nc=Math.min(END.palette.length,t===2?4:3);
  const color=END.palette[Math.floor(r()*nc)];
  return{len,color,cap:capOf({len,color})}}
 function startEndless(seedOpt){ensureAudio();sfx('ui');
@@ -1825,6 +1836,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  END.palette=[...new Set(opening.map(b=>b.color))];
  for(let c=0;c<10&&END.palette.length<8;c++)if(!END.palette.includes(c))END.palette.push(c);
  END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.drops=[];END.refillArmed=true;END.refills=0;END.retry=0;END.prevTapSend=false;
+ END.tier=1;END.tierF=1;END.tierCutT=0;END.lastTierAt=-999;END.sinceClear=0;END.runT=0;END.wave=null;END.waveT=0;END.waveGrace=0;END.stallT=0;END.stall=false;END.clearArm=false;END.walkMul=1;END.wavesFired=0;END.tierMaxFired=0;END.firstClearAt=0;END.tierAt={};
  END.next=[endSpec(),endSpec()];
  started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
  if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
@@ -1840,25 +1852,39 @@ function endHud(){if(!END.on)return;
  const w=$('wave'),n=END.next[0],a=END.next[1];
  if(n&&a){const sym=typeof symOn==='function'&&symOn(),GLYPH=['●','■','▲','◆','★','✚','♥','⬢','☾','◎'];
   const chip=(c,px,op)=>'<span style="display:inline-block;width:'+px+'px;height:'+px+'px;border-radius:3px;background:'+COL[c].c+';vertical-align:-1px'+(op?';opacity:.65':'')+(sym?';color:#fff;font-size:8px;line-height:'+px+'px;text-align:center':'')+'">'+(sym?(GLYPH[c]||''):'')+'</span>';
-  const key=[n.color,n.cap,a.color,a.cap,END.refill,sym?1:0].join(':');
+  const wv=END.wave?END.wave.left+buses.filter(b=>b.endLate).length:0;
+  const key=[n.color,n.cap,a.color,a.cap,END.refill,wv,sym?1:0].join(':');
   if(END.hudKey!==key){END.hudKey=key;w.hidden=false;
-   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(END.refill>0?' ×'+END.refill:'');
-   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(END.refill>0?', refill '+END.refill+' cars coming':''))}
-  const pct=Math.round(END.refill>0?(10-END.refill)*10:Math.max(0,Math.min(100,100*(1-END.timer/endInterval()))));
+   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(wv?' ×'+wv:END.refill>0?' ×'+END.refill:'');
+   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(wv?', wave '+wv+' cars coming':END.refill>0?', refill '+END.refill+' cars coming':''))}
+  const pct=Math.round(END.refill>0?(10-END.refill)*10:Math.max(0,Math.min(100,100*(1-END.timer/endGap()))));
   if(END.hudPct!==pct){END.hudPct=pct;w.style.background='linear-gradient(90deg,rgba(255,210,43,.45) '+pct+'%,rgba(27,35,64,.92) '+pct+'%)'}}
  const o=$('obj');if(o)o.hidden=true;const rq=$('req');if(rq)rq.hidden=true;const rb=$('reliefBtn');if(rb)rb.hidden=true}
 const endInterval=()=>END.lv<=10?Math.max(2.8,9-(END.lv-1)*.7):Math.max(.75,2.8-(END.lv-10)*.18); // past Lv11 arrivals keep speeding up: bay boarding throughput, not finger speed, ends the run
+// Escalation gap (Dec 23 plan, tuning fixes Dec 23 night): base interval
+// x run-time ramp (x0.985 per 10s of run time, ~1.5% steps) x TEMPORARY
+// tier cut (tierF: x0.5 at tier 2, x0.375 at tier 3, lasts 20s of run
+// time then reverts) x late creep (x0.95 per 30s past 8:00 of run time).
+// The 0.75s floor holds only in normal play: while a stall is detected
+// or past 8:00 the floor is gone, so arrivals eventually beat the fixed
+// 4-bay boarding throughput and every run ends.
+function endBaseInterval(){const l=END.lv;return l<=10?Math.max(2.8,9-(l-1)*.7):Math.max(.5,2.8-(l-10)*.18)}
+function endGap(){let f=endBaseInterval()*Math.pow(.985,Math.floor(END.runT/10))*END.tierF;
+ if(END.runT>480)f*=Math.pow(.95,Math.floor((END.runT-480)/30));
+ return Math.max(f,(END.stall||END.runT>480)?.12:.75)}
 function endPlace(spec){
  const cols=lv.cols,rows=lv.rows,mask=shapeMask(lv.shape.k,cols,rows);
  const live=buses.filter(b=>b.st==='lot');
- const openBefore=new Set(live.filter(b=>canGo(b,occ,cols,rows)>=0).map(b=>b.id));
+ const lateCells=new Set(); // wave cars waiting on their bus: spot held for placement, never written to occ
+ for(const b of live)if(b.endLate)cellsOf(b).forEach(([x,y])=>lateCells.add(y*cols+x));
+ const openBefore=new Set(live.filter(b=>!b.endLate&&canGo(b,occ,cols,rows)>=0).map(b=>b.id));
  const cands=[];
  for(let h=0;h<2;h++)for(const dir of(h?[1,3]:[0,2])){
   const[w,hh]=dims({len:spec.len,h});
   for(let y=0;y+hh<=rows;y++)for(let x=0;x+w<=cols;x++){
    const c={x,y,len:spec.len,h,dir,color:spec.color,cap:spec.cap,st:'lot',jit:0,jx:0,jy:0};
    if(!endParkOk(c))continue;
-   if(!cellsOf(c).every(([cx,cy])=>mask[cy*cols+cx]&&occ[cy*cols+cx]===-1))continue;
+   if(!cellsOf(c).every(([cx,cy])=>mask[cy*cols+cx]&&occ[cy*cols+cx]===-1&&!lateCells.has(cy*cols+cx)))continue;
    const occ2=occ.slice();cellsOf(c).forEach(([cx,cy])=>occ2[cy*cols+cx]=9999);
    let blocks=false;for(const b of live)if(openBefore.has(b.id)&&canGo(b,occ2,cols,rows)<0){blocks=true;break}
    if(blocks)continue;
@@ -1939,8 +1965,9 @@ function dropQueue(b,riders,preRouted){
   veh:{len:7,color:b.color,cap:b.cap,dropBus:1,st:'drive',v:0,hub:0,brk:0}};
  DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
  return d}
-function endArrive(){
- const spec=END.next[0];const spot=endPlace(spec);
+function endArrive(){return endArriveGo(null)}
+function endArriveGo(specW){
+ const spec=specW||END.next[0];const spot=endPlace(spec);
  if(!spot)return false;
  const b={...spot,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:1,drvT:0,jit:0,jx:0,jy:0,brk:0,hub:0,v:0};
  const[cx,cy]=busCenter(b);b.sz=boardSize(b);
@@ -1948,10 +1975,19 @@ function endArrive(){
  b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,4.4):0;
  if(!b.drvRt)b.drv=0; // reduced motion: parked at once, no slide
  b.hd=-Math.PI/2;const p0=b.drvRt?arrivalPose(b):{x:cx,y:cy};b.px=p0.x;b.py=p0.y;
- buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot();
- if(motionStill()||!b.drvRt){endDropRiders(b,343)}
- else dropQueue(b,null,true); // spot reserved; car waits off-board (dropWait)
- END.next.shift();END.next.push(endSpec());END.timer=endInterval();END.grace=0;
+ buses.push(b);
+ if(specW&&b.drvRt&&!motionStill()){
+  // Wave car: its spot is held in endPlace's late set but NOT written to
+  // occ until the bus releases it, so it can never invisibly block a tap
+  // (plan gotcha 3). It drives in the moment the bus lets it go.
+  b.endLate=1;dropQueue(b,null,true);
+ }else{
+  cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot();
+  if(motionStill()||!b.drvRt){endDropRiders(b,343)}
+  else dropQueue(b,null,true); // spot reserved; car waits off-board (dropWait)
+ }
+ if(!specW){END.next.shift();END.next.push(endSpec())}
+ END.timer=endGap();END.grace=0;
  return true}
 
 function dropLaneClear(d){
@@ -1963,8 +1999,18 @@ function dropLaneClear(d){
   if(o.st==='leave'&&o.px>-90&&o.py>L.laneY-34)return false;
   if(o.st==='drive'&&!o.lift&&o.py!==undefined&&o.py<L.boardTop+6&&o.px>270)return false}
  return true}
+function endLateReady(b){
+ // a wave car's held spot: free by construction (nothing else writes it);
+ // just wait until no moving car is passing through it
+ const q=endParkBox(b);
+ for(const o of buses){if(o===b||o.st==='lot'||o.st==='park'||o.st==='gone'||o.px===undefined)continue;
+  const[bl,bw]=vehDrawSize(o,...boardSize(o));
+  if(Math.abs(o.px-q.cx)<(q.x1-q.x0)/2+bl/2&&Math.abs(o.py-q.cy)<(q.y1-q.y0)/2+bw/2)return false}
+ return true}
 function dropReleaseCar(d){
  const b=d.b;b.dropWait=0;d.carPark=1;
+ if(b.endLate){b.endLate=0;
+  if(buses.includes(b)){cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot()}}
  if(d.preRouted){b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
  const rt=motionStill()?null:campArrivalRoute(b);
  if(rt){b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
@@ -1985,7 +2031,8 @@ function dropTick(dt){
     sfx('tap');spawnDropRiders(d)}
    else{d.x-=dt*340;continue}}
   if(d.phase===1){d.veh.brk=Math.max(0,d.veh.brk-dt*3);
-   if(d.t>.3+d.cap*.015){d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
+   if(d.t>.3+d.cap*.015){if(d.b.endLate&&!endLateReady(d.b)){d.t+=dt;continue} // coach holds a beat until the held spot is clear to enter
+    d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
    else{d.t+=dt;continue}}
   if(d.phase===2){d.t+=dt;const k=Math.min(1,d.t/.6);
    d.x=d.stopX+(-70-d.stopX)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
@@ -2143,7 +2190,24 @@ function endGraceHold(){
  if(jumpers.length||anyBoardable())return true;
  if(buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap)||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))))return true;
  return sendableExists()&&!sendableExists(true)}
-function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b of buses)if(b.dropWait)b.drv=1;
+const END_TIER_N=[0,5,10,15],END_TIER_PTS=[0,25,50,100];
+function endFireWave(tier,bonus,advance,soft){
+ END.wave={tier,left:END_TIER_N[tier],soft:!!soft};END.waveT=0;END.waveGrace=0;END.wavesFired++;
+ END.tierMaxFired=Math.max(END.tierMaxFired,tier);
+ if(!END.tierAt[tier])END.tierAt[tier]=Math.round(END.runT*10)/10;
+ if(bonus){END.score+=END_TIER_PTS[tier];
+  fx.push({k:'pts',x:200,y:L.laneY-16,txt:'+'+END_TIER_PTS[tier],t:0,life:1.1});sfx('full')}
+ if(advance){
+  // TEMPORARY cut (tuning fix): 20s of run time, then gaps revert.
+  // Tier 2 = x0.5, tier 3 = x0.375 (the stacked value, applied fresh).
+  if(tier===2){END.tierF=.5;END.tierCutT=20}else if(tier>=3){END.tierF=.375;END.tierCutT=20}
+  END.tier=Math.min(3,tier+1);END.lastTierAt=END.runT}
+ END.walkMul=Math.max(END.walkMul,tier===2?1.25:tier>=3?1.5:1);
+ END.clearArm=false;END.stallT=0;END.stall=false;END.sinceClear=0;
+ toast(tier===1?'🚗×5':tier===2?'🚗×10':'🚗×15',1100)}
+function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);END.runT+=dt;END.sinceClear+=dt;
+ if(END.tierCutT>0){END.tierCutT-=dt;if(END.tierCutT<=0){END.tierCutT=0;END.tierF=1}} // temporary tier cut expires
+ for(const b of buses)if(b.dropWait)b.drv=1;
  const tapSend=sendableExists(true);
  if(tapSend&&!END.prevTapSend&&END.grace>0)END.grace=Math.min(END.grace,1.5); // a newly tappable car always gets a reaction window
  END.prevTapSend=tapSend;
@@ -2153,6 +2217,28 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b
   const nl=1+Math.floor(END.gone/10);
   if(nl>END.lv){END.lv=nl;toast('∞ Lv '+nl,1200);sfx('full');END.timer=Math.max(END.timer,3)}}}
  const lot=endLotCount();
+ if(lot>0&&END.gone>0)END.clearArm=true;
+ if(lot>8){END.stallT=0;END.stall=false}
+ else if(!END.wave){END.stallT+=dt;if(END.stallT>5)END.stall=true} // stalled (lot <=8): gap floor removed until the lot refills (endGap)
+ // One spawn authority (plan gotcha 1): while a tier wave is queued or
+ // landing, interval arrivals and the refill are suppressed; the wave
+ // replaces both for its cycle.
+ if(END.wave){
+  END.waveT-=dt;
+  if(END.waveT<=0){END.waveT=.35; // convoy stagger
+   if(END.wave.left>0){
+    if(endArriveGo(endSpecTier(END.wave.tier))){END.wave.left--;END.waveGrace=0}
+    else{END.waveGrace+=.35;if(END.waveGrace>2.5&&!endGraceHold()&&!END.over){if(END.wave.soft)END.wave.left=0;else endOver('Lot Full')}}}}
+  if(END.wave&&END.wave.left<=0&&!buses.some(b=>b.endLate))END.wave=null;
+ }else if(END.clearArm&&lot===0&&END.gone>0&&!DROPS.length&&END.refill<=0){
+  if(!END.firstClearAt)END.firstClearAt=Math.round(END.runT*10)/10;
+  // Tier gate (tuning fix): at most one tier ADVANCE per 90s of run time.
+  // A gated clear still lands the pending tier's wave with its bonus,
+  // but the tier does not step up and no new cut is applied.
+  endFireWave(END.tier,true,END.runT-END.lastTierAt>=90);
+ }else if(END.stallT>=45||END.sinceClear>=90){
+  endFireWave(END.tier,false,false,true); // anti-stall: <=8 cars for 45s, or no clear for 90s at any lot level, forces the pending wave; no bonus, no advance, soft landing
+ }else{
  if(END.refill<=0&&lot>5)END.refillArmed=true;
  if(END.refill<=0&&END.refillArmed&&lot<=5&&!END.over){
   END.refill=10;END.refillT=0;END.refillArmed=false;END.refills++;END.grace=0;
@@ -2161,7 +2247,7 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b
   END.refillT-=dt;
   if(END.refillT<=0){
    if(endArrive()){END.refill--;END.refillT=.5;END.grace=0;
-    if(END.refill<=0)END.timer=endInterval()}
+    if(END.refill<=0)END.timer=endGap()}
    else{END.refillT=.35;if(!endGraceHold())END.grace+=.35; // no clean spot yet: hold at gate, retry
     if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
  else{
@@ -2170,6 +2256,7 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b
    if(END.retry<=0){END.retry=.35;arrived=endArrive()}
    if(arrived)END.grace=0;else{if(!endGraceHold())END.grace+=dt;END.timer=0;
     if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
+ }
  endHud()}
 function endlessCheck(dt){if(!END.on||END.over)return;
  // Faster end detection (J, Dec 22): leaving car only blocks while it
@@ -2180,10 +2267,19 @@ function endlessCheck(dt){if(!END.on||END.over)return;
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
 
+// New-rules best lives OUTSIDE the parkle2 save (its own localStorage
+// key, like parkle2.boot): the save gains no fields, and Ranks can show
+// a pre-escalation best with an Old rules label instead of mixing it
+// silently with new-rules runs (plan: score comparability).
+const ENDV_KEY='parkle2.endv2';
+function endNewBest(){try{const v=JSON.parse(localStorage.getItem(ENDV_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?endBestClean(v):null}catch(e){return null}}
+function endNoteRun(){try{const prev=endNewBest()||{score:0,cars:0,lv:0},cand={score:END.score,cars:END.gone,lv:END.lv};
+ const better=cand.score>prev.score||(cand.score===prev.score&&(cand.cars>prev.cars||(cand.cars===prev.cars&&cand.lv>prev.lv)));
+ localStorage.setItem(ENDV_KEY,JSON.stringify(better?cand:prev))}catch(e){}}
 function endOver(why){if(!END.on||END.over)return;END.over=true;state='lost';resetHold();sfx('lose');buzz('lose');
  const E=endInit(),prev=E.best;
  const best=END.score>prev.score||(END.score===prev.score&&(END.gone>prev.cars||(END.gone===prev.cars&&END.lv>prev.lv)))?{score:END.score,cars:END.gone,lv:END.lv}:prev;
- E.best=best;E.runs=endInt(E.runs)+1;E.lastAt=Date.now();persist();
+ E.best=best;E.runs=endInt(E.runs)+1;E.lastAt=Date.now();persist();endNoteRun();
  modal(`<div class="pmhead"><h2>∞ ${why}</h2></div><p class="pmsub">⭐ ${END.score.toLocaleString()} · 🚗 ${END.gone} · Lv ${END.lv}</p><div class="pmbody"><div class="pmrows"><div class="pmrow you"><span class="pmrank">∞</span><span class="pmname">Your best</span><span class="pmlv">⭐ ${best.score.toLocaleString()} · 🚗 ${best.cars} · Lv ${best.lv}</span></div><div class="pmrow muted">Shared Endless ranks coming soon</div></div></div>${bbFoot('home','⌂ Home','again','↻ Again')}`,
   a=>{closeModal();if(a==='again')startEndless();else goHome()},'pmc')}
 
@@ -2873,7 +2969,7 @@ function updateLinesOnly(dt){
     if(q.wstage===0){tx=q.wx;ty=q.wy}else if(q.wstage===1){tx=q.wx;ty=q.ly}else{tx=q.lx;ty=q.ly}
     const dx=tx-q.wpx,dy=ty-q.wpy,d=Math.hypot(dx,dy);
     if(d<2.5){if(q.wstage<2)q.wstage++;else{delete q.wk;delete q.wdel;delete q.wstage;delete q.wx;delete q.wy;delete q.wpx;delete q.wpy;q.x=q.lx;q.y=q.ly;delete q.lx;delete q.ly}}
-    else{const v=(100+q.j*20)*(q.wstage===2?clamp(d/30,.35,1):1),st=Math.min(d,v*dt);q.wpx+=dx/d*st;q.wpy+=dy/d*st}}
+    else{const v=(100+q.j*20)*(END.on?(END.walkMul||1):1)*(q.wstage===2?clamp(d/30,.35,1):1),st=Math.min(d,v*dt);q.wpx+=dx/d*st;q.wpy+=dy/d*st}}
    if(q.wk!==undefined){q.x=q.wpx;q.y=q.wpy}}
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
@@ -3020,7 +3116,7 @@ function updateStep(dt,realDt){time+=dt;
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
- for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
+ for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*(END.on?(END.walkMul||1):1)*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk; Endless tiers 2-3 walk faster so bigger buses board by volume, not by walker speed (plan gotcha 2) */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play'){checkEnd(dt);if(END.on)endlessTick(dt)}
@@ -4810,7 +4906,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f2b7ff</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build e81917</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5114,9 +5210,15 @@ let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRe
     const note=document.querySelector('.pmnote');if(note)note.textContent='Your best on this device \u00b7 shared Endless ranks coming soon';
     const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 1 point per rider';
     const form=document.querySelector('.ldform');if(form)form.hidden=true;
-    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+(best.score?'\u2B50 '+best.score.toLocaleString()+' \u00b7 \u{1F697} '+best.cars+' \u00b7 Lv '+best.lv:'No run yet')+'</span></div>'
-     +'<div class="pmrow muted"><span class="pmname">Runs</span><span class="pmlv">'+E.runs+'</span></div>'
-     +'<div class="pmrow muted">Shared Endless ranks coming soon</div>';return}
+    const nb=typeof endNewBest==='function'?endNewBest():null,tup=t=>t.score?'\u2B50 '+t.score.toLocaleString()+' \u00b7 \u{1F697} '+t.cars+' \u00b7 Lv '+t.lv:'No run yet';
+    const nbHas=!!(nb&&(nb.score||nb.cars)),oldAhead=best.score>0&&(!nbHas||best.score>nb.score||(best.score===nb.score&&(best.cars>nb.cars||(best.cars===nb.cars&&best.lv>nb.lv))));
+    let rows='';
+    if(nbHas)rows+='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+tup(nb)+'</span></div>';
+    if(oldAhead)rows+='<div class="pmrow '+(nbHas?'muted':'you')+'"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+tup(best)+' \u00b7 Old rules</span></div>';
+    if(!rows)rows+='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">No run yet</span></div>';
+    rows+='<div class="pmrow muted"><span class="pmname">Runs</span><span class="pmlv">'+E.runs+'</span></div>'
+     +'<div class="pmrow muted">Shared Endless ranks coming soon</div>';
+    const list=$('ldList');if(list)list.innerHTML=rows;return}
    if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
     const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';
@@ -5147,7 +5249,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='f2b7ff';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='e81917';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -6080,6 +6182,7 @@ function render(){
    if(f.gold){const r=(f.r||2.5)*(1+Math.sin(f.t*22)*.35),w=r*.32;ctx.beginPath();ctx.moveTo(f.x,f.y-r);ctx.quadraticCurveTo(f.x,f.y,f.x+r,f.y);ctx.quadraticCurveTo(f.x,f.y,f.x,f.y+r);ctx.quadraticCurveTo(f.x,f.y,f.x-r,f.y);ctx.quadraticCurveTo(f.x,f.y,f.x,f.y-r);ctx.fill();ctx.beginPath();ctx.arc(f.x,f.y,w,0,7);ctx.fill()}
    else{ctx.beginPath();ctx.arc(f.x,f.y,3,0,7);ctx.fill()}ctx.globalAlpha=1}
   else if(f.k==='ring'){const t=f.t/f.life;ctx.globalAlpha=1-t;ctx.strokeStyle=f.c;ctx.lineWidth=3*(1-t)+1;ctx.beginPath();ctx.ellipse(f.x,f.y,10+t*26,6+t*15,0,0,7);ctx.stroke();ctx.globalAlpha=1}
+  else if(f.k==='pts'){const t=f.t/f.life;ctx.save();ctx.globalAlpha=t>.65?(1-t)/.35:1;ctx.font='700 21px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='rgba(27,35,64,.85)';const yy=f.y-t*24;ctx.strokeText(f.txt,f.x,yy);ctx.fillStyle='#ffd02b';ctx.fillText(f.txt,f.x,yy);ctx.restore()}
   else if(f.k==='conf'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r+f.t*8);ctx.fillStyle=f.c;ctx.fillRect(-4,-2,8,4);ctx.restore()}
   else if(f.k==='bst'){const t=f.t/f.life,sc=t<.18?(t/.18)*1.2:t<.3?1.2-(t-.18)*1.6:1,al=t>.7?(1-t)/.3:1,c=BCOL[f.b],S=58;ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,f.y-t*22);ctx.scale(sc,sc);ctx.rotate(Math.sin(t*9)*.06*(1-t));
    ctx.fillStyle='rgba(20,24,40,.25)';rr(-S/2,-S/2+5,S,S,16);ctx.fill();ctx.fillStyle=c[2];rr(-S/2,-S/2+3,S,S,16);ctx.fill();ctx.fillStyle=c[1];rr(-S/2,-S/2,S,S,16);ctx.fill();ctx.fillStyle=c[0];rr(-S/2+3,-S/2+3,S-6,S*.42,12);ctx.fill();ctx.fillStyle=c[1];rr(-S/2+3,-S/2+S*.22,S-6,S*.4,10);ctx.fill();
@@ -6154,7 +6257,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,startEndless,endHud,endInterval,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endInterval,endGap,endSpecTier,endFireWave,endNewBest,endPlace,endArrive,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
