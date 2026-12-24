@@ -1,8 +1,8 @@
 'use strict';
-// Endless escalation (Dec 23 plan + night tuning fixes): clear tiers
-// 1/2/3 with TEMPORARY gap cuts (20s), tier advance gated to one step
-// per 90s, run-time ramp x0.985 per 10s, anti-stall at <=8 cars (45s)
-// or no clear for 90s, no-floor late guarantee, one spawn authority,
+// Endless escalation (Dec 23 plan + HARDER retune): clear tiers
+// 1/2/3 with TEMPORARY gap cuts (60s), tier advance gated to one step
+// per 90s, run-time ramp x0.96 per 10s, anti-stall at <=8 cars (25s)
+// or no clear for 60s, no-floor late guarantee, one spawn authority,
 // wave cars never invisibly blocking (late occ write), old-rules best.
 const fs = require('fs'), path = require('path');
 let fails = 0;
@@ -50,34 +50,35 @@ const clearLot = keep => { const lot = G.buses.filter(b => b.st === 'lot');
 G.startEndless(111);
 E.lv = 1; E.gone = 0; E.tierF = 1; E.runT = 0; E.stall = false;
 ok(Math.abs(G.endGap() - 9) < 1e-9, 'gap at start = 9s base');
-E.runT = 10; ok(Math.abs(G.endGap() - 9 * 0.985) < 1e-9, 'ramp: 10s run time = x0.985 (~1.5%)');
-E.runT = 20; ok(Math.abs(G.endGap() - 9 * 0.985 * 0.985) < 1e-9, 'ramp stacks per 10s of run time');
-E.gone = 500; ok(Math.abs(G.endGap() - 9 * 0.985 * 0.985) < 1e-9, 'ramp ignores departure count');
-E.tierF = 0.5; ok(Math.abs(G.endGap() - 9 * 0.985 * 0.985 * 0.5) < 1e-9, 'tier cut stacks with ramp');
-E.runT = 510; ok(Math.abs(G.endGap() - 9 * Math.pow(0.985, 51) * 0.5 * 0.95) < 1e-9, 'late creep: x0.95 per 30s past 8:00');
+E.runT = 10; ok(Math.abs(G.endGap() - 9 * 0.96) < 1e-9, 'ramp: 10s run time = x0.96 (4%)');
+E.runT = 20; ok(Math.abs(G.endGap() - 9 * 0.96 * 0.96) < 1e-9, 'ramp stacks per 10s of run time');
+E.gone = 500; ok(Math.abs(G.endGap() - 9 * 0.96 * 0.96) < 1e-9, 'ramp ignores departure count');
+E.tierF = 0.5; ok(Math.abs(G.endGap() - 9 * 0.96 * 0.96 * 0.5) < 1e-9, 'tier cut stacks with ramp');
+E.runT = 510; ok(Math.abs(G.endGap() - 9 * Math.pow(0.96, 51) * 0.5 * Math.pow(0.93, 7)) < 1e-9, 'late creep: x0.93 per 30s past 5:00');
+E.lv = 5; E.tierF = 1; E.runT = 0; ok(Math.abs(G.endGap() - 2.2) < 1e-9, 'base gap plateau = 2.2s at Lv5');
 E.lv = 30; E.tierF = 0.01; E.runT = 0; E.stall = false;
 ok(G.endGap() === 0.75, 'normal play floor = 0.75s');
 E.stall = true; ok(G.endGap() === 0.12, 'stall removes the floor (hard min 0.12s)');
-E.stall = false; E.runT = 900; ok(G.endGap() === 0.12, 'past 8:00 the floor is gone for everyone');
+E.stall = false; E.runT = 900; ok(G.endGap() === 0.12, 'past 5:00 the floor is gone for everyone');
 
 // --- tier specs: bigger vehicles, grouped colors ---
 G.startEndless(222);
 let t2 = true, t3 = true;
-for (let i = 0; i < 40; i++) { const s = G.endSpecTier(2); if (![16, 24, 40].includes(s.cap)) t2 = false; }
-for (let i = 0; i < 40; i++) { const s = G.endSpecTier(3); if (![24, 40].includes(s.cap)) t3 = false; }
-ok(t2 && t3, 'tier specs: T2 caps 16/24/40, T3 caps 24/40 (fuller bus)');
+for (let i = 0; i < 40; i++) { const s = G.endSpecTier(2); if (![24, 36, 60].includes(s.cap)) t2 = false; }
+for (let i = 0; i < 40; i++) { const s = G.endSpecTier(3); if (![36, 60].includes(s.cap)) t3 = false; }
+ok(t2 && t3, 'tier specs: T2 caps 24/36/60, T3 caps 36/60 (+50% riders, fuller bus)');
 
 // --- tier cuts (temporary) + walker pace + bonuses via endFireWave ---
 G.startEndless(333);
 G.endFireWave(2, true, true);
-ok(E.tierF === 0.5 && E.tierCutT === 20 && E.walkMul === 1.25 && E.score === 50 && E.tier === 3, 'tier 2 wave: gap x0.5 for 20s, walkers x1.25, +50pts, advances');
+ok(E.tierF === 0.5 && E.tierCutT === 60 && E.walkMul === 1.25 && E.score === 50 && E.tier === 3, 'tier 2 wave: gap x0.5 for 60s, walkers x1.25, +50pts, advances');
 G.endFireWave(3, true, true);
-ok(Math.abs(E.tierF - 0.375) < 1e-9 && E.tierCutT === 20 && E.walkMul === 1.5 && E.score === 150 && E.tier === 3, 'tier 3 wave: gaps at 37.5% for 20s, walkers x1.5, +100pts, tier stays 3');
+ok(Math.abs(E.tierF - 0.375) < 1e-9 && E.tierCutT === 60 && E.walkMul === 1.5 && E.score === 150 && E.tier === 3, 'tier 3 wave: gaps at 37.5% for 60s, walkers x1.5, +100pts, tier stays 3');
 // temporary: the cut expires on run time, gaps revert to ramp-only
 G.startEndless(334);
 G.endFireWave(2, true, true);
 E.tierCutT = 0.05; G.endlessTick(0.1);
-ok(E.tierF === 1 && E.tierCutT === 0, 'tier cut expires after 20s of run time (temporary, not permanent)');
+ok(E.tierF === 1 && E.tierCutT === 0, 'tier cut expires after 60s of run time (temporary, not permanent)');
 // gated: a wave fired without advance applies no cut and does not step up
 G.startEndless(335);
 G.endFireWave(1, true, false);
@@ -89,7 +90,7 @@ E.gone = 5; E.timer = 999; G.endlessTick(0.05); // arm the clear detector
 clearLot(0);
 const scoreBefore = E.score;
 G.endlessTick(0.05);
-ok(E.wave && E.wave.tier === 1 && E.wave.left === 5, 'clear fires tier 1 wave of 5');
+ok(E.wave && E.wave.tier === 1 && E.wave.left === 8, 'clear fires tier 1 wave of 8');
 ok(E.score === scoreBefore + 25, 'tier 1 clear bonus = +25 points (no coins touched)');
 ok(E.tier === 2 && E.firstClearAt > 0 && E.tierAt[1] > 0, 'tier advances to 2, clear timed');
 ok(G.save.coins === 777, 'coins untouched by Endless bonus');
@@ -103,7 +104,7 @@ for (let t = 0; t < 40 && (E.wave || G.buses.some(b => b.endLate)); t += 0.1) {
 }
 landed = G.buses.filter(b => b.st === 'lot').length;
 ok(viol === 0, 'wave cars: zero invisible blockers, zero refill stacking');
-ok(landed === 5 && !E.wave, 'tier 1 convoy fully landed (5 cars), wave closed');
+ok(landed === 8 && !E.wave, 'tier 1 convoy fully landed (8 cars), wave closed');
 ok(G.buses.filter(b => b.st === 'lot').every(b => G.cellsOf(b).every(([x, y]) => G.occ[y * G.lv.cols + x] === b.id)), 'landed wave cars own their occ cells');
 
 // --- tier gate: a clear within 90s of the last advance does not step up ---
@@ -116,22 +117,22 @@ G.endlessTick(0.05);
 ok(E.wave && E.wave.tier === 1 && E.tier === 1, 'gated clear: wave lands but tier does not advance inside 90s');
 ok(E.score === gScore + 25 && E.tierF === 1, 'gated clear: bonus paid, no new cut applied');
 
-// --- anti-stall: 45s at <=8 cars forces the pending wave, no bonus ---
+// --- anti-stall: 25s at <=8 cars forces the pending wave, no bonus ---
 G.startEndless(555);
 E.gone = 3; E.timer = 999; clearLot(6);
 ok(G.buses.filter(b => b.st === 'lot').length === 6, 'stall setup: exactly 6 lot cars');
-E.stallT = 44.9; const sc0 = E.score;
+E.stallT = 24.9; const sc0 = E.score;
 G.endlessTick(0.2);
-ok(E.wave && E.wave.tier === 1 && E.score === sc0, 'stall at 45s forces tier wave, no bonus points');
+ok(E.wave && E.wave.tier === 1 && E.score === sc0, 'stall at 25s forces tier wave, no bonus points');
 ok(E.stall === false && E.stallT === 0, 'stall state resets when the wave fires');
 
-// --- anti-stall: no clear for 90s forces a soft wave at ANY lot level ---
+// --- anti-stall: no clear for 60s forces a soft wave at ANY lot level ---
 G.startEndless(556);
 E.timer = 999;
 ok(G.buses.filter(b => b.st === 'lot').length > 8, 'no-clear setup: lot above the stall threshold');
-E.sinceClear = 89.9; const sc1 = E.score;
+E.sinceClear = 59.9; const sc1 = E.score;
 G.endlessTick(0.2);
-ok(E.wave && E.wave.soft === true && E.score === sc1 && E.tier === 1, 'no clear for 90s: soft wave fires, no bonus, no advance');
+ok(E.wave && E.wave.soft === true && E.score === sc1 && E.tier === 1, 'no clear for 60s: soft wave fires, no bonus, no advance');
 
 // --- old-rules best: side key only, save gains no fields ---
 ok(!('parkle2.endv2' in store), 'no side best before any new-rules run ends');
