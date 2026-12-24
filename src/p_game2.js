@@ -335,7 +335,9 @@ function updateCrowd(dt){
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi,phiDelta=ringV*dt;phi+=phiDelta;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
-   for(let n=0;n<NLR;n++){const q=frontPick(F);if(!q)break;const l=entryLane(r,q);if(l<0)break;const i=r*NLR+l;
+   for(let n=0;n<NLR;n++){const q=frontPick(F);if(!q)break;
+    if(END.on&&q.wg!==undefined&&!endGroupActive(q.wg))break; // Endless queue rule: a group past the front 4 waits in the line; nobody behind it can pass
+    const l=entryLane(r,q);if(l<0)break;const i=r*NLR+l;
     F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.dx=q.x;q.dy=q.y;q.ds=q.dl=undefined;q.ent=1;q.ec=i;q.sx=q.x;q.sy=q.y;q.et=-q.j*.18;q.fF=F;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
@@ -360,7 +362,7 @@ function updateCrowd(dt){
     if(bi<0){if(due)b.gNext=time+.05/BOARD_K;break}
     // a rider about to slip past the exit never waits for the boarding beat: no one rides another lap
     if(!due&&!(cs0(bg)))break;
-    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K/Math.max(1,nAt)}}}
+    const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);if(END.on)endNoteBoard(q);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K/Math.max(1,nAt)}}}
  crowdGather(dt);
  // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
  // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
