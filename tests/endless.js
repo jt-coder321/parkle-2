@@ -1,12 +1,16 @@
 'use strict';
-// Endless PURE WAVES: a run is a sequence of waves. Wave N arrives as
-// one convoy (0.35s stagger, constant), the bus drops exactly the
-// riders for those cars, clear every car -> +25 x N bonus -> ~3s
-// breather (quick pop) -> next wave. No arrivals between waves except
-// the 75s anti-stall trickle. Difficulty is solvability (zero-slack
-// solver-verified layouts), never speed. Wave-mode best lives in the
-// parkle2.endv3 side key; the main save key parkle2 is unchanged and
-// campaign progress stays byte-identical throughout.
+// Endless PURE WAVES + QUEUE: a run is a sequence of waves. Wave N
+// arrives as one convoy (0.35s stagger, constant), the bus drops
+// exactly the riders for those cars, clear every car -> +25 x N
+// bonus -> ~3s breather (quick pop) -> next wave. No arrivals
+// between waves except the 75s anti-stall trickle (its riders join
+// the BACK of the queue). Riders stand in ONE queue in drop order,
+// one group per car; only the front 4 groups can board. Difficulty
+// is solvability (zero-slack solver-verified layouts under queue
+// rules, every wave including wave 1), never speed. Queue-mode best
+// lives in the parkle2.endv4 side key (endv3/endv2 are Old rules);
+// the main save key parkle2 is unchanged and campaign progress stays
+// byte-identical throughout.
 const fs = require('fs'), path = require('path');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
@@ -18,7 +22,10 @@ ok(/id="btnEndless" type="button" aria-label="Endless"><span aria-hidden="true">
 ok(/\$\('btnEndless'\)\.addEventListener\('click'[\s\S]{0,80}startEndless/.test(g2), 'home Endless handler starts a run');
 ok(!/swapCd|next\.reverse|parkle2proto/.test(end), 'no next-car swap, no prototype save key');
 ok(/genLevel\(120\)/.test(end) && /startLevel\(120,\{endless:1,board:clean\}\)/.test(end), 'board scaffold is Level 120');
-ok(/ENDV_KEY='parkle2\.endv3'/.test(end) && /parkle2\.endv2/.test(end), 'wave best in endv3 side key, old best read from endv2');
+ok(/ENDV_KEY='parkle2\.endv4'/.test(end) && /parkle2\.endv3/.test(end) && /parkle2\.endv2/.test(end),
+  'queue-mode best in endv4 side key, old-rules bests read from endv3 + endv2');
+ok(/function endGroupActive/.test(end) && /q\.wg!==undefined&&!endGroupActive\(q\.wg\)/.test(read('src/p_game2.js')),
+  'queue gate: feeder entry refuses riders whose group is past the front 4');
 ok(!/END_FLOOR|endFireWave|endSpecTier|END\.convoy|endInterval|tierF/.test(end), 'PR #118 pressure-floor/tier system fully removed');
 ok(/WAVE_STAGGER=\.35/.test(end) && !/WAVE_STAGGER.*waveN|stagger.*0\.15/.test(end), 'convoy stagger constant 0.35s at every wave');
 ok(/walkMul:1/.test(end) && !/walkMul\s*=\s*1\s*\+/.test(end), 'rider walk pace constant (no per-wave speed scaling)');
@@ -70,6 +77,16 @@ toPlay();
 ok(G.END.phase === 'play' && lotCars().length === 8, 'wave 1 convoy parked: 8 wave cars in the lot');
 ok(qTotal() === G.END.waveDef.cars.reduce((a, c) => a + c.cap, 0),
   'crowd is exactly the wave cars riders (' + qTotal() + '), no extra minting');
+// Live QUEUE state: one group per car in drop order, front 4 active.
+const def0 = G.END.waveDef;
+ok(Array.isArray(G.END.qGroups) && G.END.qGroups.length === def0.groups.length
+  && G.END.qGroups.reduce((a, g) => a + g.left, 0) === def0.cars.reduce((a, c) => a + c.cap, 0),
+  'live queue mirrors the generated groups (drop order, splits included)');
+ok(def0.order.join(',') === [...new Set(def0.groups.map(g => g.car))].join(',')
+  && def0.cars.every((c, ci) => def0.groups.filter(g => g.car === ci).reduce((a, g) => a + g.n, 0) === c.cap),
+  'arrival order = queue (group) order; split groups sum to each car cap');
+ok(W.active(0) === true && (def0.groups.length < 5 || W.active(4) === false),
+  'front-4 window at wave start: group 1 active, group 5 not active');
 ok(G.slots.filter(s => s.k === 'open' && s.open).length === 4, 'exactly 4 open bays');
 ok(els.bar.style.display === 'none', 'booster bar hidden');
 ok(els.lvl.textContent === '∞ Lv 1' && els.mast.textContent === '⭐ 0' && /→/.test(els.wave.innerHTML),
@@ -87,6 +104,14 @@ for (let i = 0; i < 10; i++) G.update(0.1);
 ok(G.END.colCur === '#ff5a4e' && G.END.colDraw === '#ff5a4e',
   'wave 1 sky tint target + settled tint are palette red #ff5a4e');
 ok(!/#ff5a4e/.test(els.lvl.style.boxShadow || ''), 'wave 1: no wave-colour ring on the Lv pill');
+// Queue discipline in the live engine: the loop only ever carries
+// riders whose group is in the front 4, and the feeder line keeps
+// drop order (nobody from a later group stands ahead of an earlier).
+ok(G.ring.filter(Boolean).every(q => q.wg === undefined || W.active(q.wg)),
+  'loop carries only riders of active (front-4) groups');
+const fwg = G.feeders.flatMap(F => F.q.map(q => q.wg)).filter(w => w !== undefined);
+ok(fwg.length > 0 && fwg.every((w, i) => i === 0 || w >= fwg[i - 1]),
+  'feeder line stands in drop order (group indices non-decreasing, front = earliest group)');
 
 // Guards: boosts / VIP / buy / pay / win / lose / relief all inert.
 G.boost(0); G.boost(1); G.slotTap(0); G.slotTap(5);
@@ -105,21 +130,31 @@ ok(G.buses.length === nb0 && qTotal() === nq0 && !G.END.over && G.END.phase === 
   'zero arrivals during 20s of wave-1 play (no trickle before 75s)');
 
 // Perfect line clears the wave -> quick pop with +25 in wave colour.
+// Under the queue rule a bayed car may have to WAIT in its bay until
+// the window reaches a group of its color, so the line is played by
+// sending each car in solver order whenever a bay is free, then
+// letting boarding run — not by waiting for each car to depart.
 const def1 = G.END.waveDef, caps1 = def1.cars.reduce((a, c) => a + c.cap, 0);
-const line = W.line(def1.cars, def1.queue);
-ok(Array.isArray(line) && line.length === def1.cars.length, 'solver line covers every wave car');
-let stuck = null;
-for (const ci of line) {
-  const dc = def1.cars[ci];
-  const id = G.buses.findIndex(b => b.waveCar && b.st === 'lot' && b.x === dc.x && b.y === dc.y && b.len === dc.len && b.color === dc.color);
-  if (id < 0) { stuck = 'no live bus for car ' + ci; break; }
-  G.busTap(id);
-  let t = 0;
-  while (t++ < 3000) { G.update(0.1); const b = G.buses[id]; if (!b || b.st === 'gone' || b.st === 'leave') break; }
-  const b = G.buses[id];
-  if (b && b.st !== 'gone' && b.st !== 'leave') { stuck = 'car ' + ci + ' stuck ' + b.st; break; }
+const line = W.line(def1.cars, def1.groups);
+ok(Array.isArray(line) && line.length === def1.cars.length, 'solver line (queue rules) covers every wave car');
+const findCar = ci => { const dc = def1.cars[ci];
+  return G.buses.findIndex(b => b.waveCar && b.x === dc.x && b.y === dc.y && b.len === dc.len && b.color === dc.color); };
+const tapped = new Set();
+let guard = 0;
+while (tapped.size < line.length && guard++ < 9000) {
+  for (const ci of line) {
+    if (tapped.has(ci)) continue;
+    const id = findCar(ci);
+    if (id < 0 || G.buses[id].st !== 'lot') { tapped.add(ci); continue; }
+    if (G.freeSlot() < 0) continue;
+    G.busTap(id);
+    if (G.buses[id].st !== 'lot') tapped.add(ci);
+  }
+  G.update(0.1);
 }
-ok(!stuck, 'perfect line clears wave 1 in the live engine' + (stuck ? ' (' + stuck + ')' : ''));
+ok(tapped.size === line.length, 'perfect line: every wave car sent to a bay in solver order');
+let pg = 0;
+while (G.END.phase !== 'pop' && pg++ < 9000) G.update(0.1);
 for (let i = 0; i < 5; i++) G.update(0.1);
 ok(G.END.phase === 'pop', 'wave clear goes to the quick pop, not a panel');
 ok(G.END.score === caps1 + 25, 'score = riders + wave bonus 25x1 (' + G.END.score + ')');
@@ -138,10 +173,15 @@ ok(G.END.walkMul === 1, 'walk pace still base at wave 2 (difficulty is solvabili
 
 // Anti-stall trickle: nothing before 75s, then one car per 15s.
 const tgt0 = G.END.waveTarget, lot0 = G.buses.filter(b => b.st === 'lot').length;
+const qg0 = G.END.qGroups.length;
 G.endlessTick(80);
 for (let i = 0; i < 300; i++) G.update(0.1);
 ok(G.END.waveTarget === tgt0 + 2, 'trickle fired at 75s and again 15s later (target ' + tgt0 + ' -> ' + G.END.waveTarget + ')');
 ok(G.buses.filter(b => b.st === 'lot').length === lot0 + 2, 'trickle cars parked in the lot');
+ok(G.END.qGroups.length === qg0 + 2, 'trickle cars join as new groups at the BACK of the queue (' + qg0 + ' -> ' + G.END.qGroups.length + ')');
+ok(G.buses.some(b => b.wgGroup === qg0) && G.buses.some(b => b.wgGroup === qg0 + 1),
+  'trickle cars carry the back-group tags ' + qg0 + ' and ' + (qg0 + 1));
+ok(W.active(qg0) === false, 'a fresh trickle group at the back is NOT in the front 4');
 G.endlessTick(16);
 for (let i = 0; i < 300; i++) G.update(0.1);
 ok(G.END.waveTarget >= tgt0 + 3 && !G.END.over, 'trickle keeps coming every 15s until the wave clears (target now ' + G.END.waveTarget + ')');
@@ -164,9 +204,9 @@ ok(G.save.endless.runs === 3, 'game over saves runs+1');
 ok(/Your best/.test(els.mcard.innerHTML) && /pmstats/.test(els.mcard.innerHTML)
   && /Shared Endless ranks coming soon/.test(els.mcard.innerHTML),
   'game-over panel: Your best row (one-line stats) + shared soon');
-const endv3 = JSON.parse(store['parkle2.endv3'] || 'null');
-ok(endv3 && typeof endv3.score === 'number' && typeof endv3.cars === 'number' && typeof endv3.lv === 'number',
-  'wave-mode best written to parkle2.endv3 side key');
+const endv4 = JSON.parse(store['parkle2.endv4'] || 'null');
+ok(endv4 && typeof endv4.score === 'number' && typeof endv4.cars === 'number' && typeof endv4.lv === 'number',
+  'queue-mode best written to parkle2.endv4 side key');
 ok(campaign() === before, 'campaign byte-identical after game over');
 
 // Lot Full only after the 2.5s grace when a wave car cannot place.
@@ -182,7 +222,7 @@ ok(G.END.over && /Lot Full/.test(els.mcard.innerHTML), 'lot full: over after 2.5
 // the pre-waves tuple "Old rules" — asserted at source level, the
 // same pattern polished-menus uses for this panel.
 ok(/prevB=\[best,typeof endPrevBest/.test(mech) && mech.includes('Old rules') && /tup\(prevB\)/.test(mech),
-  'Ranks Endless tab: previous best from parkle2.endv2, labeled "Old rules"');
+  'Ranks Endless tab: previous best from parkle2.endv3/endv2, labeled "Old rules"');
 
 // Tuple merge: whole best from one copy, runs/lastAt by max, no mixing.
 const m = G.mergeSave(
