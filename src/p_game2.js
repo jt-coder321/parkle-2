@@ -994,20 +994,10 @@ function charAvatarSvg(char){
   '<circle cx="21" cy="40" r="3" fill="rgba(255,120,140,.55)"/><circle cx="43" cy="40" r="3" fill="rgba(255,120,140,.55)"/></svg>';
 }
 function reqCardHtml(){
- const st=ensureRequest(),char=st.char,R=reqInit();
- const earned=Object.keys(R.done).map(Number).sort((a,b)=>a-b);
- const shelf=earned.length
-  ?earned.slice(-10).map(s=>{const r=requestFor(s);
-     return '<span class="sticker" title="'+r.stickerName+' — '+r.char.name+'">'+r.stickerIcon+'</span>'}).join('')
-  :'<span class="nosticker">Finished requests leave a sticker here.</span>';
- const taskKind=st.part===1?'board riders for '+char.name:'send a vehicle for '+char.name;
- return '<section class="momcard reqcard"><div class="reqhead">'+charAvatarSvg(char)+
-  '<div><h3>🚏 '+char.name+' at the '+st.district+' stop</h3>'+
-  '<p>“'+char.lines[st.part-1].replace('{task}',taskKind)+'”</p>'+
-  '<p><b>Request '+st.progress+'/2</b> · Part '+st.part+' on Level '+st.nextLevel+
-  ' · Reward '+st.stickerIcon+' '+st.stickerName+' sticker, '+st.reward.label+'</p>'+
-  '<p>Optional and patient: a missed part can be finished on a replay or your next level. It never expires.</p></div></div>'+
-  '<p class="stickershelf"><b>Stickers '+earned.length+'</b> '+shelf+'</p></section>';
+ const st=ensureRequest(),char=st.char;
+ return '<section class="routereq">'+charAvatarSvg(char)+
+  '<div class="reqmain"><div class="reqt1">'+char.name+' needs a ride</div>'+
+  '<div class="reqt2">Finish '+char.name+'’s ride · '+st.stickerIcon+' Sticker + <span class="coin" aria-hidden="true"></span> '+st.reward.coins+' coins</div></div></section>';
 }
 
 // ===== transparent relief + personal mastery =====
@@ -1566,32 +1556,87 @@ const LANDMARK_PIECES=['Base','Walls','Roof','Lights','Gate'];
 // pieces retroactively and no save field is needed.
 function landmarkSvg(st,mini){
  const dst=districtStyleFor(st.start)||DISTRICT_STYLES.market,p=st.pieces;
- const A=dst.accent,B=dst.accent2;
- const ghost='fill="rgba(20,24,40,.07)" stroke="rgba(20,24,40,.35)" stroke-width="2" stroke-dasharray="5 4"';
- const layer=(i,built)=>i>p?'':`<g class="lm${i} ${i<p?'built':'todo'}" ${i<p?'':'opacity=".6"'}>${built}</g>`; // built solid, next piece ghosted, later pieces hidden
- const base=p>0?`<rect x="52" y="104" width="216" height="14" rx="5" fill="#c9b18c"/><rect x="66" y="96" width="188" height="10" rx="4" fill="#e3cda6"/><rect x="20" y="118" width="280" height="8" rx="4" fill="#8d99b5"/><path d="M28 122h26M74 122h26M120 122h26M166 122h26M212 122h26M258 122h26" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
-  :`<rect x="52" y="104" width="216" height="14" rx="5" ${ghost}/>`;
- const sign=dst.k==='market'?`<path d="M118 62h84l-7 14h-70z" fill="${A}"/><path d="M132 62l-3 14M152 62l-1 14M172 62l1 14M192 62l3 14" stroke="#fff" stroke-width="5"/>`
-  :dst.k==='signal'?`<rect x="146" y="48" width="28" height="40" rx="8" fill="#2b3556"/><circle cx="160" cy="58" r="5" fill="#ff5a4e"/><circle cx="160" cy="70" r="5" fill="#ffd21f"/><circle cx="160" cy="82" r="5" fill="#3fd94b"/>`
-  :dst.k==='ferry'?`<circle cx="160" cy="66" r="17" fill="#fff" stroke="${B}" stroke-width="8"/><path d="M160 49v10M160 73v10M143 66h10M167 66h10" stroke="${A}" stroke-width="7"/><path d="M116 92q11-8 22 0t22 0 22 0 22 0" fill="none" stroke="${A}" stroke-width="4" stroke-linecap="round"/>`
-  :`<circle cx="160" cy="66" r="18" fill="#fff8e6" stroke="${B}" stroke-width="5"/><path d="M160 66V54M160 66l8 5" stroke="#2b3556" stroke-width="4" stroke-linecap="round"/>`;
- const walls=p>1?`<rect x="104" y="44" width="112" height="54" rx="6" fill="#fff3da" stroke="rgba(20,24,40,.18)" stroke-width="2"/><rect x="148" y="76" width="24" height="22" rx="9" fill="${B}"/><rect x="114" y="54" width="18" height="18" rx="4" fill="#bfe3f5"/><rect x="188" y="54" width="18" height="18" rx="4" fill="#bfe3f5"/>${sign}`
-  :`<rect x="104" y="44" width="112" height="54" rx="6" ${ghost}/>`;
- const roof=p>2?(dst.k==='ferry'?`<path d="M96 46q64-30 128 0l-10 8H106z" fill="${A}"/><rect x="154" y="12" width="12" height="18" rx="3" fill="${B}"/>`
-   :dst.k==='terminus'?`<path d="M98 46l62-34 62 34z" fill="${A}"/><circle cx="160" cy="14" r="7" fill="${B}"/>`
-   :dst.k==='signal'?`<rect x="98" y="32" width="124" height="14" rx="6" fill="${B}"/><circle cx="118" cy="39" r="4" fill="#ffd21f"/><circle cx="160" cy="39" r="4" fill="#3fd94b"/><circle cx="202" cy="39" r="4" fill="#ff5a4e"/>`
-   :`<path d="M96 46l64-30 64 30z" fill="${A}"/><path d="M118 36l42-20 42 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`)
-  :`<path d="M96 46l64-30 64 30z" ${ghost}/>`;
- const lights=p>3?`<path d="M60 34q50 22 100 0t100 0" fill="none" stroke="rgba(20,24,40,.4)" stroke-width="2"/>${[76,104,132,160,188,216,244].map((x,i)=>`<circle cx="${x}" cy="${40+Math.round(10*Math.sin(i/6*Math.PI))}" r="5" fill="${['#ffd21f','#ff8ac2','#5fd4c4','#ffb24a'][i%4]}"/>`).join('')}<rect x="114" y="54" width="18" height="18" rx="4" fill="#ffe08a"/><rect x="188" y="54" width="18" height="18" rx="4" fill="#ffe08a"/>`
-  :`<path d="M60 34q50 22 100 0t100 0" fill="none" stroke="rgba(20,24,40,.3)" stroke-width="2" stroke-dasharray="4 4"/>`;
- const gate=p>4?`<path d="M78 104V66q82-34 164 0v38" fill="none" stroke="${A}" stroke-width="10" stroke-linecap="round"/><path d="M78 66l-16-12 18-4M242 66l16-12-18-4" fill="${B}"/><rect x="128" y="22" width="64" height="18" rx="9" fill="${B}"/><circle cx="160" cy="31" r="5" fill="#fff"/>`
-  :`<path d="M78 104V66q82-34 164 0v38" fill="none" stroke="rgba(20,24,40,.3)" stroke-width="6" stroke-dasharray="6 6" stroke-linecap="round"/>`;
- const sky=`<rect x="2" y="2" width="316" height="128" rx="16" fill="#dff2fb"/><circle cx="282" cy="26" r="13" fill="#ffd95e"/><path d="M2 104q60-26 120-8t120 2 76-6v38H2z" fill="#bfe3b2"/><path d="M2 116q80-16 160-6t156 0v20H2z" fill="#9fd38a"/>`;
- return `<svg class="landmarksvg${mini?' mini':''}" viewBox="0 0 320 132" role="img" aria-label="${st.first} landmark, ${p} of 5 pieces built: ${LANDMARK_PIECES.slice(0,p).join(', ')||'not started'}">${sky}${layer(0,base)}${layer(1,walls)}${layer(2,roof)}${layer(3,lights)}${layer(4,gate)}</svg>`;
+ const A=dst.accent,B=dst.accent2,fam=dst.k;
+ const shade=(c,x)=>mix(c,'#000000',x),tint=(c,x)=>mix(c,'#ffffff',x);
+ const GH='fill="url(#lmGhost)" stroke="rgba(255,255,255,.55)" stroke-width="1"';
+ const layer=(i,built,ghost)=>`<g class="lm${i} ${i<p?'built':'todo'}">${i<p?built:ghost}</g>`; // built solid, unbuilt soft ghost silhouette
+ const defs=`<defs>
+  <linearGradient id="lmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79c6f7"/><stop offset=".45" stop-color="#b9e6fb"/><stop offset=".78" stop-color="#ffe9c2"/><stop offset="1" stop-color="#ffd9a8"/></linearGradient>
+  <radialGradient id="lmSunGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffdf6b" stop-opacity=".85"/><stop offset=".55" stop-color="#ffdf6b" stop-opacity=".32"/><stop offset="1" stop-color="#ffdf6b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lmSunCore" cx=".42" cy=".4" r=".65"><stop offset="0" stop-color="#fffbe8"/><stop offset=".7" stop-color="#fff3ae"/><stop offset="1" stop-color="#ffd964"/></radialGradient>
+  <linearGradient id="lmHillB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9de90"/><stop offset="1" stop-color="#79c25e"/></linearGradient>
+  <linearGradient id="lmHillF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#79bf5c"/><stop offset="1" stop-color="#478f31"/></linearGradient>
+  <linearGradient id="lmGhost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f9ff" stop-opacity=".78"/><stop offset="1" stop-color="#bcd9f6" stop-opacity=".42"/></linearGradient>
+  <linearGradient id="lmWoodTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4d194"/><stop offset="1" stop-color="#e2a95c"/></linearGradient>
+  <linearGradient id="lmWoodFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c68a45"/><stop offset="1" stop-color="#9c652b"/></linearGradient>
+  <radialGradient id="lmBalHi" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <clipPath id="lmBal1"><path d="M54,12 C71,12 79,25 79,38 C79,51 67,59 61,65 L47,65 C41,59 29,51 29,38 C29,25 37,12 54,12 Z"/></clipPath>
+  <clipPath id="lmBal2"><path d="M288,8 C300,8 306,17 306,26 C306,35 298,41 294,45 L282,45 C278,41 270,35 270,26 C270,17 276,8 288,8 Z"/></clipPath>
+  <filter id="lmSoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6"/></filter>
+  <filter id="lmSoft4" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+ </defs>`;
+ const sky=`<rect width="322" height="240" fill="url(#lmSky)"/><circle cx="248" cy="128" r="46" fill="url(#lmSunGlow)"/><circle cx="248" cy="128" r="19" fill="url(#lmSunCore)"/>
+  <g fill="#ffffff" opacity=".88"><ellipse cx="42" cy="30" rx="24" ry="9"/><ellipse cx="60" cy="24" rx="17" ry="8"/><ellipse cx="150" cy="16" rx="19" ry="7" opacity=".75"/><ellipse cx="300" cy="86" rx="20" ry="7" opacity=".6"/></g>
+  <g clip-path="url(#lmBal1)"><rect x="29" y="12" width="50" height="53" fill="${A}"/><path d="M47,12 h14 v53 h-14 z" fill="${B}"/><path d="M29,12 h9 v53 h-9 z M70,12 h9 v53 h-9 z" fill="${shade(A,.22)}"/><rect x="29" y="12" width="50" height="53" fill="url(#lmBalHi)"/></g>
+  <path d="M47,65 L50,71 M61,65 L58,71" stroke="#8a5a24" stroke-width="1.6"/><rect x="48" y="71" width="12" height="9" rx="1.5" fill="#a0662c"/><rect x="48" y="71" width="12" height="3" fill="#c08347"/>
+  <g opacity=".92"><g clip-path="url(#lmBal2)"><rect x="270" y="8" width="36" height="37" fill="${B}"/><path d="M282,8 h12 v37 h-12 z" fill="${A}"/><path d="M270,8 h7 v37 h-7 z M299,8 h7 v37 h-7 z" fill="${shade(B,.22)}"/><rect x="270" y="8" width="36" height="37" fill="url(#lmBalHi)"/></g>
+  <path d="M282,45 L284,49 M294,45 L292,49" stroke="#8a5a24" stroke-width="1.2"/><rect x="283" y="49" width="10" height="7" rx="1.2" fill="#a0662c"/></g>
+  <path d="M0,158 C60,138 110,147 170,140 C230,133 280,147 322,139 L322,240 0,240 Z" fill="url(#lmHillB)"/>`;
+ // Walls: posts + back panel + arched door, family sign medallion under the roof.
+ const sign=fam==='market'?`<path d="M149 100h24l-3.5 8h-17z" fill="${A}"/><path d="M155 100l-1.5 8M161 100v8M167 100l1.5 8" stroke="#fff" stroke-width="2.4"/>`
+  :fam==='signal'?`<rect x="152" y="94" width="18" height="26" rx="5" fill="#2b3556"/><circle cx="161" cy="101" r="3" fill="#ff5a4e"/><circle cx="161" cy="108" r="3" fill="#ffd21f"/><circle cx="161" cy="115" r="3" fill="#3fd94b"/>`
+  :fam==='ferry'?`<circle cx="161" cy="107" r="11" fill="#fff" stroke="${B}" stroke-width="5"/><path d="M161 98v6M161 110v6M152 107h6M164 107h6" stroke="${A}" stroke-width="4"/>`
+  :`<circle cx="161" cy="107" r="11.5" fill="#fff8e6" stroke="${B}" stroke-width="3.5"/><path d="M161 107v-7M161 107l5 3.5" stroke="#2b3556" stroke-width="2.6" stroke-linecap="round"/>`;
+ const wallsB=`<rect x="110" y="121" width="17" height="53" rx="3" fill="#b57e3e"/><rect x="110" y="121" width="6" height="53" fill="#96622a"/>
+  <rect x="195" y="121" width="17" height="53" rx="3" fill="#b57e3e"/><rect x="195" y="121" width="6" height="53" fill="#96622a"/>
+  <rect x="127" y="128" width="68" height="46" fill="#fff3da" stroke="rgba(20,24,40,.15)" stroke-width="1.5"/>
+  <path d="M138,174 v-15 a23,15 0 0 1 46,0 v15 z" fill="${B}"/><path d="M143,174 v-13 a18,11.5 0 0 1 36,0 v13 z" fill="${tint(B,.35)}"/>
+  <circle cx="161" cy="107" r="17" fill="#fff8e6" stroke="${shade(B,.05)}" stroke-width="2"/><circle cx="161" cy="107" r="17" fill="none" stroke="rgba(20,24,40,.10)"/>${sign}`;
+ const wallsG=`<g ${GH}><rect x="110" y="121" width="17" height="53" rx="3"/><rect x="195" y="121" width="17" height="53" rx="3"/><rect x="127" y="128" width="68" height="46"/><path d="M138,174 v-15 a23,15 0 0 1 46,0 v15 z" fill-opacity=".5" stroke="none"/><circle cx="161" cy="107" r="17"/></g>`;
+ // Roof: family shape, scalloped festival valance (flat signal bar instead).
+ const valance=`<path d="M104,121 l7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 z" fill="${tint(A,.45)}"/>`;
+ const roofShape=fam==='signal'?{b:`<rect x="98" y="104" width="124" height="15" rx="7" fill="${B}"/><circle cx="118" cy="111.5" r="4" fill="#ffd21f"/><circle cx="161" cy="111.5" r="4" fill="#3fd94b"/><circle cx="204" cy="111.5" r="4" fill="#ff5a4e"/>`,g:`<rect x="98" y="104" width="124" height="15" rx="7" ${GH}/>`}
+  :fam==='ferry'?{b:`<path d="M98,121 Q161,84 224,121 L212,129 H110 Z" fill="${A}"/><path d="M98,121 Q161,84 224,121" fill="none" stroke="${shade(A,.25)}" stroke-width="2"/><rect x="155" y="66" width="11" height="17" rx="3" fill="${B}"/>${valance}`,g:`<path d="M98,121 Q161,84 224,121 L212,129 H110 Z" ${GH}/>`}
+  :fam==='terminus'?{b:`<path d="M104,121 L161,74 L218,121 Z" fill="${A}"/><path d="M104,121 L161,74 L218,121" fill="none" stroke="${shade(A,.25)}" stroke-width="2" stroke-linejoin="round"/><circle cx="161" cy="70" r="6.5" fill="${B}" stroke="#fff" stroke-width="2"/>${valance}`,g:`<path d="M104,121 L161,74 L218,121 Z" ${GH}/>`}
+  :{b:`<path d="M100,121 L222,121 L161,80 Z" fill="${A}"/><path d="M122,110 L161,90 L200,110" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>${valance}`,g:`<path d="M100,121 L222,121 L161,80 Z" ${GH}/>`};
+ const roofB=roofShape.b+(fam==='market'?`<path d="M161,80 v-9" stroke="#8a5a24" stroke-width="2"/><path d="M161,71 L176,74.5 L161,78 Z" fill="${B}"/>`:fam==='ferry'?`<path d="M166,68 L179,71 L166,75 Z" fill="${B}"/>`:'');
+ const roofG=roofShape.g;
+ // Lights: one swag of glowing bulbs across the pavilion front.
+ const bulbCols=['#ffd21f','#ff8ac2','#5fd4c4','#ffb24a','#ff5a4e'],bulbXY=[[127,135],[143,139.5],[161,141],[179,139.5],[195,135]];
+ const lightsB=`<path d="M114,129 Q161,154 208,129" fill="none" stroke="rgba(20,24,40,.45)" stroke-width="1.8"/>`+bulbXY.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="5.5" fill="${bulbCols[i]}" opacity=".45"/><circle cx="${q[0]}" cy="${q[1]}" r="2.8" fill="${bulbCols[i]}" stroke="#fff6c8" stroke-width="1"/>`).join('');
+ const lightsG=`<path d="M114,129 Q161,154 208,129" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/>`+bulbXY.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#ffe98a" opacity=".35"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="#fff6c8"/>`).join('');
+ // Base: isometric wooden festival platform, steps and sparkles (mockup build).
+ const baseB=`<polygon points="34,190 52,172 52,189 34,207" fill="#96622a"/><polygon points="270,172 288,190 288,207 270,189" fill="#b57e3e"/>
+  <polygon points="34,190 288,190 288,207 34,207" fill="url(#lmWoodFront)"/>
+  <g stroke="#8a5a24" stroke-width="1.4" opacity=".5"><path d="M66,190 v17 M98,190 v17 M130,190 v17 M162,190 v17 M194,190 v17 M226,190 v17 M258,190 v17"/></g>
+  <polygon points="52,172 270,172 288,190 34,190" fill="url(#lmWoodTop)"/>
+  <g stroke="#c68a45" stroke-width="1.3" opacity=".65"><path d="M92,172 L78,190 M132,172 L122,190 M172,172 L168,190 M212,172 L214,190 M252,172 L258,190"/></g>
+  <polygon points="52,172 160,172 150,190 34,190" fill="#ffffff" opacity=".14"/>
+  <rect x="34" y="188.4" width="254" height="3" fill="${B}"/><rect x="34" y="188.4" width="254" height="1.2" fill="#fff3c4"/>
+  <rect x="145" y="207" width="32" height="6" rx="1.5" fill="#e2a95c"/><rect x="145" y="207" width="32" height="2" fill="#f4d194"/>
+  <rect x="141" y="213" width="40" height="6" rx="1.5" fill="#c08347"/><rect x="141" y="213" width="40" height="2" fill="#e2a95c"/>
+  <g fill="#ffffff"><path d="M52,196 l1.8,4.6 4.6,1.8 -4.6,1.8 -1.8,4.6 -1.8,-4.6 -4.6,-1.8 4.6,-1.8 z" opacity=".9"/><path d="M272,182 l1.4,3.6 3.6,1.4 -3.6,1.4 -1.4,3.6 -1.4,-3.6 -3.6,-1.4 3.6,-1.4 z" opacity=".75"/></g>
+  <path d="M96,160 l1.3,3.3 3.3,1.3 -3.3,1.3 -1.3,3.3 -1.3,-3.3 -3.3,-1.3 3.3,-1.3 z" fill="#ffd23a" opacity=".85"/>`;
+ const baseG=`<g ${GH}><polygon points="52,172 270,172 288,190 34,190"/><polygon points="34,190 288,190 288,207 34,207"/><rect x="141" y="207" width="40" height="12" rx="2"/></g>`;
+ // Entrance dressing: two gold-finial posts, bunting swag and a hanging medallion.
+ const flagCols=[A,'#ffb52e',B,'#19b8a6','#ff7a2e','#c86bff'],flagXY=[[84,148,12],[113,154,7],[141,156,2],[169,157,-3],[197,155,-8],[226,151,-13]];
+ const gateB=`<rect x="56.4" y="140" width="3.6" height="37" fill="#8a5a24"/><rect x="56.4" y="140" width="1.4" height="37" fill="#b57e3e"/>
+  <rect x="262" y="140" width="3.6" height="37" fill="#8a5a24"/><rect x="262" y="140" width="1.4" height="37" fill="#b57e3e"/>
+  <circle cx="58" cy="137" r="3.6" fill="#ffd34d" stroke="#d98a00" stroke-width="1"/><circle cx="264" cy="137" r="3.6" fill="#ffd34d" stroke="#d98a00" stroke-width="1"/>
+  <path d="M60,142 Q161,172 262,142" fill="none" stroke="#7a4a1a" stroke-width="1.6"/>
+  ${flagXY.map((f,i)=>`<g transform="translate(${f[0]},${f[1]}) rotate(${f[2]})"><polygon points="-5.5,0 5.5,0 0,11" fill="${flagCols[i]}"/></g>`).join('')}
+  <path d="M161,158 v5" stroke="#7a4a1a" stroke-width="1.4"/><circle cx="161" cy="169" r="6.5" fill="${B}" stroke="#fff" stroke-width="2"/><circle cx="161" cy="169" r="2.4" fill="#fff" opacity=".9"/>`;
+ const gateG=`<g ${GH}><rect x="56.4" y="140" width="3.6" height="37"/><rect x="262" y="140" width="3.6" height="37"/><path d="M60,142 Q161,172 262,142" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/>${flagXY.map(f=>`<g transform="translate(${f[0]},${f[1]}) rotate(${f[2]})"><polygon points="-5.5,0 5.5,0 0,11"/></g>`).join('')}<circle cx="161" cy="169" r="6.5"/></g>`;
+ const ground=`<path d="M0,184 C70,169 150,179 220,171 C270,166 300,173 322,169 L322,240 0,240 Z" fill="url(#lmHillF)"/>
+  <path d="M0,184 C70,169 150,179 220,171 C270,166 300,173 322,169" fill="none" stroke="#c2ef9f" stroke-width="2" opacity=".55"/>
+  <path d="M147,214 L175,214 L194,240 L128,240 Z" fill="#eed49b"/><path d="M155,214 L167,214 L178,240 L144,240 Z" fill="#f6e2ae" opacity=".8"/>
+  <ellipse cx="161" cy="207" rx="120" ry="11" fill="#1d3a12" opacity=".20" filter="url(#lmSoft)"/>
+  <g><circle cx="24" cy="228" r="2.6" fill="#ff8fb5"/><circle cx="34" cy="233" r="2.2" fill="#ffffff"/><circle cx="298" cy="230" r="2.6" fill="#ffd23a"/><circle cx="288" cy="235" r="2.2" fill="#ff8fb5"/></g>`;
+ const halo=`<ellipse cx="161" cy="126" rx="82" ry="54" fill="#ffffff" opacity=".16" filter="url(#lmSoft4)"/>`;
+ return `<svg class="landmarksvg${mini?' mini':''}" viewBox="0 0 322 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${st.first} landmark, ${p} of 5 pieces built: ${LANDMARK_PIECES.slice(0,p).join(', ')||'not started'}">${defs}${sky}${halo}${layer(1,wallsB,wallsG)}${layer(2,roofB,roofG)}${layer(3,lightsB,lightsG)}${ground}${layer(0,baseB,baseG)}${layer(4,gateB,gateG)}</svg>`;
 }
 function landmarkHtml(st){
- const chips=LANDMARK_PIECES.map((name,i)=>`<span class="lmchip${i<st.pieces?' on':i===st.pieces?' next':''}">${i<st.pieces?'✓ ':''}${name}</span>`).join('');
- return `<div class="landmark">${landmarkSvg(st)}<div class="lmchips" aria-hidden="true">${chips}</div></div>`;
+ return `<div class="landmark">${landmarkSvg(st)}</div>`;
 }
 function routeSummaryText(){const M=momInit(),next=momNext(M.count);
  if((save.max||1)<41)return{title:'🗺️ District Route opens at Level 41',
@@ -1613,29 +1658,33 @@ function updateHomeProgress(){try{const t=$('routeHomeTitle'),s=$('routeHomeSub'
 let routeBack='title',routeStart=null;
 function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(save.max||1);
  routeStart=clamp(start||routeStart||cur,41,cur);loopEvent('routeOpens');persist();
- const st=routeState(routeStart),M=momInit(),next=momNext(M.count),pending=Object.keys(M.pending).map(Number);
- const stops=st.stops.map(s=>`<div class="rstop ${s.done?'done':s.current?'cur':'lock'}"><span class="num">${s.done?'✓':s.stop}</span><span><b>Level ${s.level}</b><small>${s.focus} · ${s.district}${s.landmark?' · Landmark piece':''}${s.checkpoint?' · Checkpoint':''}${s.gate?' · District gate':''}${objInit().stamps[s.level]?' · 🎯 Objective stamp':''}${mastInit().star[s.level]?' · ⭐ Mastery star':''}${masteryBest(s.level)?' · Best '+masteryBest(s.level).taps:''}${relInit().scenic[s.level]?' · 🌅 Scenic clear':relInit().bay[s.level]?' · 🛟 Relief clear':''}</small></span>${s.claimable?`<span class="tag" aria-hidden="true">🎁</span>`:`<span class="tag" aria-hidden="true">${s.gate?'🏰':s.checkpoint?'⭐':s.landmark?'🏗️':s.done?'✅':s.current?'🚌':'🔒'}</span>`}</div>`).join('');
- const choice=pending.length?`<div class="momcard"><h3>🎁 Momentum choice ready</h3><p>Pick one reward. It stays here until you claim it.</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="choice:${pending[0]}:coins">+10 coins</button></div></div>`:'';
- const objSets=[objectiveSetState(st.start),objectiveSetState(st.start+5)];
- const objCard='<section class="momcard objcard"><h3>🎯 Named Objectives</h3><p>One optional stamp goal every level from 41. Missing it never blocks progress; replay anytime to earn it.</p>'+
-  objSets.map(set=>'<p><b>Levels '+set.start+'-'+set.end+': '+set.stamps+'/5 stamps</b> '+
-   set.levels.map(level=>objInit().stamps[level]?'⭐':'☆').join(' ')+
-   (set.claimed?' · Set reward earned':' · Set reward: '+objectiveSetReward(set.start).label.replace('Objective set: ',''))+'</p>').join('')+'</section>';
- const mastSets=[masterySetState(st.start),masterySetState(st.start+5)];
- const mastCard='<section class="momcard objcard"><h3>⛳ Personal Mastery</h3><p>Every level from 41 has a par target. Clear at or under par without boosters or a relief bay for a mastery star; replay anytime to improve your best. Scenic and relief clears keep full progress credit and are marked honestly.</p>'+
-  mastSets.map(set=>'<p><b>Levels '+set.start+'-'+set.end+': '+set.stars+'/5 mastery stars</b> '+
-   set.levels.map(level=>mastInit().star[level]?'⭐':'☆').join(' ')+
-   (set.claimed?' · Set reward earned':' · Set reward: '+masterySetReward(set.start).label.replace('Mastery set: ',''))+'</p>').join('')+'</section>';
- const claims=st.claimable.map(s=>`<div class="momcard"><h3>${s.gate?'🏰 District gate reward':'⭐ Checkpoint reward'}</h3><p>Level ${s.level} complete · ${s.reward.label.replace(/^[^:]+: /,'')}</p><div class="choiceRow" style="margin:10px 0 0;width:100%"><button data-a="claim:${s.level}">Claim reward</button></div></div>`).join('');
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F5FA}\uFE0F</span>District Route</h2></div><p class="pmsub">${st.district} \u00b7 ${st.start}\u2013${st.end}</p>
- <div class="pmbody routescroll">
-  <section class="routescene"><h3>${st.first} landmark</h3>${landmarkHtml(st)}<p>${st.pieces} of 5 pieces built${st.winsToLandmark?' · Next piece in '+st.winsToLandmark+' win'+(st.winsToLandmark===1?'':'s'):' · Landmark complete'} · Checkpoint at Level ${st.start+4} · Gate at Level ${st.end}</p></section>
+ const st=routeState(routeStart),M=momInit(),pending=Object.keys(M.pending).map(Number);
+ const rq=ensureRequest(),stickers=rq.stickers;
+ const dots=LANDMARK_PIECES.map((_,i)=>`<i class="${i<st.pieces?'done':i===st.pieces?'next':''}"></i>`).join('');
+ const flagSvg='<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21 V4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M5 4.8 C8 3 10.5 6.4 14 4.6 L14 10.6 C10.5 12.4 8 9 5 10.8 Z" fill="#fff"/></svg>';
+ const checkSvg='<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5 L9.8 17.5 L19.5 6.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const nextLine=st.pieces<5
+  ?`<div class="routenext"><span class="ic">${flagSvg}</span><p>Win <b>${st.winsToLandmark} more level${st.winsToLandmark===1?'':'s'}</b> to build the next piece</p></div>`
+  :`<div class="routenext done"><span class="ic">${checkSvg}</span><p><b>Landmark complete</b> · all 5 pieces built</p></div>`;
+ const claims=st.claimable.map(s=>`<div class="routeclaim"><span class="ci" aria-hidden="true">${s.gate?'🏰':'⭐'}</span><p><b>${s.gate?'Gate reward ready':'Checkpoint reward ready'}</b> · +${s.reward.coins} coins</p><button data-a="claim:${s.level}">Claim</button></div>`).join('');
+ const choice=pending.length?`<div class="routeclaim"><span class="ci" aria-hidden="true">🎁</span><p><b>Momentum choice ready</b></p><button data-a="choice:${pending[0]}:coins">+10 coins</button></div>`:'';
+ const crowded=!!(st.claimable.length||pending.length);
+ const playLabel=routeBack==='pause'||routeBack==='menu'?'\u25B6 Resume':'\u25B6 Play level '+frontierLevel();
+ const burgerSvg='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
+ const chevL='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#173a5e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5L7 12l7.5 7.5"/></svg>';
+ const chevR='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#173a5e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 4.5L17 12l-7.5 7.5"/></svg>';
+ modal(`<div class="routewrap${crowded?' crowded':''}" style="background-image:url(${WIN_BG[4]})"><div class="routedim" aria-hidden="true"></div>
+ <div class="routetop"><button class="routeburger" data-a="rback" aria-label="Back">${burgerSvg}</button><span class="cchip"><span class="coin" aria-hidden="true"></span>${save.coins}</span></div>
+ <div class="routehead2"><button class="routearrow" data-a="rprev" ${routeStart<=41?'disabled':''} aria-label="Previous district">${chevL}</button><div class="routetitlewrap"><h2 class="routetitle">${st.district}</h2><span class="routesubchip"><span class="st" aria-hidden="true">★</span>Levels ${st.start}–${st.end}</span></div><button class="routearrow" data-a="rnext" ${routeStart>=cur?'disabled':''} aria-label="Next district">${chevR}</button></div>
+ <div class="routepanel">
+  <div class="routescene2">${landmarkHtml(st)}</div>
+  <div class="routedotsrow"><span class="arcdotsw rd" aria-hidden="true">${dots}</span><span class="routebuilt">${st.pieces} of 5 built</span></div>
+  ${nextLine}${claims}${choice}
+  <div class="routediv" aria-hidden="true"></div>
   ${reqCardHtml()}
-
-  ${objCard}${mastCard}${claims}${choice}
-  <div class="routestops">${stops}</div>
- </div>
- <div class="pmsecond"><button class="pmbtn ghost" data-a="rprev" ${routeStart<=41?'disabled':''}>\u2039 District</button><button class="pmbtn ghost" data-a="rnext" ${routeStart>=cur?'disabled':''}>District \u203A</button></div>${bbFoot('rback','\u2039 Back','rplay',routeBack==='pause'||routeBack==='menu'?'\u25B6 Resume':'\u25B6 Play level '+frontierLevel())}`,
+  <div class="routestickers"><span class="rticket" aria-hidden="true"><i></i></span>Stickers so far: <b>${stickers}</b></div>
+  <button class="routeplay" data-a="rplay">${playLabel}</button>
+ </div></div>`,
  a=>{if(a.startsWith('claim:')){const got=claimRouteReward(+a.slice(6));if(got)toast(got.text,2400);routeMenu(routeBack,routeStart);return}
   if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);if(got)toast('+10 coins',2000);routeMenu(routeBack,routeStart);return}
   if(a==='rprev'){routeMenu(routeBack,routeStart-10);return}
@@ -1644,7 +1693,7 @@ function routeMenu(back,start){if(back)routeBack=back;const cur=routeStartFor(sa
   if(a==='rplay'){if(routeBack==='title'||routeBack==='rewards-title'){begin()}else state='play';return}
   if(routeBack==='pause')pauseMenu();else if(routeBack==='menu')rewardsMenu('menu');else if(routeBack==='rewards-title')rewardsMenu('title');
   else if(routeBack==='title'){$('title').hidden=false;updateHomeProgress()}
-  else if(lv)state='play'},'pmc')}
+  else if(lv)state='play'},'routec')}
 // ===== Route Fork UI: win/home only, never gameplay HUD =====
 const DEST_BG='/*@DESTBG@*/';
 function forkCardHtml(d,start){
