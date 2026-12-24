@@ -514,9 +514,60 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .routecard #routeHomeSub{white-space:normal}
 .routecard .claimdot{position:absolute;top:-8px;right:10px;background:#ff3b4f;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 8px;font:800 11px var(--display)}
 @media(max-height:680px){.routecard{padding:8px 12px;margin-bottom:8px}.routecard b{font-size:16px}.routecard span{font-size:12.5px}}
-#modal.page .card.routec{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%);position:relative;overflow:hidden}
-#modal.page .card.routec:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 54px at 8% 6%,rgba(255,255,255,.95),transparent 70%),radial-gradient(ellipse 220px 64px at 92% 4%,rgba(255,255,255,.9),transparent 70%),linear-gradient(transparent 90%,rgba(63,180,74,.5) 90%)}
-.card.routec>*{position:relative;z-index:1;width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+#modal.page .card.routec{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:block;padding:0;background:#20294d;position:relative;overflow:hidden;text-align:left}
+/* District Route A2: full-bleed victory art, header over art, one cream panel.
+   One screen, no scrolling: the panel is bottom-anchored and the landmark
+   scene is the only flexible-height piece (slice-crops when rewards crowd). */
+.routewrap{position:absolute;inset:0;background-size:cover;background-position:center top;background-repeat:no-repeat;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);overflow:hidden}
+.routedim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,35,55,.16),rgba(10,35,55,.05) 30%,rgba(10,35,55,.30) 78%,rgba(10,35,55,.44));pointer-events:none}
+.routewrap>*{position:relative;z-index:1;width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+.routetop{display:flex;align-items:center;justify-content:space-between;flex:none}
+.routeburger{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(180deg,#24507e,#173a5e);box-shadow:0 3px 0 #0d2742,inset 0 2px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;padding:0}
+.routehead2{display:flex;align-items:flex-start;gap:8px;margin-top:14px;flex:none}
+.routearrow{flex:none;width:40px;height:40px;margin-top:2px;border-radius:50%;border:0;background:linear-gradient(180deg,#ffffff,#e9eff7);box-shadow:0 3px 0 rgba(20,30,60,.35),inset 0 2px 0 #fff;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;padding:0}
+.routearrow[disabled]{opacity:.45}
+.routetitlewrap{flex:1;text-align:center;min-width:0}
+.routetitle{margin:0;font:700 23px/1.12 var(--display);color:#fff;letter-spacing:.3px;text-shadow:2px 0 0 #2a3150,-2px 0 0 #2a3150,0 2px 0 #2a3150,0 -2px 0 #2a3150,1.5px 1.5px 0 #2a3150,-1.5px 1.5px 0 #2a3150,1.5px -1.5px 0 #2a3150,-1.5px -1.5px 0 #2a3150,0 4px 0 #2a3150}
+.routesubchip{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:4px 12px;border-radius:999px;background:rgba(34,40,58,.55);color:#fff;font:600 13.5px var(--display);letter-spacing:.4px;box-shadow:0 2px 0 rgba(20,30,60,.30),inset 0 1px 0 rgba(255,255,255,.30)}
+.routesubchip .st{color:#ffd23a;font-size:12px}
+.routepanel{margin-top:auto;background:linear-gradient(180deg,#fff8e8,#fff1d6);border-radius:28px;box-shadow:0 14px 34px rgba(8,16,34,.42),0 4px 0 rgba(20,24,40,.16),inset 0 2px 0 #fff;padding:16px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.routescene2{border-radius:19px;overflow:hidden;border:3px solid #fff;line-height:0;box-shadow:0 4px 14px rgba(23,58,94,.22);flex:none}
+.routescene2 .landmark{margin:0}
+.routescene2 .landmarksvg{width:100%;margin:0}
+.routewrap.crowded .routescene2 .landmarksvg{height:164px}
+.routewrap.crowded .routepanel{gap:10px}
+.routedotsrow{display:flex;align-items:center;justify-content:center;gap:11px;flex:none}
+.arcdotsw.rd{gap:8px}
+.arcdotsw.rd i{width:17px;height:17px;background:#dde1ec;box-shadow:inset 0 0 0 2px #fff,inset 0 2px 3px rgba(23,58,94,.18)}
+.arcdotsw.rd i.done{background:radial-gradient(circle at 35% 32%,#86e78d,#3fc94b 62%,#2da53e);box-shadow:inset 0 0 0 2px #fff,0 2px 3px rgba(20,60,20,.28)}
+.arcdotsw.rd i.next{background:radial-gradient(circle at 35% 32%,#ffe48a,#ffd25a 58%,#f5b82e);box-shadow:0 0 0 2.5px #f5b82e,inset 0 0 0 2px #fff,0 2px 4px rgba(120,70,0,.30)}
+.routebuilt{font:600 16.5px var(--display);color:#173a5e}
+.routenext{display:flex;align-items:center;gap:11px;background:#fff;border-radius:16px;padding:11px 14px 11px 11px;box-shadow:inset 0 0 0 2.5px #ffb52e,0 3px 0 #eadfc6;text-align:left;flex:none}
+.routenext .ic{flex:none;width:36px;height:36px;border-radius:50%;background:linear-gradient(180deg,#ffd34d,#ffb52e);box-shadow:0 2px 0 #d98a00,inset 0 2px 0 rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center}
+.routenext p{margin:0;font:600 16.5px/1.25 var(--display);color:#173a5e}
+.routenext p b{font-weight:700;color:#c2570b}
+.routenext.done{box-shadow:inset 0 0 0 2.5px #3fc94b,0 3px 0 #eadfc6}
+.routenext.done .ic{background:linear-gradient(180deg,#63e374,#22b84b);box-shadow:0 2px 0 #157347,inset 0 2px 0 rgba(255,255,255,.5)}
+.routenext.done p b{color:#1d7a3a}
+.routeclaim{display:flex;align-items:center;gap:10px;background:linear-gradient(#fff3c4,#ffe58a);border-radius:16px;padding:9px 10px 9px 13px;box-shadow:0 3px 0 #e3b341;text-align:left;flex:none}
+.routeclaim .ci{font-size:21px;flex:none}
+.routeclaim p{margin:0;flex:1;min-width:0;font:600 15px/1.2 var(--display);color:#5b3a19}
+.routeclaim button{flex:none;min-height:44px;border:0;border-radius:12px;padding:0 16px;background:linear-gradient(180deg,#35d07f,#12a85c);color:#fff;box-shadow:0 3px 0 #0b7a40,inset 0 2px 0 rgba(255,255,255,.4);font:600 15px var(--display);cursor:pointer;touch-action:manipulation}
+.routediv{height:2px;border-radius:2px;background:#f0e2c2;margin:0 4px;flex:none}
+.routereq{display:flex;gap:11px;align-items:center;padding:0 2px;text-align:left;flex:none}
+.routereq .charavatar{width:52px;height:52px;flex:0 0 52px;border:3px solid #fff;box-shadow:0 3px 9px rgba(23,58,94,.28)}
+.reqmain{min-width:0}
+.reqt1{font:600 17.5px/1.15 var(--display);color:#173a5e}
+.reqt2{display:flex;align-items:center;gap:4px;margin-top:4px;font:800 12.6px var(--body);color:#66738c;white-space:nowrap}
+.reqt2 .coin{width:15px;height:15px}
+.routestickers{display:flex;align-items:center;justify-content:center;gap:8px;font:800 14px var(--body);color:#66738c;flex:none}
+.routestickers b{font:700 17px var(--display);color:#173a5e}
+.rticket{position:relative;flex:none;width:31px;height:21px;border-radius:5px;background:linear-gradient(180deg,#ffd34d,#ffb52e);box-shadow:0 2px 0 #d98a00,inset 0 1.5px 0 rgba(255,255,255,.55)}
+.rticket:before,.rticket:after{content:"";position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:#fff3d9;transform:translateY(-50%)}
+.rticket:before{left:-4.5px}.rticket:after{right:-4.5px}
+.rticket i{position:absolute;top:3px;bottom:3px;left:50%;border-left:2px dashed rgba(150,90,0,.45)}
+.routeplay{height:60px;border:0;border-radius:16px;background:linear-gradient(180deg,#35d07f,#12a85c);color:#fff;font:600 22px var(--display);box-shadow:0 4px 0 #0b7a40,inset 0 2px 0 rgba(255,255,255,.4);cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;flex:none}
+@media(max-height:740px){.routehead2{margin-top:8px}.routewrap.crowded .routescene2 .landmarksvg{height:146px}.routepanel{gap:10px;padding:14px 14px 16px}}
 .routehead{display:flex;align-items:flex-start;gap:12px;flex:none}.routehead h2{margin:0;font-size:clamp(32px,9vw,42px);line-height:1;color:#17365d;text-shadow:0 2px 0 rgba(255,255,255,.75)}
 .routehead .x.back{flex:none;width:54px;height:54px;border:0;border-radius:17px;background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(23,54,93,.18);display:grid;place-items:center;cursor:pointer}
 .routesub{flex:1;min-width:0}.routesub p{margin:5px 0 0;color:#33507e;font:800 15px/1.25 var(--display)}
