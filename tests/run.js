@@ -68,6 +68,7 @@ const SUITES = [
   {id: 'car-placement', name: 'Car placement fits full size (sampled densest)', cmd: [node, ['tests/car-placement.js']], cwd: root, timeout: 300000, tiers: ['full', 'all']},
   {id: 'position-immutability', name: 'Parked cars never move (pose immutable after departures, 1-500 x3 orders)', cmd: [node, ['tests/position-immutability.js']], cwd: root, timeout: 3600000, tiers: ['full', 'all']},
   {id: 'endless', name: 'Endless real game (Level 120/refill/escalation/save isolation)', cmd: [node, ['tests/endless.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
+  {id: 'endless-escalation', name: 'Endless escalation (clear tiers/ramp/stall/no-floor/late-reservation/old-rules best)', cmd: [node, ['tests/endless-escalation.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'home-redesign', name: 'VP home redesign (gear/Market chip/Play/Endless live/dock)', cmd: [node, ['tests/home-redesign.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'polished-menus', name: 'Polished menus (one sheet system, pause trim, one name each)', cmd: [node, ['tests/polished-menus.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'wave-arrival', name: 'Wave arrivals: slow cars, capped riders, back of line', cmd: [node, ['tests/wave-arrival.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},

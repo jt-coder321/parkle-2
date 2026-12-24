@@ -7,7 +7,8 @@
 // Campaign progress is never touched: startLevel's endless opt skips
 // save.level/analytics/objective/request/mastery/relief, and the only
 // save write is save.endless.best/runs at game over (tuple merge).
-const END={on:false,score:0,gone:0,lv:1,timer:7,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,refillT:0,refillArmed:true,refills:0,retry:0,prevTapSend:false,seed:0,rng:Math.random,opening:120};
+const END={on:false,score:0,gone:0,lv:1,timer:7,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,refillT:0,refillArmed:true,refills:0,retry:0,prevTapSend:false,seed:0,rng:Math.random,opening:120,
+ tier:1,tierF:1,tierCutT:0,lastTierAt:-999,sinceClear:0,runT:0,wave:null,waveT:0,waveGrace:0,stallT:0,stall:false,clearArm:false,walkMul:1,wavesFired:0,tierMaxFired:0,firstClearAt:0,tierAt:{}};
 window.__end=END;
 const END_SIDE_L=34,END_SIDE_R=366,END_PARK_X0=53,END_PARK_X1=347;
 function endFitValues(cols,rows){
@@ -39,6 +40,16 @@ function endSpec(){const L=END.lv,r=END.rng;
  const lens=L<2?[4,4,5]:L<4?[4,5,5,6]:L<7?[4,5,6,6,7]:[5,6,6,7,7];
  const len=lens[Math.floor(r()*lens.length)];
  const nc=Math.min(END.palette.length,3+Math.floor((L-1)/2));
+ const color=END.palette[Math.floor(r()*nc)];
+ return{len,color,cap:capOf({len,color})}}
+// Tier wave cars (Dec 23 escalation plan): bigger vehicles, colors drawn
+// from fewer palette entries so same-color groups form and the bus drops
+// genuinely more riders per car at each tier.
+function endSpecTier(t){const r=END.rng;
+ if(t<=1)return endSpec();
+ const lens=t===2?[5,6,6,7]:[6,7,7];
+ const len=lens[Math.floor(r()*lens.length)];
+ const nc=Math.min(END.palette.length,t===2?4:3);
  const color=END.palette[Math.floor(r()*nc)];
  return{len,color,cap:capOf({len,color})}}
 function startEndless(seedOpt){ensureAudio();sfx('ui');
@@ -74,6 +85,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  END.palette=[...new Set(opening.map(b=>b.color))];
  for(let c=0;c<10&&END.palette.length<8;c++)if(!END.palette.includes(c))END.palette.push(c);
  END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.drops=[];END.refillArmed=true;END.refills=0;END.retry=0;END.prevTapSend=false;
+ END.tier=1;END.tierF=1;END.tierCutT=0;END.lastTierAt=-999;END.sinceClear=0;END.runT=0;END.wave=null;END.waveT=0;END.waveGrace=0;END.stallT=0;END.stall=false;END.clearArm=false;END.walkMul=1;END.wavesFired=0;END.tierMaxFired=0;END.firstClearAt=0;END.tierAt={};
  END.next=[endSpec(),endSpec()];
  started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
  if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
@@ -89,25 +101,39 @@ function endHud(){if(!END.on)return;
  const w=$('wave'),n=END.next[0],a=END.next[1];
  if(n&&a){const sym=typeof symOn==='function'&&symOn(),GLYPH=['●','■','▲','◆','★','✚','♥','⬢','☾','◎'];
   const chip=(c,px,op)=>'<span style="display:inline-block;width:'+px+'px;height:'+px+'px;border-radius:3px;background:'+COL[c].c+';vertical-align:-1px'+(op?';opacity:.65':'')+(sym?';color:#fff;font-size:8px;line-height:'+px+'px;text-align:center':'')+'">'+(sym?(GLYPH[c]||''):'')+'</span>';
-  const key=[n.color,n.cap,a.color,a.cap,END.refill,sym?1:0].join(':');
+  const wv=END.wave?END.wave.left+buses.filter(b=>b.endLate).length:0;
+  const key=[n.color,n.cap,a.color,a.cap,END.refill,wv,sym?1:0].join(':');
   if(END.hudKey!==key){END.hudKey=key;w.hidden=false;
-   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(END.refill>0?' ×'+END.refill:'');
-   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(END.refill>0?', refill '+END.refill+' cars coming':''))}
-  const pct=Math.round(END.refill>0?(10-END.refill)*10:Math.max(0,Math.min(100,100*(1-END.timer/endInterval()))));
+   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(wv?' ×'+wv:END.refill>0?' ×'+END.refill:'');
+   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(wv?', wave '+wv+' cars coming':END.refill>0?', refill '+END.refill+' cars coming':''))}
+  const pct=Math.round(END.refill>0?(10-END.refill)*10:Math.max(0,Math.min(100,100*(1-END.timer/endGap()))));
   if(END.hudPct!==pct){END.hudPct=pct;w.style.background='linear-gradient(90deg,rgba(255,210,43,.45) '+pct+'%,rgba(27,35,64,.92) '+pct+'%)'}}
  const o=$('obj');if(o)o.hidden=true;const rq=$('req');if(rq)rq.hidden=true;const rb=$('reliefBtn');if(rb)rb.hidden=true}
 const endInterval=()=>END.lv<=10?Math.max(2.8,9-(END.lv-1)*.7):Math.max(.75,2.8-(END.lv-10)*.18); // past Lv11 arrivals keep speeding up: bay boarding throughput, not finger speed, ends the run
+// Escalation gap (Dec 23 plan, tuning fixes Dec 23 night): base interval
+// x run-time ramp (x0.985 per 10s of run time, ~1.5% steps) x TEMPORARY
+// tier cut (tierF: x0.5 at tier 2, x0.375 at tier 3, lasts 20s of run
+// time then reverts) x late creep (x0.95 per 30s past 8:00 of run time).
+// The 0.75s floor holds only in normal play: while a stall is detected
+// or past 8:00 the floor is gone, so arrivals eventually beat the fixed
+// 4-bay boarding throughput and every run ends.
+function endBaseInterval(){const l=END.lv;return l<=10?Math.max(2.8,9-(l-1)*.7):Math.max(.5,2.8-(l-10)*.18)}
+function endGap(){let f=endBaseInterval()*Math.pow(.985,Math.floor(END.runT/10))*END.tierF;
+ if(END.runT>480)f*=Math.pow(.95,Math.floor((END.runT-480)/30));
+ return Math.max(f,(END.stall||END.runT>480)?.12:.75)}
 function endPlace(spec){
  const cols=lv.cols,rows=lv.rows,mask=shapeMask(lv.shape.k,cols,rows);
  const live=buses.filter(b=>b.st==='lot');
- const openBefore=new Set(live.filter(b=>canGo(b,occ,cols,rows)>=0).map(b=>b.id));
+ const lateCells=new Set(); // wave cars waiting on their bus: spot held for placement, never written to occ
+ for(const b of live)if(b.endLate)cellsOf(b).forEach(([x,y])=>lateCells.add(y*cols+x));
+ const openBefore=new Set(live.filter(b=>!b.endLate&&canGo(b,occ,cols,rows)>=0).map(b=>b.id));
  const cands=[];
  for(let h=0;h<2;h++)for(const dir of(h?[1,3]:[0,2])){
   const[w,hh]=dims({len:spec.len,h});
   for(let y=0;y+hh<=rows;y++)for(let x=0;x+w<=cols;x++){
    const c={x,y,len:spec.len,h,dir,color:spec.color,cap:spec.cap,st:'lot',jit:0,jx:0,jy:0};
    if(!endParkOk(c))continue;
-   if(!cellsOf(c).every(([cx,cy])=>mask[cy*cols+cx]&&occ[cy*cols+cx]===-1))continue;
+   if(!cellsOf(c).every(([cx,cy])=>mask[cy*cols+cx]&&occ[cy*cols+cx]===-1&&!lateCells.has(cy*cols+cx)))continue;
    const occ2=occ.slice();cellsOf(c).forEach(([cx,cy])=>occ2[cy*cols+cx]=9999);
    let blocks=false;for(const b of live)if(openBefore.has(b.id)&&canGo(b,occ2,cols,rows)<0){blocks=true;break}
    if(blocks)continue;
@@ -188,8 +214,9 @@ function dropQueue(b,riders,preRouted){
   veh:{len:7,color:b.color,cap:b.cap,dropBus:1,st:'drive',v:0,hub:0,brk:0}};
  DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
  return d}
-function endArrive(){
- const spec=END.next[0];const spot=endPlace(spec);
+function endArrive(){return endArriveGo(null)}
+function endArriveGo(specW){
+ const spec=specW||END.next[0];const spot=endPlace(spec);
  if(!spot)return false;
  const b={...spot,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:1,drvT:0,jit:0,jx:0,jy:0,brk:0,hub:0,v:0};
  const[cx,cy]=busCenter(b);b.sz=boardSize(b);
@@ -197,10 +224,19 @@ function endArrive(){
  b.drvDur=b.drvRt?clamp(b.drvRt.tot/165,1.5,4.4):0;
  if(!b.drvRt)b.drv=0; // reduced motion: parked at once, no slide
  b.hd=-Math.PI/2;const p0=b.drvRt?arrivalPose(b):{x:cx,y:cy};b.px=p0.x;b.py=p0.y;
- buses.push(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot();
- if(motionStill()||!b.drvRt){endDropRiders(b,343)}
- else dropQueue(b,null,true); // spot reserved; car waits off-board (dropWait)
- END.next.shift();END.next.push(endSpec());END.timer=endInterval();END.grace=0;
+ buses.push(b);
+ if(specW&&b.drvRt&&!motionStill()){
+  // Wave car: its spot is held in endPlace's late set but NOT written to
+  // occ until the bus releases it, so it can never invisibly block a tap
+  // (plan gotcha 3). It drives in the moment the bus lets it go.
+  b.endLate=1;dropQueue(b,null,true);
+ }else{
+  cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot();
+  if(motionStill()||!b.drvRt){endDropRiders(b,343)}
+  else dropQueue(b,null,true); // spot reserved; car waits off-board (dropWait)
+ }
+ if(!specW){END.next.shift();END.next.push(endSpec())}
+ END.timer=endGap();END.grace=0;
  return true}
 
 function dropLaneClear(d){
@@ -212,8 +248,18 @@ function dropLaneClear(d){
   if(o.st==='leave'&&o.px>-90&&o.py>L.laneY-34)return false;
   if(o.st==='drive'&&!o.lift&&o.py!==undefined&&o.py<L.boardTop+6&&o.px>270)return false}
  return true}
+function endLateReady(b){
+ // a wave car's held spot: free by construction (nothing else writes it);
+ // just wait until no moving car is passing through it
+ const q=endParkBox(b);
+ for(const o of buses){if(o===b||o.st==='lot'||o.st==='park'||o.st==='gone'||o.px===undefined)continue;
+  const[bl,bw]=vehDrawSize(o,...boardSize(o));
+  if(Math.abs(o.px-q.cx)<(q.x1-q.x0)/2+bl/2&&Math.abs(o.py-q.cy)<(q.y1-q.y0)/2+bw/2)return false}
+ return true}
 function dropReleaseCar(d){
  const b=d.b;b.dropWait=0;d.carPark=1;
+ if(b.endLate){b.endLate=0;
+  if(buses.includes(b)){cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot()}}
  if(d.preRouted){b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
  const rt=motionStill()?null:campArrivalRoute(b);
  if(rt){b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
@@ -234,7 +280,8 @@ function dropTick(dt){
     sfx('tap');spawnDropRiders(d)}
    else{d.x-=dt*340;continue}}
   if(d.phase===1){d.veh.brk=Math.max(0,d.veh.brk-dt*3);
-   if(d.t>.3+d.cap*.015){d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
+   if(d.t>.3+d.cap*.015){if(d.b.endLate&&!endLateReady(d.b)){d.t+=dt;continue} // coach holds a beat until the held spot is clear to enter
+    d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
    else{d.t+=dt;continue}}
   if(d.phase===2){d.t+=dt;const k=Math.min(1,d.t/.6);
    d.x=d.stopX+(-70-d.stopX)*k*k;d.veh.v=340*k;d.veh.hub+=dt*d.veh.v;
@@ -392,7 +439,24 @@ function endGraceHold(){
  if(jumpers.length||anyBoardable())return true;
  if(buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap)||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))))return true;
  return sendableExists()&&!sendableExists(true)}
-function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b of buses)if(b.dropWait)b.drv=1;
+const END_TIER_N=[0,5,10,15],END_TIER_PTS=[0,25,50,100];
+function endFireWave(tier,bonus,advance,soft){
+ END.wave={tier,left:END_TIER_N[tier],soft:!!soft};END.waveT=0;END.waveGrace=0;END.wavesFired++;
+ END.tierMaxFired=Math.max(END.tierMaxFired,tier);
+ if(!END.tierAt[tier])END.tierAt[tier]=Math.round(END.runT*10)/10;
+ if(bonus){END.score+=END_TIER_PTS[tier];
+  fx.push({k:'pts',x:200,y:L.laneY-16,txt:'+'+END_TIER_PTS[tier],t:0,life:1.1});sfx('full')}
+ if(advance){
+  // TEMPORARY cut (tuning fix): 20s of run time, then gaps revert.
+  // Tier 2 = x0.5, tier 3 = x0.375 (the stacked value, applied fresh).
+  if(tier===2){END.tierF=.5;END.tierCutT=20}else if(tier>=3){END.tierF=.375;END.tierCutT=20}
+  END.tier=Math.min(3,tier+1);END.lastTierAt=END.runT}
+ END.walkMul=Math.max(END.walkMul,tier===2?1.25:tier>=3?1.5:1);
+ END.clearArm=false;END.stallT=0;END.stall=false;END.sinceClear=0;
+ toast(tier===1?'🚗×5':tier===2?'🚗×10':'🚗×15',1100)}
+function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);END.runT+=dt;END.sinceClear+=dt;
+ if(END.tierCutT>0){END.tierCutT-=dt;if(END.tierCutT<=0){END.tierCutT=0;END.tierF=1}} // temporary tier cut expires
+ for(const b of buses)if(b.dropWait)b.drv=1;
  const tapSend=sendableExists(true);
  if(tapSend&&!END.prevTapSend&&END.grace>0)END.grace=Math.min(END.grace,1.5); // a newly tappable car always gets a reaction window
  END.prevTapSend=tapSend;
@@ -402,6 +466,28 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b
   const nl=1+Math.floor(END.gone/10);
   if(nl>END.lv){END.lv=nl;toast('∞ Lv '+nl,1200);sfx('full');END.timer=Math.max(END.timer,3)}}}
  const lot=endLotCount();
+ if(lot>0&&END.gone>0)END.clearArm=true;
+ if(lot>8){END.stallT=0;END.stall=false}
+ else if(!END.wave){END.stallT+=dt;if(END.stallT>5)END.stall=true} // stalled (lot <=8): gap floor removed until the lot refills (endGap)
+ // One spawn authority (plan gotcha 1): while a tier wave is queued or
+ // landing, interval arrivals and the refill are suppressed; the wave
+ // replaces both for its cycle.
+ if(END.wave){
+  END.waveT-=dt;
+  if(END.waveT<=0){END.waveT=.35; // convoy stagger
+   if(END.wave.left>0){
+    if(endArriveGo(endSpecTier(END.wave.tier))){END.wave.left--;END.waveGrace=0}
+    else{END.waveGrace+=.35;if(END.waveGrace>2.5&&!endGraceHold()&&!END.over){if(END.wave.soft)END.wave.left=0;else endOver('Lot Full')}}}}
+  if(END.wave&&END.wave.left<=0&&!buses.some(b=>b.endLate))END.wave=null;
+ }else if(END.clearArm&&lot===0&&END.gone>0&&!DROPS.length&&END.refill<=0){
+  if(!END.firstClearAt)END.firstClearAt=Math.round(END.runT*10)/10;
+  // Tier gate (tuning fix): at most one tier ADVANCE per 90s of run time.
+  // A gated clear still lands the pending tier's wave with its bonus,
+  // but the tier does not step up and no new cut is applied.
+  endFireWave(END.tier,true,END.runT-END.lastTierAt>=90);
+ }else if(END.stallT>=45||END.sinceClear>=90){
+  endFireWave(END.tier,false,false,true); // anti-stall: <=8 cars for 45s, or no clear for 90s at any lot level, forces the pending wave; no bonus, no advance, soft landing
+ }else{
  if(END.refill<=0&&lot>5)END.refillArmed=true;
  if(END.refill<=0&&END.refillArmed&&lot<=5&&!END.over){
   END.refill=10;END.refillT=0;END.refillArmed=false;END.refills++;END.grace=0;
@@ -410,7 +496,7 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b
   END.refillT-=dt;
   if(END.refillT<=0){
    if(endArrive()){END.refill--;END.refillT=.5;END.grace=0;
-    if(END.refill<=0)END.timer=endInterval()}
+    if(END.refill<=0)END.timer=endGap()}
    else{END.refillT=.35;if(!endGraceHold())END.grace+=.35; // no clean spot yet: hold at gate, retry
     if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
  else{
@@ -419,6 +505,7 @@ function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);for(const b
    if(END.retry<=0){END.retry=.35;arrived=endArrive()}
    if(arrived)END.grace=0;else{if(!endGraceHold())END.grace+=dt;END.timer=0;
     if(END.grace>2.5&&!END.over)endOver('Lot Full')}}}
+ }
  endHud()}
 function endlessCheck(dt){if(!END.on||END.over)return;
  // Faster end detection (J, Dec 22): leaving car only blocks while it
@@ -429,10 +516,19 @@ function endlessCheck(dt){if(!END.on||END.over)return;
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
 
+// New-rules best lives OUTSIDE the parkle2 save (its own localStorage
+// key, like parkle2.boot): the save gains no fields, and Ranks can show
+// a pre-escalation best with an Old rules label instead of mixing it
+// silently with new-rules runs (plan: score comparability).
+const ENDV_KEY='parkle2.endv2';
+function endNewBest(){try{const v=JSON.parse(localStorage.getItem(ENDV_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?endBestClean(v):null}catch(e){return null}}
+function endNoteRun(){try{const prev=endNewBest()||{score:0,cars:0,lv:0},cand={score:END.score,cars:END.gone,lv:END.lv};
+ const better=cand.score>prev.score||(cand.score===prev.score&&(cand.cars>prev.cars||(cand.cars===prev.cars&&cand.lv>prev.lv)));
+ localStorage.setItem(ENDV_KEY,JSON.stringify(better?cand:prev))}catch(e){}}
 function endOver(why){if(!END.on||END.over)return;END.over=true;state='lost';resetHold();sfx('lose');buzz('lose');
  const E=endInit(),prev=E.best;
  const best=END.score>prev.score||(END.score===prev.score&&(END.gone>prev.cars||(END.gone===prev.cars&&END.lv>prev.lv)))?{score:END.score,cars:END.gone,lv:END.lv}:prev;
- E.best=best;E.runs=endInt(E.runs)+1;E.lastAt=Date.now();persist();
+ E.best=best;E.runs=endInt(E.runs)+1;E.lastAt=Date.now();persist();endNoteRun();
  modal(`<div class="pmhead"><h2>∞ ${why}</h2></div><p class="pmsub">⭐ ${END.score.toLocaleString()} · 🚗 ${END.gone} · Lv ${END.lv}</p><div class="pmbody"><div class="pmrows"><div class="pmrow you"><span class="pmrank">∞</span><span class="pmname">Your best</span><span class="pmlv">⭐ ${best.score.toLocaleString()} · 🚗 ${best.cars} · Lv ${best.lv}</span></div><div class="pmrow muted">Shared Endless ranks coming soon</div></div></div>${bbFoot('home','⌂ Home','again','↻ Again')}`,
   a=>{closeModal();if(a==='again')startEndless();else goHome()},'pmc')}
 

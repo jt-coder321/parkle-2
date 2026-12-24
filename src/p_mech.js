@@ -206,9 +206,15 @@ let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRe
     const note=document.querySelector('.pmnote');if(note)note.textContent='Your best on this device \u00b7 shared Endless ranks coming soon';
     const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 1 point per rider';
     const form=document.querySelector('.ldform');if(form)form.hidden=true;
-    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+(best.score?'\u2B50 '+best.score.toLocaleString()+' \u00b7 \u{1F697} '+best.cars+' \u00b7 Lv '+best.lv:'No run yet')+'</span></div>'
-     +'<div class="pmrow muted"><span class="pmname">Runs</span><span class="pmlv">'+E.runs+'</span></div>'
-     +'<div class="pmrow muted">Shared Endless ranks coming soon</div>';return}
+    const nb=typeof endNewBest==='function'?endNewBest():null,tup=t=>t.score?'\u2B50 '+t.score.toLocaleString()+' \u00b7 \u{1F697} '+t.cars+' \u00b7 Lv '+t.lv:'No run yet';
+    const nbHas=!!(nb&&(nb.score||nb.cars)),oldAhead=best.score>0&&(!nbHas||best.score>nb.score||(best.score===nb.score&&(best.cars>nb.cars||(best.cars===nb.cars&&best.lv>nb.lv))));
+    let rows='';
+    if(nbHas)rows+='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+tup(nb)+'</span></div>';
+    if(oldAhead)rows+='<div class="pmrow '+(nbHas?'muted':'you')+'"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+tup(best)+' \u00b7 Old rules</span></div>';
+    if(!rows)rows+='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">No run yet</span></div>';
+    rows+='<div class="pmrow muted"><span class="pmname">Runs</span><span class="pmlv">'+E.runs+'</span></div>'
+     +'<div class="pmrow muted">Shared Endless ranks coming soon</div>';
+    const list=$('ldList');if(list)list.innerHTML=rows;return}
    if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
     const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';
