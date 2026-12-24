@@ -78,7 +78,7 @@ function waveColor(n){const base=WAVE_COLORS[((n-1)%10+10)%10],cyc=Math.floor((n
 function mixHex(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
  const r=Math.round(((pa>>16)&255)+(((pb>>16)&255)-((pa>>16)&255))*t),g=Math.round(((pa>>8)&255)+(((pb>>8)&255)-((pa>>8)&255))*t),bl=Math.round((pa&255)+((pb&255)-(pa&255))*t);
  return '#'+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1)}
-function waveCars(n){return Math.min(24,8+2*(n-1))}
+function waveCars(n){return n<=1?6:n<=2?8:Math.min(24,8+2*(n-1))}
 function waveBonus(n){return 25*n}
 function waveCoachP(n){return n<4?0:Math.min(.45,.12+.045*(n-4))}
 function waveDblP(n){return n<7?0:Math.min(.28,.07+.03*(n-7))}
@@ -86,10 +86,33 @@ function waveSpecs(n,rng){
  const K=waveCars(n),cp=waveCoachP(n),dp=waveDblP(n);
  const nc=Math.min(END.palette.length,3+Math.floor(n/2));
  const specs=[];
- for(let i=0;i<K;i++){const r=rng();const len=r<dp?7:r<dp+cp?6:(rng()<.5?4:5);
+ // SMALL EARLY WAVES (J, Dec 24): wave rider totals must stay on
+ // the cars' scale — waves 1-2 are wagons only (cap 8), so wave 1
+ // is 6 cars / 48 riders, not a 100+ rider crowd for 8 small cars.
+ // Shuttles (16) join from wave 3, coaches wave 4, doubles wave 7.
+ for(let i=0;i<K;i++){const r=rng();const len=n<=2?4:r<dp?7:r<dp+cp?6:(rng()<.5?4:5);
   specs.push({len,color:END.palette[Math.floor(rng()*nc)],cap:capOf({len,color:0})})}
  if(n>=4&&K>=6&&!specs.some(s=>s.len===6)){specs[K-1].len=6;specs[K-1].cap=24}
  if(n>=7&&K>=8&&!specs.some(s=>s.len===7)){specs[K-2].len=7;specs[K-2].cap=40}
+ // PLACEMENT BUDGET: the lot's five stack columns hold a bounded
+ // total vehicle length (span budget 37 a stack, start offsets and
+ // gaps eat the rest). A coach/double-heavy draw past the budget
+ // makes EVERY layout unplaceable and waveGen returns null (a live
+ // run would end as Lot Full through no fault of the player — hit
+ // on the seed-3333 stream at wave 15, Dec 24). Downgrade the
+ // largest vehicles until the wave fits, always keeping one
+ // double bus and one coach when the recipe drew them.
+ const LEN_BUDGET=158;
+ let tot=specs.reduce((a,s)=>a+s.len+1.3,0);
+ while(tot>LEN_BUDGET){
+  let bi=-1;
+  for(let i=0;i<specs.length;i++){
+   if(specs[i].len<=4)continue;
+   if(specs[i].len===7&&specs.filter(s=>s.len===7).length<=1)continue;
+   if(specs[i].len===6&&specs.filter(s=>s.len===6).length<=1)continue;
+   if(bi<0||specs[i].len>specs[bi].len)bi=i}
+  if(bi<0)break;
+  specs[bi].len--;specs[bi].cap=capOf(specs[bi]);tot-=1}
  return specs}
 function waveSpecOne(n){const s=waveSpecs(n,END.rng);return s[Math.floor(END.rng()*s.length)]}
 // --- abstract solver: lot set (bitmask) + 4 single bays + the wave
@@ -119,13 +142,19 @@ function waveGroupsOf(cars,order,splitSet){
 // Split candidates per layout: the payoffs and the lead segment's
 // mid blockers split first (a bayed mid blocker that can only
 // half-fill is the clog that kills deviations), then the other
-// segments' deepest blockers too, then no splits.
+// segments' deepest blockers too, then EVERY car split, then no
+// splits. The all-split set is what makes the smallest waves
+// (6 cars, 5+1 segments) reach zero slack at all: with every car
+// split, any car bayed out of turn half-fills and clogs its bay
+// until the whole line ahead of its second cluster has boarded —
+// verified by exhaustive order/split search, Dec 24.
 function waveSplitSets(segs,K){
  const payoffs=segs.map(s=>s[s.length-1]);
  let lead=segs[0];for(const s of segs)if(s.length>lead.length)lead=s;
  const leadMid=lead.slice(0,-2);
  const deepOthers=segs.filter(s=>s!==lead).map(s=>s[s.length-2]).filter(ci=>ci!==undefined);
- return[new Set([...payoffs,...leadMid]),new Set([...payoffs,...leadMid,...deepOthers]),new Set()]}
+ const all=new Set();for(let i=0;i<K;i++)all.add(i);
+ return[new Set([...payoffs,...leadMid]),new Set([...payoffs,...leadMid,...deepOthers]),all,new Set()]}
 function waveActiveIdx(groups,rem){const out=[];for(let g=0;g<groups.length&&out.length<4;g++)if(rem[g]>0)out.push(g);return out}
 function waveOcc(cars,mask,cols,rows){const o=new Array(cols*rows).fill(-1);
  for(let i=0;i<cars.length;i++)if(mask&(1<<i))cellsOf(cars[i]).forEach(([x,y])=>{o[y*cols+x]=i});return o}
@@ -1239,5 +1268,28 @@ function doorExit(b,cx,cy,side,k,cap){
  const dx=cx+fx*along,dy=cy+fy*along;
  return{ix:dx+nx*(bw/2-7),iy:dy+ny*(bw/2-7),ox:dx+nx*(bw/2+8),oy:dy+ny*(bw/2+8)};
 }
+// ===== Endless crowd draw plan (J, Dec 24) =====
+// Waiting riders must read as a QUEUE, never a packed corner blob:
+// at most 48 waiting riders are drawn, spread single file along
+// their feeder road at even spacing. When the logical queue is
+// larger, the drawn 48 are sampled proportionally across the whole
+// line (stride sampling in queue order), so every group's share of
+// the line — and the group/color order — still reads correctly.
+// Logical counts, boarding and points are untouched; this is draw
+// only. Returns a Map rider -> [x, y] for drawn waiting riders.
+const END_DRAW_WAIT=48,END_DRAW_DPD=22;
+function endDrawPlan(){
+ const plan=new Map();
+ const wait=[];
+ for(const F of feeders)for(const q of F.q)if(q.wk===undefined)wait.push([F,q]);
+ wait.sort((a,b)=>a[1].seq-b[1].seq);
+ const N=wait.length,CAP=END_DRAW_WAIT,rank={};
+ for(let i=0;i<N;i++){
+  if(N>CAP&&i>0&&Math.floor(i*CAP/N)===Math.floor((i-1)*CAP/N))continue; // proportional stride sample
+  const[F,q]=wait[i],side=F.side<0?0:1,r=rank[side]||0;
+  rank[side]=r+1;
+  const pa=feedPath(F),p=pathAt(pa,HW+2+r*END_DRAW_DPD);
+  plan.set(q,[p.x,p.y])}
+ return plan}
 END._wave={gen:waveGen,solve:waveSolve,line:waveLine,random:waveRandom,depth:waveChainDepth,place:wavePlaceSegs,specs:waveSpecs,queueOrder:waveQueueOrder,orders:waveOrderCandidates,groupsOf:waveGroupsOf,active:endGroupActive,color:waveColor,sky:waveColor,cars:waveCars,bonus:waveBonus,peel:wavePeelOrder,runs:waveRuns,resolve:waveResolve,
- exitable:(cars,mask)=>waveExitable({cache:new Map()},cars,mask,lv.cols,lv.rows),palette:WAVE_COLORS,assign:waveAssignColors,blockMap:waveBlockMap};
+ exitable:(cars,mask)=>waveExitable({cache:new Map()},cars,mask,lv.cols,lv.rows),palette:WAVE_COLORS,assign:waveAssignColors,blockMap:waveBlockMap,drawPlan:endDrawPlan};

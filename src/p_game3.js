@@ -364,8 +364,14 @@ function render(){
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
  const vis=[],rp=RP.length===NR?RP:rowPos(),walk=reduced?0:1;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),q,1])}
- let endDrawn=0; // Endless safety: at most ~140 standing riders are drawn in total (logical queue counts stay exact)
- for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i];if(i>=260&&q.wk===undefined)continue;if(END.on&&q.wk===undefined){if(endDrawn>=140)continue;endDrawn++}if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
+ // Endless (J, Dec 24): waiting riders draw as an evenly spaced
+ // single-file line along the feeder road, capped at 48 drawn and
+ // sampled proportionally across groups — never a corner blob.
+ // Logical queue counts stay exact; campaign draw is unchanged.
+ const endPlan=END.on?endDrawPlan():null;
+ for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i];if(i>=260&&q.wk===undefined)continue;
+  if(endPlan&&q.wk===undefined){const dp=endPlan.get(q);if(!dp)continue;if(dp[1]>-16)vis.push([dp[0],dp[1],q,q.mv||0]);continue}
+  if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
  vis.sort((a,b)=>a[1]-b[1]);
  // gait follows each rider's real ground speed: standing people stand (just a slow breath), walking people step, sway
  // and lean into the way they're going, and the step rate matches their pace, so nobody marches on the spot or glides

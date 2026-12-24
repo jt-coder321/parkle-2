@@ -201,20 +201,12 @@ const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submit
 const boardOn=()=>!!(DB&&USR)||!!SB;
 let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless best">\u221E Endless</button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
-  a=>{if(a==='ldendless'){ldMode='endless';const E=endInit(),best=E.best;const prevB=[best,typeof endPrevBest==='function'?endPrevBest():null].filter(Boolean).reduce((a,b)=>b.score>a.score||(b.score===a.score&&(b.cars>a.cars||(b.cars===a.cars&&b.lv>a.lv)))?b:a,{score:0,cars:0,lv:0});
+  a=>{if(a==='ldendless'){ldMode='endless';
     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldendless';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
-    const note=document.querySelector('.pmnote');if(note)note.textContent='Your best on this device \u00b7 shared Endless ranks coming soon';
-    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 1 point per rider';
+    const note=document.querySelector('.pmnote');if(note)note.textContent='Endless is coming soon';
+    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 Coming Soon';
     const form=document.querySelector('.ldform');if(form)form.hidden=true;
-    const nb=typeof endNewBest==='function'?endNewBest():null,tup=t=>t.score?'\u2B50 '+t.score.toLocaleString()+' \u00b7 \u{1F697} '+t.cars+' \u00b7 Lv '+t.lv:'No run yet';
-    const nbHas=!!(nb&&(nb.score||nb.cars)),oldAhead=prevB.score>0&&(!nbHas||prevB.score>nb.score||(prevB.score===nb.score&&(prevB.cars>nb.cars||(prevB.cars===nb.cars&&prevB.lv>nb.lv))));
-    let rows='';
-    if(nbHas)rows+='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+tup(nb)+'</span></div>';
-    if(oldAhead)rows+='<div class="pmrow '+(nbHas?'muted':'you')+'"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+tup(prevB)+' \u00b7 Old rules</span></div>';
-    if(!rows)rows+='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">No run yet</span></div>';
-    rows+='<div class="pmrow muted"><span class="pmname">Runs</span><span class="pmlv">'+E.runs+'</span></div>'
-     +'<div class="pmrow muted">Shared Endless ranks coming soon</div>';
-    const list=$('ldList');if(list)list.innerHTML=rows;return}
+    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted"><span class="pmrank">\u221E</span><span class="pmname">Endless</span><span class="pmlv">Coming Soon</span></div>';return}
    if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
     const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';

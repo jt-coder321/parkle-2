@@ -1829,7 +1829,7 @@ function waveColor(n){const base=WAVE_COLORS[((n-1)%10+10)%10],cyc=Math.floor((n
 function mixHex(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
  const r=Math.round(((pa>>16)&255)+(((pb>>16)&255)-((pa>>16)&255))*t),g=Math.round(((pa>>8)&255)+(((pb>>8)&255)-((pa>>8)&255))*t),bl=Math.round((pa&255)+((pb&255)-(pa&255))*t);
  return '#'+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1)}
-function waveCars(n){return Math.min(24,8+2*(n-1))}
+function waveCars(n){return n<=1?6:n<=2?8:Math.min(24,8+2*(n-1))}
 function waveBonus(n){return 25*n}
 function waveCoachP(n){return n<4?0:Math.min(.45,.12+.045*(n-4))}
 function waveDblP(n){return n<7?0:Math.min(.28,.07+.03*(n-7))}
@@ -1837,10 +1837,33 @@ function waveSpecs(n,rng){
  const K=waveCars(n),cp=waveCoachP(n),dp=waveDblP(n);
  const nc=Math.min(END.palette.length,3+Math.floor(n/2));
  const specs=[];
- for(let i=0;i<K;i++){const r=rng();const len=r<dp?7:r<dp+cp?6:(rng()<.5?4:5);
+ // SMALL EARLY WAVES (J, Dec 24): wave rider totals must stay on
+ // the cars' scale — waves 1-2 are wagons only (cap 8), so wave 1
+ // is 6 cars / 48 riders, not a 100+ rider crowd for 8 small cars.
+ // Shuttles (16) join from wave 3, coaches wave 4, doubles wave 7.
+ for(let i=0;i<K;i++){const r=rng();const len=n<=2?4:r<dp?7:r<dp+cp?6:(rng()<.5?4:5);
   specs.push({len,color:END.palette[Math.floor(rng()*nc)],cap:capOf({len,color:0})})}
  if(n>=4&&K>=6&&!specs.some(s=>s.len===6)){specs[K-1].len=6;specs[K-1].cap=24}
  if(n>=7&&K>=8&&!specs.some(s=>s.len===7)){specs[K-2].len=7;specs[K-2].cap=40}
+ // PLACEMENT BUDGET: the lot's five stack columns hold a bounded
+ // total vehicle length (span budget 37 a stack, start offsets and
+ // gaps eat the rest). A coach/double-heavy draw past the budget
+ // makes EVERY layout unplaceable and waveGen returns null (a live
+ // run would end as Lot Full through no fault of the player — hit
+ // on the seed-3333 stream at wave 15, Dec 24). Downgrade the
+ // largest vehicles until the wave fits, always keeping one
+ // double bus and one coach when the recipe drew them.
+ const LEN_BUDGET=158;
+ let tot=specs.reduce((a,s)=>a+s.len+1.3,0);
+ while(tot>LEN_BUDGET){
+  let bi=-1;
+  for(let i=0;i<specs.length;i++){
+   if(specs[i].len<=4)continue;
+   if(specs[i].len===7&&specs.filter(s=>s.len===7).length<=1)continue;
+   if(specs[i].len===6&&specs.filter(s=>s.len===6).length<=1)continue;
+   if(bi<0||specs[i].len>specs[bi].len)bi=i}
+  if(bi<0)break;
+  specs[bi].len--;specs[bi].cap=capOf(specs[bi]);tot-=1}
  return specs}
 function waveSpecOne(n){const s=waveSpecs(n,END.rng);return s[Math.floor(END.rng()*s.length)]}
 // --- abstract solver: lot set (bitmask) + 4 single bays + the wave
@@ -1870,13 +1893,19 @@ function waveGroupsOf(cars,order,splitSet){
 // Split candidates per layout: the payoffs and the lead segment's
 // mid blockers split first (a bayed mid blocker that can only
 // half-fill is the clog that kills deviations), then the other
-// segments' deepest blockers too, then no splits.
+// segments' deepest blockers too, then EVERY car split, then no
+// splits. The all-split set is what makes the smallest waves
+// (6 cars, 5+1 segments) reach zero slack at all: with every car
+// split, any car bayed out of turn half-fills and clogs its bay
+// until the whole line ahead of its second cluster has boarded —
+// verified by exhaustive order/split search, Dec 24.
 function waveSplitSets(segs,K){
  const payoffs=segs.map(s=>s[s.length-1]);
  let lead=segs[0];for(const s of segs)if(s.length>lead.length)lead=s;
  const leadMid=lead.slice(0,-2);
  const deepOthers=segs.filter(s=>s!==lead).map(s=>s[s.length-2]).filter(ci=>ci!==undefined);
- return[new Set([...payoffs,...leadMid]),new Set([...payoffs,...leadMid,...deepOthers]),new Set()]}
+ const all=new Set();for(let i=0;i<K;i++)all.add(i);
+ return[new Set([...payoffs,...leadMid]),new Set([...payoffs,...leadMid,...deepOthers]),all,new Set()]}
 function waveActiveIdx(groups,rem){const out=[];for(let g=0;g<groups.length&&out.length<4;g++)if(rem[g]>0)out.push(g);return out}
 function waveOcc(cars,mask,cols,rows){const o=new Array(cols*rows).fill(-1);
  for(let i=0;i<cars.length;i++)if(mask&(1<<i))cellsOf(cars[i]).forEach(([x,y])=>{o[y*cols+x]=i});return o}
@@ -2990,8 +3019,31 @@ function doorExit(b,cx,cy,side,k,cap){
  const dx=cx+fx*along,dy=cy+fy*along;
  return{ix:dx+nx*(bw/2-7),iy:dy+ny*(bw/2-7),ox:dx+nx*(bw/2+8),oy:dy+ny*(bw/2+8)};
 }
+// ===== Endless crowd draw plan (J, Dec 24) =====
+// Waiting riders must read as a QUEUE, never a packed corner blob:
+// at most 48 waiting riders are drawn, spread single file along
+// their feeder road at even spacing. When the logical queue is
+// larger, the drawn 48 are sampled proportionally across the whole
+// line (stride sampling in queue order), so every group's share of
+// the line — and the group/color order — still reads correctly.
+// Logical counts, boarding and points are untouched; this is draw
+// only. Returns a Map rider -> [x, y] for drawn waiting riders.
+const END_DRAW_WAIT=48,END_DRAW_DPD=22;
+function endDrawPlan(){
+ const plan=new Map();
+ const wait=[];
+ for(const F of feeders)for(const q of F.q)if(q.wk===undefined)wait.push([F,q]);
+ wait.sort((a,b)=>a[1].seq-b[1].seq);
+ const N=wait.length,CAP=END_DRAW_WAIT,rank={};
+ for(let i=0;i<N;i++){
+  if(N>CAP&&i>0&&Math.floor(i*CAP/N)===Math.floor((i-1)*CAP/N))continue; // proportional stride sample
+  const[F,q]=wait[i],side=F.side<0?0:1,r=rank[side]||0;
+  rank[side]=r+1;
+  const pa=feedPath(F),p=pathAt(pa,HW+2+r*END_DRAW_DPD);
+  plan.set(q,[p.x,p.y])}
+ return plan}
 END._wave={gen:waveGen,solve:waveSolve,line:waveLine,random:waveRandom,depth:waveChainDepth,place:wavePlaceSegs,specs:waveSpecs,queueOrder:waveQueueOrder,orders:waveOrderCandidates,groupsOf:waveGroupsOf,active:endGroupActive,color:waveColor,sky:waveColor,cars:waveCars,bonus:waveBonus,peel:wavePeelOrder,runs:waveRuns,resolve:waveResolve,
- exitable:(cars,mask)=>waveExitable({cache:new Map()},cars,mask,lv.cols,lv.rows),palette:WAVE_COLORS,assign:waveAssignColors,blockMap:waveBlockMap};
+ exitable:(cars,mask)=>waveExitable({cache:new Map()},cars,mask,lv.cols,lv.rows),palette:WAVE_COLORS,assign:waveAssignColors,blockMap:waveBlockMap,drawPlan:endDrawPlan};
 
 // the difference between two angles, always between -180 and 180 degrees, however large the angles have grown
 const wrapA=v=>Math.atan2(Math.sin(v),Math.cos(v));
@@ -5242,7 +5294,7 @@ let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END
  started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();startEndless()});$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
+$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;startEndless()}); // hot fix Dec 24: Endless down, button disabled = Coming Soon$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelShowAll=false;levelBrowserMenu('title',levelCurrent())});
 $('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
@@ -5437,7 +5489,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 1f42ff</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 56dfc8</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5736,20 +5788,12 @@ const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submit
 const boardOn=()=>!!(DB&&USR)||!!SB;
 let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless best">\u221E Endless</button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
-  a=>{if(a==='ldendless'){ldMode='endless';const E=endInit(),best=E.best;const prevB=[best,typeof endPrevBest==='function'?endPrevBest():null].filter(Boolean).reduce((a,b)=>b.score>a.score||(b.score===a.score&&(b.cars>a.cars||(b.cars===a.cars&&b.lv>a.lv)))?b:a,{score:0,cars:0,lv:0});
+  a=>{if(a==='ldendless'){ldMode='endless';
     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldendless';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
-    const note=document.querySelector('.pmnote');if(note)note.textContent='Your best on this device \u00b7 shared Endless ranks coming soon';
-    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 1 point per rider';
+    const note=document.querySelector('.pmnote');if(note)note.textContent='Endless is coming soon';
+    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 Coming Soon';
     const form=document.querySelector('.ldform');if(form)form.hidden=true;
-    const nb=typeof endNewBest==='function'?endNewBest():null,tup=t=>t.score?'\u2B50 '+t.score.toLocaleString()+' \u00b7 \u{1F697} '+t.cars+' \u00b7 Lv '+t.lv:'No run yet';
-    const nbHas=!!(nb&&(nb.score||nb.cars)),oldAhead=prevB.score>0&&(!nbHas||prevB.score>nb.score||(prevB.score===nb.score&&(prevB.cars>nb.cars||(prevB.cars===nb.cars&&prevB.lv>nb.lv))));
-    let rows='';
-    if(nbHas)rows+='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+tup(nb)+'</span></div>';
-    if(oldAhead)rows+='<div class="pmrow '+(nbHas?'muted':'you')+'"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">'+tup(prevB)+' \u00b7 Old rules</span></div>';
-    if(!rows)rows+='<div class="pmrow you"><span class="pmrank">\u221E</span><span class="pmname">Your best</span><span class="pmlv">No run yet</span></div>';
-    rows+='<div class="pmrow muted"><span class="pmname">Runs</span><span class="pmlv">'+E.runs+'</span></div>'
-     +'<div class="pmrow muted">Shared Endless ranks coming soon</div>';
-    const list=$('ldList');if(list)list.innerHTML=rows;return}
+    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted"><span class="pmrank">\u221E</span><span class="pmname">Endless</span><span class="pmlv">Coming Soon</span></div>';return}
    if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
     const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';
@@ -5780,7 +5824,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='1f42ff';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='56dfc8';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -5929,7 +5973,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 1f42ff';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 56dfc8';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -6625,8 +6669,14 @@ function render(){
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
  const vis=[],rp=RP.length===NR?RP:rowPos(),walk=reduced?0:1;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),q,1])}
- let endDrawn=0; // Endless safety: at most ~140 standing riders are drawn in total (logical queue counts stay exact)
- for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i];if(i>=260&&q.wk===undefined)continue;if(END.on&&q.wk===undefined){if(endDrawn>=140)continue;endDrawn++}if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
+ // Endless (J, Dec 24): waiting riders draw as an evenly spaced
+ // single-file line along the feeder road, capped at 48 drawn and
+ // sampled proportionally across groups — never a corner blob.
+ // Logical queue counts stay exact; campaign draw is unchanged.
+ const endPlan=END.on?endDrawPlan():null;
+ for(const F of feeders)for(let i=0;i<F.q.length;i++){const q=F.q[i];if(i>=260&&q.wk===undefined)continue;
+  if(endPlan&&q.wk===undefined){const dp=endPlan.get(q);if(!dp)continue;if(dp[1]>-16)vis.push([dp[0],dp[1],q,q.mv||0]);continue}
+  if(q.y>-16)vis.push([q.x,q.y,q,q.mv||0])}
  vis.sort((a,b)=>a[1]-b[1]);
  // gait follows each rider's real ground speed: standing people stand (just a slow breath), walking people step, sway
  // and lean into the way they're going, and the step rate matches their pace, so nobody marches on the spot or glides
