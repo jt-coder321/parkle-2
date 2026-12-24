@@ -177,10 +177,10 @@ ok(mergedOld.max === 57 && mergedOld.coins === 99 && mergedOld.won[56] === 1,
 // --- route card + What's New ---
 S.max = 45; freshReq();
 const card = G.reqCardHtml();
-ok(card.includes('at the') && card.includes('Request 0/2') &&
-   card.includes('Part 1 on Level 45') && card.includes('Stickers 0') &&
-   card.includes('never expires'),
-  'route request card shows character, progress, exact level, sticker shelf');
+ok(card.includes('Ana needs a ride') && card.includes('Finish Ana’s ride') &&
+   card.includes('🍞 Sticker') && card.includes('20 coins') &&
+   !card.includes('never expires') && !card.includes('stickershelf'),
+  'route request row shows character, ride line and the real sticker + coin reward (A2: quote/paragraph/shelf removed)');
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'p_mech.js'), 'utf8');
 const archive = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
 ok(archive.includes('## v3.9 ') && archive.includes('Character Requests'),

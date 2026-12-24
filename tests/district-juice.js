@@ -54,11 +54,11 @@ S.max=44;S.won={41:1,42:1,43:1};
 st=G.routeState(41);
 ok(st.pieces===1&&st.winsToLandmark===1,'3 stops done = Base built, Walls next in 1 win');
 svg=G.landmarkSvg(st);
-ok(svg.includes('1 of 5 pieces built: Base')&&svg.includes('lm0 built')&&svg.includes('lm1 todo')&&!svg.includes('lm4'),
- 'partial landmark shows built Base, ghost Walls, later pieces hidden');
+ok(svg.includes('1 of 5 pieces built: Base')&&svg.includes('lm0 built')&&svg.includes('lm1 todo')&&svg.includes('lm4 todo'),
+ 'partial landmark shows built Base, soft ghost silhouettes for every unbuilt piece (A2: no dashed placeholders, nothing hidden)');
 const html=G.landmarkHtml(st);
-ok(html.includes('lmchip on')&&html.includes('✓ Base')&&html.includes('lmchip next')&&html.includes('Walls'),
- 'piece chips mark built and next piece');
+ok(html.includes('landmarksvg')&&!html.includes('lmchip'),
+ 'landmark html is the scene only, piece chips removed (A2)');
 S.max=41;S.won={};
 st=G.routeState(41);
 ok(st.pieces===0&&G.landmarkSvg(st).includes('not started'),'fresh district landmark not started');
