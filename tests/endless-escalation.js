@@ -1,21 +1,15 @@
 'use strict';
-// Endless escalation (Dec 23 plan + HARDER retune + pressure-floor
-// retune): clear tiers 1/2/3 with TEMPORARY gap cuts (60s), tier
-// advance gated to one step per 90s, level ramp (+1 level per 4
-// departed cars, gap x0.97 per level), pressure floor convoys (lot
-// never sparse, arrivals never single), deep park at tier 2+, bus
-// drops of 4 cars' worth of riders under the 260 queue visual cap,
-// anti-stall at <=8 cars (25s) or no clear for 60s, no-floor late
-// guarantee, one spawn authority, wave cars never invisibly blocking
-// (late occ write), old-rules best.
+// Endless waves: generator + solver verification. The generator is a
+// set-and-forget FORMULA (recipe table + column placement + solver
+// slack verification); the seed randomizes each run's waves.
+// Bars (J, Dec 23 2026): from wave 3 up a wave is ZERO SLACK — exactly
+// one winning first move, every other first move deadlocks (verified
+// by full first-move enumeration in the solver); waves 1-2 are the
+// on-ramp (random-tap clear under 15%); random-tap clear under 5%
+// from wave 3 up (200 trials); average blocking depth grows with N.
 const fs = require('fs'), path = require('path');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
-const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const end = read('src/p_endless.js'), mech = read('src/p_mech.js');
-
-ok(/END\.runT\+=dt/.test(end) && !/Date\.now\(\)[^;]{0,40}tierF/.test(end), 'run clock advances only on play ticks (pause freezes creep)');
-ok(/parkle2\.endv2/.test(end) && /Old rules/.test(mech), 'old-rules best: side key + Ranks label wired');
 
 function loadGame(seedSave) {
   const noop = () => {};
@@ -41,181 +35,89 @@ function loadGame(seedSave) {
   eval(fs.readFileSync(path.join(__dirname, 'game.js'), 'utf8'));
   return {G: window.__p2, els, store};
 }
-const seed = {level: 42, max: 42, coins: 777, won: {41: 1}, ch: {lift: 2, pull: 3}, lbName: 'J', seenVer: '5.56',
-  obj: {stamps: {41: 1}, sets: {}}, req: {parts: {}, done: {}, seen: {}, cur: null, seq: 0},
-  mast: {best: {41: {taps: 9, blocked: 1}}, star: {}, sets: {}}, rel: {lv: {}, scenic: {}, bay: {}},
-  ana: {lv: {42: {starts: 1}}}, anaQ: [], endless: {best: {score: 100, cars: 5, lv: 1}, runs: 2, lastAt: 1}};
-const {G, store} = loadGame(seed);
-const E = G.END;
-const clearLot = keep => { const lot = G.buses.filter(b => b.st === 'lot');
-  lot.slice(keep || 0).forEach(b => { G.cellsOf(b).forEach(([x, y]) => G.occ[y * G.lv.cols + x] = -1); b.st = 'gone'; b.load = 0; }); };
+const blankSave = {level: 1, max: 1, coins: 0, won: {}, ch: {}, endless: {best: {score: 0, cars: 0, lv: 0}, runs: 0}};
+const lcg = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-// --- gap math: level ramp, temporary tier cuts, late creep, floors ---
-G.startEndless(111);
-E.lv = 1; E.gone = 0; E.tierF = 1; E.runT = 0; E.stall = false;
-ok(Math.abs(G.endGap() - 9) < 1e-9, 'gap at start = 9s base');
-E.runT = 20; ok(Math.abs(G.endGap() - 9) < 1e-9, 'gap ignores run time (level ramp replaced the run-time ramp)');
-E.lv = 2; ok(Math.abs(G.endGap() - (9 - 1.75) * 0.97) < 1e-9, 'level ramp: Lv2 gap = base 7.25 x 0.97');
-E.lv = 3; ok(Math.abs(G.endGap() - (9 - 2 * 1.75) * Math.pow(0.97, 2)) < 1e-9, 'level ramp compounds: Lv3 gap = base 5.5 x 0.97^2');
-E.tierF = 0.5; ok(Math.abs(G.endGap() - (9 - 2 * 1.75) * Math.pow(0.97, 2) * 0.5) < 1e-9, 'tier cut stacks with level ramp');
-E.lv = 1; E.runT = 510; ok(Math.abs(G.endGap() - 9 * 0.5 * Math.pow(0.93, 7)) < 1e-9, 'late creep: x0.93 per 30s past 5:00');
-E.lv = 5; E.tierF = 1; E.runT = 0; ok(Math.abs(G.endGap() - 2 * Math.pow(0.97, 4)) < 1e-9, 'base gap plateau = 2.0s at Lv5 (level ramp on top)');
-E.lv = 30; E.tierF = 0.01; E.runT = 0; E.stall = false;
-ok(G.endGap() === 0.75, 'normal play floor = 0.75s');
-E.stall = true; ok(G.endGap() === 0.12, 'stall removes the floor (hard min 0.12s)');
-E.stall = false; E.runT = 900; ok(G.endGap() === 0.12, 'past 5:00 the floor is gone for everyone');
-
-// --- tier specs: bigger vehicles, grouped colors ---
-G.startEndless(222);
-let t2 = true, t3 = true;
-for (let i = 0; i < 40; i++) { const s = G.endSpecTier(2); if (![24, 36, 60].includes(s.cap)) t2 = false; }
-for (let i = 0; i < 40; i++) { const s = G.endSpecTier(3); if (![36, 60].includes(s.cap)) t3 = false; }
-ok(t2 && t3, 'tier specs: T2 caps 24/36/60, T3 caps 36/60 (+50% riders, fuller bus)');
-
-// --- tier cuts (temporary) + walker pace + bonuses via endFireWave ---
-G.startEndless(333);
-G.endFireWave(2, true, true);
-ok(E.tierF === 0.5 && E.tierCutT === 60 && E.walkMul === 1.25 && E.score === 50 && E.tier === 3, 'tier 2 wave: gap x0.5 for 60s, walkers x1.25, +50pts, advances');
-G.endFireWave(3, true, true);
-ok(Math.abs(E.tierF - 0.375) < 1e-9 && E.tierCutT === 60 && E.walkMul === 1.5 && E.score === 150 && E.tier === 3, 'tier 3 wave: gaps at 37.5% for 60s, walkers x1.5, +100pts, tier stays 3');
-// temporary: the cut expires on run time, gaps revert to ramp-only
-G.startEndless(334);
-G.endFireWave(2, true, true);
-E.tierCutT = 0.05; G.endlessTick(0.1);
-ok(E.tierF === 1 && E.tierCutT === 0, 'tier cut expires after 60s of run time (temporary, not permanent)');
-// gated: a wave fired without advance applies no cut and does not step up
-G.startEndless(335);
-G.endFireWave(1, true, false);
-ok(E.tierF === 1 && E.tier === 1 && E.score === 25, 'gated wave: bonus paid, no cut, tier does not advance');
-
-// --- a real clear fires the tier 1 wave, bonus paid, spawns land late ---
-G.startEndless(444);
-E.gone = 5; E.timer = 999; G.endlessTick(0.05); // arm the clear detector
-clearLot(0);
-const scoreBefore = E.score;
-G.endlessTick(0.05);
-ok(E.wave && E.wave.tier === 1 && E.wave.left === 8, 'clear fires tier 1 wave of 8');
-ok(E.score === scoreBefore + 25, 'tier 1 clear bonus = +25 points (no coins touched)');
-ok(E.tier === 2 && E.firstClearAt > 0 && E.tierAt[1] > 0, 'tier advances to 2, clear timed');
-ok(G.save.coins === 777, 'coins untouched by Endless bonus');
-let viol = 0, landed = 0;
-for (let t = 0; t < 40 && (E.wave || G.buses.some(b => b.endLate)); t += 0.1) {
-  G.endlessTick(0.1);
-  for (const b of G.buses) if (b.endLate) for (const [x, y] of G.cellsOf(b)) if (G.occ[y * G.lv.cols + x] === b.id) viol++;
-  for (const c of G.buses) { if (c.st !== 'lot' || c.dropWait || G.canTap(c)) continue;
-    const pc = G.pathCheck(c); if (pc && pc.blocker >= 0 && G.buses[pc.blocker] && G.buses[pc.blocker].endLate) viol += 100; }
-  if (E.refill !== 0 || E.convoy !== 0) viol += 10000; // refill/convoys must stay suppressed during the wave
+// ---- Recipe table -------------------------------------------------
+{
+  const {G} = loadGame(blankSave);
+  const W = G.END._wave;
+  ok([1, 2, 3, 5, 10, 15].map(n => W.cars(n)).join(',') === '8,10,12,16,24,24',
+    'cars per wave = 8 + 2(N-1) capped at 24: ' + [1, 2, 3, 5, 10, 15].map(n => W.cars(n)).join(','));
+  ok(W.bonus(1) === 25 && W.bonus(10) === 250, 'wave-clear bonus = 25 x wave number (25 / 250)');
+  ok(JSON.stringify(W.palette) === JSON.stringify(['#ff5a4e', '#ff9f2e', '#ffd23c', '#3ddc5f', '#2ec4b6',
+    '#38b6ff', '#7a7aff', '#c86bff', '#ff6bc8', '#8dff57']), 'wave colour palette: 10 fixed colours');
+  ok(W.color(1) === '#ff5a4e' && W.color(2) === '#ff9f2e' && W.color(10) === '#8dff57',
+    'wave colour cycles by wave number');
+  ok(W.color(11) === '#cc483e', 'wave 11 = wave 1 family, deeper shade (x0.8 per cycle): ' + W.color(11));
+  ok(W.color(21) !== W.color(11) && W.color(21) !== W.color(1), 'cycle 3 shade differs from cycles 1 and 2');
+  // Sky theme (variant E): the park tint target IS the palette colour
+  // for the wave, cycle-darkening included; no other carrier remains.
+  ok([1, 2, 5, 10, 11, 21].every(n => W.sky(n) === W.color(n)),
+    'sky tint target per wave = palette colour (waves 1,2,5,10,11,21)');
+  ok(W.sky(1) === '#ff5a4e' && W.sky(2) === '#ff9f2e' && W.sky(11) === '#cc483e',
+    'sky tint targets: wave 1 red, wave 2 orange, wave 11 deepened red');
 }
-landed = G.buses.filter(b => b.st === 'lot').length;
-ok(viol === 0, 'wave cars: zero invisible blockers, zero refill stacking');
-ok(landed === 8 && !E.wave, 'tier 1 convoy fully landed (8 cars), wave closed');
-ok(G.buses.filter(b => b.st === 'lot').every(b => G.cellsOf(b).every(([x, y]) => G.occ[y * G.lv.cols + x] === b.id)), 'landed wave cars own their occ cells');
 
-// --- tier gate: a clear within 90s of the last advance does not step up ---
-G.startEndless(446);
-E.gone = 5; E.timer = 999; E.runT = 30; E.lastTierAt = 0; // advanced 30s ago
-G.endlessTick(0.05); // arm the clear detector
-clearLot(0);
-const gScore = E.score;
-G.endlessTick(0.05);
-ok(E.wave && E.wave.tier === 1 && E.tier === 1, 'gated clear: wave lands but tier does not advance inside 90s');
-ok(E.score === gScore + 25 && E.tierF === 1, 'gated clear: bonus paid, no new cut applied');
+// ---- Per-wave generation, slack enumeration, random play ---------
+const depthByWave = {};
+for (const seed of [222, 3333]) {
+  const {G} = loadGame(blankSave);
+  G.startEndless(seed);
+  const W = G.END._wave;
+  for (const n of [1, 2, 3, 5, 10, 15]) {
+    const def = W.gen(n);
+    ok(!!def, 'seed ' + seed + ' wave ' + n + ': generated');
+    if (!def) continue;
+    ok(!def.relaxed, 'seed ' + seed + ' wave ' + n + ': shipped at full strictness (not relaxed)');
+    ok(def.cars.length === W.cars(n), 'seed ' + seed + ' wave ' + n + ': ' + def.cars.length + ' cars');
+    ok(def.cars.every(c => n >= 4 || c.len < 6) && def.cars.every(c => n >= 7 || c.len < 7),
+      'seed ' + seed + ' wave ' + n + ': no coaches before wave 4, no double buses before wave 7');
+    if (n >= 4) ok(def.cars.some(c => c.len === 6), 'seed ' + seed + ' wave ' + n + ': at least one coach');
+    if (n >= 7) ok(def.cars.some(c => c.len === 7), 'seed ' + seed + ' wave ' + n + ': at least one double bus');
+    const sol = W.solve(def.cars, def.queue);
+    ok(sol.win && !sol.capped, 'seed ' + seed + ' wave ' + n + ': solver finds a perfect line (search uncapped)');
+    const line = W.line(def.cars, def.queue);
+    ok(Array.isArray(line) && line.length === def.cars.length, 'seed ' + seed + ' wave ' + n + ': perfect line covers all cars');
+    if (n >= 3) {
+      ok(sol.survivors.length === 1,
+        'seed ' + seed + ' wave ' + n + ': ZERO SLACK — ' + sol.firstMoves.length + ' first moves enumerated, '
+        + sol.survivors.length + ' survives, ' + (sol.firstMoves.length - sol.survivors.length) + ' deadlock');
+    } else {
+      ok(sol.survivors.length <= 2,
+        'seed ' + seed + ' wave ' + n + ': on-ramp slack at most 2 winning first moves (' + sol.survivors.length + ')');
+    }
+    const rc = W.random(def.cars, def.queue, 200, lcg(1000 + n));
+    ok(rc <= (n >= 3 ? 0.05 : 0.15),
+      'seed ' + seed + ' wave ' + n + ': random-tap clear ' + (rc * 100).toFixed(1) + '% over 200 trials (bar '
+      + (n >= 3 ? '5%' : '15%') + ')');
+    (depthByWave[n] = depthByWave[n] || []).push(def.depth);
+    console.log('     wave ' + n + ' seed ' + seed + ': depth ' + def.depth.toFixed(2)
+      + ', first moves ' + sol.firstMoves.length + ', survivors ' + sol.survivors.length
+      + ', random200 ' + (rc * 100).toFixed(1) + '%');
+  }
+}
 
-// --- anti-stall: 25s at <=8 cars forces the pending wave, no bonus ---
-G.startEndless(555);
-E.gone = 3; E.timer = 999; clearLot(6);
-ok(G.buses.filter(b => b.st === 'lot').length === 6, 'stall setup: exactly 6 lot cars');
-E.stallT = 24.9; const sc0 = E.score;
-G.endlessTick(0.2);
-ok(E.wave && E.wave.tier === 1 && E.score === sc0, 'stall at 25s forces tier wave, no bonus points');
-ok(E.stall === false && E.stallT === 0, 'stall state resets when the wave fires');
+// ---- Blocking depth grows with the wave number --------------------
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+const d1 = avg(depthByWave[1]), d5 = avg(depthByWave[5]), d10 = avg(depthByWave[10]), d15 = avg(depthByWave[15]);
+console.log('     avg blocking depth: wave1 ' + d1.toFixed(2) + ', wave5 ' + d5.toFixed(2)
+  + ', wave10 ' + d10.toFixed(2) + ', wave15 ' + d15.toFixed(2));
+ok(d1 <= 1.45, 'wave 1 is the gentle on-ramp (avg depth ' + d1.toFixed(2) + ', most cars free or 1-deep)');
+ok(d5 > d1 + 0.3, 'wave 5 chains clearly deeper than wave 1 (' + d5.toFixed(2) + ' vs ' + d1.toFixed(2) + ')');
+ok(d10 > d1 + 0.4 && d10 >= 1.75, 'wave 10 chains in 3-4 deep territory (avg ' + d10.toFixed(2) + ')');
+ok(d15 >= d10 - 0.01, 'wave 15 depth holds at the top (' + d15.toFixed(2) + ')');
 
-// --- anti-stall: no clear for 60s forces a soft wave at ANY lot level ---
-G.startEndless(556);
-E.timer = 999;
-ok(G.buses.filter(b => b.st === 'lot').length > 8, 'no-clear setup: lot above the stall threshold');
-E.sinceClear = 59.9; const sc1 = E.score;
-G.endlessTick(0.2);
-ok(E.wave && E.wave.soft === true && E.score === sc1 && E.tier === 1, 'no clear for 60s: soft wave fires, no bonus, no advance');
-
-// --- level ramp: +1 level every 4 departed cars ---
-G.startEndless(1212);
-for (let i = 0; i < 8; i++) G.buses.push({id: 900 + i, st: 'gone', load: 8, cap: 8, color: 0, len: 4});
-G.endlessTick(0.05);
-ok(E.gone === 8 && E.lv === 3, 'level = 1 + floor(departed/4): 8 departed = Lv3');
-E.runT = 0; E.tierF = 1; E.stall = false;
-ok(Math.abs(G.endGap() - (9 - 2 * 1.75) * Math.pow(0.97, 2)) < 1e-9, 'gap at Lv3 = base 5.5 x 0.97^2 (0.97 per level)');
-for (let i = 0; i < 4; i++) G.buses.push({id: 920 + i, st: 'gone', load: 8, cap: 8, color: 0, len: 4});
-G.endlessTick(0.05);
-ok(E.gone === 12 && E.lv === 4, '12 departed = Lv4');
-
-// --- pressure floor: convoys the moment the lot drops sparse ---
-const lotN = () => G.buses.filter(b => b.st === 'lot').length;
-const cutTo = n => { const lot = G.buses.filter(b => b.st === 'lot');
-  lot.slice(n).forEach(b => { G.cellsOf(b).forEach(([x, y]) => G.occ[y * G.lv.cols + x] = -1); b.st = 'gone'; b.load = 0; }); };
-G.startEndless(2024);
-cutTo(7); E.timer = 999; // interval parked far away: arrivals now can only be the floor firing
-for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
-ok(lotN() === 10, 'pressure floor: lot 7 -> convoy of 3 at once -> floor 10 (no interval wait)');
-cutTo(9);
-for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
-ok(lotN() === 12, 'floor refires below the floor: 9 -> +3 convoy -> 12');
-for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
-ok(lotN() === 12, 'no convoy while the lot is at or above the floor');
-E.tier = 2; cutTo(12);
-for (let t = 0; t < 4; t += 0.1) G.endlessTick(0.1);
-ok(lotN() === 17, 'tier 2: floor is 13 and the convoy is 5 (12 -> 17)');
-G.startEndless(2025);
-E.timer = 0;
-for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
-ok(lotN() === 22, 'interval fire lands a convoy of 3 (19 -> 22), never a single car');
-
-// --- deep park: tier 2+ fills the back rows first ---
-G.startEndless(3131); G.END.rng = () => 0.5;
-clearLot(0); E.tier = 1;
-const dpSpec = {len: 5, color: 1, cap: 16};
-const p1 = G.endPlace(dpSpec), cy1 = p1 ? G.arrowTest().busCenter(p1)[1] : -1;
-G.startEndless(3131); G.END.rng = () => 0.5;
-clearLot(0); E.tier = 2;
-const p2 = G.endPlace(dpSpec), cy2 = p2 ? G.arrowTest().busCenter(p2)[1] : -1;
-ok(!!p1 && !!p2, 'endPlace finds spots on a cleared board at tier 1 and tier 2');
-ok(cy2 > cy1, 'deep park: tier 2+ spot is deeper (back row) than tier 1 (' + cy1.toFixed(1) + ' -> ' + cy2.toFixed(1) + ')');
-
-// --- bus drop-off: four cars' worth of riders, grouped by color ---
-G.startEndless(4141);
-const Fq = G.feeders.find(f => f.side > 0);
-const q0 = Fq.q.length;
-ok(G.endArrive() === true, 'drop test: arrival accepted');
-const dropCar = G.DROPS[0].b;
-for (let i = 0; i < 40 && G.DROPS.length; i++) G.endlessTick(0.1);
-const ld = E.lastDrop;
-ok(ld && ld.groups.length === 4, 'bus drop delivers four car groups');
-ok(ld.groups[0].cap === dropCar.cap && ld.groups[0].color === dropCar.color, 'first drop group is the arriving car itself');
-ok(ld.capped === 0 && ld.total === ld.groups.reduce((a, g) => a + g.cap, 0), 'uncapped drop delivers all four groups whole (' + ld.total + ' riders)');
-ok(Fq.q.length - q0 === ld.total, 'feeder gained exactly the dropped riders');
-let segOk = ld.total > 0;
-{ const tail = Fq.q.slice(Fq.q.length - ld.total); let gi = 0;
-  for (const g of ld.groups) for (let k = 0; k < g.cap; k++) { const r = tail[gi++]; if (!r || r.c !== g.color) segOk = false; } }
-ok(segOk, 'dropped riders stand grouped by color, group-sized to fill 4 cars');
-
-// --- the queue visual cap binds: whole groups withheld, counted ---
-G.startEndless(4242);
-const Fc = G.feeders.find(f => f.side > 0), fcIdx = G.feeders.indexOf(Fc);
-while (Fc.q.filter(q => q.wk === undefined).length < 250) Fc.q.push({c: 0, fi: fcIdx, wk: undefined, mv: 0, j: 0});
-const capBefore = E.dropCapped;
-ok(G.endArrive() === true, 'cap test: arrival accepted');
-for (let i = 0; i < 40 && G.DROPS.length; i++) G.endlessTick(0.1);
-ok(E.lastDrop.capped > 0 && E.dropCapped > capBefore, 'queue cap binds at 260 standing: later groups withheld and counted (' + E.lastDrop.capped + ' riders held)');
-ok(Fc.q.filter(q => q.wk === undefined).length <= 260, 'standing queue never exceeds the 260 visual cap');
-
-// --- old-rules best: side key only, save gains no fields ---
-ok(!('parkle2.endv2' in store), 'no side best before any new-rules run ends');
-G.startEndless(666); E.score = 50; G.endOver('Gridlocked');
-const nb = JSON.parse(store['parkle2.endv2'] || 'null');
-ok(nb && nb.score === 50 && nb.cars === 0 && nb.lv === 1, 'new-rules best recorded in side key at game over');
-ok(G.save.endless.best.score === 100, 'old-rules save best (100) kept whole, not mixed');
-ok(JSON.stringify(Object.keys(G.save.endless).sort()) === '["best","lastAt","runs"]', 'save.endless fields unchanged: best/lastAt/runs only');
-ok(G.endNewBest() && G.endNewBest().score === 50, 'endNewBest reads the side best for Ranks');
+// ---- Seed behaviour ------------------------------------------------
+{
+  const a = loadGame(blankSave); a.G.startEndless(4242);
+  const b = loadGame(blankSave); b.G.startEndless(4242);
+  const sig = G => JSON.stringify(G.END.waveDef.cars.map(c => [c.x, c.y, c.dir, c.len, c.color, c.cap]))
+    + '|' + JSON.stringify(G.END.waveDef.order);
+  ok(sig(a.G) === sig(b.G), 'same seed -> identical wave 1 (tests are reproducible)');
+  const c = loadGame(blankSave); c.G.startEndless(777);
+  ok(sig(c.G) !== sig(a.G), 'different seed -> different wave 1 (live runs randomize per run)');
+}
 
 console.log(fails ? fails + ' failed' : 'endless-escalation all passed');
 process.exit(fails ? 1 : 0);

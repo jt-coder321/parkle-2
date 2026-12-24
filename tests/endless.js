@@ -1,8 +1,12 @@
 'use strict';
-// Endless real game (v5.56): Level 120 opening, Tetris arrivals,
-// pressure-floor convoys, escalation, beige/lanes, no
-// boosts/VIP/buy/belt/swap, honest local
-// best, and Priority #1: campaign progress byte-identical throughout.
+// Endless PURE WAVES: a run is a sequence of waves. Wave N arrives as
+// one convoy (0.35s stagger, constant), the bus drops exactly the
+// riders for those cars, clear every car -> +25 x N bonus -> ~3s
+// breather (quick pop) -> next wave. No arrivals between waves except
+// the 75s anti-stall trickle. Difficulty is solvability (zero-slack
+// solver-verified layouts), never speed. Wave-mode best lives in the
+// parkle2.endv3 side key; the main save key parkle2 is unchanged and
+// campaign progress stays byte-identical throughout.
 const fs = require('fs'), path = require('path');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
@@ -13,10 +17,13 @@ ok(/id="btnEndless" type="button" aria-label="Endless"><span aria-hidden="true">
   && !/COMING SOON/.test(head), 'home Endless live, no Coming Soon badge');
 ok(/\$\('btnEndless'\)\.addEventListener\('click'[\s\S]{0,80}startEndless/.test(g2), 'home Endless handler starts a run');
 ok(!/swapCd|next\.reverse|parkle2proto/.test(end), 'no next-car swap, no prototype save key');
-ok(/genLevel\(120\)/.test(end) && /startLevel\(120,\{endless:1,board:clean\}\)/.test(end), 'opening board is Level 120');
-ok(/Your best/.test(mech) && /Shared Endless ranks coming soon/.test(mech) && !/Endless<span class="pmsoon">SOON/.test(mech),
-  'Ranks Endless = honest local best + shared soon, no SOON tab');
-ok(/version:'5\.56'[\s\S]{0,120}Endless is here/.test(mech), "What's New v5.56 Endless (major new mode)");
+ok(/genLevel\(120\)/.test(end) && /startLevel\(120,\{endless:1,board:clean\}\)/.test(end), 'board scaffold is Level 120');
+ok(/ENDV_KEY='parkle2\.endv3'/.test(end) && /parkle2\.endv2/.test(end), 'wave best in endv3 side key, old best read from endv2');
+ok(!/END_FLOOR|endFireWave|endSpecTier|END\.convoy|endInterval|tierF/.test(end), 'PR #118 pressure-floor/tier system fully removed');
+ok(/WAVE_STAGGER=\.35/.test(end) && !/WAVE_STAGGER.*waveN|stagger.*0\.15/.test(end), 'convoy stagger constant 0.35s at every wave');
+ok(/walkMul:1/.test(end) && !/walkMul\s*=\s*1\s*\+/.test(end), 'rider walk pace constant (no per-wave speed scaling)');
+ok(/Your best/.test(mech) && /Shared Endless ranks coming soon/.test(mech) && /Old rules/.test(mech),
+  'Ranks Endless = honest local best + Old rules row + shared soon');
 
 function loadGame(seedSave) {
   const noop = () => {};
@@ -46,23 +53,40 @@ const seed = {level: 42, max: 42, coins: 777, won: {41: 1}, ch: {lift: 2, pull: 
   obj: {stamps: {41: 1}, sets: {}}, req: {parts: {}, done: {}, seen: {}, cur: null, seq: 0},
   mast: {best: {41: {taps: 9, blocked: 1}}, star: {}, sets: {}}, rel: {lv: {}, scenic: {}, bay: {}},
   ana: {lv: {42: {starts: 1}}}, anaQ: [], endless: {best: {score: 100, cars: 5, lv: 1}, runs: 2, lastAt: 1}};
-const {G, els} = loadGame(seed);
+const {G, els, store} = loadGame(seed);
 const campaign = () => JSON.stringify({level: G.save.level, max: G.save.max, coins: G.save.coins, won: G.save.won,
   ch: G.save.ch, obj: G.save.obj, req: G.save.req, mast: G.save.mast, rel: G.save.rel, ana: G.save.ana, anaQ: G.save.anaQ});
 const before = campaign();
+const W = G.END._wave;
+const lotCars = () => G.buses.filter(b => b.waveCar && b.st === 'lot');
+const qTotal = () => G.feeders.reduce((a, F) => a + F.q.length, 0) + G.ring.filter(Boolean).length;
+const toPlay = () => { let g = 0; while (G.END.phase !== 'play' && g++ < 900) G.update(0.1); };
 
-G.startEndless(12345);
-ok(G.state === 'play' && G.lv.n === 120 && G.END.on, 'Endless opens Level 120 board');
-ok(G.buses.filter(b => b.st === 'lot').length === 19, 'opening has 19 plain cars (full Level 120 beige pool)');
-ok(G.buses.every(b => !b.belt && b.sc === undefined && b.color !== 10), 'opening: no belt, no Split, no limo');
+// ---- Wave 1 flow -------------------------------------------------
+G.startEndless(4242);
+ok(G.state === 'play' && G.lv.n === 120 && G.END.on, 'Endless opens on the Level 120 scaffold');
+ok(G.END.phase === 'arrive' && G.END.waveDef && G.END.waveDef.cars.length === 8, 'wave 1 generated: 8 cars, convoy arriving');
+toPlay();
+ok(G.END.phase === 'play' && lotCars().length === 8, 'wave 1 convoy parked: 8 wave cars in the lot');
+ok(qTotal() === G.END.waveDef.cars.reduce((a, c) => a + c.cap, 0),
+  'crowd is exactly the wave cars riders (' + qTotal() + '), no extra minting');
 ok(G.slots.filter(s => s.k === 'open' && s.open).length === 4, 'exactly 4 open bays');
 ok(els.bar.style.display === 'none', 'booster bar hidden');
 ok(els.lvl.textContent === '∞ Lv 1' && els.mast.textContent === '⭐ 0' && /→/.test(els.wave.innerHTML),
-  'top HUD pills: ∞ Lv, ⭐ score, next → following');
+  'top HUD pills: ∞ Lv 1, ⭐ score, next → following');
 ok(els.toast.textContent === '∞ Endless', 'toast is icon+word only');
-ok(G.buses.filter(b => b.st === 'lot').every(b => G.endParkOk(b)), 'every parked body inside beige x53-347, lanes clear');
+ok(G.buses.filter(b => b.st === 'lot').every(b => G.endParkOk(b)), 'every parked body inside beige, lanes clear');
 ok(G.objRun === null && G.reqRun === null && G.mastRun === null, 'obj/req/mast runs null in Endless');
-ok(campaign() === before && G.save.level === 42, 'seed 42 stays 42: campaign byte-identical at start');
+ok(G.END.walkMul === 1, 'walk pace at base for wave 1');
+ok(campaign() === before && G.save.level === 42, 'campaign byte-identical at run start');
+
+// Wave colour identity (sky theme E): the park tint target is
+// palette[wave-1] and the drawn tint settles on it (~0.6s lerp); the
+// Lv pill carries NO accent ring any more.
+for (let i = 0; i < 10; i++) G.update(0.1);
+ok(G.END.colCur === '#ff5a4e' && G.END.colDraw === '#ff5a4e',
+  'wave 1 sky tint target + settled tint are palette red #ff5a4e');
+ok(!/#ff5a4e/.test(els.lvl.style.boxShadow || ''), 'wave 1: no wave-colour ring on the Lv pill');
 
 // Guards: boosts / VIP / buy / pay / win / lose / relief all inert.
 G.boost(0); G.boost(1); G.slotTap(0); G.slotTap(5);
@@ -70,62 +94,95 @@ ok(G.pay('lift', 25) === '' && G.canPay('lift', 25) === false && G.save.coins ==
 G.win(); G.lose();
 ok(G.state === 'play' && campaign() === before, 'win/lose guards: no campaign payout or fail record');
 ok(G.reliefOfferDue(120) === false, 'relief never offered in Endless');
-G.startLevel(42);
-ok(G.END.on && G.lv.n === 120 && G.save.level === 42, 'startLevel funnel restarts Endless, never campaign 42/120');
 G.pauseMenu();
 ok(/Restart run/.test(els.mcard.innerHTML) && /Ranks/.test(els.mcard.innerHTML) && !/Shop/.test(els.mcard.innerHTML),
   'pause: Resume/Restart run/Settings/Ranks/Home, no Shop');
 
-// Escalation formula + 1pt/rider + level every 10 departed.
-for (const [lv, want] of [[1, 9], [10, 2.8], [11, 2.62], [20, 1.0], [30, 0.75]]) {
-  G.END.lv = lv; ok(Math.abs(G.endInterval() - want) < 1e-9, `interval Lv${lv} = ${want}s`);
-}
-G.startEndless(777);
-for (let i = 0; i < 10; i++) G.buses.push({id: 900 + i, st: 'gone', load: 8, cap: 8, color: 0, len: 4});
-G.END.timer = 999; G.endlessTick(0.01);
-ok(G.END.gone === 10 && G.END.score === 80 && G.END.lv === 3, '10 departed x 8 riders = 80pts, Lv3 (level every 4 departed, 1pt/rider)');
+// Zero arrivals between waves: board and crowd frozen during play.
+const nb0 = G.buses.length, nq0 = qTotal();
+for (let i = 0; i < 200; i++) G.update(0.1);
+ok(G.buses.length === nb0 && qTotal() === nq0 && !G.END.over && G.END.phase === 'play',
+  'zero arrivals during 20s of wave-1 play (no trickle before 75s)');
 
-// Pressure floor: below 10 lot cars convoys of 3 launch immediately
-// until the lot is back at the floor; the old refill-at-5 is subsumed
-// (END.refill stays 0), and arrivals never come one at a time.
-G.startEndless(999);
-const cutTo5 = () => { const lot = G.buses.filter(b => b.st === 'lot');
-  lot.slice(5).forEach(b => { G.cellsOf(b).forEach(([x, y]) => G.occ[y * G.lv.cols + x] = -1); b.st = 'gone'; b.load = 0; }); };
-cutTo5(); G.END.timer = 999;
-let arrivals = 0, lastLot = 5;
-for (let t = 0; t < 8; t += 0.1) { G.endlessTick(0.1);
-  const lot = G.buses.filter(b => b.st === 'lot').length;
-  if (lot > lastLot) arrivals += lot - lastLot; lastLot = lot; }
-ok(arrivals === 6 && lastLot === 11 && G.END.refill === 0, 'pressure floor: 5 -> two convoys of 3 -> 11, no refill, no singles');
-ok(G.buses.filter(b => b.st === 'lot').every(b => G.endParkOk(b)), 'floor cars beige-only, lanes clear');
-G.END.timer = 999;
-for (let t = 0; t < 3; t += 0.1) G.endlessTick(0.1);
-ok(G.buses.filter(b => b.st === 'lot').length === 11, 'no chain convoy while lot >= floor');
-cutTo5(); G.END.timer = 999;
-for (let t = 0; t < 8; t += 0.1) G.endlessTick(0.1);
-ok(G.buses.filter(b => b.st === 'lot').length === 11, 'second dip below the floor refires convoys');
-ok(campaign() === before, 'campaign still byte-identical after floor convoys');
+// Perfect line clears the wave -> quick pop with +25 in wave colour.
+const def1 = G.END.waveDef, caps1 = def1.cars.reduce((a, c) => a + c.cap, 0);
+const line = W.line(def1.cars, def1.queue);
+ok(Array.isArray(line) && line.length === def1.cars.length, 'solver line covers every wave car');
+let stuck = null;
+for (const ci of line) {
+  const dc = def1.cars[ci];
+  const id = G.buses.findIndex(b => b.waveCar && b.st === 'lot' && b.x === dc.x && b.y === dc.y && b.len === dc.len && b.color === dc.color);
+  if (id < 0) { stuck = 'no live bus for car ' + ci; break; }
+  G.busTap(id);
+  let t = 0;
+  while (t++ < 3000) { G.update(0.1); const b = G.buses[id]; if (!b || b.st === 'gone' || b.st === 'leave') break; }
+  const b = G.buses[id];
+  if (b && b.st !== 'gone' && b.st !== 'leave') { stuck = 'car ' + ci + ' stuck ' + b.st; break; }
+}
+ok(!stuck, 'perfect line clears wave 1 in the live engine' + (stuck ? ' (' + stuck + ')' : ''));
+for (let i = 0; i < 5; i++) G.update(0.1);
+ok(G.END.phase === 'pop', 'wave clear goes to the quick pop, not a panel');
+ok(G.END.score === caps1 + 25, 'score = riders + wave bonus 25x1 (' + G.END.score + ')');
+const fxPts = G.fx.filter(f => f.k === 'pts');
+ok(fxPts.length === 1 && fxPts[0].txt === '+25' && fxPts[0].c === '#ff5a4e', 'pop floats +25 in the wave colour');
+
+// Breather (~3s incl. pop) -> wave 2 arrives, colour advances.
+let g2w = 0;
+while (!(G.END.lv === 2 && G.END.phase === 'play') && g2w++ < 900) G.update(0.1);
+ok(G.END.lv === 2 && lotCars().length === 10, 'wave 2 arrives after the breather with 10 cars');
+ok(els.lvl.textContent === '∞ Lv 2', 'pill shows the wave number: ∞ Lv 2');
+for (let i = 0; i < 10; i++) G.update(0.1);
+ok(G.END.colCur === '#ff9f2e' && G.END.colDraw === '#ff9f2e' && !/#ff9f2e/.test(els.lvl.style.boxShadow || ''),
+  'wave 2 sky tint is palette orange #ff9f2e (changed from wave 1), still no pill ring');
+ok(G.END.walkMul === 1, 'walk pace still base at wave 2 (difficulty is solvability)');
+
+// Anti-stall trickle: nothing before 75s, then one car per 15s.
+const tgt0 = G.END.waveTarget, lot0 = G.buses.filter(b => b.st === 'lot').length;
+G.endlessTick(80);
+for (let i = 0; i < 300; i++) G.update(0.1);
+ok(G.END.waveTarget === tgt0 + 2, 'trickle fired at 75s and again 15s later (target ' + tgt0 + ' -> ' + G.END.waveTarget + ')');
+ok(G.buses.filter(b => b.st === 'lot').length === lot0 + 2, 'trickle cars parked in the lot');
+G.endlessTick(16);
+for (let i = 0; i < 300; i++) G.update(0.1);
+ok(G.END.waveTarget >= tgt0 + 3 && !G.END.over, 'trickle keeps coming every 15s until the wave clears (target now ' + G.END.waveTarget + ')');
 
 // Gridlocked after 1.0s of true jam, not before.
 G.startEndless(31337);
-G.buses.forEach(b => { if (b.st === 'lot') { b.st = 'park'; b.load = 0; } });
+toPlay();
+// Craft a true jam: every bay filled with an unfilled car, and the
+// only waiting rider matches none of them.
+G.buses.forEach(b => { if (b.st === 'lot') { b.st = 'park'; b.load = 0; b.color = 0; } });
 G.slots.forEach(s => s.bus = -1);
+G.feeders.forEach(F => F.q.length = 0);
+G.ring.fill(null);
+G.feeders[0].q.push({c: 1});
 G.endlessCheck(0.5);
 ok(!G.END.over && G.state === 'play', 'gridlock: not over at 0.5s');
 G.endlessCheck(0.6);
 ok(G.END.over && G.state === 'lost' && /Gridlocked/.test(els.mcard.innerHTML), 'gridlock: over by 1.1s');
-ok(G.save.endless.runs === 3 && G.save.endless.best.score === 100, 'game over saves runs+1, best tuple kept');
-ok(/Your best/.test(els.mcard.innerHTML) && /Shared Endless ranks coming soon/.test(els.mcard.innerHTML),
-  'game-over modal: honest local best + shared soon');
+ok(G.save.endless.runs === 3, 'game over saves runs+1');
+ok(/Your best/.test(els.mcard.innerHTML) && /pmstats/.test(els.mcard.innerHTML)
+  && /Shared Endless ranks coming soon/.test(els.mcard.innerHTML),
+  'game-over panel: Your best row (one-line stats) + shared soon');
+const endv3 = JSON.parse(store['parkle2.endv3'] || 'null');
+ok(endv3 && typeof endv3.score === 'number' && typeof endv3.cars === 'number' && typeof endv3.lv === 'number',
+  'wave-mode best written to parkle2.endv3 side key');
 ok(campaign() === before, 'campaign byte-identical after game over');
 
-// Lot Full only after 2.5s grace when nothing can place.
+// Lot Full only after the 2.5s grace when a wave car cannot place.
 G.startEndless(4242);
-G.occ.fill(9999); G.END.timer = 0; G.END.retry = 0;
+G.occ.fill(9999);
 for (let i = 0; i < 5; i++) G.endlessTick(0.5);
 ok(!G.END.over, 'lot full: grace holds through 2.5s');
 G.endlessTick(0.5);
 ok(G.END.over && /Lot Full/.test(els.mcard.innerHTML), 'lot full: over after 2.5s grace');
+
+// Old-rules best in Ranks: the Endless tab handler (not reachable
+// from this harness) merges save best with endPrevBest() and labels
+// the pre-waves tuple "Old rules" — asserted at source level, the
+// same pattern polished-menus uses for this panel.
+ok(/prevB=\[best,typeof endPrevBest/.test(mech) && mech.includes('Old rules') && /tup\(prevB\)/.test(mech),
+  'Ranks Endless tab: previous best from parkle2.endv2, labeled "Old rules"');
 
 // Tuple merge: whole best from one copy, runs/lastAt by max, no mixing.
 const m = G.mergeSave(
@@ -135,50 +192,23 @@ ok(m.endless.best.score === 500 && m.endless.best.cars === 30 && m.endless.best.
   && m.endless.runs === 7 && m.endless.lastAt === 10, 'tuple merge: best whole, runs/lastAt max, no Franken-best');
 const m2 = G.mergeSave({max: 1, endless: {best: {score: 'x', cars: -2}, runs: 'y'}}, {max: 1});
 ok(m2.endless.best.score === 0 && m2.endless.runs === 0, 'garbage endless fields sanitize to 0');
-
-// Audit fixes: relief hint/retry/menu inert, tick after over inert,
-// endOver without a run inert, Infinity clamps, HUD cache + refill pill.
-G.startEndless(555);
-ok(G.requestReliefHint().status === 'busy', 'relief hint inert in Endless');
-G.reliefMenuAction('relief-bay');
-ok(G.slots.filter(x => x.k === 'open').length === 4, 'relief menu action opens no bay in Endless');
-G.END.refill = 7; G.endHud();
-ok(/×7/.test(els.wave.innerHTML) && !/🚗×/.test(els.wave.innerHTML), 'refill pill short ×N (no chip clipping)');
-const html1 = els.wave.innerHTML; G.endHud(); G.endHud();
-ok(els.wave.innerHTML === html1, 'endHud caches next-pill innerHTML per frame');
-ok(/linear-gradient/.test(els.wave.style.background), 'next pill timer/refill fill present in Endless');
-G.END.score = 40; G.endOver('Gridlocked');
-const runsAfterOver = G.save.endless.runs;
-G.endlessTick(1); G.endlessCheck(1);
-ok(G.END.score === 40 && G.save.endless.runs === runsAfterOver, 'same-frame tick/check after endOver inert');
-G.goHome();
-ok(els.wave.style.background === '' && els.wave.hidden && els.mast.hidden && els.mast.textContent === '',
-  'goHome clears wave gradient + mast (no campaign leak)');
-G.endOver('Gridlocked');
-ok(G.save.endless.runs === runsAfterOver, 'endOver with no live run inert');
 const mInf = G.mergeSave({max: 1, endless: {best: {score: Infinity, cars: 1e20, lv: 3}, runs: Infinity}},
   {max: 1, endless: {best: {score: 10, cars: 2, lv: 1}, runs: 2}});
 ok(isFinite(mInf.endless.best.score) && mInf.endless.best.score <= 1e9 && isFinite(mInf.endless.runs),
   'Infinity/huge endless fields clamp finite');
 
-// Bus drop-off: bus in from right -> blue pad -> riders to back of queue
-// -> bus exits left -> car released to park. Spot reserved, car hidden.
-G.startEndless(777);
-const qBefore = G.feeders.reduce((a, F) => a + F.q.length, 0);
-ok(G.endArrive() === true, 'drop-off arrival accepted');
-ok(G.END.drops.length === 1 && G.END.drops[0].x > 400, 'drop bus enters from the right');
-const dropCar = G.END.drops[0].b;
-ok(dropCar.dropWait === 1, 'car waits off-board during drop-off');
-G.endlessTick(0.6);
-ok(G.END.drops[0].phase === 1 && Math.abs(G.END.drops[0].x - 343) < 2, 'bus stops at blue pad (x343 right strip, below bays)');
-const qAfter = G.feeders.reduce((a, F) => a + F.q.length, 0);
-ok(qAfter - qBefore === G.END.lastDrop.total && G.END.lastDrop.groups.length === 4 && G.END.lastDrop.groups[0].cap === dropCar.cap,
-  'bus drops 4 cars worth of riders at pad to back of queue (' + G.END.lastDrop.total + ', first group = the car itself)');
-for (let i = 0; i < 40 && G.END.drops.length; i++) G.endlessTick(0.1);
-ok(G.END.drops.length === 0 && !dropCar.dropWait, 'bus exits left, car released to park');
+// endOver without a live run is inert; tick/check after over are inert.
+G.startEndless(555);
+toPlay();
+G.endOver('Gridlocked');
+const runsAfterOver = G.save.endless.runs, scoreAfterOver = G.END.score;
+G.endlessTick(1); G.endlessCheck(1);
+ok(G.END.score === scoreAfterOver && G.save.endless.runs === runsAfterOver, 'same-frame tick/check after endOver inert');
+G.goHome();
+G.endOver('Gridlocked');
+ok(G.save.endless.runs === runsAfterOver, 'endOver with no live run inert');
 
 // Home exit writes nothing campaign-side; Play then opens frontier 42.
-G.goHome();
 ok(!G.END.on && els.bar.style.display === '' && G.save.level === 42 && campaign() === before,
   'goHome: bar restored, campaign untouched');
 G.begin();
