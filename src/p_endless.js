@@ -1,17 +1,26 @@
-// ===== ENDLESS (v5.56): Tetris-style arrivals on the real engine =====
-// Ported from the Dec 22 prototype deltas only (never the old file):
-// continuous arrivals, +1 level every 4 departed cars (each level
-// speeds arrivals x0.97), a pressure floor that launches convoys the
-// moment the lot drops sparse (cars never arrive one at a time after
-// the opening), beige interior with both side lanes clear, cars drive
-// around parked cars, riders file to the back of the line, 1 point per
-// rider. No boosts, no VIP, no buy-spot, no belt, no next-car swap.
-// Campaign progress is never touched: startLevel's endless opt skips
-// save.level/analytics/objective/request/mastery/relief, and the only
-// save write is save.endless.best/runs at game over (tuple merge).
-const END={on:false,score:0,gone:0,lv:1,timer:7,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,refillT:0,refillArmed:true,refills:0,retry:0,prevTapSend:false,seed:0,rng:Math.random,opening:120,
- tier:1,tierF:1,tierCutT:0,lastTierAt:-999,sinceClear:0,runT:0,wave:null,waveT:0,waveGrace:0,stallT:0,stall:false,clearArm:false,walkMul:1,wavesFired:0,tierMaxFired:0,firstClearAt:0,tierAt:{},
- convoy:0,convoyT:0,dropCapped:0,lastDrop:null};
+// ===== ENDLESS (v5.57): PURE WAVES =====
+// A run is a sequence of generated waves (formula + seed, no stored
+// layouts; J, Dec 23-24). Wave N: one coach drops exactly the riders
+// for the wave's cars (color-matched groups, no extra minting), the
+// cars convoy in at a constant 0.35s stagger and park at generated
+// spots. Clearing every wave car pays +25 x N points and a ~3s
+// breather (quick pop on the Lv pill, no panel) before the next wave.
+// No arrivals between waves except the anti-stall trickle (a wave
+// uncleared after 75s takes one extra car every 15s). Level = wave
+// number. A wave car that cannot be placed after the 2.5s grace ends
+// the run (Lot Full). Difficulty is puzzle depth, never speed:
+// dependency chains and color/bay traps grow with N, and from wave 3
+// every wave is solver-verified zero-slack (exactly one first move
+// survives; any wrong boarding move dead-ends the wave). Cars per
+// wave 8 + 2(N-1) capped at 24; coaches (24) join at wave 4, double
+// buses (40) at wave 7; deep park from wave 4. Points only, no coins,
+// no boosts/VIP/buy/belt/swap. Campaign progress is never touched:
+// the only save writes are save.endless at game over (tuple merge);
+// the wave-mode best lives in its own key (parkle2.endv3).
+const END={on:false,score:0,gone:0,lv:1,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,seed:0,rng:Math.random,opening:120,
+ phase:'idle',waveN:0,waveDef:null,nextDef:null,waveArr:[],arriveT:0,waveTarget:0,playT:0,trickleT:0,popT:0,waveGrace:0,
+ runT:0,walkMul:1,genMs:0,relaxed:false,drops:[],dropCapped:0,lastDrop:null,
+ colFrom:'#ffd23c',colCur:'#ffd23c',colDraw:'#ffd23c',colT:1,hudKey:null,hudPct:null};
 window.__end=END;
 const END_SIDE_L=34,END_SIDE_R=366,END_PARK_X0=53,END_PARK_X1=347;
 function endFitValues(cols,rows){
@@ -39,97 +48,370 @@ function endParkOk(b){
 function endClampJit(){for(const b of buses){if(b.st!=='lot')continue;const q=endParkBox(b);
  if(q.x0+(b.jx||0)<END_PARK_X0||q.x1+(b.jx||0)>END_PARK_X1)b.jx=0;
  if(q.y0+(b.jy||0)<L.boardTop+3||q.y1+(b.jy||0)>LH-12)b.jy=0}}
-function endSpec(){const L=END.lv,r=END.rng;
- const lens=L<2?[4,4,5]:L<4?[4,5,5,6]:L<7?[4,5,6,6,7]:[5,6,6,7,7];
- const len=lens[Math.floor(r()*lens.length)];
- const nc=Math.min(END.palette.length,3+Math.floor((L-1)/2));
- const color=END.palette[Math.floor(r()*nc)];
- return{len,color,cap:capOf({len,color})}}
-// Tier wave cars (Dec 23 escalation plan): bigger vehicles, colors drawn
-// from fewer palette entries so same-color groups form and the bus drops
-// genuinely more riders per car at each tier.
-function endSpecTier(t){const r=END.rng;
- // HARDER retune: every tier wave car carries +50% riders vs the old
- // tier loads (bus drops more people at every tier); riders flow
- // through the same queue the caps always used, so its cap holds.
- if(t<=1){const s=endSpec();s.cap=Math.round(s.cap*1.5);return s}
- const lens=t===2?[5,6,6,7]:[6,7,7];
- const len=lens[Math.floor(r()*lens.length)];
- const nc=Math.min(END.palette.length,t===2?4:3);
- const color=END.palette[Math.floor(r()*nc)];
- return{len,color,cap:Math.round(capOf({len,color})*1.5)}}
+// ===== Wave formula, colors, generator and slack solver =====
+// Set-and-forget FORMULA (J, Dec 23 11:58 PM): the recipe table,
+// placement rules and solver slack verification below are fixed; the
+// run seed (END.rng, seeded per run in startEndless) randomizes each
+// run's actual waves. Generation is fully procedural at runtime; no
+// wave layouts are stored anywhere.
+// Wave color identity (J, Dec 24): a fixed 10-color palette cycles by
+// wave number; cycle 2+ (wave 11+) repeats the family in a deeper
+// shade. Applied ONLY to the park sky tint (variant E, J's pick) and
+// the wave-clear pop float — car and rider colors are gameplay and
+// are never touched.
+const WAVE_COLORS=['#ff5a4e','#ff9f2e','#ffd23c','#3ddc5f','#2ec4b6','#38b6ff','#7a7aff','#c86bff','#ff6bc8','#8dff57'];
+function waveColor(n){const base=WAVE_COLORS[((n-1)%10+10)%10],cyc=Math.floor((n-1)/10);
+ if(cyc<=0)return base;
+ const f=Math.max(.45,Math.pow(.8,cyc)),num=parseInt(base.slice(1),16);
+ const r=Math.round(((num>>16)&255)*f),g=Math.round(((num>>8)&255)*f),b=Math.round((num&255)*f);
+ return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
+function mixHex(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
+ const r=Math.round(((pa>>16)&255)+(((pb>>16)&255)-((pa>>16)&255))*t),g=Math.round(((pa>>8)&255)+(((pb>>8)&255)-((pa>>8)&255))*t),bl=Math.round((pa&255)+((pb&255)-(pa&255))*t);
+ return '#'+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1)}
+function waveCars(n){return Math.min(24,8+2*(n-1))}
+function waveBonus(n){return 25*n}
+function waveCoachP(n){return n<4?0:Math.min(.45,.12+.045*(n-4))}
+function waveDblP(n){return n<7?0:Math.min(.28,.07+.03*(n-7))}
+function waveSpecs(n,rng){
+ const K=waveCars(n),cp=waveCoachP(n),dp=waveDblP(n);
+ const nc=Math.min(END.palette.length,3+Math.floor(n/2));
+ const specs=[];
+ for(let i=0;i<K;i++){const r=rng();const len=r<dp?7:r<dp+cp?6:(rng()<.5?4:5);
+  specs.push({len,color:END.palette[Math.floor(rng()*nc)],cap:capOf({len,color:0})})}
+ if(n>=4&&K>=6&&!specs.some(s=>s.len===6)){specs[K-1].len=6;specs[K-1].cap=24}
+ if(n>=7&&K>=8&&!specs.some(s=>s.len===7)){specs[K-2].len=7;specs[K-2].cap=40}
+ return specs}
+function waveSpecOne(n){const s=waveSpecs(n,END.rng);return s[Math.floor(END.rng()*s.length)]}
+// --- abstract solver: lot set (bitmask) + 4 single bays + FIFO rider
+// queue (color runs). Boarding resolves deterministically: the front
+// rider group boards a matching bay car; a bay car departs at cap.
+function waveRuns(queue){const runs=[];for(const c of queue){const l=runs[runs.length-1];if(l&&l.c===c)l.n++;else runs.push({c,n:1})}return runs}
+function waveOcc(cars,mask,cols,rows){const o=new Array(cols*rows).fill(-1);
+ for(let i=0;i<cars.length;i++)if(mask&(1<<i))cellsOf(cars[i]).forEach(([x,y])=>{o[y*cols+x]=i});return o}
+function waveExitable(ctx,cars,mask,cols,rows){
+ const hit=ctx.cache.get(mask);if(hit)return hit;
+ const o=waveOcc(cars,mask,cols,rows),out=[];
+ for(let i=0;i<cars.length;i++)if((mask&(1<<i))&&canGo(cars[i],o,cols,rows)>=0)out.push(i);
+ if(ctx.cache.size>6000)ctx.cache.clear();
+ ctx.cache.set(mask,out);return out}
+function waveResolve(cars,runs,st){
+ for(;;){
+  if(st.ri>=runs.length)return;
+  const fc=runs[st.ri].c;let moved=false;
+  for(let s=0;s<4;s++){const bi=st.bays[s];if(bi<0)continue;const car=cars[bi];
+   if(car.color!==fc||st.loads[bi]>=car.cap)continue;
+   const take=Math.min(car.cap-st.loads[bi],runs[st.ri].n-st.ro);
+   st.loads[bi]+=take;st.ro+=take;
+   if(st.ro>=runs[st.ri].n){st.ri++;st.ro=0}
+   if(st.loads[bi]>=car.cap)st.bays[s]=-1;
+   moved=true;break}
+  if(!moved)return}}
+function waveSolve(cars,queue,cap){
+ const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1;
+ const runs=waveRuns(queue),ctx={cache:new Map()};
+ let nodes=0;const CAP=cap||60000,dead=new Set();
+ const key=st=>st.mask+'|'+st.bays.join(',')+'|'+st.bays.map(b=>b<0?0:st.loads[b]).join(',')+'|'+st.ri+':'+st.ro;
+ function dfs(st){
+  if(st.mask===0&&st.bays[0]<0&&st.bays[1]<0&&st.bays[2]<0&&st.bays[3]<0)return true;
+  if(++nodes>CAP)return false;
+  const k=key(st);if(dead.has(k))return false;
+  const free=st.bays.indexOf(-1);let any=false;
+  if(free>=0){
+   for(const i of waveExitable(ctx,cars,st.mask,cols,rows)){
+    const ch={mask:st.mask&~(1<<i),bays:st.bays.slice(),loads:st.loads.slice(),ri:st.ri,ro:st.ro};
+    ch.bays[free]=i;ch.loads[i]=0;waveResolve(cars,runs,ch);
+    if(dfs(ch)){any=true;break}}}
+  if(!any)dead.add(k);
+  return any}
+ const firstMoves=waveExitable(ctx,cars,FULL,cols,rows),survivors=[];
+ for(const i of firstMoves){
+  const ch={mask:FULL&~(1<<i),bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),ri:0,ro:0};
+  ch.bays[0]=i;waveResolve(cars,runs,ch);
+  if(dfs(ch))survivors.push(i);
+  if(nodes>CAP)break}
+ return{win:survivors.length>0,survivors,firstMoves,nodes,capped:nodes>CAP}}
+function waveLine(cars,queue){
+ const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1;
+ const runs=waveRuns(queue),ctx={cache:new Map()};
+ let nodes=0;const CAP=120000,dead=new Set();
+ const key=st=>st.mask+'|'+st.bays.join(',')+'|'+st.bays.map(b=>b<0?0:st.loads[b]).join(',')+'|'+st.ri+':'+st.ro;
+ function dfs(st,path){
+  if(st.mask===0&&st.bays[0]<0&&st.bays[1]<0&&st.bays[2]<0&&st.bays[3]<0)return path;
+  if(++nodes>CAP)return null;
+  const k=key(st);if(dead.has(k))return null;
+  const free=st.bays.indexOf(-1);
+  if(free>=0){
+   for(const i of waveExitable(ctx,cars,st.mask,cols,rows)){
+    const ch={mask:st.mask&~(1<<i),bays:st.bays.slice(),loads:st.loads.slice(),ri:st.ri,ro:st.ro};
+    ch.bays[free]=i;ch.loads[i]=0;waveResolve(cars,runs,ch);
+    const r=dfs(ch,path.concat(i));if(r)return r}}
+  dead.add(k);return null}
+ const root={mask:FULL,bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),ri:0,ro:0};
+ return dfs(root,[])}
+function waveRandom(cars,queue,trials,rng){
+ const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1,runs=waveRuns(queue),ctx={cache:new Map()};
+ let wins=0;
+ for(let t=0;t<trials;t++){
+  const st={mask:FULL,bays:[-1,-1,-1,-1],loads:new Array(K).fill(0),ri:0,ro:0};
+  let won=false;
+  for(let step=0;step<100;step++){
+   if(st.mask===0&&st.bays.every(b=>b<0)){won=true;break}
+   const free=st.bays.indexOf(-1);if(free<0)break;
+   const ex=waveExitable(ctx,cars,st.mask,cols,rows);if(!ex.length)break;
+   const i=ex[Math.floor(rng()*ex.length)];
+   st.mask&=~(1<<i);st.bays[free]=i;st.loads[i]=0;waveResolve(cars,runs,st)}
+  if(won)wins++}
+ return wins/trials}
+function wavePeelOrder(cars,rng){
+ const cols=lv.cols,rows=lv.rows,ctx={cache:new Map()};
+ let mask=(1<<cars.length)-1;const order=[];
+ while(mask){const ex=waveExitable(ctx,cars,mask,cols,rows);if(!ex.length)return null;
+  const i=ex[Math.floor(rng()*ex.length)];order.push(i);mask&=~(1<<i)}
+ return order}
+// Blocking depth via the solution order pi: a car's depth is 0 if it
+// exits with the full set parked, else 1 + the deepest car whose
+// departure finally unblocks it (the critical blockers in the
+// pi-prefix that must leave before it first becomes exitable). Cars
+// sharing one exit corridor are all critical, and a payoff car boxed
+// behind an earlier segment's deep car chains through it — so the
+// average grows as the lot densifies with wave number.
+function waveChainDepth(cars,pi){
+ const cols=lv.cols,rows=lv.rows,K=cars.length,FULL=(1<<K)-1;
+ const pos=new Array(K);pi.forEach((ci,i)=>{pos[ci]=i});
+ const depth=new Array(K).fill(0);
+ const exitIn=(i,set)=>{const o=waveOcc(cars,set,cols,rows);return canGo(cars[i],o,cols,rows)>=0};
+ for(let p=0;p<K;p++){
+  const i=pi[p];
+  if(exitIn(i,FULL)){depth[i]=0;continue}
+  // smallest pi-prefix whose removal makes i exitable
+  let set=FULL,pref=[];
+  for(let q=0;q<p;q++){set&=~(1<<pi[q]);pref.push(pi[q]);if(exitIn(i,set))break}
+  let d=1;
+  for(const j of pref){
+   const set2=set|(1<<j); // put j back: if i is blocked again, j was critical
+   if(!exitIn(i,set2))d=Math.max(d,depth[j]+1)}
+  depth[i]=d}
+ let s=0;for(let i=0;i<K;i++)s+=depth[i];return s/K}
+// Wave layout = chain segments, placed in solution order under a
+// corridor-protection rule: a new car may never make an earlier car
+// un-exitable at its solution moment (the set present when it
+// leaves: everything except its own predecessors). That keeps the
+// segment order pi a valid exit order by construction, while later
+// cars remain free to crowd earlier corridors and to be blocked by
+// earlier cars themselves (cross-segment depth). Segment 1 is placed
+// first, in the open lot, so its chain is always a clean tile.
+// A segment is usually a TILE — a line of same-facing cars spaced a
+// car-length apart, so each blocks the next nose-to-tail (the
+// engine's exit band reaches 3 cells ahead of the nose). If no tile
+// fits, the segment's cars scatter into legal spots that keep the
+// rule. The queue runs [X,b3,b2,b1] per segment: bay the blockers
+// (3 bays), then X (4th bay) — X's group is at the front, so X fills
+// and departs, then the blockers fill in reverse. The bays are
+// exactly saturated at the peak, so ANY other car bayed before X
+// departs clogs the bays and dead-ends the wave.
+function waveGroups(K){
+ if(K<=12){const groups=[];for(let s=0;s<K;){const sz=K-s===5?3:Math.min(4,K-s);groups.push(sz);s+=sz}return groups}
+ const sizes=[4,4];let R=K-8;
+ while(R>0){if(R===3||R>=6){sizes.push(3);R-=3}else if(R===4){sizes.push(4);R-=4}else if(R===5){sizes.push(3);R-=3}else{sizes.push(R);R=0}}
+ return sizes}
+function wavePlaceSegs(specs,rng){
+ const cols=lv.cols,rows=lv.rows,mask=shapeMask(lv.shape.k,cols,rows);
+ const occA=new Array(cols*rows).fill(-1),placed=new Array(specs.length).fill(null);
+ const fits=(c)=>{if(!endParkOk(c))return false;
+  return cellsOf(c).every(([px,py])=>px>=0&&py>=0&&px<cols&&py<rows&&mask[py*cols+px]&&occA[py*cols+px]===-1)};
+ // Columns: vertical stacks of same-facing cars, pitch 6 (a car's
+ // exit corridor reaches 1 cell past its 3-wide body, so columns 6
+ // apart never interfere). Each column is one long nose-to-tail
+ // chain — it peels strictly from the exit end — and segments are
+ // consecutive chunks of a column's peel order. Fewer, longer
+ // columns at higher waves: chains (and depth) grow with the wave.
+ const totalLen=specs.reduce((a,sp)=>a+sp.len+1.3,0);
+ const minCols=specs.length<=8?2:specs.length<=12?2:specs.length<=18?3:4;
+ const nCols=Math.max(2,Math.min(5,Math.max(minCols,Math.ceil(totalLen/34))));
+ const colLadder={2:[11,17],3:[9,13,19],4:[9,13,17,21],5:[9,12,15,18,21]};
+ const colX=colLadder[nCols];
+ const order=specs.map((sp,i)=>i);
+ for(let i=order.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const t=order[i];order[i]=order[j];order[j]=t}
+ // on-ramp waves keep a few cars loose (parked free, depth 0); the
+ // loose share shrinks to zero as waves grow, so average blocking
+ // depth rises with the wave number
+ const looseN=specs.length<=8?4:specs.length<=10?3:specs.length<=12?2:specs.length<=16?2:0;
+ const looseSpecs=order.slice(order.length-looseN),stackOrder=order.slice(0,order.length-looseN);
+ const stacks=colX.map(x=>({x,dir:-1,cursor:0,cars:[],span:0}));
+ // fill stacks toward a target car count that grows with the wave
+ // (longer stacks = longer chains = deeper puzzles); the span budget
+ // still caps a stack when the cars are big
+ const stackTarget=specs.length<=12?4:specs.length<=16?5:6;
+ let dealN=0;
+ for(const gi of stackOrder){
+  const spec=specs[gi];
+  const open=stacks.map((st,i)=>i).filter(i=>stacks[i].cars.length<stackTarget&&stacks[i].span+spec.len+1.3<=37);
+  const cand=(dealN<4&&stacks[0].span+spec.len+1.3<=37)?[0]:(open.length?open.sort((a,b)=>stacks[a].span-stacks[b].span):stacks.map((st,i)=>i).sort((a,b)=>stacks[a].span-stacks[b].span));
+  dealN++;
+  let done=false;
+  for(const ci of cand){
+   const st=stacks[ci];
+   if(st.span+spec.len+1.3>37)continue;
+   if(st.dir<0){st.dir=rng()<.5?0:2;const off=Math.floor(rng()*(specs.length>=20?3:5));st.cursor=st.dir===0?7+off:41-off}
+   const ay=st.dir===0?st.cursor:st.cursor-spec.len;
+   const c={x:st.x,y:ay,dir:st.dir,len:spec.len,h:0,color:spec.color,cap:spec.cap,st:'lot',jit:0,jx:0,jy:0};
+   if(!fits(c))continue;
+   cellsOf(c).forEach(([px,py])=>{occA[py*cols+px]=1});
+   c.waveIdx=gi;placed[gi]=c;
+   st.cars.push(gi);st.span+=spec.len+1.3;
+   st.cursor=st.dir===0?ay+spec.len+1+(rng()<.2?1:0):ay-1-(rng()<.2?1:0);
+   done=true;break}
+  if(!done)return null}
+ // loose cars: legal spots that neither block nor are blocked
+ const bandOf=c=>{const cells=[];if(c.dir===0){for(let y=c.y-3;y<c.y;y++)for(let x=c.x-1;x<c.x+4;x++)cells.push([x,y])}
+  else if(c.dir===2){for(let y=c.y+c.len;y<c.y+c.len+3;y++)for(let x=c.x-1;x<c.x+4;x++)cells.push([x,y])}
+  else if(c.dir===1){for(let x=c.x+c.len;x<c.x+c.len+3;x++)for(let y=c.y-1;y<c.y+4;y++)cells.push([x,y])}
+  else{for(let x=c.x-3;x<c.x;x++)for(let y=c.y-1;y<c.y+4;y++)cells.push([x,y])}return cells};
+ const loosePlaced=[];
+ for(const gi of looseSpecs){
+  const spec=specs[gi];let done=false;
+  for(let t=0;t<240&&!done;t++){
+   const dir=Math.floor(rng()*4);
+   const c={x:2+Math.floor(rng()*(cols-6)),y:2+Math.floor(rng()*(rows-6)),dir,len:spec.len,h:0,color:spec.color,cap:spec.cap,st:'lot',jit:0,jx:0,jy:0};
+   if(!fits(c))continue;
+   const myCells=new Set(cellsOf(c).map(([x,y])=>y*cols+x)),myBand=new Set(bandOf(c).map(([x,y])=>y*cols+x));
+   let ok=true;
+   for(const o of placed){if(!o)continue;const oc=cellsOf(o);if(oc.some(([x,y])=>myBand.has(y*cols+x))){ok=false;break}
+    if(bandOf(o).some(([x,y])=>myCells.has(y*cols+x))){ok=false;break}}
+   if(!ok)continue;
+   cellsOf(c).forEach(([px,py])=>{occA[py*cols+px]=1});
+   c.waveIdx=gi;placed[gi]=c;loosePlaced.push(gi);done=true}
+  if(!done)return null}
+ const segs=[];
+ for(const st of stacks){
+  if(!st.cars.length)continue;
+  let rest=st.cars.slice();
+  if(!segs.length&&rest.length>=4){segs.push(rest.slice(0,4));rest=rest.slice(4)}
+  while(rest.length){const sz=rest.length===5?3:Math.min(4,rest.length);segs.push(rest.slice(0,sz));rest=rest.slice(sz)}}
+ for(const gi of loosePlaced)segs.push([gi]);
+ return{cars:placed,segs,pi:segs.flat()}}
+// Segment colors: distinct inside a segment, every segment's X color
+// unique across segments, and no other car uses the first segment's
+// X color — rider fungibility must not leak the trap.
+function waveAssignColors(cars,segs,rng){
+ const pool=END.palette.slice(0,Math.max(4,Math.min(8,3+Math.floor(segs.length*4/3))));
+ const xColors=[];
+ for(const seg of segs){
+  const avail=pool.filter(c=>!xColors.includes(c));
+  const xc=avail[Math.floor(rng()*avail.length)];xColors.push(xc);
+  cars[seg[seg.length-1]].color=xc;
+  const used=new Set([xc]);
+  for(let i=0;i<seg.length-1;i++){
+   const opts=pool.filter(c=>!used.has(c)&&c!==xColors[0]);
+   const c=opts.length?opts[Math.floor(rng()*opts.length)]:pool.filter(c=>c!==xColors[0])[0];
+   cars[seg[i]].color=c;used.add(c)}}}
+// Rider/arrival order: segment by segment — the front car's group
+// first, then its blockers in reverse bay order (b3,b2,b1), exactly
+// the order the cascade consumes them.
+function waveQueueOrder(placed,segs){
+ const A=[];
+ for(const seg of segs){A.push(seg[seg.length-1]);for(let i=seg.length-2;i>=0;i--)A.push(seg[i])}
+ return A}
+function waveMinDepth(n){return n<=1?0:n===2?0.9:n===3?1.0:n<=5?1.5:n<=7?1.6:n<=9?1.7:1.75}
+// Generate one wave: candidate layouts are scored with the solver.
+// Waves 1-2 (on-ramp): a perfect line must exist and random play must
+// clear under 15% of the time. Waves 3+: ZERO SLACK — exactly one
+// first move may survive (and at least two first moves must exist, so
+// a wrong tap is always available to make) and random play clears
+// under 5%. A candidate that misses the bar is re-placed, never
+// shipped loose; if every try misses, the tightest winnable candidate
+// is used and flagged relaxed so tests can see it.
+function waveGen(n){
+ const t0=Date.now(),rng=END.rng,tries=n>=12?90:n>=8?60:40;
+ let fallback=null;
+ for(let t=0;t<tries;t++){
+  const specs=waveSpecs(n,rng),wp=wavePlaceSegs(specs,rng);
+  if(!wp)continue;
+  const placed=wp.cars;
+  waveAssignColors(placed,wp.segs,rng);
+  const A=waveQueueOrder(placed,wp.segs);
+  const queue=[];for(const ci of A)for(let k=0;k<placed[ci].cap;k++)queue.push(placed[ci].color);
+  const sol=waveSolve(placed,queue);
+  if(sol.capped||!sol.win)continue;
+  const rec={n,cars:placed,queue,order:A,pi:wp.pi,depth:0,survivors:sol.survivors.slice(),firstMoves:sol.firstMoves.slice(),nodes:sol.nodes,tries:t+1,relaxed:false};
+  if(!fallback)fallback=rec;
+  else if(n>=3&&(rec.survivors.length<fallback.survivors.length))fallback=rec;
+  else if(n<3)fallback=rec;
+  if(n>=3){if(sol.survivors.length===1&&sol.firstMoves.length>=2){const rc=waveRandom(placed,queue,200,rng);rec.random=rc;
+    if(rc>.04)continue;
+    rec.depth=waveChainDepth(placed,wp.pi);
+    if(rec.depth<waveMinDepth(n))continue;
+    END.genMs=Date.now()-t0;END.relaxed=false;return rec}}
+  else{const rc=waveRandom(placed,queue,200,rng);rec.random=rc;
+   if(rc>.12)continue;
+   rec.depth=waveChainDepth(placed,wp.pi);
+   if(rec.depth<waveMinDepth(n))continue;
+   END.genMs=Date.now()-t0;END.relaxed=false;return rec}}
+ if(fallback){fallback.relaxed=true;fallback.depth=waveChainDepth(fallback.cars,fallback.pi);END.genMs=Date.now()-t0;END.relaxed=true;return fallback}
+ // last resort: any winnable column layout, slack unchecked — a wave
+ // must always exist (the run can never stall on generation)
+ for(let t=0;t<40;t++){
+  const specs=waveSpecs(n,rng),wp=wavePlaceSegs(specs,rng);
+  if(!wp)continue;
+  const placed=wp.cars;
+  waveAssignColors(placed,wp.segs,rng);
+  const A=waveQueueOrder(placed,wp.segs);
+  const queue=[];for(const ci of A)for(let k=0;k<placed[ci].cap;k++)queue.push(placed[ci].color);
+  const sol=waveSolve(placed,queue);
+  if(sol.capped||!sol.win)continue;
+  END.genMs=Date.now()-t0;END.relaxed=true;
+  return{n,cars:placed,queue,order:A,pi:wp.pi,depth:waveChainDepth(placed,wp.pi),survivors:sol.survivors.slice(),firstMoves:sol.firstMoves.slice(),nodes:sol.nodes,tries:-1,relaxed:true,lastResort:true}}
+ return null}
 function startEndless(seedOpt){ensureAudio();sfx('ui');
- const keepScene=END.on&&typeof scene!=='undefined'?{...scene}:null; // restart/Again keeps the same skin
- END.seed=(seedOpt!==undefined?seedOpt:(globalThis.__endSeed!==undefined?globalThis.__endSeed:(Date.now()^Math.floor(Math.random()*1e9))))>>>0;
+ const keepScene=scene;
+ const keepEndlessLevel=save.level>=120;
+ // the seed is injectable for tests; a live run draws a fresh random
+ // seed unless one is passed (or a test hook pins one)
+ END.seed=seedOpt!==undefined&&seedOpt!==null?seedOpt:(globalThis.__endSeed!==undefined?globalThis.__endSeed:(Date.now()^Math.floor(Math.random()*1e9))>>>0);
  END.rng=mulberry32(hashStr('endless:'+END.seed));
- const base=genLevel(120); // J, Dec 23: opening board is Level 120
- let plain=base.buses.filter(b=>!b.belt&&b.gar===undefined&&!b.wt&&b.tan===undefined&&!b.heavy&&!b.lt&&b.pc===undefined&&b.sc===undefined&&!b.lock&&!b.hid&&!b.turn&&b.color!==LIMO&&!b.tilt);
+ // Board scaffold: Level 120's lot geometry ONLY (lanes, feeder,
+ // shape). Its cars and queue are discarded — waves generate their own.
+ const base=genLevel(120);
  endApplyFit(base.cols,base.rows);
- plain=plain.filter(b=>endParkOk(b));
- if(plain.length<19&&typeof console!=='undefined')console.warn('Endless opening pool',plain.length,'< 19');
- // Opening-luck guard: reroll the shuffle (seeded, <=20 tries) until at
- // least 2 sendable opening cars match the queue-head colors.
- let opening=null,queue=null;
- for(let t=0;t<20;t++){
-  const cand=shuffle(END.rng,plain.slice()).slice(0,19); // J approved 19: Level 120 plain+beige pool is exactly 19
-  cand.forEach((b,i)=>{b.id=i;b.cap=capOf(b);delete b.wt;delete b.part;delete b.sc});
-  const q=[];let acc=0;const tot=cand.reduce((a,x)=>a+x.cap,0);
-  // no tourist-group tag (g) in endless: a group sized to a big car refuses a
-  // smaller same-color car in the bay, so matching people stand still
-  for(const b of shuffle(END.rng,cand.slice())){for(let k=0;k<b.cap;k++)q.push({c:b.color,f:(acc+k)<tot/2?0:1});acc+=b.cap}
-  const lined=lineUp(q,2,120);
-  const occ0=new Array(base.cols*base.rows).fill(-1);
-  cand.forEach(b=>cellsOf(b).forEach(([x,y])=>occ0[y*base.cols+x]=b.id));
-  const head=new Set(lined.slice(0,24).map(x=>x.c));
-  const sendable=cand.filter(b=>head.has(b.color)&&canGo(b,occ0,base.cols,base.rows)>=0).length;
-  opening=cand;queue=lined;
-  if(sendable>=2||plain.length<19)break;
- }
- const clean={...base,n:120,buses:opening,gars:[],bars:[],split:false,arches:[],hard:false,super:false,tilt:false,beach:false,letter:null,
+ const clean={...base,n:120,buses:[],gars:[],bars:[],split:false,arches:[],hard:false,super:false,tilt:false,beach:false,letter:null,
   feats:{gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0},
-  queue};
- END.palette=[...new Set(opening.map(b=>b.color))];
- for(let c=0;c<10&&END.palette.length<8;c++)if(!END.palette.includes(c))END.palette.push(c);
- END.on=true;END.score=0;END.gone=0;END.lv=1;END.timer=7;END.grace=0;END.jam=0;END.over=false;END.seen=new Set();END.refill=0;END.refillT=0;END.drops=[];END.refillArmed=true;END.refills=0;END.retry=0;END.prevTapSend=false;
- END.tier=1;END.tierF=1;END.tierCutT=0;END.lastTierAt=-999;END.sinceClear=0;END.runT=0;END.wave=null;END.waveT=0;END.waveGrace=0;END.stallT=0;END.stall=false;END.clearArm=false;END.walkMul=1;END.wavesFired=0;END.tierMaxFired=0;END.firstClearAt=0;END.tierAt={};
- END.convoy=0;END.convoyT=0;END.dropCapped=0;END.lastDrop=null;
- END.next=[endSpec(),endSpec()];
+  queue:[]};
+ END.palette=shuffle(END.rng,[0,1,2,3,4,5,6,7]);
+ END.on=true;END.score=0;END.gone=0;END.lv=1;END.next=[];END.grace=0;END.over=false;END.seen=new Set();END.drops=[];
+ END.phase='idle';END.waveN=0;END.waveDef=null;END.nextDef=null;END.waveArr=[];END.waveTarget=0;END.arriveT=0;END.playT=0;END.trickleT=0;END.popT=0;END.waveGrace=0;
+ END.jam=0;END.refill=0;END.dropCapped=0;END.lastDrop=null;END.runT=0;END.walkMul=1;END.genMs=0;END.relaxed=false;
+ END.colFrom=END.colCur=END.colDraw=waveColor(1);END.colT=1;END.hudKey=null;END.hudPct=null;
  started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
- if(keepScene){scene=keepScene;nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}
+ if(keepScene){scene=keepScene;bg=null;wxInit()}
  anaRun=null;objRun=null;reqRun=null;mastRun=null; // no campaign leakage from the borrowed board
+ // entering from a 120+ frontier can re-derive save.level from lv.n
+ if(keepEndlessLevel&&save.level<120)save.level=120;
  $('bar').style.display='none';$('hard').hidden=true;
+ startWave(1);
  toast('∞ Endless',1400);endHud()}
 function endHud(){if(!END.on)return;
  const hud=$('hud');if(hud&&hud.classList)hud.classList.add('endless');
- const lvlTxt='∞ Lv '+END.lv;
- if($('lvl').textContent!==lvlTxt){$('lvl').textContent=lvlTxt;$('lvl').setAttribute('aria-label','Endless level '+END.lv)}
+ const lvlTxt='∞ Lv '+END.waveN;
+ if($('lvl').textContent!==lvlTxt){$('lvl').textContent=lvlTxt;$('lvl').setAttribute('aria-label','Endless wave '+END.waveN)}
+ // wave color identity lives in the park sky tint (render) and the
+ // wave-clear pop float; the pill itself stays plain — on a wave
+ // clear it only pulses while the +bonus points float (quick pop)
+ $('lvl').style.transform=(END.phase==='pop'&&END.popT>2.3)?'scale(1.13)':'';
  const m=$('mast'),mastTxt='⭐ '+END.score.toLocaleString();
  if(m.hidden||m.textContent!==mastTxt){m.hidden=false;m.textContent=mastTxt;m.setAttribute('aria-label','Endless score '+END.score)}
  const w=$('wave'),n=END.next[0],a=END.next[1];
  if(n&&a){const sym=typeof symOn==='function'&&symOn(),GLYPH=['●','■','▲','◆','★','✚','♥','⬢','☾','◎'];
   const chip=(c,px,op)=>'<span style="display:inline-block;width:'+px+'px;height:'+px+'px;border-radius:3px;background:'+COL[c].c+';vertical-align:-1px'+(op?';opacity:.65':'')+(sym?';color:#fff;font-size:8px;line-height:'+px+'px;text-align:center':'')+'">'+(sym?(GLYPH[c]||''):'')+'</span>';
-  const wv=END.wave?END.wave.left+buses.filter(b=>b.endLate).length:0;
-  const key=[n.color,n.cap,a.color,a.cap,END.refill,END.convoy,wv,sym?1:0].join(':');
+  const holds=END.waveArr.filter(x=>x.state==='hold').length;
+  const wv=holds>0?holds:(END.phase==='pop'&&END.nextDef?END.nextDef.cars.length:0);
+  const key=[n.color,n.cap,a.color,a.cap,wv,sym?1:0].join(':');
   if(END.hudKey!==key){END.hudKey=key;w.hidden=false;
-   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(wv?' ×'+wv:END.convoy>0?' ×'+END.convoy:END.refill>0?' ×'+END.refill:'');
-   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(wv?', wave '+wv+' cars coming':END.convoy>0?', convoy '+END.convoy+' cars coming':END.refill>0?', refill '+END.refill+' cars coming':''))}
-  const pct=Math.round(END.convoy>0?(END_CONVOY_N()-END.convoy)/END_CONVOY_N()*100:END.refill>0?(10-END.refill)*10:Math.max(0,Math.min(100,100*(1-END.timer/endGap()))));
-  if(END.hudPct!==pct){END.hudPct=pct;w.style.background='linear-gradient(90deg,rgba(255,210,43,.45) '+pct+'%,rgba(27,35,64,.92) '+pct+'%)'}}
+   w.innerHTML=chip(n.color,12,0)+' '+n.cap+' → '+chip(a.color,10,1)+' '+a.cap+(wv?' ×'+wv:'');
+   w.setAttribute('aria-label','Next car '+n.cap+' riders, then '+a.cap+(wv?', '+wv+' cars coming':''))}
+  const total=END.waveDef?END.waveDef.cars.length:0;
+  const pct=END.phase==='arrive'&&total?Math.round((total-holds)/total*100):END.phase==='pop'?Math.round((1-END.popT/3)*100):END.phase==='play'&&total?Math.round(clamp((END.gone-(END.waveBase||0))/total,0,1)*100):0;
+  if(END.hudPct!==pct){END.hudPct=pct;w.style.background='linear-gradient(90deg,rgba(255,255,255,.28) '+pct+'%,rgba(27,35,64,.92) '+pct+'%)'}}
  const o=$('obj');if(o)o.hidden=true;const rq=$('req');if(rq)rq.hidden=true;const rb=$('reliefBtn');if(rb)rb.hidden=true}
-const endInterval=()=>END.lv<=10?Math.max(2.8,9-(END.lv-1)*.7):Math.max(.75,2.8-(END.lv-10)*.18); // past Lv11 arrivals keep speeding up: bay boarding throughput, not finger speed, ends the run
-// Escalation gap (Dec 23 plan, HARDER retune, pressure-floor retune):
-// base interval (plateau 2.0s, reached at Lv5) x LEVEL ramp (every 4
-// departed cars = +1 level, each level multiplies the gap by 0.97,
-// compounding) x TEMPORARY tier cut (tierF: x0.5 at tier 2, x0.375 at
-// tier 3, lasts 60s of run time then reverts) x late creep (x0.93 per
-// 30s past 5:00 of run time, the end guarantee).
-// The 0.75s floor holds only in normal play: while a stall is detected
-// or past 5:00 the floor is gone (0.12s hard min), so arrivals
-// eventually beat the fixed 4-bay boarding throughput and runs end.
-function endBaseInterval(){const l=END.lv;return l<=10?Math.max(2,9-(l-1)*1.75):Math.max(.5,2-(l-10)*.18)}
-function endGap(){let f=endBaseInterval()*Math.pow(.97,END.lv-1)*END.tierF;
- if(END.runT>300)f*=Math.pow(.93,Math.floor((END.runT-300)/30));
- return Math.max(f,(END.stall||END.runT>300)?.12:.75)}
 function endPlace(spec){
  const cols=lv.cols,rows=lv.rows,mask=shapeMask(lv.shape.k,cols,rows);
  const live=buses.filter(b=>b.st==='lot');
@@ -155,7 +437,7 @@ function endPlace(spec){
    const depth=canGo(c,occ2,cols,rows)>=0?0:1;
    cands.push({c,depth})}}
  if(!cands.length)return null;
- const maxDepth=END.tier>=2?1:(END.lv<3?0:1); // deep park: tier 2+ may use blocked-in spots
+ const maxDepth=END.waveN>=3?1:0; // deep park: tier 2+ may use blocked-in spots
  const pool=cands.filter(x=>x.depth<=maxDepth);
  const tries=pool.length?pool:cands; // depth cap: shallow spots win when they exist
  for(const x of tries){
@@ -171,7 +453,7 @@ function endPlace(spec){
   // Deep park (tier 2+): prefer the back rows, far from the bays at the
   // top of the board, and spots that are blocked in, so every exit path
   // is longer and passes more parked cars. Endless placement only.
-  if(END.tier>=2){const ny=clamp((busCenter(c)[1]-L.boardTop)/Math.max(1,LH-L.boardTop),0,1);x.score-=x.depth*40+ny*36}
+  if(END.waveN>=4){const ny=clamp((busCenter(c)[1]-L.boardTop)/Math.max(1,LH-L.boardTop),0,1);x.score-=x.depth*40+ny*Math.min(54,18+3*END.waveN)}
  }
  tries.sort((a,b)=>a.score-b.score);
  if(motionStill()){const x=tries.find(x=>x.depth<=maxDepth)||tries[0];if(x){x.c.route=null;return x.c}return null}
@@ -201,33 +483,17 @@ function endPlace(spec){
 let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
 const DROP_X=343;
 const LANE_X=175.5; // campaign bus stop: fixed BUS LANE anchor under the open bays, same spot on every level
-const END_QCAP=260; // queue visual cap: standing riders past index 260 in a feeder line are never drawn (p_game3 draw)
 function dropRiderObjs(b,riders){
  // endless riders are minted here; campaign riders arrive pre-made with
  // their feeder (fi), group (g) and luggage tags intact
  if(riders)return riders;
  const fi=feeders.findIndex(f=>f.side>0);
  if(!END.on){const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi,j:END.rng(),mv:0});return out}
- // Endless (J, Dec 23 late): every bus drop-off delivers FOUR cars'
- // worth of people, grouped by color so the groups can fill 4 cars:
- // the arriving car itself, the next queued spec, and two fresh specs.
- // The queue visual cap binds: a group is delivered whole only while
- // it fits under the cap (standing riders in the line plus riders
- // already riding in on earlier coaches); withheld riders are counted
- // in END.dropCapped, never silently dropped.
- const specs=[{color:b.color,cap:b.cap}];
- if(END.next[1])specs.push({color:END.next[1].color,cap:END.next[1].cap});
- while(specs.length<4){const s=endSpec();specs.push({color:s.color,cap:s.cap})}
- const F=feeders[fi];
- let room=END_QCAP-(F?F.q.filter(q=>q.wk===undefined).length:0);
- for(const d of DROPS)room-=(d.riders||[]).length;
- const out=[];let capped=0;
- for(const s of specs){
-  if(s.cap<=room){room-=s.cap;for(let k=0;k<s.cap;k++)out.push({c:s.color,fi,j:END.rng(),mv:0})}
-  else capped+=s.cap}
- END.dropCapped+=capped;
- END.lastDrop={groups:specs,total:out.length,capped};
- return out}
+ // Endless wave mode: a drop carries exactly the car's own riders
+ // — one color group, no extra minting. (The wave coach pre-makes
+ // the whole wave's riders and passes them in, returned untouched
+ // above; an anti-stall trickle car mints just its own group here.)
+ const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi,j:END.rng(),mv:0});return out}
 function spawnDropRiders(d){
  const rid=d.riders||[];
  for(const F of feeders)for(const o of F.q)if(o.seq>seqMax)seqMax=o.seq;
@@ -248,7 +514,7 @@ function dropQueue(b,riders,preRouted){
   veh:{len:7,color:b.color,cap:b.cap,dropBus:1,st:'drive',v:0,hub:0,brk:0}};
  DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
  return d}
-function endArrive(){return endArriveGo(null)}
+function endArrive(){return endArriveGo(waveSpecOne(END.waveN))}
 function endArriveGo(specW){
  const spec=specW||END.next[0];const spot=endPlace(spec);
  if(!spot)return false;
@@ -269,8 +535,7 @@ function endArriveGo(specW){
   if(motionStill()||!b.drvRt){endDropRiders(b,343)}
   else dropQueue(b,null,true); // spot reserved; car waits off-board (dropWait)
  }
- if(!specW){END.next.shift();END.next.push(endSpec())}
- END.timer=endGap();END.grace=0;
+ END.grace=0;
  return true}
 
 function dropLaneClear(d){
@@ -473,88 +738,73 @@ function endGraceHold(){
  if(jumpers.length||anyBoardable())return true;
  if(buses.some(b=>b.st==='drive'||b.st==='back'||(b.st==='park'&&b.load>=b.cap)||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))))return true;
  return sendableExists()&&!sendableExists(true)}
-const END_TIER_N=[0,8,14,20],END_TIER_PTS=[0,25,50,100];
-// Pressure floor (J, Dec 23 late): the lot may never sit sparse. The
-// floor is 10 cars at tier 1, +3 per tier (13 / 16). Below it a convoy
-// launches immediately, with no interval wait; interval arrivals are
-// convoys too (3 cars, 5 from tier 2, 0.35s stagger), so after the
-// opening cars never arrive one at a time. The old refill-at-5 is
-// subsumed: the floor always fires first (END.refill stays 0).
-function END_FLOOR(){return 10+3*Math.max(0,END.tier-1)}
-function END_CONVOY_N(){return END.tier>=2?5:3}
-function endStartConvoy(dt){
- END.convoy=END_CONVOY_N();END.convoyT=.35;
- if(endArrive()){END.convoy--;if(END.convoy<=0)END.timer=endGap()}
- else if(!endGraceHold())END.grace+=Math.max(.35,dt||0)}
-function endFireWave(tier,bonus,advance,soft){
- END.wave={tier,left:END_TIER_N[tier],soft:!!soft};END.waveT=0;END.waveGrace=0;END.wavesFired++;
- END.tierMaxFired=Math.max(END.tierMaxFired,tier);
- if(!END.tierAt[tier])END.tierAt[tier]=Math.round(END.runT*10)/10;
- if(bonus){END.score+=END_TIER_PTS[tier];
-  fx.push({k:'pts',x:200,y:L.laneY-16,txt:'+'+END_TIER_PTS[tier],t:0,life:1.1});sfx('full')}
- if(advance){
-  // TEMPORARY cut (tuning fix): 60s of run time, then gaps revert.
-  // Tier 2 = x0.5, tier 3 = x0.375 (the stacked value, applied fresh).
-  if(tier===2){END.tierF=.5;END.tierCutT=60}else if(tier>=3){END.tierF=.375;END.tierCutT=60}
-  END.tier=Math.min(3,tier+1);END.lastTierAt=END.runT}
- END.walkMul=Math.max(END.walkMul,tier===2?1.25:tier>=3?1.5:1);
- END.clearArm=false;END.stallT=0;END.stall=false;END.sinceClear=0;
- toast(tier===1?'🚗×8':tier===2?'🚗×14':'🚗×20',1100)}
-function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);END.runT+=dt;END.sinceClear+=dt;
- if(END.tierCutT>0){END.tierCutT-=dt;if(END.tierCutT<=0){END.tierCutT=0;END.tierF=1}} // temporary tier cut expires
- for(const b of buses)if(b.dropWait)b.drv=1;
- const tapSend=sendableExists(true);
- if(tapSend&&!END.prevTapSend&&END.grace>0)END.grace=Math.min(END.grace,1.5); // a newly tappable car always gets a reaction window
- END.prevTapSend=tapSend;
-  for(const b of buses){if((b.st==='leave'||b.st==='gone')&&b.load>=b.cap&&!END.seen.has(b.id)){
-  END.seen.add(b.id);END.gone++;END.score+=b.cap;
-  END.timer+=END.lv<11?.4:Math.max(0,.4-(END.lv-10)*.08); // departure relief fades past Lv11
-  const nl=1+Math.floor(END.gone/4); // level ramp: +1 level every 4 departed cars
-  if(nl>END.lv){END.lv=nl;toast('∞ Lv '+nl,1200);sfx('full');END.timer=Math.max(END.timer,3)}}}
- const lot=endLotCount();
- if(lot>0&&END.gone>0)END.clearArm=true;
- if(lot>8){END.stallT=0;END.stall=false}
- else if(!END.wave){END.stallT+=dt;if(END.stallT>5)END.stall=true} // stalled (lot <=8): gap floor removed until the lot refills (endGap)
- // One spawn authority (plan gotcha 1): while a tier wave is queued or
- // landing, convoys, the pressure floor and the interval are all
- // suppressed; the wave replaces them for its cycle.
- if(END.wave){
-  END.waveT-=dt;
-  if(END.waveT<=0){END.waveT=.35; // convoy stagger
-   if(END.wave.left>0){
-    if(endArriveGo(endSpecTier(END.wave.tier))){END.wave.left--;END.waveGrace=0}
-    else{END.waveGrace+=.35;if(END.waveGrace>2.5&&!endGraceHold()&&!END.over){if(END.wave.soft)END.wave.left=0;else endOver('Lot Full')}}}}
-  if(END.wave&&END.wave.left<=0&&!buses.some(b=>b.endLate))END.wave=null;
- }else if(END.clearArm&&lot===0&&END.gone>0&&!DROPS.length&&END.refill<=0){
-  if(!END.firstClearAt)END.firstClearAt=Math.round(END.runT*10)/10;
-  // Tier gate (tuning fix): at most one tier ADVANCE per 90s of run time.
-  // A gated clear still lands the pending tier's wave with its bonus,
-  // but the tier does not step up and no new cut is applied.
-  endFireWave(END.tier,true,END.runT-END.lastTierAt>=90);
- }else if(END.stallT>=25||END.sinceClear>=60){
-  endFireWave(END.tier,false,false,true); // anti-stall: <=8 cars for 25s, or no clear for 60s at any lot level, forces the pending wave; no bonus, no advance, soft landing
- }else if(END.convoy>0){
-  // A convoy is landing: one car every 0.35s until it is done. A car
-  // that cannot place holds the convoy at the gate on the same grace
-  // rule as waves; the floor and the interval stay silent meanwhile
-  // (one spawn authority).
-  END.convoyT-=dt;
-  if(END.convoyT<=0){
-   if(endArrive()){END.convoy--;END.convoyT=.35;END.grace=0;if(END.convoy<=0)END.timer=endGap()}
-   else{END.convoyT=.35;if(!endGraceHold())END.grace+=Math.max(.35,dt);
-    if(END.grace>2.5&&!END.over)endOver('Lot Full')}}
- }else if(lot<END_FLOOR()){
-  endStartConvoy(dt); // pressure floor: convoy now, no interval wait
- }else{
-  END.timer-=dt;
-  if(END.timer<=0)endStartConvoy(dt); // interval arrivals are convoys too, never single cars
- }
+const WAVE_STAGGER=.35; // convoy stagger: constant at every wave (difficulty is solvability, never speed)
+function endWaveNext(){
+ const specs=[],push=s=>{if(s&&specs.length<2)specs.push({color:s.color,cap:s.cap})};
+ for(const a of END.waveArr)if(a.state==='hold')push(a.b);
+ if(specs.length<2&&END.nextDef)for(const ci of END.nextDef.order)push(END.nextDef.cars[ci]);
+ if(specs.length<2&&END.waveDef)for(const ci of END.waveDef.order)push(END.waveDef.cars[ci]);
+ while(specs.length<2)specs.push({color:0,cap:8});
+ END.next=specs}
+function waveRelease(a){
+ const b=a.b;b.endLate=0;b.dropWait=0;
+ cellsOf(b).forEach(([x,y])=>{occ[y*lv.cols+x]=b.id});refreshLot();
+ const rt=motionStill()?null:endArrivalRoute(b);
+ if(rt){b.drvRt=rt;b.drvDur=clamp(rt.tot/165,1.5,4.4);b.drv=1;b.hd=-Math.PI/2;const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
+ else{b.drv=0;const cc=busCenter(b);b.px=cc[0];b.py=cc[1];b.hd=hAng(b);DROP_STATS.fallback++}
+ a.state='in'}
+function startWave(n){
+ END.waveN=n;END.lv=n;
+ END.colFrom=END.colDraw;END.colCur=waveColor(n);END.colT=0;
+ const def=END.nextDef&&END.nextDef.n===n?END.nextDef:waveGen(n);
+ END.nextDef=null;END.waveDef=def;END.relaxed=!!(def&&def.relaxed);
+ END.phase='arrive';END.playT=0;END.trickleT=0;END.arriveT=.2;END.waveGrace=0;
+ END.waveBase=END.gone;END.waveTarget=END.gone+(def?def.cars.length:0);
+ if(!def){endOver('Lot Full');return}
+ const fi=feeders.findIndex(f=>f.side>0),riders=[];
+ for(const ci of def.order)for(let k=0;k<def.cars[ci].cap;k++)riders.push({c:def.cars[ci].color,fi,j:END.rng(),mv:0});
+ END.waveArr=def.order.map(ci=>{
+  const c=def.cars[ci];
+  const b={x:c.x,y:c.y,dir:c.dir,len:c.len,h:c.h,color:c.color,cap:c.cap,id:buses.length,st:'lot',load:0,res:0,bump:null,sz:null,drv:0,drvT:0,brk:0,hub:0,v:0,jit:0,jx:c.jx||0,jy:c.jy||0,endLate:1,dropWait:1,waveCar:1};
+  const cc=busCenter(b);b.sz=boardSize(b);b.px=cc[0];b.py=cc[1];b.hd=hAng(b);
+  buses.push(b);return{b,state:'hold',grace:0}});
+ // one coach delivers the whole wave's riders, in wave order; the
+ // pseudo-carrier is never a bus (dropReleaseCar just parks it)
+ const fc=def.cars[def.order[0]];
+ dropQueue({cap:fc.cap,color:fc.color,st:'drive',drv:0,dropWait:0},riders,true);
+ endWaveNext();endHud()}
+function endlessTick(dt){if(!END.on||END.over)return;endDropTick(dt);END.runT+=dt;
+ if(END.colT<1){END.colT=Math.min(1,END.colT+dt/.6);END.colDraw=mixHex(END.colFrom,END.colCur,END.colT)}
+ for(const b of buses)if((b.st==='leave'||b.st==='gone')&&b.load>=b.cap&&!END.seen.has(b.id)){END.seen.add(b.id);END.gone++;END.score+=b.cap}
+ if(END.phase==='arrive'){
+  END.arriveT-=dt;
+  const pending=END.waveArr.find(a=>a.state==='hold');
+  if(pending&&END.arriveT<=0){
+   const blocked=cellsOf(pending.b).some(([x,y])=>occ[y*lv.cols+x]!==-1);
+   if(blocked||!endLateReady(pending.b)){pending.grace+=dt;
+    if(pending.grace>2.5&&!endGraceHold()&&!END.over){endOver('Lot Full');return}}
+   else{waveRelease(pending);END.arriveT=WAVE_STAGGER;endWaveNext()}}
+  if(!pending){END.phase='play';END.playT=0;END.trickleT=0}
+ }else if(END.phase==='play'){
+  END.playT+=dt;
+  // anti-stall trickle: a wave not cleared within 75s takes one extra
+  // car every 15s until it is cleared (prevents camping)
+  if(END.playT>=75){END.trickleT-=dt;
+   if(END.trickleT<=0){END.trickleT=15;if(endArriveGo(waveSpecOne(END.waveN)))END.waveTarget++}}
+  if(END.gone>=END.waveTarget){
+   // wave clear: quick pop (points float in the wave color + the Lv
+   // pill pulses), ~3s breather total, then the next wave — no panel
+   const bonus=waveBonus(END.waveN);END.score+=bonus;
+   fx.push({k:'pts',x:200,y:L.laneY-16,txt:'+'+bonus,t:0,life:1.1,c:END.colCur});sfx('full');
+   END.phase='pop';END.popT=3;END.nextDef=waveGen(END.waveN+1);endWaveNext()}
+ }else if(END.phase==='pop'){
+  END.popT-=dt;if(END.popT<=0)startWave(END.waveN+1)}
  endHud()}
 function endlessCheck(dt){if(!END.on||END.over)return;
  // Faster end detection (J, Dec 22): leaving car only blocks while it
  // still holds its bay; riders still filing from feeders into ring space
  // are not a jam; gridlock is called after 1s, not 3s.
- const busy=DROPS.length>0||END.convoy>0||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
+ const busy=DROPS.length>0||END.phase==='arrive'||buses.some(b=>b.dropWait||b.st==='drive'||b.st==='back'||(b.st==='leave'&&((slots[b.slot]&&slots[b.slot].bus===b.id)||(b.slot2!==undefined&&slots[b.slot2]&&slots[b.slot2].bus===b.id)))||(b.st==='park'&&b.load>=b.cap))||jumpers.length||feeders.some(F=>F.q.some(q=>q.wk!==undefined));
  const need=needColors(),filing=ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)));
  if(END.refill<=0&&!busy&&!filing&&!anyBoardable()&&!sendableExists()&&crowdLeft()){END.jam+=dt;if(END.jam>1&&!END.over)endOver('Gridlocked')}
  else END.jam=0}
@@ -563,8 +813,10 @@ function endlessCheck(dt){if(!END.on||END.over)return;
 // key, like parkle2.boot): the save gains no fields, and Ranks can show
 // a pre-escalation best with an Old rules label instead of mixing it
 // silently with new-rules runs (plan: score comparability).
-const ENDV_KEY='parkle2.endv2';
+const ENDV_KEY='parkle2.endv3';
 function endNewBest(){try{const v=JSON.parse(localStorage.getItem(ENDV_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?endBestClean(v):null}catch(e){return null}}
+const ENDV2_KEY='parkle2.endv2';
+function endPrevBest(){try{const v=JSON.parse(localStorage.getItem(ENDV2_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?endBestClean(v):null}catch(e){return null}}
 function endNoteRun(){try{const prev=endNewBest()||{score:0,cars:0,lv:0},cand={score:END.score,cars:END.gone,lv:END.lv};
  const better=cand.score>prev.score||(cand.score===prev.score&&(cand.cars>prev.cars||(cand.cars===prev.cars&&cand.lv>prev.lv)));
  localStorage.setItem(ENDV_KEY,JSON.stringify(better?cand:prev))}catch(e){}}
@@ -572,7 +824,7 @@ function endOver(why){if(!END.on||END.over)return;END.over=true;state='lost';res
  const E=endInit(),prev=E.best;
  const best=END.score>prev.score||(END.score===prev.score&&(END.gone>prev.cars||(END.gone===prev.cars&&END.lv>prev.lv)))?{score:END.score,cars:END.gone,lv:END.lv}:prev;
  E.best=best;E.runs=endInt(E.runs)+1;E.lastAt=Date.now();persist();endNoteRun();
- modal(`<div class="pmhead"><h2>∞ ${why}</h2></div><p class="pmsub">⭐ ${END.score.toLocaleString()} · 🚗 ${END.gone} · Lv ${END.lv}</p><div class="pmbody"><div class="pmrows"><div class="pmrow you"><span class="pmrank">∞</span><span class="pmname">Your best</span><span class="pmlv">⭐ ${best.score.toLocaleString()} · 🚗 ${best.cars} · Lv ${best.lv}</span></div><div class="pmrow muted">Shared Endless ranks coming soon</div></div></div>${bbFoot('home','⌂ Home','again','↻ Again')}`,
+ modal(`<div class="pmhead"><h2>∞ ${why}</h2></div><p class="pmsub">⭐ ${END.score.toLocaleString()} · 🚗 ${END.gone} · Lv ${END.lv}</p><div class="pmbody"><div class="pmrows"><div class=\"pmrow you best\"><span class=\"pmrank\">∞</span><span class=\"pmname\">Your best</span><span class=\"pmlv pmstats\"><span>⭐ ${best.score.toLocaleString()}</span><span>🚗 ${best.cars}</span><span>Lv ${best.lv}</span></span></div><div class="pmrow muted">Shared Endless ranks coming soon</div></div></div>${bbFoot('home','⌂ Home','again','↻ Again')}`,
   a=>{closeModal();if(a==='again')startEndless();else goHome()},'pmc')}
 
 // Endless driving: parked cars stay in the beige interior, side lanes
@@ -755,3 +1007,5 @@ function doorExit(b,cx,cy,side,k,cap){
  const dx=cx+fx*along,dy=cy+fy*along;
  return{ix:dx+nx*(bw/2-7),iy:dy+ny*(bw/2-7),ox:dx+nx*(bw/2+8),oy:dy+ny*(bw/2+8)};
 }
+END._wave={gen:waveGen,solve:waveSolve,line:waveLine,random:waveRandom,depth:waveChainDepth,place:wavePlaceSegs,specs:waveSpecs,queueOrder:waveQueueOrder,color:waveColor,sky:waveColor,cars:waveCars,bonus:waveBonus,peel:wavePeelOrder,runs:waveRuns,resolve:waveResolve,
+ exitable:(cars,mask)=>waveExitable({cache:new Map()},cars,mask,lv.cols,lv.rows),palette:WAVE_COLORS};
