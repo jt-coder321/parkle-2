@@ -891,7 +891,7 @@ function* genSteps(n){
 
 // ===== layout =====
 const cv=$('cv'),cvx=cv.getContext('2d');let ctx=cvx;let W,H,dpr,s,ox,LH,T,L={};
-const SLOT_X=i=>(typeof END!=='undefined'&&END.on?98.5:60)+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
+const SLOT_X=i=>60+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
 let LANE=11.6;const ROWT=11.4,RSPD=46;let NLR=4,HW=NLR*LANE/2+5; // beach levels use a wider track, 6 riders across
 function layout(){
  dpr=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
@@ -906,7 +906,8 @@ function layout(){
  fitOval();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
 function fitLot(){
- if(typeof END!=='undefined'&&END.on&&lv){endApplyFit(lv.cols,lv.rows);return}
+ // one layout path for every mode (J, Dec 24): Endless inherits the
+ // campaign lot fit exactly — no Endless-specific stretch of the board
  // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 2: corner list (tilted)
  const it=[];
  for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
@@ -939,16 +940,18 @@ function smoothPath(P){const pts=[];for(let i=0;i<P.length-1;i++){const p0=P[Mat
 function pathAt(pa,d){const{pts,len}=pa;let lo=0,hi=len.length-1;d=clamp(d,0,pa.tot);while(hi-lo>1){const m=(lo+hi)>>1;if(len[m]<=d)lo=m;else hi=m}
  const a=pts[lo],b=pts[hi],seg=len[hi]-len[lo]||1,t=(d-len[lo])/seg;
  // heading blends smoothly from point to point, so riders offset sideways from the road's centre glide round bends instead of hopping
- if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}}
- let a0=pa.ang[lo],da=pa.ang[hi]-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
- return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:a0+da*t}}
+ if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}
+  // per-segment heading change, normalised once here: pathAt is called for every rider every crowd step,
+  // so the atan2(sin,cos) normalisation it used to do per call is precomputed with the identical formula
+  pa.angD=[];for(let i=0;i<n-1;i++){const dd=pa.ang[i+1]-pa.ang[i];pa.angD.push(Math.atan2(Math.sin(dd),Math.cos(dd)))}}
+ return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:pa.ang[lo]+(pa.angD[lo]||0)*t}}
 // the loop: an oval sampled clockwise, split into rows of NLR riders
 let RG=null,RT=0,NR=0,ROWR=ROWT,FP=[];
 function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>200&&lv.n<=500?(lv.tier==='e'?.18:lv.tier==='m'?.14:lv.tier==='h'?.12:.10):lv.n>100&&lv.n<=200?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.07:.08):lv.n>10&&lv.n<=100?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.12:.10):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;return lv.queue.length*(EASEPLAN[lv.n]?Math.min(.3,fr*({8:1.12,1:1.25,7:1.32,2:1.4,6:1.5,3:1.6,5:2,4:3})[EASEPLAN[lv.n]]):fr)} // Dec 20: smaller loop 11-500 to hit his win-rate targets
+function ovalTarget(){const ql=(typeof END!=='undefined'&&END.on&&END.scaffoldQ)?END.scaffoldQ:(lv&&lv.queue?lv.queue.length:0);if(!ql)return 0;const fr=lv.n<=10?OVAL_FR:lv.n>200&&lv.n<=500?(lv.tier==='e'?.18:lv.tier==='m'?.14:lv.tier==='h'?.12:.10):lv.n>100&&lv.n<=200?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.07:.08):lv.n>10&&lv.n<=100?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.12:.10):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;return ql*(EASEPLAN[lv.n]?Math.min(.3,fr*({8:1.12,1:1.25,7:1.32,2:1.4,6:1.5,3:1.6,5:2,4:3})[EASEPLAN[lv.n]]):fr)} // Dec 20: smaller loop 11-500 to hit his win-rate targets. Dec 24: Endless sizes its loop from the scaffold level's real queue (END.scaffoldQ), so the loop is the same size as in single player
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}

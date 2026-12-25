@@ -912,6 +912,7 @@ button.pmrow:active{transform:translateY(2px)}
 .pmrow.muted{color:#68798f;font:800 14px/1.35 var(--body);justify-content:center;text-align:center;padding:14px 16px}
 .pmtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
 .pmtile{height:66px;border:0;border-radius:18px;background:#fff;box-shadow:0 4px 0 #eadfc6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#173a5e;font:700 19px/1 var(--display);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation}
+.pmtile.busy,.levelrow.busy{opacity:.55;pointer-events:none}
 .pmtile small{height:15px;font-size:13px;line-height:15px;color:#22b84b;font-weight:700}
 .pmtile.cur{background:linear-gradient(180deg,#ffb03a,#ff7a2e);color:#fff;box-shadow:0 5px 0 #d95d12,inset 0 3px 0 rgba(255,255,255,.45)}
 .pmtile.cur small{color:#fff}
@@ -1107,7 +1108,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='415d20';window.__p2build=__P2_BUILD;
+const __P2_BUILD='21aee3';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2684,9 +2685,11 @@ function smoothPath(P){const pts=[];for(let i=0;i<P.length-1;i++){const p0=P[Mat
 function pathAt(pa,d){const{pts,len}=pa;let lo=0,hi=len.length-1;d=clamp(d,0,pa.tot);while(hi-lo>1){const m=(lo+hi)>>1;if(len[m]<=d)lo=m;else hi=m}
  const a=pts[lo],b=pts[hi],seg=len[hi]-len[lo]||1,t=(d-len[lo])/seg;
  // heading blends smoothly from point to point, so riders offset sideways from the road's centre glide round bends instead of hopping
- if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}}
- let a0=pa.ang[lo],da=pa.ang[hi]-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
- return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:a0+da*t}}
+ if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}
+  // per-segment heading change, normalised once here: pathAt is called for every rider every crowd step,
+  // so the atan2(sin,cos) normalisation it used to do per call is precomputed with the identical formula
+  pa.angD=[];for(let i=0;i<n-1;i++){const dd=pa.ang[i+1]-pa.ang[i];pa.angD.push(Math.atan2(Math.sin(dd),Math.cos(dd)))}}
+ return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:pa.ang[lo]+(pa.angD[lo]||0)*t}}
 // the loop: an oval sampled clockwise, split into rows of NLR riders
 let RG=null,RT=0,NR=0,ROWR=ROWT,FP=[];
 function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
@@ -4533,16 +4536,20 @@ function updateCrowd(dt){
     if(!due&&!(cs0(bg)))break;
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);if(END.on)endNoteBoard(q);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K/Math.max(1,nAt)}}}
  crowdGather(dt);
+ // grouped()/laneMax() cannot change during the rest of this call (nothing below re-enters the entry
+ // pickers that toggle __qOff, and HW only moves in layout()), so they are read once here instead of
+ // per rider per step: the opening presim runs this loop hundreds of times per level load
+ const GRP=grouped(),LM=laneMax();
  // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
  // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
  crowdClock+=dt;const walkDs=[];{const tw={},tn={};for(const w of ring){if(!w)continue;const k=crowdKey(w);tn[k]=(tn[k]||0)+1;if(w.walk)tw[k]=(tw[k]||0)+1}crowdShift={};for(const k in tn)crowdShift[k]=(tw[k]||0)/tn[k]}
  // a rider walking past others uses the inside edge and the nearest people half-step aside; when most of a color moves
  // together (stepping up after boardings) the block keeps its shape instead
- for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(grouped()&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
+ for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(GRP&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
-  if(q.ent&&grouped()){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
+  if(q.ent&&GRP){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
    /* it steps onto the spot it came to at the road's end (never straight across the loop); the line then carries it along the lane to its place */
    const e0=q.ec??i,[cx,cy]=cellXY(RP,Math.floor(e0/NLR),e0%NLR);if(q.ev===undefined){q.ev=0;q.dx=q.dx??q.sx;q.dy=q.dy??q.sy}
    const ddx=cx-q.dx,ddy=cy-q.dy,d=Math.hypot(ddx,ddy),A=420;q.ev=Math.min(walkCap()+Math.max(0,ringV),q.ev+A*dt,Math.sqrt(2*A*d)+Math.max(0,ringV));const st=Math.min(d,q.ev*dt);
@@ -4561,17 +4568,17 @@ function updateCrowd(dt){
   // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
   // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
   // the line steps up like real people: when the spot ahead opens, each person moves a beat after the one in front
-  if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||grouped()?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
+  if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||GRP?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
-  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>grouped()&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=grouped()&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(grouped()?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
-  const dlm=laneMax();q.walk=Math.abs(delta)>ROWR*1.6;
-  q.edge=!!(q.walk&&!grouped()&&globalThis.__edgeG!==true||q.walk&&grouped()&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
-  else if(ins*tdl>0&&!(grouped()&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
+  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>GRP&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=GRP&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(GRP?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
+  const dlm=LM;q.walk=Math.abs(delta)>ROWR*1.6;
+  q.edge=!!(q.walk&&!GRP&&globalThis.__edgeG!==true||q.walk&&GRP&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
+  else if(ins*tdl>0&&!(GRP&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
   tdl=Math.max(-dlm,Math.min(dlm,tdl));
-  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
-  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=grouped()?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
+  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=GRP?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
+  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=GRP?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=LM;if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  if(grouped()&&state==='play'&&globalThis.__pack===true)packLine(); /* his pick (Dec 21, "No waiting"): riders stay where they step onto the loop, like live; __pack=true lines them up by color instead */
  {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
@@ -4581,6 +4588,9 @@ function updateCrowd(dt){
  updateLinesOnly(dt)}
 function updateLinesOnly(dt){
  // waiting lines: each rider walks down its road to its place in line
+ // grouped()/walkCap() are read once per call, not per rider: neither can change while this runs
+ // (during the opening presim holdSpeed() is pinned at 1, so WC is exact there too)
+ const GRP=grouped(),WC=walkCap();
  for(const F of feeders){const cnt=new Array(NLR).fill(0),lastPd={},aheadGo={};for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
   const tpd=HW+2+(cnt[q.lane]++)*ROWT+q.j*1.5,tl=q.lane-(NLR-1)/2;
@@ -4593,7 +4603,7 @@ function updateLinesOnly(dt){
   const beat=front?0:.05+q.j*.04,held=gap>.05&&(q.v||0)<2&&(q.st||0)<beat;
   if(q.wk===undefined)aheadGo[q.lane]=(q.v||0)>8&&!held;
   if(held){mvd=0}
-  else if(gap>.05){const wk=grouped()?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(grouped()?walkCap()*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
+  else if(gap>.05){const wk=GRP?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(GRP?WC*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
   else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
   else{q.pd=tpd;q.v=0}
   // single file: nobody walks past the person ahead of them in their lane (Parkle 1 keeps the line in order)
@@ -6288,12 +6298,29 @@ function levelSearch(q){
  return out;
 }
 let levelBack='title',levelOpenStart=null,levelFocus=null,levelQuery='',levelPreview=null,levelShowAll=false;
+let lvBusy=0,lvPend=null;
+// Picking a level that has never been generated used to freeze the game for the whole
+// generation (measured ~0.4-0.5s on heavy levels): start it through the existing chunked
+// generator behind the open browser instead, and enter the moment it is cached.
+// Returns true when the level is already cached and the caller should start it now.
+function lvStartWhenReady(n,go){
+ if(LVCACHE.has(n))return true;
+ pregen(n);
+ if(lvPend)lvPend.dead=true;
+ const tk={dead:false};lvPend=tk;lvBusy=n;let frames=0;
+ const pump=()=>{if(tk.dead)return;
+  pregenTick(14);frames++;
+  if(LVCACHE.has(n)||!preGen||frames>480){if(lvPend===tk){lvPend=null;lvBusy=0}go();return}
+  requestAnimationFrame(pump)};
+ requestAnimationFrame(pump);
+ return false}
+function lvCancelPending(){if(lvPend)lvPend.dead=true;lvPend=null;lvBusy=0}
 function levelRowHtml(s){
  const marks=[s.done?'✓':'',s.stamp?'🎯':'',s.mastery?'⭐':'',s.scenic?'🌅':s.relief?'🛟':''].filter(Boolean).join(' ');
  const detail=[s.focus,s.district,s.objective?s.objective.icon+' '+s.objective.name:'',
   s.best?'Best '+s.best.taps:''].filter(Boolean).join(' · ');
  const status=s.current?'Current':s.done?'Beaten':s.open?'Up next':'Locked';
- return `<button type="button" class="levelrow ${s.done?'done':''} ${s.current?'cur':''} ${s.locked?'lock':''} ${levelFocus===s.n?'focus':''}" data-a="lvpick:${s.n}" data-level="${s.n}" aria-label="Level ${s.n}, ${status}, ${detail}${s.stamp?', objective stamp earned':''}${s.mastery?', mastery star earned':''}${s.scenic?', scenic clear':''}">
+ return `<button type="button" class="levelrow ${s.done?'done':''} ${s.current?'cur':''} ${s.locked?'lock':''} ${levelFocus===s.n?'focus':''} ${lvBusy===s.n?'busy':''}" data-a="lvpick:${s.n}" data-level="${s.n}" aria-label="Level ${s.n}, ${status}, ${detail}${s.stamp?', objective stamp earned':''}${s.mastery?', mastery star earned':''}${s.scenic?', scenic clear':''}">
   <span class="num">${s.done?'✓':s.n}</span>
   <span class="ltext"><b>Level ${s.n}</b><small>${detail}</small></span>
   ${marks?`<span class="marks" aria-hidden="true">${marks}</span>`:''}
@@ -6310,7 +6337,7 @@ function levelBrowserMenu(back,focus){
  const previewHtml=preview?`<div class="levelpreview" role="status"><b>\u{1F512} Level ${preview.n}</b><span>${preview.focus} \u00b7 ${preview.district}${preview.objective?' \u00b7 '+preview.objective.icon+' '+preview.objective.name:''} \u00b7 Beat Level ${preview.n-1} first</span></div>`:'';
  const g=levelGroupInfo(levelOpenStart);
  const tiles=Array.from({length:10},(_,i)=>{const st=levelStateFor(levelOpenStart+i);
-  return `<button type="button" class="pmtile ${st.current?'cur':st.locked?'lock':''}" data-a="lvpick:${st.n}" data-level="${st.n}" aria-label="Level ${st.n}, ${st.current?'current':st.done?'beaten':st.locked?'locked':'open'}">${st.n}<small>${st.current?'\u25B6':st.done?'\u2713':st.locked?'\u{1F512}':'\u00b7'}</small></button>`}).join('');
+  return `<button type="button" class="pmtile ${st.current?'cur':st.locked?'lock':''}${lvBusy===st.n?' busy':''}" data-a="lvpick:${st.n}" data-level="${st.n}" aria-label="Level ${st.n}, ${st.current?'current':st.done?'beaten':st.locked?'locked':'open'}">${st.n}<small>${lvBusy===st.n?'\u2026':st.current?'\u25B6':st.done?'\u2713':st.locked?'\u{1F512}':'\u00b7'}</small></button>`}).join('');
  const curGroup=levelGroupFor(cur).start;
  const earlier=curGroup>1?`<button class="pmrow" data-a="lvearlier"><span class="pmic route" style="width:48px;height:48px;font-size:24px" aria-hidden="true">\u{1F3D8}\uFE0F</span><span class="pmgrow"><span class="pmt">Earlier districts</span><span class="pmd nowrap">Levels 1\u2013${curGroup-1}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>`:'';
  const later=curGroup<LEVEL_MAX-9?`<button class="pmrow" data-a="lvlater"><span class="pmic spin" style="width:48px;height:48px;font-size:24px" aria-hidden="true">\u{1F306}</span><span class="pmgrow"><span class="pmt">Later districts</span><span class="pmd nowrap">Levels ${curGroup+10}\u2013${LEVEL_MAX}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>`:'';
@@ -6350,6 +6377,7 @@ function levelBrowserMenu(back,focus){
   <div class="levelscroll" id="levelScroll">${body}</div>`:''}</div>
   ${bbFoot('lvback','\u2039 Back',levelBack==='pause'?'lvresume':'lvplay',levelBack==='pause'?'\u25B6 Resume':'\u25B6 Play level '+frontierLevel())}`,
  a=>{
+  if(lvBusy&&a!=='lvpick:'+lvBusy)lvCancelPending(); // any other tap abandons a pending chunked start
   if(a==='lvfind'){levelShowAll=!levelShowAll;levelBrowserMenu(levelBack);return}
   if(a==='lvearlier'){levelShowAll=true;levelOpenStart=Math.max(1,curGroup-10);levelBrowserMenu(levelBack);return}
   if(a==='lvlater'){levelShowAll=true;levelOpenStart=Math.min(LEVEL_MAX-9,curGroup+10);levelBrowserMenu(levelBack);return}
@@ -6363,15 +6391,17 @@ function levelBrowserMenu(back,focus){
   if(a.startsWith('lvpick:')){
    const n=+a.slice(7),st=levelStateFor(n);
    if(st.locked){levelPreview=n;levelFocus=n;levelBrowserMenu(levelBack,n);return}
-   levelPreview=null;closeModal();$('title').hidden=true;started=true;
-   breakTrip();startLevel(n);try{ensureAudio();sfx('ui')}catch(e){}return}
+   levelPreview=null;
+   const go=()=>{closeModal();$('title').hidden=true;started=true;breakTrip();startLevel(n);try{ensureAudio();sfx('ui')}catch(e){}};
+   if(lvStartWhenReady(n,go))go();else levelBrowserMenu(levelBack,n); // uncached: generate in slices behind the browser, tile shows busy
+   return}
   closeModal();
   if(levelBack==='pause')pauseMenu();
   else{$('title').hidden=false;updateHomeProgress()}
  },'pmc');
  const form=$('levelSearchForm'),input=$('levelSearch');
  if(form&&form.addEventListener)form.addEventListener('submit',e=>{
-  e.preventDefault();const q=input?input.value.trim():'';
+  e.preventDefault();if(lvBusy)lvCancelPending();const q=input?input.value.trim():'';
   if(/^\d+$/.test(q)){const n=clamp(+q,1,LEVEL_MAX);levelQuery='';
    levelOpenStart=levelGroupFor(n).start;levelPreview=levelStateFor(n).locked?n:null;
    levelBrowserMenu(levelBack,n);return}
@@ -6592,7 +6622,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 415d20</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 21aee3</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -6927,7 +6957,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='415d20';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='21aee3';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -7076,7 +7106,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 415d20';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 21aee3';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -7951,7 +7981,7 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false,bootFramed=false;
 function frame(now){window.__p2frame=now;if(!bootFramed){bootFramed=true;try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
- const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?2:4);if(state==='won'&&!preGen)prepNextBg()}
+ const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg()}
 addEventListener('resize',()=>{layout()}); // resize re-layouts only; parked poses never re-settle
 layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestAnimationFrame(frame);
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
