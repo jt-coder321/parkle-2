@@ -119,8 +119,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bst.on{box-shadow:0 0 0 3px var(--gold),0 5px 0 var(--blued)}
 .bst[disabled]{opacity:.55}
 #pips{position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:10px;gap:4px;pointer-events:none;z-index:30}
-#pips i{width:11px;height:11px;border-radius:3px;background:rgba(255,255,255,.35);border:1.5px solid rgba(20,22,31,.35)}
-#pips i.on{background:#14161f;border-color:#14161f}
+#pips i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35);border:1.5px solid rgba(20,22,31,.35)}
+#pips i.on{background:radial-gradient(circle at 35% 32%,#ffc46b,#f2701d 55%,#d84e0a);border-color:#fff;box-shadow:0 1px 3px rgba(20,24,40,.45),inset 0 1px 0 rgba(255,255,255,.6)}
 #pips i.on.rescue{animation:pipblink .5s infinite alternate}
 @keyframes pipblink{from{opacity:1}to{opacity:.3}}
 #toast{position:absolute;left:50%;transform:translate(-50%,-8px);top:calc(env(safe-area-inset-top,0px) + 104px);background:rgba(34,40,58,.88);color:#fff;font:700 13px/1.2 var(--display);padding:6px 12px;border-radius:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:72%;width:max-content;max-height:44px;overflow:hidden}
@@ -1107,7 +1107,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='8ab5f6';window.__p2build=__P2_BUILD;
+const __P2_BUILD='b5543d';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -3448,7 +3448,7 @@ function endHud(){if(!END.on)return;
   const mastTxt='🚗 '+END.gone+' · ⭐ '+END.score.toLocaleString()+(END.streak>=2?' · 🔥 '+END.streak:'')+(best&&best.cars>END.gone?' · 🎯 '+best.cars:'');
   m.hidden=false;m.textContent=mastTxt;m.setAttribute('aria-label','Cars out '+END.gone+', score '+END.score);
   const w=$('wave');
-  if(nx){const sym=END.jamSym,GLYPH=['●','■','▲','◆','★','✚','♥','⬢','☾','◎'];
+  if(nx){const sym=symOn(),GLYPH=['●','■','▲','◆','★','✚','♥','⬢','☾','◎'];
    const chip=(c,px,op)=>'<span style="display:inline-block;width:'+px+'px;height:'+px+'px;border-radius:3px;background:'+COL[c].c+';vertical-align:-1px'+(op?';opacity:.65':'')+(sym?';color:#fff;font-size:8px;line-height:'+px+'px;text-align:center':'')+'">'+(sym?(GLYPH[c]||''):'')+'</span>';
    w.hidden=false;w.innerHTML=chip(nx.spec.color,12,0)+(nx.spec.sc!==undefined?chip(nx.spec.sc,12,0):'')+' '+nx.spec.cap+' →';
    w.setAttribute('aria-label','Next car '+nx.spec.cap+' riders');w.style.background=''}
@@ -3488,8 +3488,7 @@ function jamDepartureScan(){
   const M=JAM_MILES[END.gone];
   if(M){END.coinsEarned+=M.coins;fx.push({k:'bigtext',txt:M.name,x:200,y:150,t:0,life:1.4,big:1})}
   const pi=jamPhaseIdx(END.gone);
-  if(pi!==END.phaseIdx){END.phaseIdx=pi;END.lv=pi+1;END.colFrom=END.colDraw;END.colCur=JAM_PHASES[pi].sky;END.colT=0;
-   if(JAM_PHASES[pi].colors>=6&&!END.jamSym){END.jamSym=true;try{buildSprites()}catch(e){}}}
+  if(pi!==END.phaseIdx){END.phaseIdx=pi;END.lv=pi+1;END.colFrom=END.colDraw;END.colCur=JAM_PHASES[pi].sky;END.colT=0}
   jamAfterDeparture(false)}
  endHud()}
 function jamRefreshStuck(){
@@ -6593,7 +6592,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8ab5f6</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build b5543d</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -6933,7 +6932,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='8ab5f6';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='b5543d';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -7082,7 +7081,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 8ab5f6';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · b5543d';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -7237,7 +7236,7 @@ function beachDeco(g,r,xl,xr,cx,cy,rx,ry,RW){
 // colorblind-safe matching: every rider color also has its own shape, shown on riders and
 // vehicles so matching never depends on color alone. Off by default; Settings > Color symbols turns it on.
 const SYM=['circle','square','triangle','diamond','star','plus','heart','hexagon','moon','ring'];
-const symOn=()=>typeof save!=='undefined'&&save.sym===true||(typeof END!=='undefined'&&END.on&&!!END.jamSym);
+const symOn=()=>typeof save!=='undefined'&&save.sym===true;
 function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.translate(x,y);g.fillStyle=fg||'#2a3150';g.strokeStyle=fg||'#2a3150';
  const poly=(n,rot,rr)=>{g.beginPath();for(let i=0;i<n;i++){const a=rot+i/n*Math.PI*2,px=Math.cos(a)*(rr||r),py=Math.sin(a)*(rr||r);i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath();g.fill()};
  switch(SYM[ci]){
