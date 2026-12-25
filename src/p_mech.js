@@ -238,6 +238,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
 const BUILD='@BUILDCODE@';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -273,7 +274,8 @@ function recoverOverlay(title,body,actions){
  modal(`<h2>${title}</h2><p>${body}</p><div class="btns">${btns}</div>`,
   a=>{recoverShown=false;const i=+String(a).slice(2);closeModal();
    if(actions[i]&&actions[i][1])actions[i][1]();
-   else if(wasPlay&&state==='paused')state='play'})}
+   else if(wasPlay&&state==='paused')state='play';
+   else if(state==='won'&&pendingWinRender)pendingWinRender()})}
 // Safe points only: open/home/win. A stale build found mid-level is queued
 // (newBuild) and forced at the next win/home, never by interrupting play.
 function updateSafePoint(){return state==='title'||state==='won'}
@@ -284,7 +286,7 @@ function forceUpdate(latest,blocked){
   // already restarted once and still on the old build: do not loop.
   // Offer a manual cache-clearing restart, or keep playing this build.
   recoverOverlay('Update is stuck','A newer Parkle 2 is out, but this copy is still loading the old one. Your progress is saved either way.',
-   [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',null]]);
+   [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',()=>{updStandDownFor=newBuild;if(state==='won'&&pendingWinRender)pendingWinRender()}]]);
   return}
  if(updForcedFor===latest)return;updForcedFor=latest;
  try{persist()}catch(e){} // progress/rewards saved before any restart
@@ -297,6 +299,7 @@ function checkUpdate(reason){
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
  // already proven stale and at a safe point: force without another fetch
  if(newBuild&&newBuild!==BUILD&&updateSafePoint()){
+  if(updStandDownFor===newBuild)return; // player already chose Keep playing on this build: never force it again
   const d0=staleDecision(BUILD,newBuild,restartGuard(),Date.now(),true);
   if(d0!=='none'){if(reason==='open'||reason==='win')blockedShownFor=null;forceUpdate(newBuild,d0==='blocked');return}}
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
@@ -312,6 +315,7 @@ function checkUpdate(reason){
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
   if(d==='none'){if(j.build===BUILD)newBuild=null;return}
   newBuild=j.build; // queued if mid-level; forced below only at safe points
+  if(updStandDownFor===j.build)return; // player already chose Keep playing on this build: do not force it again
   if(!updateSafePoint())return;
   if(reason==='open'||reason==='win')blockedShownFor=null;
   forceUpdate(j.build,d==='blocked');
