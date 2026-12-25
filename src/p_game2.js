@@ -12,6 +12,7 @@ if(typeof window!=='undefined'){window.addEventListener('pointerup',resetHold);w
 cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  const x=(e.clientX-ox)/s,y=e.clientY/s;
  if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36&&!(END.on&&slots[i].k!=='open')){slotTap(i);return}}}
+ if(END.on&&END.rescueMode){for(const b of buses){if(b.st!=='park')continue;const[cx,cy]=parkCenter(b);if(Math.abs(x-cx)<34&&Math.abs(y-cy)<40){jamTowTap(b);return}}}
  // tap what you see: the drawn (angled) body wins first, then the logic cell, then a near miss
  let id=-1,bz=-1e9; // frontmost drawn car wins ties (lot draws top rows first, so larger cy is in front)
  for(const b of buses){if(b.st!=='lot'||b.drv>0||b.drvT>0||b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
@@ -65,6 +66,7 @@ function busTap(b){
    bd=Math.max(4,(ox+(o.jx||0)-cx-(b.jx||0))*Math.cos(a)+(oy+(o.jy||0)-cy-(b.jy||0))*Math.sin(a)-boardSize(b)[0]/2-boardSize(o)[0]/2+4)}
   b.bump={t:0,dist:bd,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
  if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':!END.on&&slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
+ if(END.on&&jamWarnTap(b))return;
  objTap();sfx('tap');buzz('tap');sendOff(b,0);
 }
 // a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
@@ -364,16 +366,20 @@ function updateCrowd(dt){
     if(!due&&!(cs0(bg)))break;
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);if(END.on)endNoteBoard(q);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K/Math.max(1,nAt)}}}
  crowdGather(dt);
+ // grouped()/laneMax() cannot change during the rest of this call (nothing below re-enters the entry
+ // pickers that toggle __qOff, and HW only moves in layout()), so they are read once here instead of
+ // per rider per step: the opening presim runs this loop hundreds of times per level load
+ const GRP=grouped(),LM=laneMax();
  // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
  // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
  crowdClock+=dt;const walkDs=[];{const tw={},tn={};for(const w of ring){if(!w)continue;const k=crowdKey(w);tn[k]=(tn[k]||0)+1;if(w.walk)tw[k]=(tw[k]||0)+1}crowdShift={};for(const k in tn)crowdShift[k]=(tw[k]||0)/tn[k]}
  // a rider walking past others uses the inside edge and the nearest people half-step aside; when most of a color moves
  // together (stepping up after boardings) the block keeps its shape instead
- for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(grouped()&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
+ for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(GRP&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
-  if(q.ent&&grouped()){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
+  if(q.ent&&GRP){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
    /* it steps onto the spot it came to at the road's end (never straight across the loop); the line then carries it along the lane to its place */
    const e0=q.ec??i,[cx,cy]=cellXY(RP,Math.floor(e0/NLR),e0%NLR);if(q.ev===undefined){q.ev=0;q.dx=q.dx??q.sx;q.dy=q.dy??q.sy}
    const ddx=cx-q.dx,ddy=cy-q.dy,d=Math.hypot(ddx,ddy),A=420;q.ev=Math.min(walkCap()+Math.max(0,ringV),q.ev+A*dt,Math.sqrt(2*A*d)+Math.max(0,ringV));const st=Math.min(d,q.ev*dt);
@@ -392,17 +398,17 @@ function updateCrowd(dt){
   // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
   // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
   // the line steps up like real people: when the spot ahead opens, each person moves a beat after the one in front
-  if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||grouped()?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
+  if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||GRP?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
-  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>grouped()&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=grouped()&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(grouped()?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
-  const dlm=laneMax();q.walk=Math.abs(delta)>ROWR*1.6;
-  q.edge=!!(q.walk&&!grouped()&&globalThis.__edgeG!==true||q.walk&&grouped()&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
-  else if(ins*tdl>0&&!(grouped()&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
+  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>GRP&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=GRP&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(GRP?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
+  const dlm=LM;q.walk=Math.abs(delta)>ROWR*1.6;
+  q.edge=!!(q.walk&&!GRP&&globalThis.__edgeG!==true||q.walk&&GRP&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
+  else if(ins*tdl>0&&!(GRP&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
   tdl=Math.max(-dlm,Math.min(dlm,tdl));
-  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
-  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=grouped()?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
+  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=GRP?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
+  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=GRP?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=LM;if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  if(grouped()&&state==='play'&&globalThis.__pack===true)packLine(); /* his pick (Dec 21, "No waiting"): riders stay where they step onto the loop, like live; __pack=true lines them up by color instead */
  {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
@@ -412,6 +418,9 @@ function updateCrowd(dt){
  updateLinesOnly(dt)}
 function updateLinesOnly(dt){
  // waiting lines: each rider walks down its road to its place in line
+ // grouped()/walkCap() are read once per call, not per rider: neither can change while this runs
+ // (during the opening presim holdSpeed() is pinned at 1, so WC is exact there too)
+ const GRP=grouped(),WC=walkCap();
  for(const F of feeders){const cnt=new Array(NLR).fill(0),lastPd={},aheadGo={};for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
   const tpd=HW+2+(cnt[q.lane]++)*ROWT+q.j*1.5,tl=q.lane-(NLR-1)/2;
@@ -424,7 +433,7 @@ function updateLinesOnly(dt){
   const beat=front?0:.05+q.j*.04,held=gap>.05&&(q.v||0)<2&&(q.st||0)<beat;
   if(q.wk===undefined)aheadGo[q.lane]=(q.v||0)>8&&!held;
   if(held){mvd=0}
-  else if(gap>.05){const wk=grouped()?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(grouped()?walkCap()*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
+  else if(gap>.05){const wk=GRP?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(GRP?WC*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
   else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
   else{q.pd=tpd;q.v=0}
   // single file: nobody walks past the person ahead of them in their lane (Parkle 1 keeps the line in order)
@@ -2045,7 +2054,7 @@ function maybeSysSplash(n){
   ()=>{closeModal();state='play'});
  return true}
 
-function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;END.rescueMode=false;END.pulse=null;{const pp=$('pips');if(pp)pp.style.display='none'}$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
  if(!wasEnd)persist(); // endless exit never writes campaign save (best saved at endOver)
  closeModal();started=false;state='title';
@@ -2075,8 +2084,8 @@ function howToMenu(back){
    else if(back==='settings')settingsMenu();
    else goHome()},'pmc')}
 function pauseMenu(){
- if(END.on){const best=endInit().best;
-  modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Lv ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
+ if(END.on){const best=endDisplayBest();
+  modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
   a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()},'pmc');return}
  const arcL=arcLabelFor(lv.n),detail=[arcL?'\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
  modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody">${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="pmlist"><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="how">\u2753 How to Play</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
@@ -2119,12 +2128,29 @@ function levelSearch(q){
  return out;
 }
 let levelBack='title',levelOpenStart=null,levelFocus=null,levelQuery='',levelPreview=null,levelShowAll=false;
+let lvBusy=0,lvPend=null;
+// Picking a level that has never been generated used to freeze the game for the whole
+// generation (measured ~0.4-0.5s on heavy levels): start it through the existing chunked
+// generator behind the open browser instead, and enter the moment it is cached.
+// Returns true when the level is already cached and the caller should start it now.
+function lvStartWhenReady(n,go){
+ if(LVCACHE.has(n))return true;
+ pregen(n);
+ if(lvPend)lvPend.dead=true;
+ const tk={dead:false};lvPend=tk;lvBusy=n;let frames=0;
+ const pump=()=>{if(tk.dead)return;
+  pregenTick(14);frames++;
+  if(LVCACHE.has(n)||!preGen||frames>480){if(lvPend===tk){lvPend=null;lvBusy=0}go();return}
+  requestAnimationFrame(pump)};
+ requestAnimationFrame(pump);
+ return false}
+function lvCancelPending(){if(lvPend)lvPend.dead=true;lvPend=null;lvBusy=0}
 function levelRowHtml(s){
  const marks=[s.done?'✓':'',s.stamp?'🎯':'',s.mastery?'⭐':'',s.scenic?'🌅':s.relief?'🛟':''].filter(Boolean).join(' ');
  const detail=[s.focus,s.district,s.objective?s.objective.icon+' '+s.objective.name:'',
   s.best?'Best '+s.best.taps:''].filter(Boolean).join(' · ');
  const status=s.current?'Current':s.done?'Beaten':s.open?'Up next':'Locked';
- return `<button type="button" class="levelrow ${s.done?'done':''} ${s.current?'cur':''} ${s.locked?'lock':''} ${levelFocus===s.n?'focus':''}" data-a="lvpick:${s.n}" data-level="${s.n}" aria-label="Level ${s.n}, ${status}, ${detail}${s.stamp?', objective stamp earned':''}${s.mastery?', mastery star earned':''}${s.scenic?', scenic clear':''}">
+ return `<button type="button" class="levelrow ${s.done?'done':''} ${s.current?'cur':''} ${s.locked?'lock':''} ${levelFocus===s.n?'focus':''} ${lvBusy===s.n?'busy':''}" data-a="lvpick:${s.n}" data-level="${s.n}" aria-label="Level ${s.n}, ${status}, ${detail}${s.stamp?', objective stamp earned':''}${s.mastery?', mastery star earned':''}${s.scenic?', scenic clear':''}">
   <span class="num">${s.done?'✓':s.n}</span>
   <span class="ltext"><b>Level ${s.n}</b><small>${detail}</small></span>
   ${marks?`<span class="marks" aria-hidden="true">${marks}</span>`:''}
@@ -2141,7 +2167,7 @@ function levelBrowserMenu(back,focus){
  const previewHtml=preview?`<div class="levelpreview" role="status"><b>\u{1F512} Level ${preview.n}</b><span>${preview.focus} \u00b7 ${preview.district}${preview.objective?' \u00b7 '+preview.objective.icon+' '+preview.objective.name:''} \u00b7 Beat Level ${preview.n-1} first</span></div>`:'';
  const g=levelGroupInfo(levelOpenStart);
  const tiles=Array.from({length:10},(_,i)=>{const st=levelStateFor(levelOpenStart+i);
-  return `<button type="button" class="pmtile ${st.current?'cur':st.locked?'lock':''}" data-a="lvpick:${st.n}" data-level="${st.n}" aria-label="Level ${st.n}, ${st.current?'current':st.done?'beaten':st.locked?'locked':'open'}">${st.n}<small>${st.current?'\u25B6':st.done?'\u2713':st.locked?'\u{1F512}':'\u00b7'}</small></button>`}).join('');
+  return `<button type="button" class="pmtile ${st.current?'cur':st.locked?'lock':''}${lvBusy===st.n?' busy':''}" data-a="lvpick:${st.n}" data-level="${st.n}" aria-label="Level ${st.n}, ${st.current?'current':st.done?'beaten':st.locked?'locked':'open'}">${st.n}<small>${lvBusy===st.n?'\u2026':st.current?'\u25B6':st.done?'\u2713':st.locked?'\u{1F512}':'\u00b7'}</small></button>`}).join('');
  const curGroup=levelGroupFor(cur).start;
  const earlier=curGroup>1?`<button class="pmrow" data-a="lvearlier"><span class="pmic route" style="width:48px;height:48px;font-size:24px" aria-hidden="true">\u{1F3D8}\uFE0F</span><span class="pmgrow"><span class="pmt">Earlier districts</span><span class="pmd nowrap">Levels 1\u2013${curGroup-1}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>`:'';
  const later=curGroup<LEVEL_MAX-9?`<button class="pmrow" data-a="lvlater"><span class="pmic spin" style="width:48px;height:48px;font-size:24px" aria-hidden="true">\u{1F306}</span><span class="pmgrow"><span class="pmt">Later districts</span><span class="pmd nowrap">Levels ${curGroup+10}\u2013${LEVEL_MAX}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>`:'';
@@ -2181,6 +2207,7 @@ function levelBrowserMenu(back,focus){
   <div class="levelscroll" id="levelScroll">${body}</div>`:''}</div>
   ${bbFoot('lvback','\u2039 Back',levelBack==='pause'?'lvresume':'lvplay',levelBack==='pause'?'\u25B6 Resume':'\u25B6 Play level '+frontierLevel())}`,
  a=>{
+  if(lvBusy&&a!=='lvpick:'+lvBusy)lvCancelPending(); // any other tap abandons a pending chunked start
   if(a==='lvfind'){levelShowAll=!levelShowAll;levelBrowserMenu(levelBack);return}
   if(a==='lvearlier'){levelShowAll=true;levelOpenStart=Math.max(1,curGroup-10);levelBrowserMenu(levelBack);return}
   if(a==='lvlater'){levelShowAll=true;levelOpenStart=Math.min(LEVEL_MAX-9,curGroup+10);levelBrowserMenu(levelBack);return}
@@ -2194,15 +2221,17 @@ function levelBrowserMenu(back,focus){
   if(a.startsWith('lvpick:')){
    const n=+a.slice(7),st=levelStateFor(n);
    if(st.locked){levelPreview=n;levelFocus=n;levelBrowserMenu(levelBack,n);return}
-   levelPreview=null;closeModal();$('title').hidden=true;started=true;
-   breakTrip();startLevel(n);try{ensureAudio();sfx('ui')}catch(e){}return}
+   levelPreview=null;
+   const go=()=>{closeModal();$('title').hidden=true;started=true;breakTrip();startLevel(n);try{ensureAudio();sfx('ui')}catch(e){}};
+   if(lvStartWhenReady(n,go))go();else levelBrowserMenu(levelBack,n); // uncached: generate in slices behind the browser, tile shows busy
+   return}
   closeModal();
   if(levelBack==='pause')pauseMenu();
   else{$('title').hidden=false;updateHomeProgress()}
  },'pmc');
  const form=$('levelSearchForm'),input=$('levelSearch');
  if(form&&form.addEventListener)form.addEventListener('submit',e=>{
-  e.preventDefault();const q=input?input.value.trim():'';
+  e.preventDefault();if(lvBusy)lvCancelPending();const q=input?input.value.trim():'';
   if(/^\d+$/.test(q)){const n=clamp(+q,1,LEVEL_MAX);levelQuery='';
    levelOpenStart=levelGroupFor(n).start;levelPreview=levelStateFor(n).locked?n:null;
    levelBrowserMenu(levelBack,n);return}

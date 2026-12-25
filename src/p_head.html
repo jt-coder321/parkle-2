@@ -111,6 +111,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #bar{padding-top:18px}
 .bst.on{box-shadow:0 0 0 3px var(--gold),0 5px 0 var(--blued)}
 .bst[disabled]{opacity:.55}
+#pips{position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:10px;gap:4px;pointer-events:none;z-index:30}
+#pips i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35);border:1.5px solid rgba(20,22,31,.35)}
+#pips i.on{background:radial-gradient(circle at 35% 32%,#ffc46b,#f2701d 55%,#d84e0a);border-color:#fff;box-shadow:0 1px 3px rgba(20,24,40,.45),inset 0 1px 0 rgba(255,255,255,.6)}
+#pips i.on.rescue{animation:pipblink .5s infinite alternate}
+@keyframes pipblink{from{opacity:1}to{opacity:.3}}
 #toast{position:absolute;left:50%;transform:translate(-50%,-8px);top:calc(env(safe-area-inset-top,0px) + 104px);background:rgba(34,40,58,.88);color:#fff;font:700 13px/1.2 var(--display);padding:6px 12px;border-radius:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:72%;width:max-content;max-height:44px;overflow:hidden}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #banner{position:fixed;left:0;right:0;z-index:4;height:56px;display:grid;place-items:center;background:#fff3dc;font:700 26px var(--display);color:#5b3a19;box-shadow:0 6px 14px rgba(0,0,0,.25);pointer-events:none;animation:slide .35s cubic-bezier(.2,.9,.3,1.2)}
@@ -900,6 +905,7 @@ button.pmrow:active{transform:translateY(2px)}
 .pmrow.muted{color:#68798f;font:800 14px/1.35 var(--body);justify-content:center;text-align:center;padding:14px 16px}
 .pmtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
 .pmtile{height:66px;border:0;border-radius:18px;background:#fff;box-shadow:0 4px 0 #eadfc6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#173a5e;font:700 19px/1 var(--display);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation}
+.pmtile.busy,.levelrow.busy{opacity:.55;pointer-events:none}
 .pmtile small{height:15px;font-size:13px;line-height:15px;color:#22b84b;font-weight:700}
 .pmtile.cur{background:linear-gradient(180deg,#ffb03a,#ff7a2e);color:#fff;box-shadow:0 5px 0 #d95d12,inset 0 3px 0 rgba(255,255,255,.45)}
 .pmtile.cur small{color:#fff}
@@ -1060,6 +1066,7 @@ button.pmrow:active{transform:translateY(2px)}
   
  </div>
  <div id="toast" role="status" aria-live="polite"></div>
+ <div id="pips" style="display:none" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
  <div id="bar">
   <button class="bst" id="b0"></button>
   <button class="bst" id="b1"></button>
