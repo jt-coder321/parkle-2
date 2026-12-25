@@ -1107,7 +1107,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='c9c596';window.__p2build=__P2_BUILD;
+const __P2_BUILD='8ab5f6';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2635,7 +2635,7 @@ function* genSteps(n){
 
 // ===== layout =====
 const cv=$('cv'),cvx=cv.getContext('2d');let ctx=cvx;let W,H,dpr,s,ox,LH,T,L={};
-const SLOT_X=i=>(typeof END!=='undefined'&&END.on?98.5:60)+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
+const SLOT_X=i=>60+i*40.6,SLOT_W=28,SLOT_H=50,PARK_A=-Math.PI/2+.3,TILT=.3,RIDER_R=7.4;
 let LANE=11.6;const ROWT=11.4,RSPD=46;let NLR=4,HW=NLR*LANE/2+5; // beach levels use a wider track, 6 riders across
 function layout(){
  dpr=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
@@ -2650,7 +2650,8 @@ function layout(){
  fitOval();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
 function fitLot(){
- if(typeof END!=='undefined'&&END.on&&lv){endApplyFit(lv.cols,lv.rows);return}
+ // one layout path for every mode (J, Dec 24): Endless inherits the
+ // campaign lot fit exactly — no Endless-specific stretch of the board
  // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 2: corner list (tilted)
  const it=[];
  for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
@@ -2692,7 +2693,7 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){if(!(lv&&lv.queue&&lv.queue.length))return 0;const fr=lv.n<=10?OVAL_FR:lv.n>200&&lv.n<=500?(lv.tier==='e'?.18:lv.tier==='m'?.14:lv.tier==='h'?.12:.10):lv.n>100&&lv.n<=200?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.07:.08):lv.n>10&&lv.n<=100?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.12:.10):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;return lv.queue.length*(EASEPLAN[lv.n]?Math.min(.3,fr*({8:1.12,1:1.25,7:1.32,2:1.4,6:1.5,3:1.6,5:2,4:3})[EASEPLAN[lv.n]]):fr)} // Dec 20: smaller loop 11-500 to hit his win-rate targets
+function ovalTarget(){const ql=(typeof END!=='undefined'&&END.on&&END.scaffoldQ)?END.scaffoldQ:(lv&&lv.queue?lv.queue.length:0);if(!ql)return 0;const fr=lv.n<=10?OVAL_FR:lv.n>200&&lv.n<=500?(lv.tier==='e'?.18:lv.tier==='m'?.14:lv.tier==='h'?.12:.10):lv.n>100&&lv.n<=200?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.07:.08):lv.n>10&&lv.n<=100?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.12:.10):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;return ql*(EASEPLAN[lv.n]?Math.min(.3,fr*({8:1.12,1:1.25,7:1.32,2:1.4,6:1.5,3:1.6,5:2,4:3})[EASEPLAN[lv.n]]):fr)} // Dec 20: smaller loop 11-500 to hit his win-rate targets. Dec 24: Endless sizes its loop from the scaffold level's real queue (END.scaffoldQ), so the loop is the same size as in single player
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
@@ -2923,8 +2924,8 @@ function endParkOk(b){
  return q.x0>=END_PARK_X0&&q.x1<=END_PARK_X1&&q.y0>=L.boardTop+3&&q.y1<=LH-12;
 }
 function endClampJit(){for(const b of buses){if(b.st!=='lot')continue;const q=endParkBox(b);
- if(q.x0+(b.jx||0)<END_PARK_X0||q.x1+(b.jx||0)>END_PARK_X1)b.jx=0;
- if(q.y0+(b.jy||0)<L.boardTop+3||q.y1+(b.jy||0)>LH-12)b.jy=0}}
+ if(q.x0+(b.jx||0)<L.rx0||q.x1+(b.jx||0)>L.rx1)b.jx=0;
+ if(q.y0+(b.jy||0)<L.ry0||q.y1+(b.jy||0)>L.ry1)b.jy=0}}
 
 const WAVE_COLORS=['#ff5a4e','#ff9f2e','#ffd23c','#3ddc5f','#2ec4b6','#38b6ff','#7a7aff','#c86bff','#ff6bc8','#8dff57'];
 function waveColor(n){const base=WAVE_COLORS[((n-1)%10+10)%10],cyc=Math.floor((n-1)/10);
@@ -3079,6 +3080,7 @@ function jamSnapshot(extraLine){
  const fr=[];for(const F of feeders)for(const q of F.q)fr.push(q);
  fr.sort((a,b)=>a.seq-b.seq);const line=fr.map(q=>q.c);
  for(const d of DROPS)if(d.riders)for(const q of d.riders)line.push(q.c);
+ if(END.pool)for(const p of END.pool)line.push(p.c); // in-transit riders are the line's tail, as with the old drops
  if(extraLine)for(const c of extraLine)line.push(c);
  return{cars,line,ring0,ringCap:jamRingCap()}}
 function jamSnapFromCars(carObjs,line){
@@ -3094,9 +3096,34 @@ function jamSpecColors(spec){const out=[];
 // that clog is the split difficulty lever.
 function jamBlock1(spec){return spec.sc!==undefined?jamSpecColors(spec).slice(0,spec.cap/2):jamSpecColors(spec)}
 function jamBlock2(spec){return spec.sc!==undefined?jamSpecColors(spec).slice(spec.cap/2):[]}
+// Rider arrivals are PACED, worm-free (J, Dec 24): minted riders
+// wait in an off-screen pool and are released into the back of the
+// line a few per second — the delivery pace the old coach-walker
+// stream produced, without anyone walking up the screen edge.
+// The lag is load-bearing: it is what lets the lot stay full long
+// enough to tangle (measured Dec 24: instant supply lets a strong
+// bot drain the lot to empty and the run never deadlocks). Pool
+// riders are never drawn and never counted as waiting; they join
+// the line on the feeder road, campaign-style, when released.
+const JAM_DRIP_IV=0.06; // seconds per released rider (~9/s)
 function jamMintBlock(gi,colors){
  if(!colors.length)return;
- dropQueue({cap:8,color:colors[0],st:'drive',drv:0,dropWait:0},colors.map(c=>({c,fi:jamFi(),j:END.rng(),mv:0,wg:gi})),true)}
+ if(!END.pool)END.pool=[];
+ for(const c of colors)END.pool.push({c,wg:gi,j:END.rng()})}
+function jamReleasePool(){
+ const F=feeders[jamFi()];if(!F||!END.pool||!END.pool.length)return;
+ const p=END.pool.shift();
+ const q={c:p.c,fi:jamFi(),j:p.j,mv:0,wg:p.wg};
+ q.seq=++seqMax;
+ const cnt=new Array(NLR).fill(0);
+ for(const o of F.q)if(o.lane!==undefined&&o.lane<NLR)cnt[o.lane]++;
+ let lane=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[lane])lane=l;
+ q.lane=lane;q.ln=lane-(NLR-1)/2;q.pd=HW+2+cnt[lane]*ROWT+q.j*1.5;q.v=0;
+ F.q.push(q);fPlace(F,q)}
+function jamDrip(dt){
+ if(!END.pool||!END.pool.length){END.poolT=0;return}
+ END.poolT=(END.poolT||0)+dt;
+ while(END.poolT>=JAM_DRIP_IV&&END.pool.length){END.poolT-=JAM_DRIP_IV;jamReleasePool()}}
 function jamFlushTail(gi){
  const i=END.pendingTail.findIndex(t=>t.gi===gi);
  if(i>=0){const t=END.pendingTail.splice(i,1)[0];jamMintBlock(t.gi,t.colors)}}
@@ -3124,7 +3151,8 @@ function jamParkOk(c){
  if(!e){const probe={...c,x:0,y:0},q=endParkBox(probe),[pcx,pcy]=busCenter(probe);
   e=[(q.x1-q.x0)/2,(q.y1-q.y0)/2,q.cx-pcx,q.cy-pcy];JAM_EXT[key]=e}
  const[cx,cy]=busCenter(c);
- return cx+e[2]-e[0]>=END_PARK_X0&&cx+e[2]+e[0]<=END_PARK_X1&&cy+e[3]-e[1]>=L.boardTop+3&&cy+e[3]+e[1]<=LH-12}
+ // Jam Out cars park inside the campaign road rect, like any level car
+ return cx+e[2]-e[0]>=L.rx0&&cx+e[2]+e[0]<=L.rx1&&cy+e[3]-e[1]>=L.ry0&&cy+e[3]+e[1]<=L.ry1}
 const JAM_EXIT_T=[5,4,3,3,2]; // target exitable-car count after a placement, by phase
 function jamPlace(spec,target,exitTarget){
  const rng=END.rng,cand={color:spec.color,len:spec.len,cap:spec.cap};if(spec.sc!==undefined)cand.sc=spec.sc;
@@ -3292,12 +3320,10 @@ function jamBuildInitial(){
  if(!bestOrder||bestScore<500)bestOrder=jamPeelGroups(placed,groups);
  END.jq=bestOrder;END.qGroups=END.jq;
  END.jq.forEach((g,gi)=>{if(g.car)g.car.jamGroup=gi});
- // opening riders arrive in coach loads of at most 40, so the
- // walking crowd stays inside the drawn budget while the line forms
- let chunk=[];
- const flush=()=>{if(chunk.length){dropQueue({cap:8,color:chunk[0].c,st:'drive',drv:0,dropWait:0},chunk,true);chunk=[]}};
- END.jq.forEach((g,gi)=>{for(const c of jamBlock1(g.spec)){chunk.push({c,fi:jamFi(),j:rng(),mv:0,wg:gi});if(chunk.length>=40)flush()}});
- flush();
+ // opening riders join the line directly (campaign-style feeder
+ // queue, see jamMintBlock); the march-in presim in startEndless
+ // then walks them down the road and into the loop before GO
+ END.jq.forEach((g,gi)=>jamMintBlock(gi,jamBlock1(g.spec)));
  END.jq.forEach((g,gi)=>{const b2=jamBlock2(g.spec);if(b2.length)END.pendingTail.push({gi,colors:b2})});
  for(const t2 of END.pendingTail.splice(0))jamMintBlock(t2.gi,t2.colors)}
 
@@ -3375,15 +3401,24 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  END.seed=seedOpt!==undefined&&seedOpt!==null?seedOpt:(globalThis.__endSeed!==undefined?globalThis.__endSeed:(Date.now()^Math.floor(Math.random()*1e9))>>>0);
  END.rng=mulberry32(hashStr('endless:'+END.seed));
  const base=genLevel(120);
- endApplyFit(base.cols,base.rows);
- const clean={...base,n:120,buses:[],gars:[],bars:[],split:false,arches:[],hard:false,super:false,tilt:false,beach:false,letter:null,
+ // the board is the campaign board, unmodified (J, Dec 24): the lot
+ // fit is campaign fitLot and the loop is sized by ovalTarget from
+ // the scaffold level's real queue length, so both match the single
+ // player level this board comes from. The clean board below keeps
+ // queue:[] (Jam Out mints its own line), so the count is carried
+ // on END for fitOval to read.
+ END.scaffoldQ=base.queue.length;
+ // hard stays the scaffold's own (J, Dec 24): it selects the loop's
+ // arch curve in loopPt, so clearing it changed the loop's shape.
+ // The arch mechanic itself stays off — arches:[] below is its data.
+ const clean={...base,n:120,buses:[],gars:[],bars:[],split:false,arches:[],super:false,tilt:false,beach:false,letter:null,
   feats:{gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0},
   queue:[]};
  END.palette=shuffle(END.rng,[0,1,2,3,4,5,6,7,8,9,10]);
  END.on=true;END.jamOut=true;END.score=0;END.gone=0;END.lv=1;END.next=[];END.grace=0;END.over=false;END.seen=new Set();END.seenBay=new Set();END.drops=[];
  END.phase='play';
  END.jam=0;END.refill=0;END.dropCapped=0;END.lastDrop=null;END.runT=0;END.walkMul=1;END.genMs=0;END.relaxed=false;END.qGroups=null;
- END.jq=[];END.pendingTail=[];END.streak=0;END.bestStreak=0;END.perfects=0;END.depSeq=0;END.rescues=2;END.rescueMode=false;END.deadT=0;END.deadSig='';END.deadAt=0;END.deadWin=true;END.deadSince=-1;
+ END.jq=[];END.pendingTail=[];END.pool=[];END.poolT=0;END.streak=0;END.bestStreak=0;END.perfects=0;END.depSeq=0;END.rescues=2;END.rescueMode=false;END.deadT=0;END.deadSig='';END.deadAt=0;END.deadWin=true;END.deadSince=-1;
  END.coinsEarned=0;END.ridersOut=0;END.genPending=0;END.genAt=0;END.genState=null;END.phaseIdx=0;END.pulse=null;END.stuckSet=new Set();END.lowMoves=0;END.lastWork=0;END.jamSym=false;END.entryT=0;
  END.colFrom=END.colCur=END.colDraw=JAM_PHASES[0].sky;END.colT=1;END.hudKey=null;END.hudPct=null;
  started=true;$('title').hidden=true;closeModal();startLevel(120,{endless:1,board:clean});endClampJit();
@@ -3393,6 +3428,13 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  if(keepEndlessLevel&&save.level<120)save.level=120;
  $('bar').style.display='none';$('hard').hidden=true;
  jamBuildInitial();
+ // open formed, like a campaign level: fast-forward the march-in
+ // off screen (the same presim startLevel runs for its queue), so
+ // at GO the line already stands inside the loop instead of
+ // streaming in from the road while the player watches
+ if(!globalThis.__noPresim){const st=state;state='presim';let t=0,lastN=-1,quiet=0;const PD=1/15;
+  while(t<60&&quiet<3){jamDrip(PD);updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}
+  state=st;crowdGather(0)}
  toast('∞ Endless',1400);endHud()}
 function endHud(){if(!END.on)return;
  const hud=$('hud');if(hud&&hud.classList)hud.classList.add('endless');
@@ -3474,6 +3516,7 @@ function jamQuiet(){
   if(b.st==='drive'||b.st==='back'||b.st==='leave')return false;
   if(b.st==='park'&&b.load>=b.cap)return false}
  for(const F of feeders)for(const q of F.q)if(q.wk!==undefined)return false;
+ if(END.pool&&END.pool.length)return false; // riders still arriving: not quiet (the walker rule, pool form)
  return true}
 function jamSig(){
  const lot=[],bay=[];
@@ -3486,6 +3529,7 @@ function jamSig(){
 function endlessTick(dt){if(!END.on||END.over)return;END.runT+=dt;
  if(END.colT<1){END.colT=Math.min(1,END.colT+dt/6);END.colDraw=mixHex(END.colFrom,END.colCur,END.colT)}
  dropTick(dt);
+ jamDrip(dt);
  jamDepartureScan();
  if(END.genPending>0&&END.runT>=END.genAt){
   const t0=typeof performance!=='undefined'&&performance.now?performance.now():0;
@@ -3850,19 +3894,23 @@ function endOver(why){if(!END.on||END.over)return;END.over=true;END.rescueMode=f
   a=>{closeModal();if(a==='again')startEndless();else goHome()},'pmc')}
 
 // ===== Jam Out crowd draw plan =====
-// Only the FRONT 48 waiting riders are drawn, in line order (line
-// order is boarding order, always). The undrawn tail is not faked
-// with stride samples. Ring riders all draw (the ring is capped),
-// so drawn+animated stays <= 48 + 56 + jumpers <= 120.
+// Waiting riders draw where they actually stand, exactly like
+// campaign: in the loop's ring spots, or on the feeder road at
+// their line position (the rest of the road runs off the top of
+// the screen, so the back of the line is simply not on screen
+// yet). Only the FRONT 48 waiting riders draw (line order is
+// boarding order, always); riders past 48 are off-board, never
+// repositioned onto a screen-edge path. Ring riders all draw
+// (the ring is capped), so drawn+animated stays <= 48 + 28 +
+// jumpers <= 120.
 function endDrawPlan(){
  const plan=new Map();
  const F=feeders[jamFi()];if(!F)return plan;
- const wait=F.q.filter(q=>q.wk===undefined);
+ const wait=F.q.filter(q=>q.wk===undefined&&q.pd!==undefined);
  wait.sort((a,b)=>a.seq-b.seq);
- const pa=feedPath(F),HW=9;
  const n=Math.min(48,wait.length);
  for(let r=0;r<n;r++){const q=wait[r];
-  plan.set(q,[pa?pathAt(pa,HW+2+r*22):q.x,q.y])}
+  plan.set(q,[q.x,q.y])}
  return plan}
 END._jam={phases:JAM_PHASES,phaseIdx:jamPhaseIdx,solve:jamSolve,random:jamRandom,snapshot:jamSnapshot,snapFromCars:jamSnapFromCars,
  place:jamPlace,pickSpec:jamPickSpec,specColors:jamSpecColors,genGroup:jamGenGroup,enterNext:jamEnterNext,demand:jamDemand,
@@ -6545,7 +6593,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build c9c596</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8ab5f6</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -6885,7 +6933,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='c9c596';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='8ab5f6';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -7034,7 +7082,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · c9c596';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 8ab5f6';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -7730,13 +7778,15 @@ function render(){
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
  const vis=[],rp=RP.length===NR?RP:rowPos(),walk=reduced?0:1;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),q,1])}
- // Endless (J, Dec 24): waiting riders draw as an evenly spaced
- // single-file line along the feeder road, capped at 48 drawn and
- // sampled proportionally across groups — never a corner blob.
- // Logical queue counts stay exact; campaign draw is unchanged.
+ // Endless (J, Dec 24): waiting riders draw where they stand,
+ // campaign-style — ring spots in the loop, or their real line
+ // position on the feeder road — capped at the front 48 drawn;
+ // the rest of the line is off-board up the road, never packed
+ // onto a screen-edge path. Logical counts stay exact; campaign
+ // draw is unchanged.
  const endPlan=END.on?endDrawPlan():null;
  // Jam Out budget: drawn+animated riders never exceed 120 —
- // ring (<=56) + waiting plan (<=48) + jumpers + walking riders,
+ // ring (<=28) + waiting plan (<=48) + jumpers + walking riders,
  // and walkers draw only inside the remaining headroom (they are
  // at the back of the line; an undrawn walker joins the drawn
  // line when it arrives instead of walking visibly)
