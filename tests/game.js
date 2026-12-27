@@ -982,23 +982,24 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
 // hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
 // open spots: from level 40 each level gets only what it needs, so one wasted spot can cost the level
 // open spots (his call, Dec 19: fewer spots is not a fun way to make levels hard): hard and super hard 3, everything else 4
-const openSpots=l=>!l||l.n<=500?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4; // Dec 20: levels 1-500 retuned, open spots are never the difficulty lever
+const openSpots=l=>4; // Dec 20: open spots are never the difficulty lever; Dec 26: the 501+ Hard/Super drop to 3 is removed, 4 at every level
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
 const NOP2=new Set([362,392]); // these levels keep their older layout: the phase 2 changes left them unwinnable
 function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=500&&(tier==='e'||tier==='m')&&!NOP2.has(n); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
- const Q3=n>200&&n<=300,Q4=n>300&&n<=500,P1=(n>10&&n<=100)||Q3||Q4,P3=n>100&&n<=200,nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(P1?(tier==='m'?2:tier==='h'||tier==='x'?3:1):P3?(tier==='e'?2:3):0)+(tier==='h'&&n>300&&n<=500?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
- const K=n<=500?4:arc?arc.K:tier==='e'?3:(tier==='h'||tier==='x')?3:(n%3===0?4:3); // rider plan uses the real open-spot count
+ const Q3=n>200&&n<=300,Q4=n>300&&n<=500,P1=(n>10&&n<=100)||Q3||Q4,P3=n>100&&n<=200,P5=n>500, // Dec 26: past-500 levels rejoin the 301-500 progression for board growth (grow) and minimum vehicles (minBus) below; cols/rows stay capped at 36x42
+ nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(P1?(tier==='m'?2:tier==='h'||tier==='x'?3:1):P3?(tier==='e'?2:3):0)+(tier==='h'&&n>300&&n<=500?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
+ const K=4; // rider plan uses the real open-spot count; Dec 26: 501+ used to drop to 3, aligned with the 1-500 rule
  const dens=Math.min(.95,(P1?-.03:P3?.04:0)+(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0)+(tier==='h'&&n>300&&n<=500?.05:0));
  const minB=(P1?(tier==='m'?.22:tier==='h'||tier==='x'?.28:.1):P3?(tier==='e'?.18:tier==='m'?.24:tier==='h'?.45:.30):0)+(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0)+(P2?.14:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'&&!eU?-1:0; // harder levels get a bigger lot with more vehicles
  const more=n>=40&&tier!=='e'?2:eU?1:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
  const gs=tilt||tier==='x'?0:Math.round(g*6); // the lot grows with the rise, up to what fits a phone screen
- const grow=P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):P3?(tier==='e'?1:tier==='m'?2:tier==='h'?4:5):0;const R={n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
+ const grow=P5?(tier==='e'?1:tier==='m'?2:tier==='h'?4:5):P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):P3?(tier==='e'?1:tier==='m'?2:tier==='h'?4:5):0;const R={n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
   rmin:P1||P3?1:2,rmax:P1||P3?1:tier==='x'?3:n<=6?6:4,
-  minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+(P1?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):P3?0:0)+Math.round(g*(tilt||tier==='x'?4:12)),
+  minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+((P1||P5)?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):P3?0:0)+Math.round(g*(tilt||tier==='x'?4:12)),
   nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:P1||P3?1:(arc?arc.beach:isBeach(n))?6:4,arc};
  // Level 435 fix (Dec 22): it broke the drawn-up rules both ways - 55 cars on a 33x40 board shrank cars to pitch 7.14 (not the consistent size) and random tapping won 0%, far under the Hard 15-30% range. Reshaped to 26 rows so cars draw at the normal pitch, 7 colors, belt 6 (in feats), rider plan SALTP6 435:1. Measured: 41 cars, 688 riders, 22.5% random-tap wins (400 trials), solver-winnable, 4 spots.
  if(n===435){R.rows=26;R.minBus=42;R.nc=7}return R;
@@ -1448,7 +1449,8 @@ const EASEPLAN={233:2,275:2,475:2,461:1,310:2,395:1,20:1, // 310/395: Split Car 
 32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:3,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
 const SALTSC={70:1,150:10,167:4,170:46,175:14,282:4,310:28,335:27,345:34,385:34,395:79,445:6,490:19}; // Dec 22 Split Car: rider-plan salts for former belt levels under the 5% floor
 const SALTFIT={29:50,50:7,170:66,233:43,240:3,275:0,320:73,360:71,438:24,461:6,475:18,480:8}; // Dec 22 sizing: rider-plan salts lifting pruned-board levels over the 5% floor
-const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC,...SALTFIT};
+const SALTP7={600:21,625:12,665:3,685:2,782:13,837:14}; // Dec 26: 501+ structural pass — rider-plan salts for the levels the 501-1000 beatability audit found at 0% or under the 5% floor once the open-spot/K/growth fixes landed (picked by tests/beatability.js SEARCH, each solver-winnable and in or near its tier band)
+const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC,...SALTFIT,...SALTP7};
 const LAYOUTCACHE=new Map(); // layout depends only on level/params/feats/layout-salt, not rider-plan salt: reuse it when a level rebuilds
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
@@ -5504,7 +5506,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 10a5e6</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 6458e3</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5839,7 +5841,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='10a5e6';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='6458e3';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -5992,7 +5994,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 10a5e6';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 6458e3';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
