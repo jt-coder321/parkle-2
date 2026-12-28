@@ -1151,7 +1151,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='af284f';window.__p2build=__P2_BUILD;
+const __P2_BUILD='3e5012';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -6831,7 +6831,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build af284f</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 3e5012</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -7181,7 +7181,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='af284f';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='3e5012';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7334,7 +7334,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · af284f';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 3e5012';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -13508,6 +13508,1504 @@ const FLOOR_SUBJECTS=(function(){
      hl: [100, 104, 24, 15, -24, 0.3]
    });
 
+ // ================= UNIQUE BATCH 5 (levels 401-500, new subjects + castle) =================
+ // Scripted transform of unique/subjects-batch5.js (helper names renamed
+ // to the game's floor-prefixed ones); evaluated strings byte-identical
+ // to the canonical art module (equivalence harness in the PR).
+ // Batch 5's art module uses the same cuter-pass builder as batch 4 (its
+ // std() and ringD() are byte-identical to batch 4's), so its subjects
+ // build through the batch-local floorStd5 below, which reproduces those
+ // defaults exactly on top of floorStd, plus the shared floorRingD.
+ // Batch 5's module adds one helper batches 1-4 did not have, rectRing
+ // (a rectangular frame with a true hole), reproduced batch-locally as
+ // floorRectRing. Level 500 is the standing castle reservation, drawn
+ // fresh in this batch.
+   function floorStd5(o){
+     const q=Object.assign({},o);
+     if(q.hl==null)q.hl=[92,80,48,24,-24,0.26];
+     if(q.shadeOp==null)q.shadeOp=0.26;
+     return floorStd(q);
+   }
+   function floorRectRing(x,y,w,h,t){
+     return 'M'+x+' '+y+' h'+w+' v'+h+' h'+(-w)+' Z '+
+       'M'+(x+t)+' '+(y+t)+' v'+(h-2*t)+' h'+(w-2*t)+' v'+(-(h-2*t))+' Z';
+   }
+
+  // ================= BATCH 5 SUBJECTS (cuter pass) =================
+  // ---- Market 18-22: picnic & camping stall ----
+  // tent — L401 Market Morning (batch opener emblem: plump A-frame tent, flag on top)
+  SVG.tent = floorStd5({
+    d: 'M120 40 L202 196 Q206 208 192 208 L48 208 Q34 208 38 196 Z',
+    c0: '#ffb066', c1: '#ff9440', c2: '#e8731c', outline: '#9c4d0e', shadeC: '#8a4208',
+    inside: '<path d="M120 40 L120 208 M62 168 L178 168" stroke="#d97e26" stroke-width="4" opacity="0.45"/>',
+    extra: '<path d="M120 96 L156 208 L84 208 Z" fill="#7a4416" stroke="#5f3308" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M120 96 L138 208 L102 208 Z" fill="#96602a" opacity="0.85"/>' +
+      '<path d="M120 40 L120 14" stroke="#5f3308" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M120 14 L146 21 L120 30 Z" fill="#e2486b" stroke="#8e2440" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M52 150 L28 196 M188 150 L212 196" stroke="#8a6a42" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle cx="27" cy="199" r="5" fill="#8a6a42"/><circle cx="213" cy="199" r="5" fill="#8a6a42"/>',
+    hl: [88, 84, 26, 13, -30, 0.28]
+  });
+
+  // cooler — L402 Tour Group (lidded picnic cooler, top handle and latch)
+  SVG.cooler = floorStd5({
+    d: floorRR(54, 88, 132, 108, 20),
+    c0: '#5ec8c0', c1: '#35ada6', c2: '#1f8a86', outline: '#146662', shadeC: '#0f4f4c',
+    inside: '<path d="M54 118 L186 118" stroke="#146662" stroke-width="5" opacity="0.5"/>',
+    extra: '<path d="' + floorRR(48, 62, 144, 34, 15) + '" fill="#fdf6e0" stroke="#146662" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M92 62 Q120 34 148 62" stroke="#146662" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+      '<path d="' + floorRR(108, 104, 24, 30, 7) + '" fill="#fdf6e0" stroke="#146662" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M66 150 L66 182 M174 150 L174 182" stroke="#146662" stroke-width="5" opacity="0.45" stroke-linecap="round"/>',
+    hl: [88, 130, 30, 14, -24, 0.26]
+  });
+
+  // picnicblanket — L403 Paint Party (gingham blanket laid diamond-wise, plates on top)
+  SVG.picnicblanket = floorStd5({
+    d: floorSmoothClosed([[120, 38], [172, 66], [206, 120], [172, 174], [120, 204], [68, 174], [34, 120], [68, 66]]),
+    c0: '#fdf6ee', c1: '#fbe9e4', c2: '#f6d3cb', outline: '#b84a5e', shadeC: '#a03c4e',
+    inside: '<path d="M52 92 L188 92 M38 120 L202 120 M52 148 L188 148 M92 52 L92 188 M120 40 L120 202 M148 52 L148 188" stroke="#e2486b" stroke-width="7" opacity="0.4"/>' +
+      '<path d="M66 66 L174 174 M174 66 L66 174" stroke="#e2486b" stroke-width="3" opacity="0.18"/>',
+    extra: '<circle cx="96" cy="104" r="17" fill="#ffffff" stroke="#b9c4c9" stroke-width="4"/><circle cx="96" cy="104" r="9" fill="#eef3f4"/>' +
+      '<circle cx="146" cy="140" r="17" fill="#ffffff" stroke="#b9c4c9" stroke-width="4"/><circle cx="146" cy="140" r="9" fill="#eef3f4"/>' +
+      '<path d="M84 148 Q96 138 110 146 Q100 158 88 156 Z" fill="#f26d8d" stroke="#a83250" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M132 96 Q144 88 156 94 Q148 106 136 104 Z" fill="#ffd166" stroke="#b57f14" stroke-width="3" stroke-linejoin="round"/>',
+    hl: [92, 76, 30, 13, -24, 0.22]
+  });
+
+  // backpack — L404 Chain Lane (plump hiking pack, front pocket and bedroll)
+  SVG.backpack = floorStd5({
+    d: floorSmoothClosed([[84, 58], [156, 58], [172, 96], [170, 188], [152, 204], [88, 204], [70, 188], [68, 96]]),
+    c0: '#f78f6b', c1: '#ef6f4c', c2: '#d14e30', outline: '#8e3018', shadeC: '#7c2812',
+    inside: '<path d="M70 96 L170 96" stroke="#b8432a" stroke-width="5" opacity="0.55"/>',
+    extra: '<path d="' + floorRR(76, 30, 88, 30, 14) + '" fill="#5b84c4" stroke="#2c4a78" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M84 42 L156 42" stroke="#2c4a78" stroke-width="4" opacity="0.5"/>' +
+      '<path d="' + floorRR(92, 128, 56, 56, 14) + '" fill="#ffd166" stroke="#b57f14" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M100 146 L140 146" stroke="#b57f14" stroke-width="4" opacity="0.55"/>' +
+      '<path d="M70 120 Q48 130 50 156 M170 120 Q192 130 190 156" stroke="#8e3018" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="120" cy="76" r="7" fill="#fdf6e0" stroke="#8e3018" stroke-width="3.5"/>',
+    hl: [94, 84, 24, 13, -24, 0.26]
+  });
+
+  // hammock — L405 Market Rush finale (plump hammock slung between two trees)
+  (function () {
+    const tree = (x) =>
+      '<path d="M' + x + ' 210 L' + x + ' 84" stroke="#7a4a22" stroke-width="15" stroke-linecap="round"/>' +
+      '<circle cx="' + x + '" cy="58" r="30" fill="#58b368" stroke="#256b2c" stroke-width="5"/>' +
+      '<circle cx="' + (x - 18) + '" cy="76" r="19" fill="#69bd74" stroke="#256b2c" stroke-width="4"/>' +
+      '<circle cx="' + (x + 18) + '" cy="76" r="19" fill="#4f9e57" stroke="#256b2c" stroke-width="4"/>';
+    SVG.hammock = floorStd5({
+      d: 'M44 92 Q120 178 196 92 L196 112 Q120 198 44 112 Z',
+      c0: '#ffcf5c', c1: '#ffb52e', c2: '#eda011', outline: '#a87414', shadeC: '#96690e',
+      behind: tree(34) + tree(206),
+      inside: '<path d="M62 106 Q120 176 178 106 M76 122 Q120 178 164 122" stroke="#e2486b" stroke-width="7" fill="none" opacity="0.55"/>',
+      extra: '<path d="M44 92 L34 88 M196 92 L206 88" stroke="#7a4a22" stroke-width="6" stroke-linecap="round"/>' +
+        '<path d="' + floorRR(96, 116, 48, 22, 10) + '" fill="#f6f0ff" stroke="#8a76b8" stroke-width="4" stroke-linejoin="round"/>',
+      hl: [96, 128, 28, 10, 0, 0.22]
+    });
+  })();
+
+  // campfire — L421 Market Morning (stone ring, crossed logs, plump friendly flames)
+  (function () {
+    let stones = '';
+    [[62, 192], [88, 200], [116, 203], [144, 200], [170, 192], [52, 176], [182, 176]].forEach(p => {
+      stones += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="#a8b2b8" stroke="#66727a" stroke-width="4"/>';
+    });
+    SVG.campfire = floorStd5({
+      d: floorSmoothClosed([[120, 36], [142, 74], [158, 108], [150, 148], [120, 160], [90, 148], [82, 108], [98, 74]]),
+      c0: '#ffb52e', c1: '#ff8a2a', c2: '#f06818', outline: '#b34a0c', shadeC: '#9c3f08',
+      behind: '<path d="M74 176 L166 152 M166 176 L74 152" stroke="#8a5a2a" stroke-width="17" stroke-linecap="round"/>' +
+        '<path d="M74 176 L166 152 M166 176 L74 152" stroke="#a8743c" stroke-width="8" stroke-linecap="round"/>',
+      inside: '<path d="M120 84 Q134 104 130 128 Q127 144 120 146 Q113 144 110 128 Q106 104 120 84 Z" fill="#ffe9a8" opacity="0.9"/>',
+      extra: stones +
+        '<circle cx="88" cy="66" r="4" fill="#ffb52e"/><circle cx="156" cy="52" r="3.4" fill="#ffb52e"/><circle cx="168" cy="92" r="3" fill="#ff9440"/>',
+      hl: [106, 66, 16, 9, -24, 0.3]
+    });
+  })();
+
+  // smore — L422 Tour Group (graham crackers, chocolate band, plump marshmallow)
+  SVG.smore = floorStd5({
+    d: floorSmoothClosed([[76, 88], [164, 88], [176, 118], [164, 146], [76, 146], [64, 118]]),
+    c0: '#ffffff', c1: '#fdf6ec', c2: '#f3e3cd', outline: '#c9a876', shadeC: '#b8935c',
+    inside: '<ellipse cx="98" cy="104" rx="7" ry="4" fill="#f3e3cd"/><ellipse cx="142" cy="130" rx="7" ry="4" fill="#f3e3cd"/>',
+    extra: '<path d="' + floorRR(58, 146, 124, 34, 10) + '" fill="#e8b96e" stroke="#a87414" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(58, 58, 124, 32, 10) + '" fill="#eec27c" stroke="#a87414" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M64 146 L176 146 L176 156 L64 156 Z" fill="#6b4226" stroke="#472a14" stroke-width="3.5"/>' +
+      '<circle cx="84" cy="74" r="3" fill="#c99a58"/><circle cx="120" cy="70" r="3" fill="#c99a58"/><circle cx="156" cy="74" r="3" fill="#c99a58"/>' +
+      '<circle cx="84" cy="164" r="3" fill="#c99a58"/><circle cx="120" cy="168" r="3" fill="#c99a58"/><circle cx="156" cy="164" r="3" fill="#c99a58"/>',
+    hl: [94, 100, 26, 11, -24, 0.3]
+  });
+
+  // marshmallowstick — L423 Paint Party (two plump marshmallows on a long stick)
+  SVG.marshmallowstick = floorStd5({
+    d: floorRR(86, 34, 68, 76, 28),
+    c0: '#ffffff', c1: '#fdf6ec', c2: '#f0dfc6', outline: '#c9a876', shadeC: '#b8935c',
+    inside: '<ellipse cx="120" cy="52" rx="26" ry="12" fill="#e8b96e" opacity="0.75"/>',
+    extra: '<path d="M120 108 L84 226" stroke="#8a5a2a" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="' + floorRR(112, 118, 52, 58, 22) + '" fill="#fdf6ec" stroke="#c9a876" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="138" cy="132" rx="19" ry="9" fill="#e8b96e" opacity="0.7"/>',
+    hl: [104, 56, 18, 10, -24, 0.3]
+  });
+
+  // enamelmug — L424 Chain Lane (speckled enamel mug of cocoa, marshmallows on top)
+  SVG.enamelmug = floorStd5({
+    d: 'M66 84 L174 84 L166 190 Q164 204 150 204 L90 204 Q76 204 74 190 Z',
+    c0: '#3f7fbf', c1: '#2f66a3', c2: '#214e80', outline: '#16355c', shadeC: '#122a4a',
+    inside: '<circle cx="92" cy="130" r="3" fill="#ffffff" opacity="0.75"/><circle cx="140" cy="150" r="3" fill="#ffffff" opacity="0.75"/><circle cx="112" cy="172" r="2.6" fill="#ffffff" opacity="0.7"/><circle cx="152" cy="118" r="2.6" fill="#ffffff" opacity="0.7"/>',
+    extra: '<ellipse cx="120" cy="84" rx="54" ry="13" fill="#6b4226" stroke="#472a14" stroke-width="4"/>' +
+      '<circle cx="102" cy="80" r="10" fill="#ffffff" stroke="#e3d3b8" stroke-width="3"/>' +
+      '<circle cx="128" cy="76" r="11" fill="#ffffff" stroke="#e3d3b8" stroke-width="3"/>' +
+      '<circle cx="146" cy="82" r="8" fill="#ffffff" stroke="#e3d3b8" stroke-width="3"/>' +
+      '<path d="M174 104 Q206 110 202 138 Q198 164 170 162" fill="none" stroke="#16355c" stroke-width="11" stroke-linecap="round"/>',
+    hl: [94, 122, 22, 12, -24, 0.26]
+  });
+
+  // festoonlights — L425 Market Rush finale (strung plump bulbs between two poles)
+  (function () {
+    const bulb = (cx, cy, r, fill, out) =>
+      '<path d="M' + (cx - 6) + ' ' + (cy - r - 8) + ' L' + (cx + 6) + ' ' + (cy - r - 8) + ' L' + (cx + 5) + ' ' + (cy - r + 2) + ' L' + (cx - 5) + ' ' + (cy - r + 2) + ' Z" fill="#5a4632" stroke="' + out + '" stroke-width="2.5"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + out + '" stroke-width="4"/>' +
+      '<ellipse cx="' + (cx - r * 0.35) + '" cy="' + (cy - r * 0.35) + '" rx="' + (r * 0.32) + '" ry="' + (r * 0.2) + '" transform="rotate(-30 ' + (cx - r * 0.35) + ' ' + (cy - r * 0.35) + ')" fill="#ffffff" opacity="0.55"/>';
+    SVG.festoonlights = floorStd5({
+      d: floorCirc(120, 128, 34),
+      c0: '#ffe9a8', c1: '#ffd94d', c2: '#f5b81e', outline: '#b57f14', shadeC: '#a87414',
+      behind: '<path d="M30 30 L30 214 M210 30 L210 214" stroke="#7a4a22" stroke-width="11" stroke-linecap="round"/>' +
+        '<path d="M30 36 Q120 96 210 36" stroke="#5a4632" stroke-width="5" fill="none"/>' +
+        '<path d="M30 40 Q74 118 120 122 Q166 118 210 40" stroke="#5a4632" stroke-width="4" fill="none" opacity="0.0"/>',
+      inside: '<ellipse cx="106" cy="112" rx="12" ry="7" transform="rotate(-30 106 112)" fill="#ffffff" opacity="0.65"/>',
+      extra: bulb(66, 82, 17, '#f78fb0', '#b84a72') + bulb(174, 82, 17, '#7cc47f', '#256b2c') +
+        bulb(92, 104, 15, '#7ec3ee', '#2f66a3') + bulb(148, 104, 15, '#ffb3c8', '#c25e7e'),
+      hl: [106, 112, 18, 10, -24, 0.3]
+    });
+  })();
+
+  // thermos — L441 Market Morning (tall flask with a cup cap)
+  SVG.thermos = floorStd5({
+    d: floorSmoothClosed([[88, 66], [152, 66], [158, 110], [154, 192], [140, 206], [100, 206], [86, 192], [82, 110]]),
+    c0: '#a8c69f', c1: '#84ab74', c2: '#5f8a4e', outline: '#3c5c30', shadeC: '#2f4724',
+    inside: '<path d="M84 118 L156 118" stroke="#3c5c30" stroke-width="5" opacity="0.5"/>',
+    extra: '<path d="' + floorRR(84, 28, 72, 42, 12) + '" fill="#fdf6e0" stroke="#3c5c30" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M92 148 Q120 138 148 148 L148 158 Q120 148 92 158 Z" fill="#fdf6e0" opacity="0.85"/>' +
+      '<circle cx="120" cy="178" r="9" fill="#e2486b" stroke="#8e2440" stroke-width="3.5"/>',
+    hl: [100, 92, 20, 12, -24, 0.28]
+  });
+
+  // canteen — L442 Tour Group (round strapped canteen with a cap)
+  SVG.canteen = floorStd5({
+    d: floorSmoothClosed([[120, 52], [168, 76], [182, 124], [164, 172], [120, 188], [76, 172], [58, 124], [72, 76]]),
+    c0: '#c9b18a', c1: '#b3986c', c2: '#96794e', outline: '#66502c', shadeC: '#54401f',
+    inside: '<path d="M84 92 L156 156 M156 92 L84 156" stroke="#8a6f42" stroke-width="4" opacity="0.4"/>',
+    extra: '<path d="' + floorRR(106, 26, 28, 24, 8) + '" fill="#5a4632" stroke="#33241a" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M133 34 Q168 44 178 84" stroke="#66502c" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M120 84 Q146 120 120 156 Q94 120 120 84 Z" fill="#a8895a" opacity="0.5"/>',
+    hl: [94, 88, 24, 13, -24, 0.26]
+  });
+
+  // waterjug — L443 Paint Party (big camp jug, cap, handle and spigot)
+  SVG.waterjug = floorStd5({
+    d: floorSmoothClosed([[88, 62], [152, 62], [170, 104], [166, 178], [148, 200], [92, 200], [74, 178], [70, 104]]),
+    c0: '#a8d8f0', c1: '#7ec3ee', c2: '#4f9fd8', outline: '#2b6ea8', shadeC: '#1f5585',
+    inside: '<path d="M74 128 Q120 116 166 128 L166 178 Q164 196 148 196 L92 196 Q76 196 74 178 Z" fill="#dff3fd" opacity="0.55"/>',
+    extra: '<path d="' + floorRR(102, 34, 36, 26, 9) + '" fill="#e2486b" stroke="#8e2440" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M152 76 Q186 84 184 116" stroke="#2b6ea8" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+      '<path d="M88 158 L108 158 L104 176 L92 176 Z" fill="#e2486b" stroke="#8e2440" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<circle cx="98" cy="186" r="4" fill="#7ec3ee"/>',
+    hl: [96, 88, 24, 13, -24, 0.28]
+  });
+
+  // trailmix — L444 Chain Lane (jar of trail mix under a screw lid)
+  SVG.trailmix = floorStd5({
+    d: floorRR(70, 66, 100, 138, 18),
+    c0: '#f3e2c2', c1: '#e8d0a4', c2: '#d4b57e', outline: '#96702f', shadeC: '#7c5c24',
+    inside: '<ellipse cx="98" cy="112" rx="11" ry="8" fill="#b57f36"/><ellipse cx="132" cy="104" rx="10" ry="7" fill="#8a5a2a"/>' +
+      '<ellipse cx="118" cy="130" rx="11" ry="8" fill="#c98d5f"/><ellipse cx="146" cy="128" rx="9" ry="7" fill="#6b4226"/>' +
+      '<ellipse cx="94" cy="152" rx="10" ry="7" fill="#8a5a2a"/><ellipse cx="126" cy="156" rx="11" ry="8" fill="#b57f36"/>' +
+      '<ellipse cx="148" cy="168" rx="9" ry="6" fill="#c98d5f"/><ellipse cx="106" cy="178" rx="10" ry="7" fill="#6b4226"/>' +
+      '<circle cx="140" cy="146" r="5" fill="#a83250"/><circle cx="100" cy="132" r="4.6" fill="#a83250"/><circle cx="122" cy="186" r="4.6" fill="#a83250"/>',
+    extra: '<path d="' + floorRR(64, 38, 112, 30, 10) + '" fill="#c0453e" stroke="#7e2a24" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M76 46 L76 60 M96 46 L96 60 M116 46 L116 60 M136 46 L136 60 M156 46 L156 60" stroke="#7e2a24" stroke-width="3.5" opacity="0.6"/>',
+    hl: [92, 96, 22, 12, -24, 0.24]
+  });
+
+  // picnichamper — L445 Market Rush finale (lidded wicker hamper, split flaps, straps)
+  SVG.picnichamper = floorStd5({
+    d: floorRR(46, 100, 148, 96, 14),
+    c0: '#dcb87e', c1: '#cfa355', c2: '#b8893c', outline: '#7c5c24', shadeC: '#66501e',
+    inside: '<path d="M52 128 L188 128 M52 156 L188 156 M52 182 L188 182" stroke="#a87e35" stroke-width="4" opacity="0.55"/>' +
+      '<path d="M78 104 L78 192 M120 104 L120 192 M162 104 L162 192" stroke="#a87e35" stroke-width="3.5" opacity="0.4"/>',
+    extra: '<path d="' + floorRR(46, 68, 70, 36, 12) + '" fill="#e8c98d" stroke="#7c5c24" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(124, 68, 70, 36, 12) + '" fill="#e8c98d" stroke="#7c5c24" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M96 68 Q120 44 144 68" stroke="#7c5c24" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+      '<path d="M84 100 L84 196 M156 100 L156 196" stroke="#6b4226" stroke-width="11" opacity="0.85"/>' +
+      '<path d="' + floorRR(76, 138, 16, 20, 4) + '" fill="#c9a44e" stroke="#7c5c24" stroke-width="3"/>' +
+      '<path d="' + floorRR(148, 138, 16, 20, 4) + '" fill="#c9a44e" stroke="#7c5c24" stroke-width="3"/>',
+    hl: [80, 122, 30, 12, -24, 0.22]
+  });
+
+  // campchair — L461 Market Morning (folding camp chair, striped sling seat)
+  SVG.campchair = floorStd5({
+    d: 'M78 44 L150 44 L158 118 Q159 130 146 130 L84 130 Q71 130 72 118 Z',
+    c0: '#f78fb0', c1: '#f26d8d', c2: '#d14e6e', outline: '#8e2440', shadeC: '#7c1d36',
+    inside: '<path d="M92 46 L96 128 M114 46 L116 128 M136 46 L134 128" stroke="#ffffff" stroke-width="7" opacity="0.5"/>',
+    extra: '<path d="M72 130 L66 196 M158 130 L166 196 M84 132 L168 188 M146 132 L72 188" stroke="#5a4632" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M66 108 L164 108" stroke="#5a4632" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M60 196 L84 196 M156 196 L180 196" stroke="#5a4632" stroke-width="7" stroke-linecap="round"/>',
+    hl: [96, 66, 22, 12, -24, 0.26]
+  });
+
+  // sleepingbag — L462 Tour Group (plump quilted sleeping bag with a pillow roll)
+  SVG.sleepingbag = floorStd5({
+    d: floorRR(74, 52, 92, 156, 42),
+    c0: '#b39ddb', c1: '#9575cd', c2: '#7556ad', outline: '#4c3480', shadeC: '#3d2a68',
+    inside: '<path d="M78 104 Q120 92 162 104 M78 142 Q120 130 162 142 M78 178 Q120 166 162 178" stroke="#4c3480" stroke-width="5" fill="none" opacity="0.5"/>',
+    extra: '<path d="' + floorRR(82, 30, 76, 36, 16) + '" fill="#fdf6e0" stroke="#4c3480" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M166 84 Q182 120 168 158" stroke="#4c3480" stroke-width="5" fill="none" opacity="0.6"/>' +
+      '<circle cx="169" cy="104" r="4" fill="#ffd166"/><circle cx="170" cy="126" r="4" fill="#ffd166"/>',
+    hl: [96, 84, 22, 13, -24, 0.26]
+  });
+
+  // flashlight — L463 Paint Party (chunky torch, lit lens and light cone)
+  SVG.flashlight = floorStd5({
+    d: 'M92 96 L148 96 L142 196 Q141 208 128 208 L112 208 Q99 208 98 196 Z',
+    c0: '#f26d6d', c1: '#e04848', c2: '#c23232', outline: '#7e1f1f', shadeC: '#6b1a1a',
+    inside: '<path d="M96 140 L144 140 M97 168 L143 168" stroke="#a02c2c" stroke-width="5" opacity="0.55"/>',
+    behind: '<path d="M84 20 L156 20 L148 96 L92 96 Z" fill="#ffe9a8" opacity="0.35"/>',
+    extra: '<path d="' + floorRR(82, 58, 76, 40, 12) + '" fill="#5a4632" stroke="#33241a" stroke-width="5" stroke-linejoin="round"/>' +
+      '<ellipse cx="120" cy="72" rx="26" ry="11" fill="#ffe9a8" stroke="#d9a41e" stroke-width="4"/>' +
+      '<path d="' + floorRR(108, 112, 24, 16, 6) + '" fill="#fdf6e0" stroke="#7e1f1f" stroke-width="3.5" stroke-linejoin="round"/>',
+    hl: [106, 116, 16, 10, -24, 0.26]
+  });
+
+  // campgrill — L464 Chain Lane (tripod fire grill with a round grate)
+  (function () {
+    let grid = '';
+    for (let i = -2; i <= 2; i++) {
+      grid += '<path d="M' + (120 + i * 24 - 34) + ' 96 L' + (120 + i * 24 + 34) + ' 96" stroke="#4a4a52" stroke-width="4" opacity="0.7"/>';
+      grid += '<path d="M120 ' + (96 + i * 13) + ' L54 96 M120 ' + (96 + i * 13) + ' L186 96" stroke="#4a4a52" stroke-width="0" fill="none"/>';
+    }
+    SVG.campgrill = floorStd5({
+      d: floorCirc(120, 96, 68),
+      c0: '#8a8f98', c1: '#6d7278', c2: '#4f545a', outline: '#33373c', shadeC: '#26292d',
+      inside: '<path d="M64 74 L176 118 M64 118 L176 74 M76 58 L164 134 M164 58 L76 134" stroke="#43474d" stroke-width="4.5" opacity="0.65"/>',
+      extra: '<path d="M76 146 L56 208 M120 156 L120 212 M164 146 L184 208" stroke="#33373c" stroke-width="9" stroke-linecap="round"/>' +
+        '<path d="M96 168 Q108 150 120 168 Q132 150 144 168 Q138 186 120 186 Q102 186 96 168 Z" fill="#ff9440" stroke="#b34a0c" stroke-width="4" stroke-linejoin="round"/>' +
+        '<circle cx="88" cy="82" r="11" fill="#c96f2e" stroke="#8a4a16" stroke-width="3.5"/>' +
+        '<circle cx="150" cy="108" r="11" fill="#c96f2e" stroke="#8a4a16" stroke-width="3.5"/>',
+      hl: [92, 70, 26, 12, -24, 0.24]
+    });
+  })();
+
+  // picnicumbrella — L465 Market Rush finale (tilted picnic umbrella on a spike pole)
+  SVG.picnicumbrella = floorStd5({
+    d: 'M120 26 Q196 44 210 108 Q176 88 152 106 Q136 88 120 104 Q104 88 88 106 Q64 88 30 108 Q44 44 120 26 Z',
+    c0: '#ff8a7a', c1: '#f96a55', c2: '#e04834', outline: '#9c2b1a', shadeC: '#822412',
+    inside: '<path d="M120 30 L120 102 M120 30 Q76 52 50 100 M120 30 Q164 52 190 100" stroke="#d14e3a" stroke-width="4.5" fill="none" opacity="0.6"/>',
+    extra: '<path d="M120 104 L134 208" stroke="#7a4a22" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M134 208 L128 222 L142 222 Z" fill="#5a4632"/>' +
+      '<path d="M52 196 Q120 178 188 196 L188 210 Q120 194 52 210 Z" fill="#5b84c4" stroke="#2c4a78" stroke-width="4" stroke-linejoin="round" opacity="0.9"/>',
+    hl: [88, 56, 28, 12, -24, 0.28]
+  });
+
+  // frisbee — L481 Market Morning (flying disc in three-quarter view, motion arcs)
+  SVG.frisbee = floorStd5({
+    d: 'M36 104 Q36 66 120 62 Q204 66 204 104 Q204 140 120 146 Q36 140 36 104 Z',
+    c0: '#ff9d5c', c1: '#ff8a3c', c2: '#f06818', outline: '#b34a0c', shadeC: '#9c3f08',
+    inside: '<ellipse cx="120" cy="96" rx="58" ry="20" fill="none" stroke="#e8731c" stroke-width="5" opacity="0.6"/>' +
+      '<ellipse cx="120" cy="92" rx="30" ry="10" fill="none" stroke="#e8731c" stroke-width="4" opacity="0.5"/>',
+    extra: '<path d="M22 132 Q44 148 74 150 M218 76 Q196 62 168 60" stroke="#7ec3ee" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.8"/>',
+    hl: [88, 82, 30, 11, -16, 0.3]
+  });
+
+  // walkingstick — L482 Tour Group (hiking staff with knob handle and wrist loop)
+  SVG.walkingstick = floorStd5({
+    d: 'M106 44 L134 44 L130 190 Q129 204 120 204 Q111 204 110 190 Z',
+    c0: '#c98d5f', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
+    inside: '<path d="M118 84 L126 84 M117 128 L127 128 M118 168 L126 168" stroke="#8a5c22" stroke-width="4" opacity="0.6"/>',
+    extra: '<circle cx="120" cy="34" r="17" fill="#a8743c" stroke="#5f3d12" stroke-width="5"/>' +
+      '<path d="M136 52 Q172 66 166 100 Q162 122 140 118" fill="none" stroke="#c0453e" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M104 202 L136 202 L133 218 L107 218 Z" fill="#5a4632" stroke="#33241a" stroke-width="3.5" stroke-linejoin="round"/>',
+    hl: [114, 80, 9, 22, 0, 0.26]
+  });
+
+  // bugspray — L483 Paint Party (capped spray can with a friendly mist puff)
+  SVG.bugspray = floorStd5({
+    d: floorRR(84, 78, 72, 124, 16),
+    c0: '#b5d96e', c1: '#97c24a', c2: '#74a331', outline: '#476b1c', shadeC: '#3a5716',
+    inside: '<path d="' + floorRR(94, 116, 52, 52, 10) + '" fill="#fdf6e0" opacity="0.9"/>',
+    extra: '<path d="' + floorRR(88, 44, 64, 36, 12) + '" fill="#7ec3ee" stroke="#2b6ea8" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M152 52 Q186 44 196 62" stroke="#b9c4c9" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85"/>' +
+      '<circle cx="202" cy="70" r="4" fill="#b9c4c9"/><circle cx="192" cy="82" r="3" fill="#b9c4c9"/>' +
+      '<path d="M106 142 Q120 128 134 142 Q120 154 106 142 Z" fill="#58b368" stroke="#256b2c" stroke-width="3.5" stroke-linejoin="round"/>',
+    hl: [100, 100, 20, 12, -24, 0.26]
+  });
+
+  // sunscreentube — L484 Chain Lane (squeeze tube standing on its flip cap)
+  SVG.sunscreentube = floorStd5({
+    d: floorSmoothClosed([[78, 44], [162, 44], [156, 92], [142, 158], [134, 168], [106, 168], [98, 158], [84, 92]]),
+    c0: '#ffe9a8', c1: '#ffd94d', c2: '#f5b81e', outline: '#a87414', shadeC: '#96690e',
+    inside: '<path d="M84 62 L156 62" stroke="#e8a81c" stroke-width="5" opacity="0.6"/>',
+    extra: '<path d="M78 44 L162 44 L162 34 L78 34 Z" fill="#f0a81e" stroke="#a87414" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M86 38 L94 38 M106 38 L114 38 M126 38 L134 38 M146 38 L154 38" stroke="#a87414" stroke-width="3" opacity="0.7"/>' +
+      '<path d="' + floorRR(100, 168, 40, 26, 8) + '" fill="#ff8a5c" stroke="#c2531f" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M96 108 Q108 96 120 106 Q132 96 144 108" stroke="#f08a1e" stroke-width="6" fill="none" stroke-linecap="round"/>',
+    hl: [100, 84, 20, 12, -24, 0.28]
+  });
+
+  // skillet — L485 Market Rush finale (cast-iron skillet with a fried egg)
+  SVG.skillet = floorStd5({
+    d: floorCirc(112, 122, 78),
+    c0: '#6d7278', c1: '#54585e', c2: '#3a3e42', outline: '#22252a', shadeC: '#1a1c1f',
+    inside: '<circle cx="112" cy="122" r="62" fill="#2e3236"/>',
+    extra: '<path d="M182 106 L226 92 Q236 89 235 100 L232 112 Q231 120 222 120 L186 130 Z" fill="#3a3e42" stroke="#22252a" stroke-width="5" stroke-linejoin="round"/>' +
+      '<circle cx="222" cy="104" r="5" fill="#f7f1de" stroke="#22252a" stroke-width="3"/>' +
+      '<path d="M78 100 Q96 82 118 92 Q146 84 152 108 Q168 124 150 140 Q156 162 128 162 Q104 176 88 158 Q62 152 68 128 Q58 112 78 100 Z" fill="#ffffff" stroke="#e3d9c8" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="112" cy="124" r="21" fill="#ffb52e" stroke="#e8930c" stroke-width="4"/>' +
+      '<ellipse cx="104" cy="116" rx="7" ry="4" fill="#ffe9a8"/>',
+    hl: [76, 76, 22, 11, -24, 0.22]
+  });
+
+  // ---- Splitworks 18-22: construction & roadworks ----
+  // bulldozer — L406 Split Cars (plump dozer, front blade, tracks)
+  SVG.bulldozer = floorStd5({
+    d: 'M84 84 L176 84 L186 108 L186 168 L74 168 L74 108 Z',
+    c0: '#ffd94d', c1: '#f5b81e', c2: '#e8930c', outline: '#8a5c08', shadeC: '#75500a',
+    inside: '<path d="M84 120 L186 120" stroke="#d99a1e" stroke-width="5" opacity="0.55"/>',
+    extra: '<path d="' + floorRR(104, 36, 62, 50, 10) + '" fill="#ffe9a8" stroke="#8a5c08" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(112, 44, 46, 34, 7) + '" fill="#a8d8f0" stroke="#8a5c08" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M74 108 L34 96 L30 172 Q30 182 42 182 L74 182 Z" fill="#8296a3" stroke="#46545f" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(66, 168, 128, 40, 19) + '" fill="#5a4632" stroke="#33241a" stroke-width="5" stroke-linejoin="round"/>' +
+      '<circle cx="92" cy="188" r="11" fill="#8a7a63" stroke="#33241a" stroke-width="3.5"/><circle cx="130" cy="188" r="11" fill="#8a7a63" stroke="#33241a" stroke-width="3.5"/><circle cx="168" cy="188" r="11" fill="#8a7a63" stroke="#33241a" stroke-width="3.5"/>' +
+      '<path d="M186 92 L198 92 L198 118" stroke="#8a5c08" stroke-width="8" fill="none" stroke-linecap="round"/>',
+    hl: [104, 96, 26, 12, -24, 0.26]
+  });
+
+  // dumptruck — L407 Locked Split (ribbed tipping bed, cab, three wheels)
+  (function () {
+    const wheel = (cx) => '<circle cx="' + cx + '" cy="192" r="19" fill="#3a3e42" stroke="#22252a" stroke-width="5"/><circle cx="' + cx + '" cy="192" r="8" fill="#b9c4c9"/>';
+    SVG.dumptruck = floorStd5({
+      d: 'M26 76 L142 76 L150 148 L26 148 Z',
+      c0: '#7ec3ee', c1: '#4f9fd8', c2: '#2f7fc4', outline: '#1f5585', shadeC: '#1a4870',
+      inside: '<path d="M48 80 L52 144 M80 80 L84 144 M112 80 L116 144" stroke="#2b6ea8" stroke-width="6" opacity="0.55"/>',
+      extra: '<path d="M150 104 L186 104 Q200 104 206 120 L214 142 Q216 148 208 148 L150 148 Z" fill="#ffb52e" stroke="#b57f14" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M158 110 L182 110 Q192 110 196 122 L200 134 L158 134 Z" fill="#a8d8f0" stroke="#b57f14" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M26 148 L214 148 L214 164 L26 164 Z" fill="#5a4632" stroke="#33241a" stroke-width="4"/>' +
+        wheel(58) + wheel(96) + wheel(182) +
+        '<path d="M34 76 Q88 52 134 76" fill="#96794e" stroke="#66502c" stroke-width="4" stroke-linejoin="round"/>',
+      hl: [58, 92, 26, 11, -24, 0.24]
+    });
+  })();
+
+  // scaffold — L408 Split Shift (two-level scaffold bay, planks and braces)
+  (function () {
+    const tube = '#8296a3', out = '#46545f';
+    const post = (x) => '<path d="' + floorRR(x, 30, 15, 168, 7) + '" fill="' + tube + '" stroke="' + out + '" stroke-width="4" stroke-linejoin="round"/>';
+    SVG.scaffold = floorStd5({
+      d: floorRR(24, 108, 192, 20, 9),
+      c0: '#dcb87e', c1: '#cfa355', c2: '#b8893c', outline: '#7c5c24', shadeC: '#66501e',
+      inside: '<path d="M36 118 L204 118" stroke="#a87e35" stroke-width="4" opacity="0.55"/>',
+      behind: post(38) + post(188),
+      extra: post(38) + post(188) +
+        '<path d="' + floorRR(24, 34, 192, 18, 8) + '" fill="#dcb87e" stroke="#7c5c24" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<path d="M46 52 L194 108 M194 52 L46 108" stroke="' + out + '" stroke-width="6" opacity="0.75"/>' +
+        '<path d="M46 128 L194 184 M194 128 L46 184" stroke="' + out + '" stroke-width="6" opacity="0.75"/>' +
+        '<path d="' + floorRR(24, 178, 192, 18, 8) + '" fill="#cfa355" stroke="#7c5c24" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<circle cx="46" cy="206" r="10" fill="#3a3e42" stroke="#22252a" stroke-width="3.5"/><circle cx="196" cy="206" r="10" fill="#3a3e42" stroke="#22252a" stroke-width="3.5"/>' +
+        '<path d="' + floorRR(96, 66, 40, 34, 6) + '" fill="#c0453e" stroke="#7e2a24" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M104 66 L104 56 M128 66 L128 56" stroke="#7e2a24" stroke-width="5" stroke-linecap="round"/>',
+      hl: [70, 114, 26, 7, 0, 0.2]
+    });
+  })();
+
+  // roadsign — L409 Limo Parade (blank amber diamond sign on a post, no words)
+  SVG.roadsign = floorStd5({
+    d: floorSmoothClosed([[120, 22], [152, 54], [184, 86], [152, 118], [120, 150], [88, 118], [56, 86], [88, 54]]),
+    c0: '#ffcf5c', c1: '#ffb52e', c2: '#eda011', outline: '#8a5c08', shadeC: '#75500a',
+    inside: '<path d="' + floorSmoothClosed([[120, 38], [144, 62], [168, 86], [144, 110], [120, 134], [96, 110], [72, 86], [96, 62]]) + '" fill="none" stroke="#d99a1e" stroke-width="5"/>',
+    extra: '<path d="M120 150 L120 216" stroke="#66727a" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M96 216 L144 216" stroke="#66727a" stroke-width="8" stroke-linecap="round"/>' +
+      '<circle cx="120" cy="86" r="6" fill="#8a5c08"/>',
+    hl: [98, 58, 20, 11, -24, 0.3]
+  });
+
+  // mixertruck — L410 Splitworks Gate (truck with a big striped rotating drum)
+  (function () {
+    const wheel = (cx) => '<circle cx="' + cx + '" cy="194" r="18" fill="#3a3e42" stroke="#22252a" stroke-width="5"/><circle cx="' + cx + '" cy="194" r="7.5" fill="#b9c4c9"/>';
+    SVG.mixertruck = floorStd5({
+      d: floorSmoothClosed([[62, 62], [118, 48], [152, 74], [150, 122], [116, 148], [64, 140], [44, 112], [46, 80]]),
+      c0: '#f6f0ff', c1: '#e3d9f7', c2: '#c3b2e8', outline: '#5e4b9e', shadeC: '#4c3480',
+      inside: '<path d="M58 78 Q104 60 148 84 M52 108 Q102 92 150 106" stroke="#e2486b" stroke-width="13" fill="none" opacity="0.75"/>',
+      extra: '<path d="M150 118 L196 118 Q208 118 212 132 L216 150 Q217 158 208 158 L148 158 Z" fill="#ffb52e" stroke="#b57f14" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M158 124 L186 124 Q196 124 199 136 L201 146 L158 146 Z" fill="#a8d8f0" stroke="#b57f14" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M40 158 L216 158 L216 172 L40 172 Z" fill="#5a4632" stroke="#33241a" stroke-width="4"/>' +
+        wheel(72) + wheel(112) + wheel(184) +
+        '<path d="M150 96 L168 74" stroke="#5e4b9e" stroke-width="8" stroke-linecap="round"/>' +
+        '<path d="M44 128 L26 148" stroke="#5e4b9e" stroke-width="8" stroke-linecap="round"/>',
+      hl: [78, 76, 26, 13, -24, 0.26]
+    });
+  })();
+
+  // frontloader — L426 Split Cars (loader tractor, raised front bucket)
+  (function () {
+    const wheel = (cx, r) => '<circle cx="' + cx + '" cy="' + (204 - r) + '" r="' + r + '" fill="#3a3e42" stroke="#22252a" stroke-width="5"/><circle cx="' + cx + '" cy="' + (204 - r) + '" r="' + (r * 0.42) + '" fill="#b9c4c9"/>';
+    SVG.frontloader = floorStd5({
+      d: 'M96 92 L188 92 L196 118 L196 168 L88 168 L88 118 Z',
+      c0: '#ffb52e', c1: '#f59d1a', c2: '#dd8308', outline: '#8a5c08', shadeC: '#75500a',
+      inside: '<path d="M96 128 L196 128" stroke="#d99a1e" stroke-width="5" opacity="0.5"/>',
+      extra: '<path d="' + floorRR(116, 40, 58, 54, 10) + '" fill="#ffcf5c" stroke="#8a5c08" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="' + floorRR(124, 48, 42, 36, 7) + '" fill="#a8d8f0" stroke="#8a5c08" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M96 104 L44 74 M92 128 L40 108" stroke="#8a5c08" stroke-width="10" stroke-linecap="round"/>' +
+        '<path d="M18 52 L58 58 L52 96 Q51 106 40 105 L24 102 Q14 100 15 88 Z" fill="#8296a3" stroke="#46545f" stroke-width="5" stroke-linejoin="round"/>' +
+        wheel(178, 24) + wheel(112, 17) +
+        '<path d="M188 66 L200 66 L200 96" stroke="#8a5c08" stroke-width="8" fill="none" stroke-linecap="round"/>',
+      hl: [118, 104, 24, 12, -24, 0.26]
+    });
+  })();
+
+  // backhoe — L427 Locked Split (two-ended machine: loader front, digger back)
+  (function () {
+    const wheel = (cx, r) => '<circle cx="' + cx + '" cy="' + (206 - r) + '" r="' + r + '" fill="#3a3e42" stroke="#22252a" stroke-width="5"/><circle cx="' + cx + '" cy="' + (206 - r) + '" r="' + (r * 0.42) + '" fill="#b9c4c9"/>';
+    SVG.backhoe = floorStd5({
+      d: 'M84 96 L164 96 L172 122 L172 166 L76 166 L76 122 Z',
+      c0: '#ffcf5c', c1: '#ffb52e', c2: '#eda011', outline: '#8a5c08', shadeC: '#75500a',
+      inside: '',
+      extra: '<path d="' + floorRR(100, 46, 54, 52, 10) + '" fill="#ffe9a8" stroke="#8a5c08" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="' + floorRR(108, 54, 38, 34, 7) + '" fill="#a8d8f0" stroke="#8a5c08" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M84 116 L40 96 M80 142 L36 132" stroke="#8a5c08" stroke-width="9" stroke-linecap="round"/>' +
+        '<path d="M14 78 L46 84 L40 118 Q39 128 28 126 L18 122 Q9 119 11 106 Z" fill="#8296a3" stroke="#46545f" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M168 108 L204 84 L216 108 L196 122 L206 152" stroke="#8a5c08" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M192 148 L222 148 L218 172 Q217 180 208 179 L198 177 Q190 175 191 165 Z" fill="#8296a3" stroke="#46545f" stroke-width="5" stroke-linejoin="round"/>' +
+        wheel(146, 22) + wheel(94, 16),
+      hl: [104, 108, 22, 11, -24, 0.26]
+    });
+  })();
+
+  // skipbin — L428 Split Shift (open site skip with plank ends peeking out)
+  SVG.skipbin = floorStd5({
+    d: 'M28 92 L212 92 L188 192 Q186 204 172 204 L68 204 Q54 204 52 192 Z',
+    c0: '#f28c5c', c1: '#ef7434', c2: '#d95a1c', outline: '#96400e', shadeC: '#7c3408',
+    inside: '<path d="M40 128 L200 128 M48 162 L192 162" stroke="#c4531a" stroke-width="6" opacity="0.55"/>',
+    behind: '<path d="M58 94 L44 52 M96 92 L96 44 M140 92 L152 50 M182 94 L196 58" stroke="#b57f36" stroke-width="11" stroke-linecap="round"/>',
+    extra: '<path d="' + floorRR(22, 80, 196, 22, 10) + '" fill="#ffab73" stroke="#96400e" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M28 108 L12 96 M212 108 L228 96" stroke="#96400e" stroke-width="7" stroke-linecap="round"/>',
+    hl: [70, 140, 30, 13, -24, 0.24]
+  });
+
+  // surveytripod — L429 Limo Parade (survey instrument on a splayed tripod)
+  SVG.surveytripod = floorStd5({
+    d: floorRR(84, 44, 72, 56, 14),
+    c0: '#ffb52e', c1: '#f59d1a', c2: '#dd8308', outline: '#8a5c08', shadeC: '#75500a',
+    inside: '',
+    extra: '<circle cx="104" cy="72" r="14" fill="#3a6ea8" stroke="#8a5c08" stroke-width="4.5"/><circle cx="104" cy="72" r="6" fill="#a8d8f0"/>' +
+      '<path d="' + floorRR(128, 58, 20, 28, 6) + '" fill="#ffcf5c" stroke="#8a5c08" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M120 100 L120 116" stroke="#8a5c08" stroke-width="9"/>' +
+      '<path d="M120 114 L66 210 M120 114 L120 214 M120 114 L174 210" stroke="#66727a" stroke-width="10" stroke-linecap="round"/>' +
+      '<path d="M104 128 L84 168 M136 128 L156 168" stroke="#8a8f98" stroke-width="6" stroke-linecap="round" opacity="0.8"/>',
+    hl: [100, 56, 18, 9, -24, 0.26]
+  });
+
+  // roadroller — L430 Splitworks Gate (one wide front drum, cab and rear wheels)
+  (function () {
+    const wheel = (cx) => '<circle cx="' + cx + '" cy="188" r="17" fill="#3a3e42" stroke="#22252a" stroke-width="5"/><circle cx="' + cx + '" cy="188" r="7" fill="#b9c4c9"/>';
+    SVG.roadroller = floorStd5({
+      d: floorRR(26, 96, 92, 96, 26),
+      c0: '#b9c4c9', c1: '#96a3ab', c2: '#748089', outline: '#46545f', shadeC: '#38434b',
+      inside: '<path d="M44 108 L44 180 M100 108 L100 180" stroke="#748089" stroke-width="5" opacity="0.6"/>',
+      extra: '<path d="M118 116 L150 116 L150 168 L118 168 Z" fill="#e04848" stroke="#7e1f1f" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="' + floorRR(140, 52, 56, 62, 10) + '" fill="#f26d6d" stroke="#7e1f1f" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="' + floorRR(148, 60, 40, 36, 7) + '" fill="#a8d8f0" stroke="#7e1f1f" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M140 40 L196 40" stroke="#7e1f1f" stroke-width="8" stroke-linecap="round"/>' +
+        wheel(158) + wheel(190) +
+        '<circle cx="72" cy="144" r="15" fill="#d5dde1" opacity="0.55"/>',
+      hl: [52, 116, 20, 20, 0, 0.24]
+    });
+  })();
+
+  // jackhammer — L446 Split Cars (chunky paving breaker, dust puffs at the point)
+  SVG.jackhammer = floorStd5({
+    d: 'M96 66 L144 66 L150 130 L132 158 L108 158 L90 130 Z',
+    c0: '#ffcf5c', c1: '#ffb52e', c2: '#eda011', outline: '#8a5c08', shadeC: '#75500a',
+    inside: '<path d="M98 100 L142 100" stroke="#d99a1e" stroke-width="5" opacity="0.55"/>',
+    extra: '<path d="M96 66 Q72 44 52 58 M144 66 Q168 44 188 58" stroke="#46545f" stroke-width="11" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="50" cy="60" r="9" fill="#5a4632"/><circle cx="190" cy="60" r="9" fill="#5a4632"/>' +
+      '<path d="M120 158 L120 196" stroke="#66727a" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M108 196 L132 196 L120 216 Z" fill="#46545f" stroke="#33373c" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="88" cy="206" r="8" fill="#d5c9ae" opacity="0.8"/><circle cx="152" cy="206" r="8" fill="#d5c9ae" opacity="0.8"/><circle cx="120" cy="214" r="6" fill="#d5c9ae" opacity="0.7"/>',
+    hl: [108, 84, 18, 11, -24, 0.28]
+  });
+
+  // piledriver — L447 Locked Split (mast frame with a plump hammer weight and pile)
+  (function () {
+    const rail = (x) => '<path d="' + floorRR(x, 26, 14, 168, 6) + '" fill="#8296a3" stroke="#46545f" stroke-width="4" stroke-linejoin="round"/>';
+    SVG.piledriver = floorStd5({
+      d: floorRR(94, 74, 52, 58, 10),
+      c0: '#f26d6d', c1: '#e04848', c2: '#c23232', outline: '#7e1f1f', shadeC: '#6b1a1a',
+      inside: '<path d="M102 96 L138 96" stroke="#a02c2c" stroke-width="5" opacity="0.6"/>',
+      behind: rail(52) + rail(174) +
+        '<path d="M52 40 L188 40 M59 120 L181 120" stroke="#46545f" stroke-width="8" stroke-linecap="round"/>',
+      extra: '<path d="M59 26 L181 26" stroke="#46545f" stroke-width="9" stroke-linecap="round"/>' +
+        '<path d="M112 132 L112 210 M128 132 L128 210" stroke="#b57f36" stroke-width="8"/>' +
+        '<path d="M88 210 L152 210" stroke="#66727a" stroke-width="9" stroke-linecap="round"/>' +
+        '<path d="M120 74 L120 52" stroke="#33373c" stroke-width="6"/>',
+      hl: [108, 88, 16, 10, -24, 0.26]
+    });
+  })();
+
+  // sitehoist — L448 Split Shift (caged cabin riding a lattice mast)
+  (function () {
+    let lattice = '';
+    for (let y = 44; y <= 176; y += 22) lattice += '<path d="M186 ' + y + ' L214 ' + (y + 22) + ' M214 ' + y + ' L186 ' + (y + 22) + '" stroke="#46545f" stroke-width="4.5"/>';
+    SVG.sitehoist = floorStd5({
+      d: floorRR(48, 92, 108, 84, 12),
+      c0: '#ffd94d', c1: '#f5b81e', c2: '#e8930c', outline: '#8a5c08', shadeC: '#75500a',
+      inside: '<path d="M66 106 L66 162 M88 106 L88 162 M110 106 L110 162 M132 106 L132 162" stroke="#8a5c08" stroke-width="6" opacity="0.65"/>',
+      behind: '<path d="' + floorRR(182, 30, 36, 176, 8) + '" fill="#96a3ab" stroke="#46545f" stroke-width="4.5" stroke-linejoin="round"/>' + lattice,
+      extra: '<path d="M60 92 L60 62 L186 62" stroke="#46545f" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+        '<path d="M40 196 L164 196" stroke="#66727a" stroke-width="9" stroke-linecap="round"/>' +
+        '<circle cx="196" cy="52" r="6" fill="#e2486b" stroke="#8e2440" stroke-width="3"/>',
+      hl: [72, 108, 22, 12, -24, 0.26]
+    });
+  })();
+
+  // measurewheel — L449 Limo Parade (single survey wheel, long handle, counter box)
+  SVG.measurewheel = floorStd5({
+    d: floorRingD(88, 158, 46, 30),
+    c0: '#ff9d5c', c1: '#ff8a3c', c2: '#f06818', outline: '#9c4d0e', shadeC: '#822f08',
+    inside: '',
+    extra: '<circle cx="88" cy="158" r="9" fill="#5a4632" stroke="#33241a" stroke-width="3.5"/>' +
+      '<path d="M88 158 L168 52" stroke="#46545f" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="' + floorRR(146, 34, 42, 30, 8) + '" fill="#fdf6e0" stroke="#46545f" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="160" cy="49" r="4.5" fill="#e2486b"/><circle cx="174" cy="49" r="4.5" fill="#7ec3ee"/>' +
+      '<path d="M168 52 L188 38" stroke="#33373c" stroke-width="8" stroke-linecap="round"/>',
+    hl: [72, 138, 14, 9, -24, 0.26]
+  });
+
+  // cherrypicker — L450 Splitworks Gate (truck with an articulated boom and bucket)
+  (function () {
+    const wheel = (cx) => '<circle cx="' + cx + '" cy="196" r="17" fill="#3a3e42" stroke="#22252a" stroke-width="5"/><circle cx="' + cx + '" cy="196" r="7" fill="#b9c4c9"/>';
+    SVG.cherrypicker = floorStd5({
+      d: 'M30 148 L168 148 L168 178 L30 178 Z',
+      c0: '#7ec3ee', c1: '#4f9fd8', c2: '#2f7fc4', outline: '#1f5585', shadeC: '#1a4870',
+      inside: '<path d="M44 162 L154 162" stroke="#2b6ea8" stroke-width="5" opacity="0.5"/>',
+      extra: '<path d="M168 132 L196 132 Q206 132 209 144 L211 156 Q212 162 204 162 L168 162 Z" fill="#fdf6e0" stroke="#1f5585" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<path d="M174 137 L192 137 Q199 137 201 145 L202 152 L174 152 Z" fill="#a8d8f0" stroke="#1f5585" stroke-width="3.5" stroke-linejoin="round"/>' +
+        wheel(58) + wheel(140) +
+        '<path d="M64 148 L96 92 L150 74" stroke="#f5b81e" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="96" cy="92" r="9" fill="#8a5c08"/>' +
+        '<path d="M150 74 L172 82" stroke="#f5b81e" stroke-width="10" stroke-linecap="round"/>' +
+        '<path d="M158 78 L158 52 L196 52 L196 82 L186 82 L186 64 L168 64 L168 82 L158 82 Z" fill="#ff8a3c" stroke="#b34a0c" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<path d="M48 178 L36 204 M152 178 L164 204" stroke="#46545f" stroke-width="8" stroke-linecap="round"/>',
+      hl: [60, 156, 24, 8, 0, 0.22]
+    });
+  })();
+
+  // scissorlift — L466 Split Cars (platform basket on an X scissor stack)
+  SVG.scissorlift = floorStd5({
+    d: floorRR(52, 36, 136, 40, 10),
+    c0: '#ffb52e', c1: '#f59d1a', c2: '#dd8308', outline: '#8a5c08', shadeC: '#75500a',
+    inside: '<path d="M66 50 L66 72 M92 50 L92 72 M118 50 L118 72 M144 50 L144 72 M170 50 L170 72" stroke="#8a5c08" stroke-width="5" opacity="0.6"/>',
+    extra: '<path d="M52 36 L188 36" stroke="#8a5c08" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M76 84 L164 138 M164 84 L76 138" stroke="#c0453e" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M76 122 L164 162 M164 122 L76 162" stroke="#c0453e" stroke-width="11" stroke-linecap="round" opacity="0.9"/>' +
+      '<circle cx="120" cy="111" r="7" fill="#5a4632"/><circle cx="120" cy="142" r="7" fill="#5a4632"/>' +
+      '<path d="' + floorRR(58, 162, 124, 26, 9) + '" fill="#5a6b75" stroke="#33373c" stroke-width="5" stroke-linejoin="round"/>' +
+      '<circle cx="80" cy="196" r="13" fill="#3a3e42" stroke="#22252a" stroke-width="4"/><circle cx="160" cy="196" r="13" fill="#3a3e42" stroke="#22252a" stroke-width="4"/>',
+    hl: [76, 48, 24, 9, 0, 0.24]
+  });
+
+  // roadgrader — L467 Locked Split (long frame, mid blade, cab at the back)
+  (function () {
+    const wheel = (cx, r) => '<circle cx="' + cx + '" cy="' + (202 - r) + '" r="' + r + '" fill="#3a3e42" stroke="#22252a" stroke-width="5"/><circle cx="' + cx + '" cy="' + (202 - r) + '" r="' + (r * 0.42) + '" fill="#b9c4c9"/>';
+    SVG.roadgrader = floorStd5({
+      d: 'M138 92 L196 92 L202 118 L202 158 L132 158 L132 118 Z',
+      c0: '#ffcf5c', c1: '#ffb52e', c2: '#eda011', outline: '#8a5c08', shadeC: '#75500a',
+      inside: '',
+      extra: '<path d="' + floorRR(146, 44, 50, 50, 10) + '" fill="#ffe9a8" stroke="#8a5c08" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="' + floorRR(154, 52, 34, 32, 7) + '" fill="#a8d8f0" stroke="#8a5c08" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M140 108 L44 138" stroke="#8a5c08" stroke-width="11" stroke-linecap="round"/>' +
+        '<path d="M96 122 L86 158" stroke="#8a5c08" stroke-width="8" stroke-linecap="round"/>' +
+        '<path d="M70 150 Q92 142 104 154 L100 172 Q84 178 70 168 Z" fill="#8296a3" stroke="#46545f" stroke-width="5" stroke-linejoin="round"/>' +
+        wheel(178, 21) + wheel(150, 21) + wheel(38, 15) +
+        '<path d="M196 66 L206 66 L206 92" stroke="#8a5c08" stroke-width="7" fill="none" stroke-linecap="round"/>',
+      hl: [152, 104, 20, 11, -24, 0.26]
+    });
+  })();
+
+  // girderclamp — L468 Split Shift (plump C beam-clamp with a screw pad)
+  SVG.girderclamp = floorStd5({
+    d: 'M168 52 Q196 88 184 128 Q174 168 128 182 Q84 194 56 162 Q30 132 44 88 Q54 54 92 42 L100 68 Q74 78 68 100 Q62 128 80 148 Q98 166 126 158 Q152 150 158 122 L128 122 Q112 122 112 106 L112 84 Q112 68 128 68 L156 68 Z',
+    c0: '#96a3ab', c1: '#748089', c2: '#59636b', outline: '#33373c', shadeC: '#26292d',
+    inside: '',
+    extra: '<path d="M128 84 L128 106" stroke="#33373c" stroke-width="7"/>' +
+      '<path d="' + floorRR(112, 118, 32, 16, 6) + '" fill="#5a4632" stroke="#33241a" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M156 40 L188 40" stroke="#33373c" stroke-width="9" stroke-linecap="round"/>' +
+      '<circle cx="196" cy="40" r="8" fill="#5a4632" stroke="#33241a" stroke-width="3.5"/>',
+    hl: [66, 66, 20, 12, -30, 0.26]
+  });
+
+  // plumbbob — L469 Limo Parade (brass plumb bob on its string, chalk reel above)
+  SVG.plumbbob = floorStd5({
+    d: floorSmoothClosed([[120, 92], [142, 122], [140, 156], [120, 196], [100, 156], [98, 122]]),
+    c0: '#f7cd63', c1: '#eab54e', c2: '#cf9425', outline: '#7a5410', shadeC: '#7a5410',
+    inside: '<path d="M100 132 L140 132" stroke="#c07f10" stroke-width="5" opacity="0.6"/>',
+    extra: '<path d="M120 92 L120 56" stroke="#5a4632" stroke-width="5"/>' +
+      '<path d="' + floorRR(92, 22, 56, 36, 12) + '" fill="#c0453e" stroke="#7e2a24" stroke-width="5" stroke-linejoin="round"/>' +
+      '<circle cx="120" cy="40" r="8" fill="#fdf6e0" stroke="#7e2a24" stroke-width="3.5"/>' +
+      '<circle cx="120" cy="84" r="7" fill="#b57f36" stroke="#7a5410" stroke-width="3.5"/>',
+    hl: [108, 118, 13, 16, 0, 0.3]
+  });
+
+  // cementsilo — L470 Splitworks Gate (tall silo, cone roof, cone hopper on legs)
+  SVG.cementsilo = floorStd5({
+    d: 'M76 66 L164 66 L164 138 L138 176 L102 176 L76 138 Z',
+    c0: '#d5dde1', c1: '#b9c4c9', c2: '#96a3ab', outline: '#5a6b75', shadeC: '#46545f',
+    inside: '<path d="M76 96 L164 96 M76 124 L164 124" stroke="#96a3ab" stroke-width="5" opacity="0.65"/>',
+    extra: '<path d="M64 68 Q120 16 176 68 Z" fill="#e04848" stroke="#7e1f1f" stroke-width="5" stroke-linejoin="round"/>' +
+      '<circle cx="120" cy="22" r="7" fill="#7e1f1f"/>' +
+      '<path d="M110 176 L110 190 L130 190 L130 176" fill="#748089" stroke="#46545f" stroke-width="4"/>' +
+      '<path d="M84 168 L72 214 M156 168 L168 214" stroke="#5a6b75" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M66 214 L174 214" stroke="#5a6b75" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M170 76 L170 168 M162 88 L178 88 M162 108 L178 108 M162 128 L178 128 M162 148 L178 148" stroke="#748089" stroke-width="4.5"/>',
+    hl: [96, 86, 20, 14, -24, 0.26]
+  });
+
+  // tarkettle — L486 Split Cars (wheeled tar vat with a chimney)
+  (function () {
+    const wheel = (cx) => '<circle cx="' + cx + '" cy="190" r="16" fill="#3a3e42" stroke="#22252a" stroke-width="5"/><circle cx="' + cx + '" cy="190" r="6.5" fill="#b9c4c9"/>';
+    SVG.tarkettle = floorStd5({
+      d: floorRR(44, 88, 152, 84, 24),
+      c0: '#6d7278', c1: '#54585e', c2: '#3a3e42', outline: '#22252a', shadeC: '#14161a',
+      inside: '<ellipse cx="120" cy="106" rx="62" ry="13" fill="#26262b"/>' +
+        '<ellipse cx="98" cy="102" rx="20" ry="5" fill="#4a4a55" opacity="0.8"/>',
+      extra: '<path d="' + floorRR(146, 44, 26, 46, 8) + '" fill="#54585e" stroke="#22252a" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M138 44 L180 44 L180 56 L138 56 Z" fill="#3a3e42" stroke="#22252a" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M60 66 Q120 48 172 64" stroke="#22252a" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+        wheel(76) + wheel(164) +
+        '<path d="M44 150 L20 172" stroke="#22252a" stroke-width="9" stroke-linecap="round"/>',
+      hl: [76, 128, 26, 12, -24, 0.22]
+    });
+  })();
+
+  // curbform — L487 Locked Split (curved steel curb form, two stakes, fresh concrete)
+  // (attempt 2: attempt 1's polar band rendered as a floating sliver; this is a
+  // plain Cartesian crescent — a smile of steel with stakes and a concrete pour)
+  SVG.curbform = floorStd5({
+    d: floorSmoothClosed([[30, 96], [66, 124], [120, 136], [174, 124], [210, 96], [202, 78], [168, 104], [120, 114], [72, 104], [38, 78]]),
+    c0: '#b9c4c9', c1: '#96a3ab', c2: '#748089', outline: '#46545f', shadeC: '#38434b',
+    inside: '<path d="M52 96 Q120 124 188 96" stroke="#748089" stroke-width="4" fill="none" opacity="0.6"/>',
+    behind: '<path d="M34 138 Q120 172 206 138 L206 158 Q120 194 34 158 Z" fill="#ddd6c2" stroke="#a39a80" stroke-width="4" stroke-linejoin="round"/>',
+    extra: '<path d="' + floorRR(56, 44, 13, 96, 6) + '" fill="#8a5a2a" stroke="#5f3d12" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(171, 44, 13, 96, 6) + '" fill="#8a5a2a" stroke="#5f3d12" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M48 44 L77 44 M163 44 L192 44" stroke="#5a4632" stroke-width="8" stroke-linecap="round"/>' +
+      '<circle cx="96" cy="112" r="4" fill="#46545f"/><circle cx="144" cy="112" r="4" fill="#46545f"/>',
+    hl: [76, 96, 24, 9, -12, 0.24]
+  });
+
+  // drainagegrate — L488 Split Shift (ground grate in a frame, slot holes)
+  (function () {
+    let slots = '';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+      const x = 66 + c * 30 + r * 6, y = 78 + r * 34;
+      slots += '<path d="' + floorRR(x, y, 20, 22, 9) + '" fill="#2e3236"/>';
+    }
+    SVG.drainagegrate = floorStd5({
+      d: floorSmoothClosed([[52, 52], [196, 66], [188, 178], [44, 164]]),
+      c0: '#96a3ab', c1: '#748089', c2: '#59636b', outline: '#33373c', shadeC: '#26292d',
+      inside: slots + '<path d="M60 62 L188 74 M56 156 L184 168" stroke="#59636b" stroke-width="5" opacity="0.7"/>',
+      extra: '',
+      hl: [84, 76, 26, 11, -18, 0.24]
+    });
+  })();
+
+  // wheelstop — L489 Limo Parade (concrete parking stop with striped ends)
+  SVG.wheelstop = floorStd5({
+    d: 'M40 128 L200 128 L208 168 Q209 180 196 180 L44 180 Q31 180 32 168 Z',
+    c0: '#d5d0c2', c1: '#c2bba6', c2: '#a39a80', outline: '#6e6650', shadeC: '#5c543f',
+    inside: '<path d="M40 140 L200 140" stroke="#a39a80" stroke-width="5" opacity="0.7"/>',
+    extra: '<path d="M44 132 L68 132 L64 176 L40 176 Z" fill="#f5b81e" opacity="0.85"/>' +
+      '<path d="M172 132 L196 132 L200 176 L176 176 Z" fill="#f5b81e" opacity="0.85"/>' +
+      '<circle cx="92" cy="156" r="5" fill="#6e6650"/><circle cx="148" cy="156" r="5" fill="#6e6650"/>' +
+      '<path d="M24 196 L216 196" stroke="#8a8266" stroke-width="6" stroke-linecap="round" opacity="0.7"/>',
+    hl: [76, 140, 26, 8, 0, 0.24]
+  });
+
+  // sitecabin — L490 Splitworks Gate (portable site cabin on skids)
+  SVG.sitecabin = floorStd5({
+    d: floorRR(36, 62, 168, 122, 10),
+    c0: '#fdf6e0', c1: '#f2e3c2', c2: '#ddc491', outline: '#8a7648', shadeC: '#6e5c36',
+    inside: '<path d="M36 96 L204 96 M36 150 L204 150" stroke="#d9c491" stroke-width="5" opacity="0.6"/>',
+    extra: '<path d="M28 62 L212 62 L204 44 L36 44 Z" fill="#c0453e" stroke="#7e2a24" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(56, 108, 40, 56, 6) + '" fill="#7ec3ee" stroke="#8a7648" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M76 108 L76 164 M56 136 L96 136" stroke="#8a7648" stroke-width="3.5"/>' +
+      '<path d="' + floorRR(140, 104, 44, 80, 6) + '" fill="#b57f36" stroke="#7c4f16" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<circle cx="176" cy="146" r="4" fill="#5a4632"/>' +
+      '<path d="M132 184 L192 184 L192 196 L132 196 Z" fill="#96a3ab" stroke="#5a6b75" stroke-width="4"/>' +
+      '<path d="M44 196 L196 196" stroke="#5a4632" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="' + floorRR(104, 66, 32, 22, 5) + '" fill="#e8f4fa" stroke="#8a7648" stroke-width="4" stroke-linejoin="round"/>',
+    hl: [70, 76, 26, 10, -18, 0.24]
+  });
+
+  // ---- Ferry Pier 18-22: beach & tide pools ----
+  // beachball — L411 Ferry Dock (big beach ball, curved colour panels)
+  SVG.beachball = floorStd5({
+    d: floorCirc(120, 122, 84),
+    c0: '#fdf6e0', c1: '#f7ecd2', c2: '#ecdcae', outline: '#a8895a', shadeC: '#8a6f42',
+    inside: '<path d="M120 38 Q84 84 88 122 Q84 160 120 206 Q100 122 120 38 Z" fill="#f26d6d" opacity="0.9"/>' +
+      '<path d="M120 38 Q156 84 152 122 Q156 160 120 206 Q140 122 120 38 Z" fill="#4f9fd8" opacity="0.9"/>' +
+      '<path d="M44 84 Q120 116 196 84 Q188 108 176 118 Q120 92 64 118 Q52 108 44 84 Z" fill="#ffd94d" opacity="0.9"/>',
+    extra: '<circle cx="120" cy="40" r="10" fill="#ffffff" stroke="#a8895a" stroke-width="4"/>',
+    hl: [84, 74, 26, 14, -24, 0.3]
+  });
+
+  // sunglasses — L412 Mystery Pier (round shades, twin ring lenses)
+  SVG.sunglasses = floorStd5({
+    d: floorRingD(82, 118, 42, 31) + ' ' + floorRingD(158, 118, 42, 31),
+    c0: '#7ec3ee', c1: '#4f9fd8', c2: '#2f7fc4', outline: '#173f63', shadeC: '#1a4870',
+    inside: '',
+    extra: '<path d="M112 104 Q120 96 128 104" stroke="#173f63" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M44 96 L22 74 M196 96 L218 74" stroke="#173f63" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M62 100 L92 132 M146 100 L176 132" stroke="#ffffff" stroke-width="7" opacity="0.4" stroke-linecap="round"/>' +
+      '<path d="M40 118 A42 42 0 0 1 124 118" fill="none" stroke="#e2486b" stroke-width="7" opacity="0.9"/>' +
+      '<path d="M116 118 A42 42 0 0 1 200 118" fill="none" stroke="#e2486b" stroke-width="7" opacity="0.9"/>',
+    hl: [70, 96, 13, 8, -24, 0.3]
+  });
+
+  // sunhat — L413 Tandem Pier (wide-brim sun hat with a ribbon band)
+  SVG.sunhat = floorStd5({
+    d: 'M78 108 Q78 52 120 52 Q162 52 162 108 Z',
+    c0: '#f7e3ac', c1: '#eecf8d', c2: '#e0b95e', outline: '#96702f', shadeC: '#7c5c24',
+    inside: '',
+    behind: '<ellipse cx="120" cy="116" rx="98" ry="30" fill="#f2d894" stroke="#96702f" stroke-width="5"/>',
+    extra: '<path d="M76 100 Q120 116 164 100 L166 114 Q120 130 74 114 Z" fill="#e2486b" stroke="#8e2440" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M164 104 Q186 96 192 108 Q186 120 166 116 Z" fill="#f26d8d" stroke="#8e2440" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="120" cy="118" rx="98" ry="30" fill="none" stroke="#d9b96a" stroke-width="3" opacity="0.6"/>',
+    hl: [100, 70, 20, 11, -24, 0.3]
+  });
+
+  // beachtowel — L414 Heavy Haul (wavy striped towel with fringe)
+  (function () {
+    let fringe = '';
+    for (let x = 52; x <= 188; x += 12) fringe += '<path d="M' + x + ' 182 L' + x + ' 198" stroke="#2b6ea8" stroke-width="5" stroke-linecap="round"/>';
+    SVG.beachtowel = floorStd5({
+      d: floorSmoothClosed([[56, 52], [184, 44], [196, 108], [188, 178], [56, 186], [44, 112]]),
+      c0: '#a8d8f0', c1: '#7ec3ee', c2: '#4f9fd8', outline: '#2b6ea8', shadeC: '#1f5585',
+      inside: '<path d="M50 84 Q120 70 192 78 M48 118 Q120 104 194 112 M50 150 Q120 138 190 146" stroke="#ffffff" stroke-width="11" fill="none" opacity="0.65"/>',
+      extra: fringe,
+      hl: [84, 70, 28, 11, -14, 0.26]
+    });
+  })();
+
+  // lifeguardchair — L415 Pier Finale (tall chair, steps, backrest sign disc)
+  (function () {
+    const leg = (x0, x1) => '<path d="M' + x0 + ' 118 L' + x1 + ' 208" stroke="#b57f36" stroke-width="11" stroke-linecap="round"/>';
+    SVG.lifeguardchair = floorStd5({
+      d: 'M76 36 L164 36 L164 112 L76 112 Z',
+      c0: '#fdf6e0', c1: '#f2e3c2', c2: '#ddc491', outline: '#8a6f42', shadeC: '#6e5a30',
+      inside: '<path d="M88 52 L88 96 M110 52 L110 96 M132 52 L132 96 M152 52 L152 96" stroke="#d9c491" stroke-width="6" opacity="0.7"/>',
+      behind: leg(84, 66) + leg(156, 174) +
+        '<path d="M74 152 L166 152 M68 182 L172 182" stroke="#b57f36" stroke-width="9" stroke-linecap="round"/>',
+      extra: '<path d="' + floorRR(64, 106, 112, 18, 8) + '" fill="#c0453e" stroke="#7e2a24" stroke-width="5" stroke-linejoin="round"/>' +
+        '<circle cx="120" cy="74" r="17" fill="#e2486b" stroke="#8e2440" stroke-width="4.5"/>' +
+        '<path d="M120 62 L120 86 M108 74 L132 74" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>' +
+        '<path d="M84 132 L60 132 M156 132 L180 132" stroke="#b57f36" stroke-width="8" stroke-linecap="round"/>',
+      hl: [94, 52, 22, 10, -18, 0.26]
+    });
+  })();
+
+  // coral — L431 Ferry Dock (plump branching coral with polyp dots)
+  (function () {
+    const branch = (d, w) => '<path d="' + d + '" stroke="#e86a92" stroke-width="' + w + '" fill="none" stroke-linecap="round"/>';
+    SVG.coral = floorStd5({
+      d: floorSmoothClosed([[92, 208], [88, 150], [66, 118], [72, 84], [96, 96], [104, 58], [120, 88], [138, 48], [152, 84], [174, 70], [176, 112], [156, 142], [150, 208]]),
+      c0: '#ffb3c8', c1: '#f78fb0', c2: '#e86a92', outline: '#b84a72', shadeC: '#9c3a5e',
+      inside: '<circle cx="100" cy="120" r="4" fill="#ffd9e4"/><circle cx="130" cy="100" r="4" fill="#ffd9e4"/><circle cx="150" cy="140" r="4" fill="#ffd9e4"/><circle cx="112" cy="168" r="4" fill="#ffd9e4"/><circle cx="140" cy="180" r="3.4" fill="#ffd9e4"/>',
+      extra: branch('M96 130 Q84 108 74 96', 9) + branch('M138 120 Q156 100 168 96', 9) +
+        '<path d="M84 210 L156 210" stroke="#b84a72" stroke-width="8" stroke-linecap="round"/>',
+      hl: [102, 130, 20, 14, -24, 0.26]
+    });
+  })();
+
+  // anemone — L432 Mystery Pier (plump tentacle crown on a soft mound)
+  (function () {
+    let tents = '';
+    const tips = [[64, 96], [82, 70], [106, 56], [134, 56], [158, 70], [176, 96], [70, 122], [170, 122]];
+    for (const t of tips) {
+      tents += '<path d="M120 128 Q' + ((120 + t[0]) / 2 + (t[0] < 120 ? -8 : 8)) + ' ' + ((128 + t[1]) / 2) + ' ' + t[0] + ' ' + t[1] + '" stroke="#c39bd3" stroke-width="17" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="' + t[0] + '" cy="' + t[1] + '" r="10" fill="#e3d0f2" stroke="#7d4f96" stroke-width="3.5"/>';
+    }
+    SVG.anemone = floorStd5({
+      d: floorSmoothClosed([[76, 206], [74, 150], [96, 128], [144, 128], [166, 150], [164, 206]]),
+      c0: '#b39ddb', c1: '#9575cd', c2: '#7556ad', outline: '#4c3480', shadeC: '#3d2a68',
+      inside: '<ellipse cx="120" cy="140" rx="20" ry="9" fill="#e3d0f2" opacity="0.8"/>',
+      behind: tents,
+      extra: '',
+      hl: [98, 162, 22, 12, -24, 0.26]
+    });
+  })();
+
+  // clownfish — L433 Tandem Pier (plump clownfish, two white bands, friendly eye)
+  SVG.clownfish = floorStd5({
+    d: floorSmoothClosed([[52, 120], [76, 78], [128, 62], [172, 82], [186, 120], [172, 158], [128, 178], [76, 162]]),
+    c0: '#ffb066', c1: '#ff8a3c', c2: '#f06818', outline: '#9c4d0e', shadeC: '#822f08',
+    inside: '<path d="M104 66 Q92 120 104 174" stroke="#ffffff" stroke-width="17" fill="none" opacity="0.95"/>' +
+      '<path d="M150 74 Q140 120 150 166" stroke="#ffffff" stroke-width="12" fill="none" opacity="0.95"/>' +
+      '<path d="M104 66 Q92 120 104 174 M150 74 Q140 120 150 166" stroke="#9c4d0e" stroke-width="3" fill="none" opacity="0.35"/>',
+    extra: '<path d="M54 120 L28 92 Q20 120 28 148 Z" fill="#ff8a3c" stroke="#9c4d0e" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M112 64 Q126 40 148 46 Q138 64 124 68 Z" fill="#ff9d5c" stroke="#9c4d0e" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="82" cy="106" r="7" fill="#26262b"/><circle cx="84" cy="103" r="2.4" fill="#ffffff"/>' +
+      '<path d="M66 128 Q74 134 84 132" stroke="#9c4d0e" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    hl: [110, 84, 26, 12, -24, 0.3]
+  });
+
+  // sponge — L434 Heavy Haul (plump sea sponge with pores and tube openings)
+  SVG.sponge = floorStd5({
+    d: floorSmoothClosed([[70, 200], [58, 130], [72, 74], [104, 48], [142, 52], [168, 84], [176, 140], [166, 200]]),
+    c0: '#ffe066', c1: '#ffd93c', c2: '#f0b81e', outline: '#a87414', shadeC: '#96690e',
+    inside: '<circle cx="94" cy="104" r="7" fill="#d99a1e" opacity="0.7"/><circle cx="136" cy="88" r="5.4" fill="#d99a1e" opacity="0.7"/><circle cx="148" cy="136" r="7" fill="#d99a1e" opacity="0.7"/><circle cx="102" cy="156" r="5.4" fill="#d99a1e" opacity="0.7"/><circle cx="126" cy="178" r="4.6" fill="#d99a1e" opacity="0.65"/><circle cx="82" cy="140" r="4.2" fill="#d99a1e" opacity="0.6"/>',
+    extra: '<ellipse cx="100" cy="52" rx="13" ry="8" fill="#c98f14" stroke="#a87414" stroke-width="3.5"/>' +
+      '<ellipse cx="146" cy="62" rx="10" ry="6.5" fill="#c98f14" stroke="#a87414" stroke-width="3.5"/>',
+    hl: [92, 92, 24, 14, -24, 0.28]
+  });
+
+  // mantaray — L435 Pier Finale (wide wings from above, horns, whip tail, kind eyes)
+  SVG.mantaray = floorStd5({
+    d: floorSmoothClosed([[120, 52], [168, 66], [216, 108], [222, 128], [168, 138], [140, 168], [120, 176], [100, 168], [72, 138], [18, 128], [24, 108], [72, 66]]),
+    c0: '#7d94a8', c1: '#5f7a90', c2: '#42596c', outline: '#2b3d4d', shadeC: '#22303c',
+    inside: '<circle cx="86" cy="100" r="5" fill="#dfe9f0" opacity="0.5"/><circle cx="150" cy="92" r="4.2" fill="#dfe9f0" opacity="0.5"/><circle cx="168" cy="118" r="3.6" fill="#dfe9f0" opacity="0.45"/><circle cx="66" cy="120" r="3.6" fill="#dfe9f0" opacity="0.45"/>',
+    extra: '<path d="M104 54 Q96 34 82 32 M136 54 Q144 34 158 32" stroke="#2b3d4d" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M120 176 Q132 206 112 224" stroke="#2b3d4d" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="104" cy="76" r="5.4" fill="#1d2833"/><circle cx="136" cy="76" r="5.4" fill="#1d2833"/>' +
+      '<path d="M110 92 Q120 98 130 92" stroke="#1d2833" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    hl: [88, 84, 28, 12, -24, 0.26]
+  });
+
+  // clam — L451 Ferry Dock (open clam, ridged shells, soft inner glow, no pearl)
+  SVG.clam = floorStd5({
+    d: 'M48 168 Q44 108 92 88 L148 88 Q196 108 192 168 Q196 196 160 200 L80 200 Q44 196 48 168 Z',
+    c0: '#cbb8dd', c1: '#b39ddb', c2: '#9575cd', outline: '#5e4390', shadeC: '#4c3480',
+    inside: '<path d="M76 188 Q84 128 106 102 M120 196 L120 98 M164 188 Q156 128 134 102" stroke="#8a6bb8" stroke-width="5" fill="none" opacity="0.6"/>' +
+      '<ellipse cx="120" cy="168" rx="40" ry="18" fill="#f6e8f7" opacity="0.75"/>',
+    extra: '<path d="M58 92 Q120 22 182 92 Q148 66 120 68 Q92 66 58 92 Z" fill="#d9c8ec" stroke="#5e4390" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M84 62 Q120 34 156 62" stroke="#8a6bb8" stroke-width="4" fill="none" opacity="0.6"/>',
+    hl: [88, 130, 26, 13, -24, 0.26]
+  });
+
+  // scallop — L452 Mystery Pier (fan shell with ridges and hinge ears)
+  (function () {
+    let ridges = '';
+    for (let i = -3; i <= 3; i++) {
+      const a = -Math.PI / 2 + i * 0.26;
+      const x = 120 + 62 * Math.cos(a), y = 128 + 62 * Math.sin(a);
+      ridges += '<path d="M120 168 L' + x.toFixed(0) + ' ' + y.toFixed(0) + '" stroke="#d98a68" stroke-width="5" opacity="0.6"/>';
+    }
+    SVG.scallop = floorStd5({
+      d: 'M120 172 Q56 158 48 104 Q44 56 92 44 Q120 36 148 44 Q196 56 192 104 Q184 158 120 172 Z',
+      c0: '#ffb59d', c1: '#ff9d78', c2: '#f2814f', outline: '#b3502a', shadeC: '#96400e',
+      inside: ridges,
+      extra: '<path d="M84 168 L64 190 Q60 198 70 198 L96 196 Z" fill="#f2814f" stroke="#b3502a" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M156 168 L176 190 Q180 198 170 198 L144 196 Z" fill="#f2814f" stroke="#b3502a" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="' + floorRR(102, 168, 36, 18, 8) + '" fill="#e8734a" stroke="#b3502a" stroke-width="4" stroke-linejoin="round"/>',
+      hl: [92, 76, 26, 13, -24, 0.28]
+    });
+  })();
+
+  // oyster — L453 Tandem Pier (rough half-open oyster, layered rims, no pearl)
+  SVG.oyster = floorStd5({
+    d: floorSmoothClosed([[58, 150], [52, 104], [76, 66], [118, 52], [162, 62], [186, 96], [184, 146], [158, 182], [104, 192], [70, 178]]),
+    c0: '#b8b0c4', c1: '#9d92b0', c2: '#7e7394', outline: '#554c66', shadeC: '#453e54',
+    inside: '<path d="' + floorSmoothClosed([[76, 142], [74, 106], [94, 78], [120, 70], [150, 78], [166, 106], [162, 142], [140, 166], [102, 170], [82, 160]]) + '" fill="#e9e2f2" opacity="0.8"/>' +
+      '<path d="' + floorSmoothClosed([[92, 138], [94, 112], [110, 94], [128, 90], [146, 100], [150, 124], [140, 146], [116, 152], [98, 148]]) + '" fill="#f7f0e6" opacity="0.9"/>',
+    extra: '<path d="M64 168 Q120 190 178 166" stroke="#554c66" stroke-width="6" fill="none" opacity="0.6"/>',
+    hl: [92, 92, 24, 12, -24, 0.26]
+  });
+
+  // mussel — L454 Heavy Haul (fan of three glossy mussel shells)
+  (function () {
+    const shell = (cx, cy, ang, len, wid, fill, out) =>
+      '<path d="M0 ' + (-len) + ' Q' + wid + ' ' + (-len * 0.4) + ' ' + (wid * 0.55) + ' ' + (len * 0.25) + ' Q0 ' + (len * 0.5) + ' ' + (-wid * 0.55) + ' ' + (len * 0.25) + ' Q' + (-wid) + ' ' + (-len * 0.4) + ' 0 ' + (-len) + ' Z" transform="translate(' + cx + ' ' + cy + ') rotate(' + ang + ')" fill="' + fill + '" stroke="' + out + '" stroke-width="4.5" stroke-linejoin="round"/>';
+    SVG.mussel = floorStd5({
+      d: floorSmoothClosed([[96, 190], [88, 140], [104, 108], [136, 108], [152, 140], [144, 190]]),
+      c0: '#4a6b8a', c1: '#38536e', c2: '#273c50', outline: '#182836', shadeC: '#101c26',
+      inside: '<path d="M104 128 Q120 118 136 128" stroke="#7ea6c9" stroke-width="4" fill="none" opacity="0.6"/>',
+      behind: shell(86, 158, -32, 74, 27, '#42596c', '#182836') + shell(154, 158, 32, 74, 27, '#42596c', '#182836'),
+      extra: shell(120, 168, 0, 92, 32, '#5f7a90', '#182836') +
+        '<path d="M104 196 Q120 186 136 196" stroke="#8a6f42" stroke-width="5" fill="none" stroke-linecap="round"/>',
+      hl: [106, 128, 13, 18, 0, 0.3]
+    });
+  })();
+
+  // swordfish — L455 Pier Finale (long flat bill, big dorsal, friendly eye)
+  SVG.swordfish = floorStd5({
+    d: floorSmoothClosed([[86, 104], [128, 78], [176, 88], [196, 112], [176, 148], [128, 162], [88, 140]]),
+    c0: '#7ea6c9', c1: '#5b84c4', c2: '#3f66a3', outline: '#274a7c', shadeC: '#1f3a63',
+    inside: '<path d="M96 138 Q140 150 182 122 Q170 156 128 162 Q100 156 96 138 Z" fill="#e8f1fa" opacity="0.75"/>',
+    extra: '<path d="M86 110 L14 118 Q8 120 14 124 L86 128 Z" fill="#a8c4de" stroke="#274a7c" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M124 80 Q132 44 158 38 Q156 68 142 84 Z" fill="#5b84c4" stroke="#274a7c" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M188 96 L210 66 Q216 96 210 128 L188 142 Q198 118 188 96 Z" fill="#5b84c4" stroke="#274a7c" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M118 158 Q124 178 142 182 Q136 162 128 154 Z" fill="#5b84c4" stroke="#274a7c" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="102" cy="106" r="6.4" fill="#1d2c42"/><circle cx="104" cy="103" r="2.2" fill="#ffffff"/>' +
+      '<path d="M84 124 Q92 130 100 128" stroke="#274a7c" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    hl: [120, 94, 26, 10, -18, 0.28]
+  });
+
+  // tidepool — L471 Ferry Dock (rock ring pool, ripples and pebbles)
+  SVG.tidepool = floorStd5({
+    d: floorRingD(120, 122, 88, 58),
+    c0: '#a39a8d', c1: '#8a7f70', c2: '#6e6355', outline: '#4c4438', shadeC: '#3d372d',
+    inside: '',
+    extra: '<ellipse cx="120" cy="122" rx="57" ry="57" fill="#7ec3ee"/>' +
+      '<ellipse cx="120" cy="122" rx="57" ry="57" fill="none" stroke="#4f9fd8" stroke-width="4"/>' +
+      '<path d="M88 106 Q104 96 120 106 M96 140 Q114 130 132 140 M118 92 Q132 84 146 92" stroke="#dff3fd" stroke-width="5" fill="none" opacity="0.85" stroke-linecap="round"/>' +
+      '<circle cx="98" cy="126" r="7" fill="#f78fb0" stroke="#b84a72" stroke-width="3"/>' +
+      '<circle cx="146" cy="118" r="5.4" fill="#ffd166" stroke="#b57f14" stroke-width="3"/>' +
+      '<path d="M128 148 Q140 138 152 148 Q140 156 128 148 Z" fill="#58b368" stroke="#256b2c" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="52" cy="80" r="10" fill="#8a7f70" stroke="#4c4438" stroke-width="3.5"/><circle cx="192" cy="168" r="12" fill="#8a7f70" stroke="#4c4438" stroke-width="3.5"/>',
+    hl: [76, 62, 20, 10, -24, 0.24]
+  });
+
+  // shrimp — L472 Mystery Pier (curled shrimp, segment bands, long antennae)
+  (function () {
+    const pts = [];
+    for (let i = 0; i <= 12; i++) { const a = Math.PI * (0.75 - 1.5 * i / 12); pts.push(floorPolar(120, 118, 74, a)); }
+    for (let i = 12; i >= 0; i--) { const a = Math.PI * (0.75 - 1.5 * i / 12); pts.push(floorPolar(120, 118, 40, a)); }
+    let bands = '';
+    for (let i = 1; i <= 4; i++) {
+      const a = Math.PI * (0.75 - 1.5 * i / 6.5);
+      const p0 = floorPolar(120, 118, 42, a), p1 = floorPolar(120, 118, 72, a);
+      bands += '<path d="M' + p0[0].toFixed(0) + ' ' + p0[1].toFixed(0) + ' L' + p1[0].toFixed(0) + ' ' + p1[1].toFixed(0) + '" stroke="#d95a1c" stroke-width="5" opacity="0.55"/>';
+    }
+    SVG.shrimp = floorStd5({
+      d: floorSmoothClosed(pts),
+      c0: '#ffb59d', c1: '#ff8a5c', c2: '#f06818', outline: '#b34a0c', shadeC: '#96400e',
+      inside: bands,
+      extra: '<path d="M52 78 Q20 40 8 44 Q30 66 40 96 Z" fill="#ff9d78" stroke="#b34a0c" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M58 66 Q40 22 18 12 M66 60 Q58 14 40 2" stroke="#e8734a" stroke-width="4.5" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="62" cy="88" r="6.4" fill="#26262b"/><circle cx="64" cy="85" r="2.2" fill="#ffffff"/>' +
+        '<path d="M96 178 Q100 196 92 206 M116 182 Q122 198 116 208 M136 176 Q144 190 140 202" stroke="#e8734a" stroke-width="5" fill="none" stroke-linecap="round"/>',
+      hl: [140, 70, 20, 11, -24, 0.28]
+    });
+  })();
+
+  // angelfish — L473 Tandem Pier (round disc fish, dark bands, flowing fins)
+  SVG.angelfish = floorStd5({
+    d: floorSmoothClosed([[120, 52], [158, 74], [170, 118], [152, 162], [120, 178], [88, 162], [70, 118], [82, 74]]),
+    c0: '#ffe066', c1: '#ffd93c', c2: '#f0b81e', outline: '#a87414', shadeC: '#96690e',
+    inside: '<path d="M104 56 Q94 118 104 174" stroke="#3a3e42" stroke-width="13" fill="none" opacity="0.8"/>' +
+      '<path d="M138 60 Q148 118 136 172" stroke="#3a3e42" stroke-width="10" fill="none" opacity="0.8"/>',
+    extra: '<path d="M96 56 Q104 22 138 16 Q132 44 118 56 Z" fill="#ffd93c" stroke="#a87414" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M92 168 Q92 204 118 216 M140 170 Q146 202 128 218" stroke="#e8a81c" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M70 108 L44 92 Q38 118 46 140 L72 132 Z" fill="#ffd93c" stroke="#a87414" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="140" cy="100" r="6.6" fill="#26262b"/><circle cx="142" cy="97" r="2.2" fill="#ffffff"/>' +
+      '<path d="M156 122 Q150 130 142 130" stroke="#a87414" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+    hl: [96, 76, 22, 12, -24, 0.28]
+  });
+
+  // poolnet — L474 Heavy Haul (small round hand net on a pole)
+  SVG.poolnet = floorStd5({
+    d: floorCirc(96, 92, 56),
+    c0: '#dff3fd', c1: '#bde2f7', c2: '#93ccef', outline: '#2b6ea8', shadeC: '#1f5585', shadeOp: 0.14,
+    inside: '<path d="M52 62 L140 122 M52 122 L140 62 M66 48 L126 136 M126 48 L66 136 M96 36 L96 148 M40 92 L152 92" stroke="#7ab5dd" stroke-width="3.5" opacity="0.8"/>',
+    extra: '<circle cx="96" cy="92" r="56" fill="none" stroke="#b57f36" stroke-width="9"/>' +
+      '<path d="M140 132 L204 204" stroke="#b57f36" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M196 196 L212 212" stroke="#7c4f16" stroke-width="13" stroke-linecap="round"/>',
+    hl: [72, 62, 22, 11, -24, 0.3]
+  });
+
+  // sanddollar — L475 Pier Finale (flat disc with a five-petal flower)
+  (function () {
+    let petals = '';
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+      const x = 120 + 30 * Math.cos(a), y = 122 + 30 * Math.sin(a);
+      petals += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="11" ry="19" transform="rotate(' + ((a * 180 / Math.PI) + 90) + ' ' + x.toFixed(0) + ' ' + y.toFixed(0) + ')" fill="none" stroke="#b3a284" stroke-width="4.5"/>';
+    }
+    SVG.sanddollar = floorStd5({
+      d: floorCirc(120, 122, 80),
+      c0: '#fdfaf2', c1: '#f3ecd9', c2: '#e2d5b3', outline: '#a8946e', shadeC: '#8a7648',
+      inside: petals + '<circle cx="120" cy="122" r="7" fill="none" stroke="#b3a284" stroke-width="4"/>' +
+        '<circle cx="76" cy="84" r="2.6" fill="#c9b98f"/><circle cx="168" cy="96" r="2.6" fill="#c9b98f"/><circle cx="98" cy="168" r="2.6" fill="#c9b98f"/><circle cx="150" cy="162" r="2.2" fill="#c9b98f"/>',
+      extra: '',
+      hl: [88, 76, 28, 13, -24, 0.3]
+    });
+  })();
+
+  // driftwood — L491 Ferry Dock (weathered bent log with grain and a stub)
+  SVG.driftwood = floorStd5({
+    d: floorSmoothClosed([[36, 148], [52, 108], [104, 84], [168, 76], [204, 92], [200, 118], [150, 128], [96, 140], [58, 162]]),
+    c0: '#cbb99e', c1: '#b3a284', c2: '#96835f', outline: '#665739', shadeC: '#54452c',
+    inside: '<path d="M52 132 Q110 106 186 102 M66 148 Q118 126 176 120" stroke="#96835f" stroke-width="4.5" fill="none" opacity="0.65"/>',
+    extra: '<path d="M128 82 L142 48 Q144 40 152 44 L162 50 Q168 54 162 62 L146 84 Z" fill="#b3a284" stroke="#665739" stroke-width="4" stroke-linejoin="round"/>' +
+      '<ellipse cx="42" cy="128" rx="11" ry="19" transform="rotate(24 42 128)" fill="#e2d5b3" stroke="#665739" stroke-width="4"/>' +
+      '<ellipse cx="42" cy="128" rx="5" ry="9" transform="rotate(24 42 128)" fill="none" stroke="#96835f" stroke-width="3"/>',
+    hl: [90, 96, 26, 10, -16, 0.26]
+  });
+
+  // beachspade — L492 Mystery Pier (chunky spade with a D-grip)
+  SVG.beachspade = floorStd5({
+    d: 'M84 108 L156 108 L150 168 Q146 204 120 208 Q94 204 90 168 Z',
+    c0: '#ffcf5c', c1: '#ffb52e', c2: '#eda011', outline: '#a87414', shadeC: '#96690e',
+    inside: '<path d="M104 122 L102 178 M136 122 L138 178" stroke="#e8a81c" stroke-width="4.5" opacity="0.55"/>',
+    extra: '<path d="M120 108 L120 66" stroke="#c0453e" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M96 34 L144 34 L144 52 Q144 66 130 66 L110 66 Q96 66 96 52 Z" fill="none" stroke="#c0453e" stroke-width="10" stroke-linejoin="round"/>' +
+      '<path d="M84 108 L156 108 L156 94 L84 94 Z" fill="#e2486b" stroke="#8e2440" stroke-width="4" stroke-linejoin="round"/>',
+    hl: [102, 128, 18, 12, -24, 0.28]
+  });
+
+  // sandpail — L493 Tandem Pier (plain pail, smooth sand dome, NO turrets by the castle ban)
+  SVG.sandpail = floorStd5({
+    d: 'M64 96 L176 96 L166 190 Q164 204 150 204 L90 204 Q76 204 74 190 Z',
+    c0: '#7ec3ee', c1: '#4f9fd8', c2: '#2f7fc4', outline: '#1f5585', shadeC: '#1a4870',
+    inside: '<path d="M70 140 L170 140" stroke="#2b6ea8" stroke-width="5" opacity="0.5"/>',
+    extra: '<path d="M64 96 Q120 40 176 96 Z" fill="#f2d894" stroke="#c9a44e" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(58, 88, 124, 18, 9) + '" fill="#e2486b" stroke="#8e2440" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M66 92 Q120 30 174 92" stroke="#8e2440" stroke-width="7" fill="none" stroke-linecap="round"/>',
+    hl: [92, 124, 24, 13, -24, 0.26]
+  });
+
+  // swimring — L494 Heavy Haul (striped ring floatie)
+  (function () {
+    let bands = '';
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      const p0 = floorPolar(120, 122, 37, a), p1 = floorPolar(120, 122, 79, a);
+      bands += '<path d="M' + p0[0].toFixed(0) + ' ' + p0[1].toFixed(0) + ' L' + p1[0].toFixed(0) + ' ' + p1[1].toFixed(0) + '" stroke="#e2486b" stroke-width="17" opacity="0.85"/>';
+    }
+    SVG.swimring = floorStd5({
+      d: floorRingD(120, 122, 80, 36),
+      c0: '#ffffff', c1: '#fdf6ec', c2: '#f0dfc6', outline: '#b8935c', shadeC: '#a8895a',
+      inside: bands,
+      extra: '',
+      hl: [84, 66, 20, 10, -30, 0.3]
+    });
+  })();
+
+  // snorkelmask — L495 Pier Finale (wide dive mask with a curving snorkel)
+  SVG.snorkelmask = floorStd5({
+    d: floorSmoothClosed([[52, 84], [188, 84], [196, 118], [178, 158], [138, 168], [120, 152], [102, 168], [62, 158], [44, 118]]),
+    c0: '#5ec8c0', c1: '#35ada6', c2: '#1f8a86', outline: '#146662', shadeC: '#0f4f4c',
+    inside: '<path d="' + floorSmoothClosed([[66, 96], [174, 96], [180, 116], [164, 144], [134, 150], [120, 136], [106, 150], [76, 144], [60, 116]]) + '" fill="#bde8f7" opacity="0.95"/>' +
+      '<path d="M84 104 L128 140 M108 98 L152 134" stroke="#ffffff" stroke-width="8" opacity="0.55" stroke-linecap="round"/>',
+    extra: '<path d="M188 92 Q214 88 212 58 L212 40" stroke="#f26d8d" stroke-width="12" fill="none" stroke-linecap="round"/>' +
+      '<path d="' + floorRR(200, 24, 24, 20, 7) + '" fill="#e2486b" stroke="#8e2440" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M52 100 L28 92 M188 100 L204 96" stroke="#146662" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M212 108 Q226 130 214 150" stroke="#f26d8d" stroke-width="9" fill="none" stroke-linecap="round"/>',
+    hl: [86, 96, 26, 11, -24, 0.28]
+  });
+
+  // ---- Old Town 18-22: parlour & music room ----
+  // uprightpiano — L416 Lost & Found (parlour upright, keys strip, blank music sheet)
+  (function () {
+    let keys = '';
+    for (let x = 66; x <= 162; x += 12) keys += '<path d="M' + x + ' 138 L' + x + ' 152" stroke="#33373c" stroke-width="5"/>';
+    SVG.uprightpiano = floorStd5({
+      d: floorRR(48, 40, 144, 164, 10),
+      c0: '#9a6a42', c1: '#7c4f16', c2: '#5f3a0e', outline: '#3d2408', shadeC: '#2e1c05',
+      inside: '<path d="M48 84 L192 84" stroke="#5f3a0e" stroke-width="5" opacity="0.7"/>',
+      extra: '<path d="' + floorRR(88, 52, 64, 30, 4) + '" fill="#fdfaf2" stroke="#3d2408" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M96 62 L144 62 M96 70 L144 70" stroke="#b9c4c9" stroke-width="2.5"/>' +
+        '<path d="' + floorRR(56, 128, 128, 28, 5) + '" fill="#fdfaf2" stroke="#3d2408" stroke-width="4" stroke-linejoin="round"/>' + keys +
+        '<path d="M56 168 L184 168" stroke="#3d2408" stroke-width="5" opacity="0.7"/>' +
+        '<circle cx="92" cy="186" r="6" fill="#c9a44e" stroke="#3d2408" stroke-width="3"/><circle cx="148" cy="186" r="6" fill="#c9a44e" stroke="#3d2408" stroke-width="3"/>' +
+        '<path d="M64 196 L64 210 M176 196 L176 210" stroke="#3d2408" stroke-width="8" stroke-linecap="round"/>',
+      hl: [76, 62, 26, 11, -18, 0.22]
+    });
+  })();
+
+  // musicbox — L417 Smooth Turns (open music box, heart finial on a stem)
+  SVG.musicbox = floorStd5({
+    d: floorRR(52, 118, 136, 76, 12),
+    c0: '#c98d5f', c1: '#a8743c', c2: '#845723', outline: '#54401f', shadeC: '#42300f',
+    inside: '<path d="M52 148 L188 148" stroke="#845723" stroke-width="4.5" opacity="0.55"/>',
+    behind: '<path d="M60 118 L52 52 Q51 40 64 40 L176 40 Q189 40 188 52 L180 118 Z" fill="#e8c98d" stroke="#54401f" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M72 56 L168 56 L164 104 L76 104 Z" fill="#f7e8c4"/>',
+    extra: '<path d="M120 118 L120 88" stroke="#c9a44e" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M120 66 Q104 48 92 60 Q82 70 92 84 Q102 96 120 90 Q138 96 148 84 Q158 70 148 60 Q136 48 120 66 Z" fill="#e2486b" stroke="#8e2440" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M188 140 L204 132 L204 152 L188 160 Z" fill="#c9a44e" stroke="#7c5c24" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="120" cy="168" r="7" fill="#c9a44e" stroke="#54401f" stroke-width="3.5"/>' +
+      '<path d="M66 194 L174 194" stroke="#54401f" stroke-width="6" stroke-linecap="round" opacity="0.7"/>',
+    hl: [80, 132, 26, 11, -24, 0.24]
+  });
+
+  // metronome — L418 Scattered Streets (pyramid body, swinging pendulum)
+  SVG.metronome = floorStd5({
+    d: 'M84 44 L156 44 L178 204 L62 204 Z',
+    c0: '#b57f36', c1: '#96602a', c2: '#75501e', outline: '#4a2f0c', shadeC: '#3a2408',
+    inside: '<path d="M104 66 L100 182 M136 66 L140 182 M98 96 L142 96 M94 128 L146 128 M90 160 L150 160" stroke="#75501e" stroke-width="4" opacity="0.55"/>',
+    extra: '<path d="M120 56 L146 176" stroke="#5a4632" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="' + floorRR(136, 108, 20, 26, 6) + '" fill="#c9a44e" stroke="#4a2f0c" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<circle cx="120" cy="52" r="6" fill="#5a4632"/>' +
+      '<path d="M84 44 Q120 30 156 44 L156 54 Q120 42 84 54 Z" fill="#8a5a2a" stroke="#4a2f0c" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M56 204 L184 204" stroke="#4a2f0c" stroke-width="7" stroke-linecap="round"/>',
+    hl: [98, 76, 16, 12, -24, 0.24]
+  });
+
+  // tambourine — L419 Bonus Breather (ring frame with jingle discs)
+  (function () {
+    let jingles = '';
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 + 0.3;
+      const p = floorPolar(120, 120, 66, a);
+      jingles += '<circle cx="' + p[0].toFixed(0) + '" cy="' + p[1].toFixed(0) + '" r="11" fill="#e8e2d2" stroke="#8a8266" stroke-width="3.5"/>' +
+        '<circle cx="' + p[0].toFixed(0) + '" cy="' + p[1].toFixed(0) + '" r="3.6" fill="#8a8266"/>';
+    }
+    SVG.tambourine = floorStd5({
+      d: floorRingD(120, 120, 78, 54),
+      c0: '#f28c5c', c1: '#ef7434', c2: '#d95a1c', outline: '#96400e', shadeC: '#7c3408',
+      inside: '',
+      extra: jingles +
+        '<path d="M120 42 A78 78 0 0 1 198 120" fill="none" stroke="#ffab73" stroke-width="6" opacity="0.7"/>',
+      hl: [80, 62, 16, 9, -30, 0.28]
+    });
+  })();
+
+  // harp — L420 Old Town Gate (gilded harp, strings inside the frame)
+  (function () {
+    let strings = '';
+    for (let i = 0; i < 7; i++) {
+      const x = 96 + i * 11;
+      strings += '<path d="M' + x + ' ' + (58 + i * 5) + ' L' + (x + 16) + ' 176" stroke="#f7e8c4" stroke-width="2.6" opacity="0.85"/>';
+    }
+    SVG.harp = floorStd5({
+      d: 'M84 30 Q150 22 176 62 Q196 94 178 130 Q158 172 148 196 L146 210 L96 210 L94 150 Q92 84 84 30 Z',
+      c0: '#f7cd63', c1: '#eab54e', c2: '#cf9425', outline: '#7a5410', shadeC: '#7a5410',
+      inside: strings,
+      clipExtra: '',
+      extra: '<path d="M84 30 Q150 22 176 62" fill="none" stroke="#c07f10" stroke-width="7" stroke-linecap="round"/>' +
+        '<path d="M82 210 L168 210" stroke="#7a5410" stroke-width="8" stroke-linecap="round"/>' +
+        '<circle cx="90" cy="52" r="6" fill="#b57f36"/><circle cx="88" cy="86" r="6" fill="#b57f36"/><circle cx="89" cy="120" r="6" fill="#b57f36"/>',
+      hl: [110, 60, 22, 11, -24, 0.3]
+    });
+  })();
+
+  // cello — L436 Lost & Found (figure-eight body, f-holes, neck and scroll, bow)
+  SVG.cello = floorStd5({
+    d: floorSmoothClosed([[120, 78], [152, 92], [146, 122], [160, 148], [150, 186], [120, 200], [90, 186], [80, 148], [94, 122], [88, 92]]),
+    c0: '#d98a4a', c1: '#c06a28', c2: '#9c4d0e', outline: '#5f3308', shadeC: '#4a2705',
+    inside: '<path d="M98 128 Q108 140 98 152 M142 128 Q132 140 142 152" stroke="#5f3308" stroke-width="4.5" fill="none" opacity="0.8"/>',
+    extra: '<path d="M112 80 L114 34 L126 34 L128 80 Z" fill="#7a4416" stroke="#4a2705" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="120" cy="26" r="9" fill="#7a4416" stroke="#4a2705" stroke-width="4"/>' +
+      '<path d="M96 138 L144 138" stroke="#4a2705" stroke-width="6"/>' +
+      '<path d="M120 92 L120 196" stroke="#f7e8c4" stroke-width="2.6" opacity="0.9"/>' +
+      '<path d="M120 200 L120 218" stroke="#4a2705" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M168 84 L186 190" stroke="#5a4632" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M172 96 L188 182" stroke="#e8e2d2" stroke-width="2.6" opacity="0.9"/>',
+    hl: [98, 108, 20, 12, -24, 0.28]
+  });
+
+  // banjo — L437 Smooth Turns (round drum body, long neck, peg head)
+  SVG.banjo = floorStd5({
+    d: floorCirc(102, 148, 58),
+    c0: '#fdfaf2', c1: '#f3ecd9', c2: '#e2d5b3', outline: '#8a6f42', shadeC: '#6e5a30',
+    inside: '<circle cx="102" cy="148" r="44" fill="none" stroke="#d9c491" stroke-width="4"/>',
+    extra: '<path d="M138 106 L188 30 L206 40 L152 118 Z" fill="#96602a" stroke="#54401f" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(182, 12, 30, 34, 9) + '" fill="#7c4f16" stroke="#54401f" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="189" cy="22" r="3.6" fill="#c9a44e"/><circle cx="203" cy="30" r="3.6" fill="#c9a44e"/>' +
+      '<path d="M84 138 L132 138" stroke="#54401f" stroke-width="5"/>' +
+      '<path d="M146 100 L104 146 M152 108 L112 152" stroke="#b9c4c9" stroke-width="2.2" opacity="0.8"/>',
+    hl: [80, 118, 22, 12, -24, 0.28]
+  });
+
+  // accordion — L438 Scattered Streets (bellows middle, button box, grille box)
+  SVG.accordion = floorStd5({
+    d: floorRR(46, 70, 148, 100, 12),
+    c0: '#e8b4b8', c1: '#d98e96', c2: '#c06a74', outline: '#7e3440', shadeC: '#662a34',
+    inside: '<path d="M96 74 L88 166 M112 74 L106 166 M128 74 L134 166 M144 74 L152 166" stroke="#a84e5c" stroke-width="7" opacity="0.7"/>',
+    extra: '<path d="' + floorRR(46, 70, 42, 100, 10) + '" fill="#c0453e" stroke="#7e2a24" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="' + floorRR(152, 70, 42, 100, 10) + '" fill="#5b84c4" stroke="#2c4a78" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<circle cx="60" cy="94" r="4.4" fill="#fdf6e0"/><circle cx="60" cy="114" r="4.4" fill="#fdf6e0"/><circle cx="60" cy="134" r="4.4" fill="#fdf6e0"/>' +
+      '<circle cx="74" cy="104" r="4.4" fill="#fdf6e0"/><circle cx="74" cy="124" r="4.4" fill="#fdf6e0"/>' +
+      '<circle cx="166" cy="94" r="4" fill="#fdf6e0" opacity="0.9"/><circle cx="180" cy="94" r="4" fill="#fdf6e0" opacity="0.9"/><circle cx="166" cy="112" r="4" fill="#fdf6e0" opacity="0.9"/><circle cx="180" cy="112" r="4" fill="#fdf6e0" opacity="0.9"/><circle cx="166" cy="130" r="4" fill="#fdf6e0" opacity="0.9"/><circle cx="180" cy="130" r="4" fill="#fdf6e0" opacity="0.9"/>' +
+      '<path d="M46 62 Q120 48 194 62" stroke="#7e2a24" stroke-width="7" fill="none" stroke-linecap="round"/>',
+    hl: [76, 88, 24, 11, -24, 0.24]
+  });
+
+  // drum — L439 Bonus Breather (rope-tension side drum with crossed sticks)
+  (function () {
+    const stick = (x0, y0, x1, y1) => '<path d="M' + x0 + ' ' + y0 + ' L' + x1 + ' ' + y1 + '" stroke="#c9a876" stroke-width="7" stroke-linecap="round"/><circle cx="' + x1 + '" cy="' + y1 + '" r="7" fill="#e8c98d" stroke="#a87414" stroke-width="3"/>';
+    SVG.drum = floorStd5({
+      d: 'M56 84 L184 84 L184 168 Q184 184 168 184 L72 184 Q56 184 56 168 Z',
+      c0: '#fdf6e0', c1: '#f2e3c2', c2: '#ddc491', outline: '#8a6f42', shadeC: '#6e5a30',
+      inside: '<path d="M60 104 L180 150 M180 104 L60 150" stroke="#c0453e" stroke-width="6" opacity="0.65"/>',
+      extra: '<ellipse cx="120" cy="84" rx="64" ry="14" fill="#ffffff" stroke="#8a6f42" stroke-width="5"/>' +
+        '<path d="M56 100 L184 100 M56 156 L184 156" stroke="#c0453e" stroke-width="7"/>' +
+        stick(66, 44, 116, 76) + stick(174, 44, 124, 76),
+      hl: [88, 118, 26, 12, -24, 0.24]
+    });
+  })();
+
+  // frenchhorn — L440 Old Town Gate (coiled golden horn with a flared bell)
+  SVG.frenchhorn = floorStd5({
+    d: floorRingD(128, 138, 62, 38),
+    c0: '#f7cd63', c1: '#eab54e', c2: '#cf9425', outline: '#7a5410', shadeC: '#7a5410',
+    inside: '',
+    extra: '<path d="M84 96 L40 44 Q34 36 44 34 L84 30 Q94 29 94 40 L96 82 Z" fill="#eab54e" stroke="#7a5410" stroke-width="5" stroke-linejoin="round"/>' +
+      '<ellipse cx="62" cy="36" rx="24" ry="9" transform="rotate(-8 62 36)" fill="#f9dc8a" stroke="#7a5410" stroke-width="4"/>' +
+      '<circle cx="118" cy="128" r="8" fill="#c07f10" stroke="#7a5410" stroke-width="3.5"/>' +
+      '<circle cx="140" cy="140" r="8" fill="#c07f10" stroke="#7a5410" stroke-width="3.5"/>' +
+      '<circle cx="118" cy="152" r="8" fill="#c07f10" stroke="#7a5410" stroke-width="3.5"/>' +
+      '<path d="M168 84 Q186 60 182 40" stroke="#b57f36" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="181" cy="34" r="6" fill="#c9a44e" stroke="#7a5410" stroke-width="3"/>',
+    hl: [92, 92, 18, 10, -30, 0.3]
+  });
+
+  // xylophone — L456 Lost & Found (rainbow bars on a frame, two mallets)
+  (function () {
+    const cols = ['#f26d6d', '#ff9d5c', '#ffd93c', '#7cc47f', '#4f9fd8', '#9575cd'];
+    let bars = '';
+    for (let i = 0; i < 6; i++) {
+      const w = 116 - i * 9, x = 120 - w / 2, y = 52 + i * 24;
+      bars += '<path d="' + floorRR(x, y, w, 17, 8) + '" fill="' + cols[i] + '" stroke="#5a4632" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="120" cy="' + (y + 8.5) + '" r="3" fill="#5a4632" opacity="0.55"/>';
+    }
+    SVG.xylophone = floorStd5({
+      d: 'M62 44 L178 44 L196 204 L44 204 Z',
+      c0: '#c98d5f', c1: '#a8743c', c2: '#845723', outline: '#54401f', shadeC: '#42300f',
+      inside: '',
+      extra: bars +
+        '<path d="M52 210 L84 128" stroke="#8a5a2a" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="216" r="10" fill="#c0453e" stroke="#7e2a24" stroke-width="3.5"/>' +
+        '<path d="M188 210 L156 128" stroke="#8a5a2a" stroke-width="7" stroke-linecap="round"/><circle cx="190" cy="216" r="10" fill="#c0453e" stroke="#7e2a24" stroke-width="3.5"/>',
+      hl: [88, 70, 22, 12, -24, 0.2]
+    });
+  })();
+
+  // inkwell — L457 Smooth Turns (plump ink pot with a tall feather quill)
+  SVG.inkwell = floorStd5({
+    d: floorSmoothClosed([[82, 128], [158, 128], [168, 168], [156, 198], [84, 198], [72, 168]]),
+    c0: '#5b84c4', c1: '#3f66a3', c2: '#2c4a78', outline: '#1c3050', shadeC: '#16263e',
+    inside: '<ellipse cx="120" cy="140" rx="30" ry="9" fill="#1d2c42" opacity="0.85"/>',
+    extra: '<path d="' + floorRR(78, 112, 84, 20, 9) + '" fill="#7ea6dd" stroke="#1c3050" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M128 116 Q118 62 152 26 Q168 44 160 76 Q152 106 132 120 Z" fill="#f6f0ff" stroke="#8a76b8" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M130 114 Q140 74 156 40" stroke="#8a76b8" stroke-width="3.5" fill="none"/>' +
+      '<path d="M138 66 L154 60 M134 84 L152 76 M132 100 L146 92" stroke="#8a76b8" stroke-width="3" opacity="0.7"/>',
+    hl: [96, 150, 18, 11, -24, 0.28]
+  });
+
+  // pictureframe — L458 Scattered Streets (gilt frame, simple hill-and-sun picture)
+  SVG.pictureframe = floorStd5({
+    d: floorRectRing(44, 36, 152, 152, 24),
+    c0: '#f7cd63', c1: '#e0aa3e', c2: '#c07f10', outline: '#7a5410', shadeC: '#7a5410',
+    inside: '',
+    extra: '<path d="' + floorRR(70, 62, 100, 100, 6) + '" fill="#bde2f7"/>' +
+      '<circle cx="140" cy="88" r="13" fill="#ffd93c"/>' +
+      '<path d="M70 132 Q100 100 124 124 Q142 106 170 128 L170 162 L70 162 Z" fill="#7cc47f"/>' +
+      '<path d="M70 146 Q104 122 132 140 Q152 128 170 140 L170 162 L70 162 Z" fill="#58b368"/>' +
+      '<circle cx="56" cy="48" r="5" fill="#fff3c4"/><circle cx="184" cy="48" r="5" fill="#fff3c4"/><circle cx="56" cy="176" r="5" fill="#fff3c4"/><circle cx="184" cy="176" r="5" fill="#fff3c4"/>',
+    hl: [66, 52, 18, 8, -24, 0.26]
+  });
+
+  // globe — L459 Bonus Breather (parlour globe on a stand, blob continents)
+  SVG.globe = floorStd5({
+    d: floorCirc(120, 104, 66),
+    c0: '#7ec3ee', c1: '#4f9fd8', c2: '#2f7fc4', outline: '#1f5585', shadeC: '#1a4870',
+    inside: '<path d="M76 76 Q96 62 108 78 Q116 92 100 100 Q80 106 72 92 Q68 82 76 76 Z" fill="#7cc47f"/>' +
+      '<path d="M128 62 Q152 56 162 74 Q168 90 150 96 Q132 100 126 84 Q122 68 128 62 Z" fill="#7cc47f"/>' +
+      '<path d="M96 128 Q116 120 128 134 Q136 150 118 158 Q98 162 90 146 Q86 134 96 128 Z" fill="#7cc47f"/>' +
+      '<path d="M148 124 Q162 124 164 138 Q160 150 148 148 Q138 144 140 134 Q142 126 148 124 Z" fill="#7cc47f"/>',
+    extra: '<path d="M62 52 Q120 20 178 52" stroke="#8a5a2a" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M120 170 L120 188" stroke="#8a5a2a" stroke-width="9"/>' +
+      '<path d="M84 204 L156 204 L148 188 L92 188 Z" fill="#96602a" stroke="#54401f" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<circle cx="172" cy="46" r="6" fill="#c9a44e" stroke="#7c5c24" stroke-width="3"/>',
+    hl: [92, 74, 24, 13, -24, 0.3]
+  });
+
+  // fireplace — L460 Old Town Gate (brick fireplace, plump flames, garland mantel)
+  (function () {
+    let bricks = '';
+    for (let y = 66; y <= 168; y += 26) bricks += '<path d="M50 ' + y + ' L190 ' + y + '" stroke="#a84e3a" stroke-width="4" opacity="0.5"/>';
+    SVG.fireplace = floorStd5({
+      d: floorRR(44, 48, 152, 156, 8),
+      c0: '#d98a68', c1: '#c96f4a', c2: '#b3502a', outline: '#7c3408', shadeC: '#662a06',
+      inside: bricks +
+        '<path d="M76 76 L164 76 M84 118 L156 118" stroke="#a84e3a" stroke-width="4" opacity="0.4"/>',
+      extra: '<path d="M36 48 L204 48 L204 66 L36 66 Z" fill="#96602a" stroke="#54401f" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M52 84 Q76 66 100 82 Q120 70 140 82 Q164 66 188 84 Q176 100 156 92 Q136 104 120 94 Q104 104 84 92 Q64 100 52 84 Z" fill="#58b368" stroke="#256b2c" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M78 204 L78 138 Q78 106 120 106 Q162 106 162 138 L162 204 Z" fill="#3a2a20"/>' +
+        '<path d="M94 186 L146 186" stroke="#5a4632" stroke-width="11" stroke-linecap="round"/>' +
+        '<path d="M120 122 Q136 140 132 162 Q129 178 120 180 Q111 178 108 162 Q104 140 120 122 Z" fill="#ff8a2a" stroke="#e8731c" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M120 144 Q129 154 126 166 Q124 174 120 175 Q116 174 114 166 Q111 154 120 144 Z" fill="#ffe9a8"/>' +
+        '<path d="M40 204 L200 204 L200 216 L40 216 Z" fill="#8a7f70" stroke="#554c3e" stroke-width="4" stroke-linejoin="round"/>',
+      hl: [70, 84, 22, 10, -24, 0.2]
+    });
+  })();
+
+  // rockingchair — L476 Lost & Found (slatted rocking chair on curved rockers)
+  SVG.rockingchair = floorStd5({
+    d: 'M84 36 L148 36 L148 108 L84 108 Z',
+    c0: '#c98d5f', c1: '#a8743c', c2: '#845723', outline: '#54401f', shadeC: '#42300f',
+    inside: '<path d="M98 42 L98 102 M116 42 L116 102 M134 42 L134 102" stroke="#845723" stroke-width="6" opacity="0.65"/>',
+    extra: '<path d="' + floorRR(76, 106, 88, 18, 8) + '" fill="#b57f36" stroke="#54401f" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M88 124 L82 168 M144 124 L150 168" stroke="#54401f" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M40 178 Q120 204 200 178" stroke="#54401f" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+      '<path d="M84 66 L58 84 M148 66 L174 84" stroke="#54401f" stroke-width="8" stroke-linecap="round"/>' +
+      '<circle cx="116" cy="52" r="6" fill="#e2486b" stroke="#8e2440" stroke-width="3"/>',
+    hl: [98, 54, 18, 10, -24, 0.24]
+  });
+
+  // armchair — L477 Smooth Turns (plump wingback armchair, tufted back)
+  SVG.armchair = floorStd5({
+    d: floorSmoothClosed([[72, 66], [84, 36], [156, 36], [168, 66], [176, 108], [172, 168], [156, 186], [84, 186], [68, 168], [64, 108]]),
+    c0: '#7fb069', c1: '#63954e', c2: '#4c7a3a', outline: '#2f5223', shadeC: '#26421c',
+    inside: '<path d="M88 76 L152 76 L152 128 Q152 142 138 142 L102 142 Q88 142 88 128 Z" fill="#8fbc7d"/>' +
+      '<circle cx="104" cy="92" r="3.6" fill="#2f5223" opacity="0.6"/><circle cx="136" cy="92" r="3.6" fill="#2f5223" opacity="0.6"/><circle cx="120" cy="108" r="3.6" fill="#2f5223" opacity="0.6"/><circle cx="104" cy="124" r="3.6" fill="#2f5223" opacity="0.6"/><circle cx="136" cy="124" r="3.6" fill="#2f5223" opacity="0.6"/>',
+    extra: '<path d="' + floorRR(84, 138, 72, 30, 12) + '" fill="#a5cc92" stroke="#2f5223" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M76 186 L72 204 M164 186 L168 204" stroke="#54401f" stroke-width="9" stroke-linecap="round"/>',
+    hl: [94, 62, 24, 13, -24, 0.26]
+  });
+
+  // cushions — L478 Scattered Streets (stack of three plump cushions)
+  SVG.cushions = floorStd5({
+    d: floorRR(56, 138, 128, 58, 24),
+    c0: '#7ec3ee', c1: '#4f9fd8', c2: '#2f7fc4', outline: '#1f5585', shadeC: '#1a4870',
+    inside: '<path d="M70 152 L170 152" stroke="#2b6ea8" stroke-width="4" opacity="0.45"/>',
+    extra: '<path d="' + floorRR(64, 92, 112, 52, 22) + '" fill="#f78fb0" stroke="#b84a72" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M78 106 L162 106" stroke="#d96a92" stroke-width="4" opacity="0.5"/>' +
+      '<path d="' + floorRR(78, 48, 84, 48, 20) + '" fill="#ffd166" stroke="#b57f14" stroke-width="5" stroke-linejoin="round"/>' +
+      '<circle cx="120" cy="72" r="6" fill="#e8a81c" stroke="#b57f14" stroke-width="3"/>' +
+      '<circle cx="120" cy="167" r="6" fill="#2b6ea8"/>',
+    hl: [84, 152, 26, 11, -24, 0.26]
+  });
+
+  // houseplant — L479 Bonus Breather (potted parlour palm)
+  (function () {
+    let fronds = '';
+    const arcs = [[120, 118, 58, 30], [120, 118, 88, 52], [120, 118, 30, 88], [120, 118, 150, 84], [120, 118, 66, 128], [120, 118, 120, 140]];
+    for (const f of arcs) {
+      fronds += '<path d="M120 122 Q' + f[2] + ' ' + (f[3] - 26) + ' ' + f[2] + ' ' + f[3] + '" stroke="#4f9e57" stroke-width="11" fill="none" stroke-linecap="round"/>';
+    }
+    SVG.houseplant = floorStd5({
+      d: 'M84 138 L156 138 L148 196 Q146 208 134 208 L106 208 Q94 208 92 196 Z',
+      c0: '#e88a5c', c1: '#d96f3a', c2: '#b3502a', outline: '#7c3408', shadeC: '#662a06',
+      inside: '<path d="M88 168 L152 168" stroke="#b3502a" stroke-width="4.5" opacity="0.55"/>',
+      behind: fronds,
+      extra: '<path d="' + floorRR(78, 124, 84, 20, 9) + '" fill="#f2a173" stroke="#7c3408" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<ellipse cx="120" cy="130" rx="34" ry="6" fill="#5a4632"/>',
+      hl: [100, 152, 18, 10, -24, 0.26]
+    });
+  })();
+
+  // bookshelf — L480 Old Town Gate (bookcase with two shelves of plump books)
+  (function () {
+    const book = (x, y, w, h, fill) => '<path d="' + floorRR(x, y, w, h, 4) + '" fill="' + fill + '"/>';
+    let shelf1 = '', shelf2 = '';
+    const cols = ['#e2486b', '#ffd166', '#58b368', '#5b84c4', '#f28c5c', '#9575cd', '#35ada6'];
+    let x = 66;
+    for (let i = 0; i < 7; i++) { const h = 44 + (i % 3) * 5; shelf1 += book(x, 122 - h, 13, h, cols[i]); x += 15.5; }
+    x = 66;
+    for (let i = 0; i < 6; i++) { const h = 40 + ((i + 1) % 3) * 6; shelf2 += book(x, 178 - h, 13, h, cols[(i + 3) % 7]); x += 15.5; }
+    shelf2 += '<path d="M168 146 L182 150 L176 178 L162 174 Z" fill="#f26d8d"/>';
+    SVG.bookshelf = floorStd5({
+      d: floorRectRing(48, 30, 144, 176, 20),
+      c0: '#b57f36', c1: '#96602a', c2: '#75501e', outline: '#4a2f0c', shadeC: '#3a2408',
+      inside: '',
+      extra: '<path d="M68 78 L172 78 L172 122 L68 122 Z" fill="#f7e8c4"/>' + shelf1 +
+        '<path d="M68 134 L172 134 L172 178 L68 178 Z" fill="#f7e8c4"/>' + shelf2 +
+        '<path d="M60 122 L180 122 M60 178 L180 178" stroke="#4a2f0c" stroke-width="6" stroke-linecap="round"/>' +
+        '<path d="M40 30 L200 30 L192 16 L48 16 Z" fill="#96602a" stroke="#4a2f0c" stroke-width="4.5" stroke-linejoin="round"/>',
+      hl: [64, 44, 16, 7, -18, 0.24]
+    });
+  })();
+
+  // readinglamp — L496 Lost & Found (shaded table lamp with a warm glow)
+  SVG.readinglamp = floorStd5({
+    d: 'M84 44 L156 44 L176 116 L64 116 Z',
+    c0: '#ffd98a', c1: '#ffc95e', c2: '#f5ae2e', outline: '#a87414', shadeC: '#96690e',
+    inside: '<path d="M76 88 L164 88" stroke="#e8a81c" stroke-width="4.5" opacity="0.55"/>',
+    behind: '<ellipse cx="120" cy="86" rx="86" ry="64" fill="#ffe9a8" opacity="0.4"/>',
+    extra: '<path d="M64 116 Q120 132 176 116 L176 124 Q120 140 64 124 Z" fill="#fff3d0" opacity="0.9"/>' +
+      '<path d="M120 128 L120 178" stroke="#8a5a2a" stroke-width="9" stroke-linecap="round"/>' +
+      '<path d="M84 196 Q120 178 156 196 L156 206 L84 206 Z" fill="#b57f36" stroke="#7c5c24" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M138 140 Q150 156 142 172" stroke="#7c5c24" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="141" cy="176" r="4.4" fill="#c9a44e"/>',
+    hl: [100, 66, 24, 11, -24, 0.3]
+  });
+
+  // candleholder — L497 Smooth Turns (brass holder, one candle, plump flame)
+  SVG.candleholder = floorStd5({
+    d: floorRR(104, 78, 32, 76, 10),
+    c0: '#fdf6e0', c1: '#f7ecd2', c2: '#ecdcae', outline: '#a8895a', shadeC: '#8a6f42',
+    inside: '<path d="M112 96 Q108 118 112 136" stroke="#e3d3a8" stroke-width="5" fill="none" opacity="0.8"/>',
+    behind: '<ellipse cx="120" cy="52" rx="34" ry="30" fill="#ffe9a8" opacity="0.45"/>',
+    extra: '<path d="M120 30 Q133 44 129 58 Q126 68 120 69 Q114 68 111 58 Q107 44 120 30 Z" fill="#ffb52e" stroke="#e8930c" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M120 46 Q125 52 123 59 Q122 63 120 63 Q118 63 117 59 Q115 52 120 46 Z" fill="#fff3d0"/>' +
+      '<path d="M120 78 L120 70" stroke="#5a4632" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M88 154 L152 154 L146 176 Q144 186 132 186 L108 186 Q96 186 94 176 Z" fill="#e0aa3e" stroke="#7a5410" stroke-width="4.5" stroke-linejoin="round"/>' +
+      '<path d="M152 158 Q176 152 178 168 Q179 182 162 184" fill="none" stroke="#7a5410" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M84 196 L156 196" stroke="#c9a44e" stroke-width="7" stroke-linecap="round"/>',
+    hl: [110, 96, 11, 16, 0, 0.28]
+  });
+
+  // teatray — L498 Scattered Streets (tray with two steaming cups and a sugar bowl)
+  (function () {
+    const cup = (cx) =>
+      '<path d="M' + (cx - 17) + ' 128 L' + (cx + 17) + ' 128 L' + (cx + 13) + ' 152 Q' + cx + ' 158 ' + (cx - 13) + ' 152 Z" fill="#fdf6e0" stroke="#8a76b8" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M' + (cx - 8) + ' 106 Q' + (cx - 14) + ' 96 ' + (cx - 6) + ' 88 M' + (cx + 8) + ' 106 Q' + (cx + 2) + ' 96 ' + (cx + 10) + ' 88" stroke="#b9c4c9" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.85"/>';
+    SVG.teatray = floorStd5({
+      d: 'M36 158 L204 158 L196 188 Q194 200 182 200 L58 200 Q46 200 44 188 Z',
+      c0: '#d5dde1', c1: '#b9c4c9', c2: '#96a3ab', outline: '#5a6b75', shadeC: '#46545f',
+      inside: '<path d="M48 172 L192 172" stroke="#96a3ab" stroke-width="4.5" opacity="0.6"/>',
+      extra: '<ellipse cx="120" cy="158" rx="86" ry="13" fill="#e8eef1" stroke="#5a6b75" stroke-width="4.5"/>' +
+        cup(84) + cup(156) +
+        '<path d="M104 152 Q104 122 120 122 Q136 122 136 152 Z" fill="#f78fb0" stroke="#b84a72" stroke-width="4" stroke-linejoin="round"/>' +
+        '<circle cx="120" cy="118" r="6" fill="#e2486b" stroke="#8e2440" stroke-width="3"/>' +
+        '<path d="M36 164 L18 156 M204 164 L222 156" stroke="#5a6b75" stroke-width="8" stroke-linecap="round"/>',
+      hl: [76, 168, 26, 8, 0, 0.22]
+    });
+  })();
+
+  // chessboard — L499 Bonus Breather (chunky parlour chess: pawn, knight, king)
+  (function () {
+    let checks = '';
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      if ((r + c) % 2) continue;
+      const x = 62 + c * 29 + r * 3, y = 66 + r * 27;
+      checks += '<path d="M' + x + ' ' + y + ' L' + (x + 29) + ' ' + y + ' L' + (x + 32) + ' ' + (y + 27) + ' L' + (x + 3) + ' ' + (y + 27) + ' Z" fill="#8a5a2a" opacity="0.55"/>';
+    }
+    SVG.chessboard = floorStd5({
+      d: floorSmoothClosed([[58, 58], [188, 58], [200, 168], [46, 168]]),
+      c0: '#e8c98d', c1: '#dcb87e', c2: '#cfa355', outline: '#7c5c24', shadeC: '#66501e',
+      inside: checks,
+      extra: '<path d="M84 148 L84 132 Q84 124 92 124 L94 124 Q102 124 102 132 L102 148 Z" fill="#fdf6e0" stroke="#7c5c24" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="93" cy="116" r="9" fill="#fdf6e0" stroke="#7c5c24" stroke-width="3.5"/>' +
+        '<path d="M126 148 L126 118 Q126 104 138 98 L150 92 Q158 88 158 98 L158 106 L146 106 Q152 118 150 130 L152 148 Z" fill="#5a4632" stroke="#33241a" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="146" cy="112" r="2.8" fill="#f7f1de"/>' +
+        '<path d="M168 148 L168 124 L176 124 L176 112 L182 112 L182 124 L190 124 L190 148 Z" fill="#fdf6e0" stroke="#7c5c24" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M179 96 L179 106 M174 101 L184 101" stroke="#7c5c24" stroke-width="4" stroke-linecap="round"/>',
+      hl: [84, 76, 26, 11, -18, 0.22]
+    });
+  })();
+
+  // castle — L500 Old Town Gate (RESERVED claim, the batch's strongest silhouette:
+  // plump twin-towered castle, plum cone roofs, gold flags, heart window over the door)
+  (function () {
+    const tower = (x) =>
+      '<path d="' + floorRR(x, 84, 44, 108, 14) + '" fill="#f2c4b8" stroke="#a86a5e" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M' + (x - 6) + ' 88 L' + (x + 22) + ' 30 L' + (x + 50) + ' 88 Z" fill="#8a6bb8" stroke="#5e4390" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M' + (x + 22) + ' 30 L' + (x + 22) + ' 12" stroke="#5e4390" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M' + (x + 22) + ' 12 L' + (x + 42) + ' 18 L' + (x + 22) + ' 25 Z" fill="#ffd166" stroke="#b57f14" stroke-width="3" stroke-linejoin="round"/>' +
+      '<circle cx="' + (x + 22) + '" cy="126" r="9" fill="#ffe9a8" stroke="#a86a5e" stroke-width="3.5"/>';
+    const merlons = (x0, x1, y) => {
+      let s = '';
+      for (let x = x0; x <= x1; x += 17) s += '<path d="' + floorRR(x, y, 12, 14, 5) + '" fill="#f6d7cd"/>';
+      return s;
+    };
+    SVG.castle = floorStd5({
+      d: 'M52 96 L188 96 L188 192 L52 192 Z',
+      c0: '#f9ddd3', c1: '#f2c4b8', c2: '#e3a894', outline: '#a86a5e', shadeC: '#96584a',
+      inside: '<path d="M60 128 Q120 118 180 128 M60 160 Q120 150 180 160" stroke="#d99a86" stroke-width="4.5" fill="none" opacity="0.6"/>' +
+        merlons(58, 172, 84),
+      behind: tower(14) + tower(182),
+      extra: '<path d="' + floorRR(88, 52, 64, 140, 12) + '" fill="#f6d7cd" stroke="#a86a5e" stroke-width="5" stroke-linejoin="round"/>' +
+        merlons(94, 138, 40) +
+        '<path d="M94 54 L120 16 L146 54 Z" fill="#8a6bb8" stroke="#5e4390" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M120 16 L120 2" stroke="#5e4390" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M120 2 L142 8 L120 15 Z" fill="#ffd166" stroke="#b57f14" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M96 192 L96 142 Q96 118 120 118 Q144 118 144 142 L144 192 Z" fill="#96602a" stroke="#5f3a0e" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M120 122 L120 192 M104 148 L136 148" stroke="#5f3a0e" stroke-width="4" opacity="0.6"/>' +
+        '<path d="M120 84 Q108 68 98 76 Q88 84 96 96 Q104 106 120 100 Q136 106 144 96 Q152 84 142 76 Q132 68 120 84 Z" fill="#e2486b" stroke="#8e2440" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="104" cy="140" r="3.4" fill="#5f3a0e"/><circle cx="136" cy="140" r="3.4" fill="#5f3a0e"/>' +
+        '<path d="M40 192 L200 192 L200 204 L40 204 Z" fill="#c9b8a6" stroke="#a86a5e" stroke-width="4" stroke-linejoin="round"/>',
+      hl: [84, 116, 26, 14, -24, 0.24]
+    });
+  })();
+
  return SVG;
 })();
 
@@ -13554,7 +15052,7 @@ const FLOOR_FINAL={};
 // subject belongs to exactly one
 // level game-wide, so every claimed key is retired from FLOOR_POOLS above
 // and pool-drawn levels can never show it. Later batches append here.
-const FLOOR_UNIQUE={1:'sun',2:'kite',3:'balloon',4:'pinwheel',5:'magnifier',6:'house',7:'ghost',8:'steeringwheel',9:'trafficcone',10:'toolbox',11:'scissors',12:'limo',13:'ufo',14:'puzzle',15:'oilcan',16:'owl',17:'padlock',18:'zipper',19:'camera',20:'tire',21:'moon',22:'compass',23:'footprints',24:'peapod',25:'fuelpump',26:'paintpalette',27:'spiral',28:'mittens',29:'bat',30:'car',31:'trafficlight',32:'cat',33:'truck',34:'telescope',35:'van',36:'barrier',37:'seagull',38:'cherries',39:'gate',40:'bus',41:'apple',42:'cheese',43:'carrot',44:'grapes',45:'honeypot',46:'train',47:'lightbulb',48:'magnet',49:'hammer',50:'gantry',51:'sailboat',52:'crab',53:'starfish',54:'octopus',55:'shell',56:'teacup',57:'tophat',58:'lamppost',59:'suitcase',60:'clock',61:'croissant',62:'shoppingbag',63:'strawberry',64:'sausages',65:'cart',66:'wrench',67:'chain',68:'spring',69:'crane',70:'lightning',71:'lifebuoy',72:'seahorse',73:'pelican',74:'turtle',75:'shipwheel',76:'umbrella',77:'icecream',78:'map',79:'clapperboard',80:'fountain',81:'lemon',82:'watermelon',83:'peach',84:'corn',85:'stall',86:'hardhat',87:'clamp',88:'piston',89:'anvil',90:'beacon',91:'buoy',92:'jellyfish',93:'seal',94:'submarine',95:'wave',96:'scarf',97:'boomerang',98:'postbox',99:'guitar',100:'torii',101:'milkbottle',102:'bread',103:'jamjar',104:'eggcarton',105:'cupcake',106:'screwdriver',107:'pliers',108:'saw',109:'drill',110:'rocket',111:'dolphin',112:'treasurechest',113:'flippers',114:'tugboat',115:'tallship',116:'envelope',117:'hourglass',118:'phonebooth',119:'gramophone',120:'eiffeltower',121:'coffee',122:'teapot',123:'blueberries',124:'butter',125:'cake',126:'forklift',127:'mixer',128:'excavator',129:'roller',130:'semaphore',131:'kayak',132:'bottle',133:'surfboard',134:'cargoship',135:'cruiseship',136:'ring',137:'yoyo',138:'newspaper',139:'violin',140:'carousel',141:'pear',142:'banana',143:'orange',144:'avocado',145:'pineapple',146:'battery',147:'plug',148:'chip',149:'robot',150:'radiotower',151:'penguin',152:'divinghelmet',153:'snorkel',154:'lobster',155:'narwhal',156:'handbag',157:'dominoes',158:'windmill',159:'trumpet',160:'ferriswheel',161:'tomato',162:'mushroom',163:'chili',164:'pumpkin',165:'wheat',166:'tapemeasure',167:'spiritlevel',168:'blueprint',169:'blowtorch',170:'gauge',171:'stingray',172:'pearl',173:'flipflops',174:'squid',175:'palmtree',176:'wallet',177:'weathervane',178:'elephant',179:'book',180:'pyramid',181:'candy',182:'lollipop',183:'donut',184:'popcorn',185:'star',186:'pulley',187:'bolt',188:'valve',189:'weldingmask',190:'gear',191:'anchor',192:'lighthouse',193:'fishpair',194:'whale',195:'ferry',196:'key',197:'pretzel',198:'bicycle',199:'moviecamera',200:'crown',201:'printingpress',202:'sunflower',203:'wateringcan',204:'flowerpot',205:'basket',206:'ciderpress',207:'gondola',208:'switchstand',209:'handtruck',210:'pickup',211:'boxcar',212:'bollard',213:'foghorn',214:'ropecoil',215:'trawler',216:'lifeboat',217:'shoelast',218:'spinningwheel',219:'easel',220:'quill',221:'loom',222:'beehive',223:'scarecrow',224:'gardenfork',225:'hoe',226:'greenhouse',227:'container',228:'palletjack',229:'cablereel',230:'towtruck',231:'turntable',232:'capstan',233:'tideboard',234:'oars',235:'pilotboat',236:'drydock',237:'mannequin',238:'sewingmachine',239:'scales',240:'abacus',241:'kiln',242:'grapevine',243:'seedpacket',244:'herbs',245:'garlic',246:'appletree',247:'tanker',248:'fueldrum',249:'steelbeam',250:'cementpipe',251:'bufferstop',252:'propeller',253:'windsock',254:'gangway',255:'crabtrap',256:'telegraph',257:'bellows',258:'potterswheel',259:'bucket',260:'soap',261:'forge',262:'olivebranch',263:'birdhouse',264:'plum',265:'chestnut',266:'wheelbarrow',267:'snowplow',268:'milestone',269:'lantern',270:'streetsweeper',271:'signalbox',272:'winch',273:'portholes',274:'slipway',275:'icecrate',276:'harborbell',277:'hideframe',278:'trowel',279:'chimneys',280:'candledip',281:'well',282:'fig',283:'almond',284:'honeydipper',285:'ladder',286:'gnome',287:'garbagetruck',288:'barrierarm',289:'crossbuck',290:'loadingdock',291:'paver',292:'cranehook',293:'dryingrack',294:'ferryramp',295:'rowboat',296:'boathouse',297:'sundial',298:'typewriter',299:'brooms',300:'bootsign',301:'bouquet',302:'rose',303:'tulips',304:'daisy',305:'flowercart',306:'engineblock',307:'sparkplug',308:'fanbelt',309:'carhorn',310:'differential',311:'sextant',312:'barometer',313:'cleat',314:'shackle',315:'spinnaker',316:'kettle',317:'clothesiron',318:'washboard',319:'mortar',320:'dutchoven',321:'wreath',322:'lavender',323:'daffodil',324:'violetpot',325:'trellisheart',326:'radiator',327:'sidemirror',328:'wiperblade',329:'muffler',330:'axle',331:'mainsail',332:'boathook',333:'tiller',334:'sailbag',335:'rudder',336:'butterchurn',337:'ladle',338:'colander',339:'grater',340:'icebox',341:'lily',342:'iris',343:'poppy',344:'fern',345:'orchidpot',346:'headlight',347:'oilfilter',348:'airfilter',349:'fuelcan',350:'alloywheel',351:'jibsail',352:'bosunchair',353:'marlinspike',354:'sailcloth',355:'keel',356:'rollingpin',357:'whisk',358:'eggbeater',359:'coffeegrinder',360:'copperpot',361:'garland',362:'ribbonspool',363:'seedlingtray',364:'sprayer',365:'vase',366:'carseat',367:'jackstand',368:'creeper',369:'towstrap',370:'brakedisc',371:'mast',372:'charttube',373:'dividers',374:'logline',375:'binnacle',376:'toaster',377:'coalscuttle',378:'dishrack',379:'spoonjar',380:'breadbin',381:'blossom',382:'wateringjug',383:'corsage',384:'driedflowers',385:'petalbasket',386:'grille',387:'jumpercables',388:'shockabsorber',389:'exhaustpipe',390:'driveshaft',391:'binoculars',392:'paddle',393:'telltales',394:'burgee',395:'racingmark',396:'waffleiron',397:'cuttingboard',398:'apron',399:'butterdish',400:'samovar'};
+const FLOOR_UNIQUE={1:'sun',2:'kite',3:'balloon',4:'pinwheel',5:'magnifier',6:'house',7:'ghost',8:'steeringwheel',9:'trafficcone',10:'toolbox',11:'scissors',12:'limo',13:'ufo',14:'puzzle',15:'oilcan',16:'owl',17:'padlock',18:'zipper',19:'camera',20:'tire',21:'moon',22:'compass',23:'footprints',24:'peapod',25:'fuelpump',26:'paintpalette',27:'spiral',28:'mittens',29:'bat',30:'car',31:'trafficlight',32:'cat',33:'truck',34:'telescope',35:'van',36:'barrier',37:'seagull',38:'cherries',39:'gate',40:'bus',41:'apple',42:'cheese',43:'carrot',44:'grapes',45:'honeypot',46:'train',47:'lightbulb',48:'magnet',49:'hammer',50:'gantry',51:'sailboat',52:'crab',53:'starfish',54:'octopus',55:'shell',56:'teacup',57:'tophat',58:'lamppost',59:'suitcase',60:'clock',61:'croissant',62:'shoppingbag',63:'strawberry',64:'sausages',65:'cart',66:'wrench',67:'chain',68:'spring',69:'crane',70:'lightning',71:'lifebuoy',72:'seahorse',73:'pelican',74:'turtle',75:'shipwheel',76:'umbrella',77:'icecream',78:'map',79:'clapperboard',80:'fountain',81:'lemon',82:'watermelon',83:'peach',84:'corn',85:'stall',86:'hardhat',87:'clamp',88:'piston',89:'anvil',90:'beacon',91:'buoy',92:'jellyfish',93:'seal',94:'submarine',95:'wave',96:'scarf',97:'boomerang',98:'postbox',99:'guitar',100:'torii',101:'milkbottle',102:'bread',103:'jamjar',104:'eggcarton',105:'cupcake',106:'screwdriver',107:'pliers',108:'saw',109:'drill',110:'rocket',111:'dolphin',112:'treasurechest',113:'flippers',114:'tugboat',115:'tallship',116:'envelope',117:'hourglass',118:'phonebooth',119:'gramophone',120:'eiffeltower',121:'coffee',122:'teapot',123:'blueberries',124:'butter',125:'cake',126:'forklift',127:'mixer',128:'excavator',129:'roller',130:'semaphore',131:'kayak',132:'bottle',133:'surfboard',134:'cargoship',135:'cruiseship',136:'ring',137:'yoyo',138:'newspaper',139:'violin',140:'carousel',141:'pear',142:'banana',143:'orange',144:'avocado',145:'pineapple',146:'battery',147:'plug',148:'chip',149:'robot',150:'radiotower',151:'penguin',152:'divinghelmet',153:'snorkel',154:'lobster',155:'narwhal',156:'handbag',157:'dominoes',158:'windmill',159:'trumpet',160:'ferriswheel',161:'tomato',162:'mushroom',163:'chili',164:'pumpkin',165:'wheat',166:'tapemeasure',167:'spiritlevel',168:'blueprint',169:'blowtorch',170:'gauge',171:'stingray',172:'pearl',173:'flipflops',174:'squid',175:'palmtree',176:'wallet',177:'weathervane',178:'elephant',179:'book',180:'pyramid',181:'candy',182:'lollipop',183:'donut',184:'popcorn',185:'star',186:'pulley',187:'bolt',188:'valve',189:'weldingmask',190:'gear',191:'anchor',192:'lighthouse',193:'fishpair',194:'whale',195:'ferry',196:'key',197:'pretzel',198:'bicycle',199:'moviecamera',200:'crown',201:'printingpress',202:'sunflower',203:'wateringcan',204:'flowerpot',205:'basket',206:'ciderpress',207:'gondola',208:'switchstand',209:'handtruck',210:'pickup',211:'boxcar',212:'bollard',213:'foghorn',214:'ropecoil',215:'trawler',216:'lifeboat',217:'shoelast',218:'spinningwheel',219:'easel',220:'quill',221:'loom',222:'beehive',223:'scarecrow',224:'gardenfork',225:'hoe',226:'greenhouse',227:'container',228:'palletjack',229:'cablereel',230:'towtruck',231:'turntable',232:'capstan',233:'tideboard',234:'oars',235:'pilotboat',236:'drydock',237:'mannequin',238:'sewingmachine',239:'scales',240:'abacus',241:'kiln',242:'grapevine',243:'seedpacket',244:'herbs',245:'garlic',246:'appletree',247:'tanker',248:'fueldrum',249:'steelbeam',250:'cementpipe',251:'bufferstop',252:'propeller',253:'windsock',254:'gangway',255:'crabtrap',256:'telegraph',257:'bellows',258:'potterswheel',259:'bucket',260:'soap',261:'forge',262:'olivebranch',263:'birdhouse',264:'plum',265:'chestnut',266:'wheelbarrow',267:'snowplow',268:'milestone',269:'lantern',270:'streetsweeper',271:'signalbox',272:'winch',273:'portholes',274:'slipway',275:'icecrate',276:'harborbell',277:'hideframe',278:'trowel',279:'chimneys',280:'candledip',281:'well',282:'fig',283:'almond',284:'honeydipper',285:'ladder',286:'gnome',287:'garbagetruck',288:'barrierarm',289:'crossbuck',290:'loadingdock',291:'paver',292:'cranehook',293:'dryingrack',294:'ferryramp',295:'rowboat',296:'boathouse',297:'sundial',298:'typewriter',299:'brooms',300:'bootsign',301:'bouquet',302:'rose',303:'tulips',304:'daisy',305:'flowercart',306:'engineblock',307:'sparkplug',308:'fanbelt',309:'carhorn',310:'differential',311:'sextant',312:'barometer',313:'cleat',314:'shackle',315:'spinnaker',316:'kettle',317:'clothesiron',318:'washboard',319:'mortar',320:'dutchoven',321:'wreath',322:'lavender',323:'daffodil',324:'violetpot',325:'trellisheart',326:'radiator',327:'sidemirror',328:'wiperblade',329:'muffler',330:'axle',331:'mainsail',332:'boathook',333:'tiller',334:'sailbag',335:'rudder',336:'butterchurn',337:'ladle',338:'colander',339:'grater',340:'icebox',341:'lily',342:'iris',343:'poppy',344:'fern',345:'orchidpot',346:'headlight',347:'oilfilter',348:'airfilter',349:'fuelcan',350:'alloywheel',351:'jibsail',352:'bosunchair',353:'marlinspike',354:'sailcloth',355:'keel',356:'rollingpin',357:'whisk',358:'eggbeater',359:'coffeegrinder',360:'copperpot',361:'garland',362:'ribbonspool',363:'seedlingtray',364:'sprayer',365:'vase',366:'carseat',367:'jackstand',368:'creeper',369:'towstrap',370:'brakedisc',371:'mast',372:'charttube',373:'dividers',374:'logline',375:'binnacle',376:'toaster',377:'coalscuttle',378:'dishrack',379:'spoonjar',380:'breadbin',381:'blossom',382:'wateringjug',383:'corsage',384:'driedflowers',385:'petalbasket',386:'grille',387:'jumpercables',388:'shockabsorber',389:'exhaustpipe',390:'driveshaft',391:'binoculars',392:'paddle',393:'telltales',394:'burgee',395:'racingmark',396:'waffleiron',397:'cuttingboard',398:'apron',399:'butterdish',400:'samovar',401:'tent',402:'cooler',403:'picnicblanket',404:'backpack',405:'hammock',406:'bulldozer',407:'dumptruck',408:'scaffold',409:'roadsign',410:'mixertruck',411:'beachball',412:'sunglasses',413:'sunhat',414:'beachtowel',415:'lifeguardchair',416:'uprightpiano',417:'musicbox',418:'metronome',419:'tambourine',420:'harp',421:'campfire',422:'smore',423:'marshmallowstick',424:'enamelmug',425:'festoonlights',426:'frontloader',427:'backhoe',428:'skipbin',429:'surveytripod',430:'roadroller',431:'coral',432:'anemone',433:'clownfish',434:'sponge',435:'mantaray',436:'cello',437:'banjo',438:'accordion',439:'drum',440:'frenchhorn',441:'thermos',442:'canteen',443:'waterjug',444:'trailmix',445:'picnichamper',446:'jackhammer',447:'piledriver',448:'sitehoist',449:'measurewheel',450:'cherrypicker',451:'clam',452:'scallop',453:'oyster',454:'mussel',455:'swordfish',456:'xylophone',457:'inkwell',458:'pictureframe',459:'globe',460:'fireplace',461:'campchair',462:'sleepingbag',463:'flashlight',464:'campgrill',465:'picnicumbrella',466:'scissorlift',467:'roadgrader',468:'girderclamp',469:'plumbbob',470:'cementsilo',471:'tidepool',472:'shrimp',473:'angelfish',474:'poolnet',475:'sanddollar',476:'rockingchair',477:'armchair',478:'cushions',479:'houseplant',480:'bookshelf',481:'frisbee',482:'walkingstick',483:'bugspray',484:'sunscreentube',485:'skillet',486:'tarkettle',487:'curbform',488:'drainagegrate',489:'wheelstop',490:'sitecabin',491:'driftwood',492:'beachspade',493:'sandpail',494:'swimring',495:'snorkelmask',496:'readinglamp',497:'candleholder',498:'teatray',499:'chessboard',500:'castle'};
 function floorFinalKey(n){
  if(FLOOR_FINAL[n])return FLOOR_FINAL[n];
  const u=FLOOR_UNIQUE[n];if(u&&FLOOR_SUBJECTS[u]){FLOOR_FINAL[n]=u;return u;}
