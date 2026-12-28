@@ -308,6 +308,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @keyframes scoinburst{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.05)}}
 .big.spinbtn{width:min(250px,100%);min-height:58px;margin:0 auto;font-size:24px;border-radius:18px;transition:transform .08s}
 .big.spinbtn:active{transform:translateY(4px) scale(.97)}
+.pmfoot .bbprim.spinbtn{position:relative;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+.pmfoot .bbprim .hfill{position:absolute;top:0;left:0;bottom:0;width:0;background:linear-gradient(#57c94b,#2e9e3f);box-shadow:inset 0 -3px 0 rgba(0,80,20,.35)}
+.pmfoot .bbprim .hlabel{position:relative;z-index:1}
+.wheel .wlab.jlab{color:#ffdf5e}
 .big.spinwin{background:linear-gradient(#57c94b,#2e9e3f);color:#fff;box-shadow:0 5px 0 #1f7a2e;text-shadow:0 1.5px 0 rgba(0,80,20,.45)}
 @media (prefers-reduced-motion:reduce){.wheel .bulb,.wheel .ptr.settle,.wheel .jack{animation:none}.wheel .sconf,.wheel .scoin{display:none}}
 '.shopb{cursor:pointer;padding-right:4px}.shopb .plus{width:20px;height:20px;border-radius:50%;background:#1f7a33;box-shadow:0 2px 0 #14532a;color:#fff;font:700 17px/20px var(--display);text-align:center;margin-left:1px}
@@ -339,6 +343,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bt{flex:none;width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 0 rgba(20,24,40,.25)}.bt svg{width:34px;height:34px;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.25))}
 .bt.sm{width:24px;height:24px;border-radius:7px;border-width:1.5px;box-shadow:0 1.5px 0 rgba(20,24,40,.25)}.bt.sm svg{width:17px;height:17px}
 .k-lift{background:linear-gradient(#ffb24a,#f2700f)}.k-spot{background:linear-gradient(#5ade82,#1d9a46)}.k-pull{background:linear-gradient(#5eead4,#2dd4bf)}.k-mix{background:linear-gradient(#ff78bd,#e0308a)}.bt.k-lock{background:#e4e7f0}
+.k-coin{background:linear-gradient(#ffe9a8,#ffd968)}
+.giftlist{padding:6px 16px}
+.giftrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0e7d2;font:700 16px var(--display);color:#173a5e}
+.giftrow:last-child{border-bottom:0}
+.giftrow .bt{width:44px;height:44px;border-radius:13px}.giftrow .bt svg{width:29px;height:29px}
+.giftrow .coin{width:26px;height:26px;border:2px solid #d18e0a}
+.giftamt{margin-left:auto;font:800 17px var(--display);color:#1d9a46}
+.card.setc .cerr{display:block;margin-top:8px;color:#c0392b;font:700 13.5px var(--body)}
 .chips{display:flex;gap:6px}.chips button{flex:1;min-height:34px;border-radius:999px;border:2px solid #dfe2ec;background:#fff;font:700 14px var(--display);color:var(--muted);cursor:pointer}.chips button.on{border-color:var(--blue);color:var(--blue);background:#eaf2ff}
 .card.shopc .lgrid{grid-template-columns:repeat(3,1fr)}.card.shopc .lcard{background:#fff;box-shadow:0 2px 0 rgba(34,40,58,.1)}
 .have4 span{display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -468,6 +480,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.setc .si{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:23px;background:var(--sc,#ffc94d);box-shadow:inset 0 -5px 0 rgba(23,54,93,.14),0 3px 0 rgba(23,54,93,.14);border:2px solid rgba(255,255,255,.85)}
 .card.setc .st b{color:#21365d;font-size:17px}.card.setc .st small{font-size:13px}
 .card.setc .sw{width:60px;height:44px;box-shadow:inset 0 2px 4px rgba(23,54,93,.2)}.card.setc .sw i{width:36px;height:36px;top:4px;left:4px}.card.setc .sw.on{background:#2f9e44}.card.setc .sw.on i{left:20px}
+.card.pmc .gsetr .setr{border-bottom:0;padding:12px 4px 2px;cursor:pointer}
+.card.pmc .gsetr .st b{color:#21365d;font-size:17px}
+.card.pmc .gsetr .sw{width:60px;height:44px;box-shadow:inset 0 2px 4px rgba(23,54,93,.2)}.card.pmc .gsetr .sw i{width:36px;height:36px;top:4px;left:4px}.card.pmc .gsetr .sw.on{background:#2f9e44}.card.pmc .gsetr .sw.on i{left:20px}
 .card.setc .sgrp.links button{background:transparent;border-bottom:1px solid #f0dfbd;padding:15px 14px;font-size:16px;display:flex;align-items:center;gap:10px}
 .card.setc .sgrp.links button:after{content:"›";margin-left:auto;font-size:22px;color:#8aa0c2}
 .card.setc .ldform input{border:2px solid #f0dfbd;border-radius:15px;background:#fff;min-height:50px}
@@ -612,6 +627,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
    objective/request/mastery text lives in pause/win, never stacked pills. */
 .chiprow{flex:1 1 100%;order:4;display:flex;justify-content:center;align-items:center;gap:4px;margin:0 auto;max-width:min(204px,54vw);max-height:34px;overflow:hidden}
 .chiprow #reliefBtn{order:-2}.chiprow #wave{order:-1}
+@media(max-width:400px){.hchip{padding:0 5px;font-size:11.5px;gap:2px}}
 .hchip{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;min-width:30px;padding:0 7px;border-radius:999px;font:800 12px/1 var(--display);white-space:nowrap;cursor:pointer;touch-action:manipulation}
 #obj{background:rgba(34,40,58,.82);color:#fff;border:2px solid var(--role,#ffd25a);box-shadow:0 2px 0 rgba(20,24,40,.3)}
 #obj[hidden]{display:none}
@@ -912,6 +928,7 @@ button.pmrow:active{transform:translateY(2px)}
 .pmrow.muted{color:#68798f;font:800 14px/1.35 var(--body);justify-content:center;text-align:center;padding:14px 16px}
 .pmtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
 .pmtile{height:66px;border:0;border-radius:18px;background:#fff;box-shadow:0 4px 0 #eadfc6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#173a5e;font:700 19px/1 var(--display);font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation}
+.pmtile.busy,.levelrow.busy{opacity:.55;pointer-events:none}
 .pmtile small{height:15px;font-size:13px;line-height:15px;color:#22b84b;font-weight:700}
 .pmtile.cur{background:linear-gradient(180deg,#ffb03a,#ff7a2e);color:#fff;box-shadow:0 5px 0 #d95d12,inset 0 3px 0 rgba(255,255,255,.45)}
 .pmtile.cur small{color:#fff}
@@ -944,6 +961,29 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc .ldform input{border-radius:16px;border:2px solid #e6d8ba;background:#fff;font:600 17px var(--display);color:#173a5e}
 .card.pmc .ldform .pmbtn{padding:0 18px;height:48px}
 .card.pmc .huddetail{background:#fff;border-radius:18px;box-shadow:0 3px 0 #eadfc6;padding:12px 16px;margin-top:12px;text-align:left}
+/* Goals package (Dec 27): one row design for the pre-level splash and
+   Pause. Icon tile + 1-2 word title + one short line + a status pill.
+   Splash rows are white cards on the cream sheet; in Pause the same
+   rows sit cream-inset inside the white huddetail box. */
+.goalrows{display:grid;gap:8px}
+.grow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 3px 0 #eadfc6;text-align:left}
+.grow.clean{background:linear-gradient(180deg,#ffeaa6,#ffd968);box-shadow:inset 0 0 0 2.5px #ffb52e,0 3px 0 #d98d12}
+.grow .gic{width:46px;height:46px;flex:none;border-radius:14px;background:#eef1f6;display:grid;place-items:center;font-size:24px;line-height:1;position:relative}
+.grow .gic .bt{width:46px;height:46px;border-radius:14px;border-width:2px}
+.grow .gic .bt svg{width:30px;height:30px}
+.grow .gic.cleanic{background:none}
+.grow .gic.cleanic .no{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);pointer-events:none}
+.grow .gic .charavatar{width:46px;height:46px;flex-basis:46px}
+.grow .gt{flex:1;min-width:0}
+.grow .gt b{display:block;font:700 17px/1.15 var(--display);color:#173a5e}
+.grow .gt span{display:block;font:600 13px/1.3 var(--display);color:#68798f}
+.grow .gpill{flex:none;background:#eef1f6;color:#39415f;border-radius:999px;padding:5px 10px;font:800 12.5px var(--display);white-space:nowrap}
+.grow .gpill.ok{background:#dff5df;color:#1d7a3a}
+.grow .gpill.lost{background:#fde3e3;color:#b03a3a}
+.goalbox .garc{font:800 13.5px var(--display);color:#39415f;margin-bottom:10px}
+.goalbox .grow{background:#f6efdd;box-shadow:0 2px 0 #e7dcc2}
+.goalbox .grow.clean{background:linear-gradient(180deg,#ffeaa6,#ffd968);box-shadow:inset 0 0 0 2.5px #ffb52e,0 2px 0 #d98d12}
+@media (max-width:380px){.grow .gt b{font-size:16px}.grow{gap:10px;padding:9px 10px}}
 .card.pmc details.pmmore{margin-top:14px}
 .card.pmc details.pmmore summary{list-style:none;cursor:pointer;background:#fff;color:#68798f;border-radius:16px;height:48px;display:flex;align-items:center;justify-content:center;font:600 16px var(--display);box-shadow:0 3px 0 #eadfc6}
 .card.pmc details.pmmore summary::-webkit-details-marker{display:none}
@@ -1068,7 +1108,7 @@ button.pmrow:active{transform:translateY(2px)}
  <div id="hud">
   <span class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
   <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
-  <div class="mid"><div id="lvl">1</div></div><span id="hard" hidden aria-label="Hard level">🔥</span><div class="chiprow"><span class="hchip" id="wave" role="status" hidden></span><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
+  <div class="mid"><div id="lvl">1</div></div><span id="hard" hidden aria-label="Hard level">🔥</span><div class="chiprow"><span class="hchip" id="wave" role="status" hidden></span><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   
  </div>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -1095,7 +1135,7 @@ button.pmrow:active{transform:translateY(2px)}
   </ul>
   <div class="tspacer"></div>
   <button class="routechip" id="btnRoute" aria-label="Open district route"><span class="ric" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z"/></svg></span><b id="routeHomeTitle">District Route</b><span class="routeprog" aria-hidden="true"><i id="routeHomeBar"></i></span><span id="routeHomeSub"></span><span class="rchev" aria-hidden="true">›</span></button>
-  <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="endlessbtn" id="btnEndless" type="button" aria-label="Endless"><span aria-hidden="true">∞</span>Endless</button></div>
+  <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="endlessbtn" id="btnEndless" type="button" disabled aria-label="Endless, coming soon"><svg viewBox="0 0 24 24" fill="#eef1f6" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span aria-hidden="true">∞</span>Endless<span class="soonbadge">COMING SOON</span></button></div>
   <nav class="dock" aria-label="Home menu"><button class="dockbtn" id="btnLevels"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5db2ff"/><stop offset="1" stop-color="#1d6fe0"/></linearGradient></defs><path d="M24 44S8 29.5 8 17.5A16 16 0 0 1 40 17.5C40 29.5 24 44 24 44z" fill="url(#pinG)"/><ellipse cx="17" cy="11" rx="6" ry="3.6" fill="#fff" opacity=".45"/><path d="M15 30c6-1 3-7 9-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5"/><path d="M24 8.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.2" stroke-linejoin="round"/></svg><span>Levels</span></button><button class="dockbtn" id="btnShop2"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="shopG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#f58220"/></linearGradient></defs><rect x="9" y="20" width="30" height="22" rx="3" fill="url(#shopG)"/><path d="M7 20l3.5-11h27L41 20a5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0A5.2 5.2 0 0 1 7 20z" fill="#19b8a6"/><path d="M14.5 9h5L18 20a5.2 5.2 0 0 1-6.4-2.6zM24 9h5l.6 11a5.2 5.2 0 0 1-6.4 0zM33.5 9h4L39.6 17a5.2 5.2 0 0 1-5.8 2.4z" fill="#fff" opacity=".9"/><rect x="13" y="27" width="10" height="9" rx="2" fill="#bfe9ff" stroke="#fff" stroke-width="1.6"/><path d="M18 27v9M13 31.5h10" stroke="#fff" stroke-width="1.4"/><path d="M29 42V30a4.5 4.5 0 0 1 9 0v12z" fill="#c2610a"/><circle cx="35.6" cy="36.5" r="1.4" fill="#ffd21f"/></svg><span>Shop</span></button><button class="dockbtn" id="btnLead" aria-label="Ranks"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cupG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><path d="M13 8h22v9a11 11 0 0 1-22 0z" fill="url(#cupG)"/><path d="M13 11H7a6.5 6.5 0 0 0 7.5 8M35 11h6a6.5 6.5 0 0 1-7.5 8" fill="none" stroke="#e8930c" stroke-width="3.4"/><ellipse cx="19" cy="12" rx="4.5" ry="2.4" fill="#fff" opacity=".55"/><path d="M24 13l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-2-3.6 2 .7-4.1-3-2.9 4.1-.6z" fill="#ff5d8f"/><path d="M21 27h6l1 7h-8z" fill="#e8930c"/><rect x="15" y="34" width="18" height="5" rx="2.5" fill="url(#cupG)"/><rect x="13" y="39" width="22" height="4.5" rx="2.2" fill="#c97a06"/></svg><span>Ranks</span></button><button class="dockbtn" id="btnGift" aria-label="Rewards"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="giftG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb5"/><stop offset="1" stop-color="#f04e7e"/></linearGradient></defs><path d="M24 13c-6 0-10-2.6-10-6.2C14 3.4 17 2 19.4 3.6 22 5.3 24 9 24 13zm0 0c6 0 10-2.6 10-6.2 0-3.4-3-4.8-5.4-3.2C26 5.3 24 9 24 13z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.4"/><rect x="8" y="14" width="32" height="9" rx="3" fill="url(#giftG)"/><rect x="11" y="23" width="26" height="20" rx="3" fill="url(#giftG)"/><rect x="21" y="14" width="6" height="29" fill="#ffd21f"/><ellipse cx="16" cy="17.5" rx="4" ry="1.8" fill="#fff" opacity=".5"/></svg><span>Rewards</span><span class="newsdot" id="giftReadyDot" hidden>Ready</span></button></nav>
  </div>
 </div>
@@ -1107,7 +1147,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='b5543d';window.__p2build=__P2_BUILD;
+const __P2_BUILD='718c0a';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2103,23 +2143,24 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
 // hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
 // open spots: from level 40 each level gets only what it needs, so one wasted spot can cost the level
 // open spots (his call, Dec 19: fewer spots is not a fun way to make levels hard): hard and super hard 3, everything else 4
-const openSpots=l=>!l||l.n<=500?4:l.n>10&&(l.tier==='h'||l.tier==='x')?3:4; // Dec 20: levels 1-500 retuned, open spots are never the difficulty lever
+const openSpots=l=>4; // Dec 20: open spots are never the difficulty lever; Dec 26: the 501+ Hard/Super drop to 3 is removed, 4 at every level
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
 const NOP2=new Set([362,392]); // these levels keep their older layout: the phase 2 changes left them unwinnable
 function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=500&&(tier==='e'||tier==='m')&&!NOP2.has(n); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
- const Q3=n>200&&n<=300,Q4=n>300&&n<=500,P1=(n>10&&n<=100)||Q3||Q4,P3=n>100&&n<=200,nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(P1?(tier==='m'?2:tier==='h'||tier==='x'?3:1):P3?(tier==='e'?2:3):0)+(tier==='h'&&n>300&&n<=500?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
- const K=n<=500?4:arc?arc.K:tier==='e'?3:(tier==='h'||tier==='x')?3:(n%3===0?4:3); // rider plan uses the real open-spot count
+ const Q3=n>200&&n<=300,Q4=n>300&&n<=500,P1=(n>10&&n<=100)||Q3||Q4,P3=n>100&&n<=200,P5=n>500, // Dec 26: past-500 levels rejoin the 301-500 progression for board growth (grow) and minimum vehicles (minBus) below; cols/rows stay capped at 36x42
+ nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(P1?(tier==='m'?2:tier==='h'||tier==='x'?3:1):P3?(tier==='e'?2:3):0)+(tier==='h'&&n>300&&n<=500?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
+ const K=4; // rider plan uses the real open-spot count; Dec 26: 501+ used to drop to 3, aligned with the 1-500 rule
  const dens=Math.min(.95,(P1?-.03:P3?.04:0)+(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0)+(tier==='h'&&n>300&&n<=500?.05:0));
  const minB=(P1?(tier==='m'?.22:tier==='h'||tier==='x'?.28:.1):P3?(tier==='e'?.18:tier==='m'?.24:tier==='h'?.45:.30):0)+(arc?arc.minBlocked:(Math.min(.6,.12+n*.05)+(hard?.08:0))*(tier==='e'?(eU?.9:.7):1)+(tier==='x'?.12:0))+g*.15+(eU&&arc?.15:0)+(P2?.14:0);
  const big=n<=10?0:tier==='x'?3:tier==='h'?1:tier==='e'&&!eU?-1:0; // harder levels get a bigger lot with more vehicles
  const more=n>=40&&tier!=='e'?2:eU?1:0; // from level 40, medium and hard levels are longer: a bigger lot and more vehicles
  const gs=tilt||tier==='x'?0:Math.round(g*6); // the lot grows with the rise, up to what fits a phone screen
- const grow=P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):P3?(tier==='e'?1:tier==='m'?2:tier==='h'?4:5):0;const R={n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
+ const grow=P5?(tier==='e'?1:tier==='m'?2:tier==='h'?4:5):P1?(tier==='m'?2:tier==='h'?4:tier==='x'?5:tier==='e'?1:0):P3?(tier==='e'?1:tier==='m'?2:tier==='h'?4:5):0;const R={n,hard,tier,cols:Math.min(36,(tilt?23+big*2:n<=1?13:n<=2?15:17+big*2)+more*2+gs+grow),rows:Math.min(42,(tilt?29+big*3:n<=1?17:21+big*3)+more*3+gs+grow),nc,
   dens,long:n<=2?1:.36+Math.min(.18,n*.012),van:n<5?0:.4,K,
   rmin:P1||P3?1:2,rmax:P1||P3?1:tier==='x'?3:n<=6?6:4,
-  minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+(P1?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):P3?0:0)+Math.round(g*(tilt||tier==='x'?4:12)),
+  minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+((P1||P5)?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):P3?0:0)+Math.round(g*(tilt||tier==='x'?4:12)),
   nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:P1||P3?1:(arc?arc.beach:isBeach(n))?6:4,arc};
  // Level 435 fix (Dec 22): it broke the drawn-up rules both ways - 55 cars on a 33x40 board shrank cars to pitch 7.14 (not the consistent size) and random tapping won 0%, far under the Hard 15-30% range. Reshaped to 26 rows so cars draw at the normal pitch, 7 colors, belt 6 (in feats), rider plan SALTP6 435:1. Measured: 41 cars, 688 riders, 22.5% random-tap wins (400 trials), solver-winnable, 4 spots.
  if(n===435){R.rows=26;R.minBus=42;R.nc=7}return R;
@@ -2554,7 +2595,8 @@ function fitCars(P,F,best){
  Object.assign(best,chosen.W);TB=best.buses;
  return chosen.pruned;
 }
-const LSALT={313:1,458:1,354:1,381:1,382:1,388:1,406:1,421:1,489:1,118:2,178:1,188:1,180:1,252:1,250:2,260:3,208:2,212:2,248:2,268:2,270:1,297:2,368:2,125:2,440:1,480:1,580:1,630:1,950:2,159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2}; // a different set of layouts to pick from, for levels that need one (313/458: full-size cars drove over neighbours on the base layout)
+const LSALT={313:1,458:1,354:1,381:1,382:1,388:1,406:1,421:1,489:1,118:2,178:1,188:1,180:1,252:1,250:2,260:3,208:2,212:2,248:2,268:2,270:1,297:2,368:2,125:2,440:1,480:1,580:1,630:1,950:2,159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2,610:5,725:17,740:23,845:19,847:22}; // a different set of layouts to pick from, for levels that need one (313/458: full-size cars drove over neighbours on the base layout)
+Object.assign(LSALT,{503:16,504:7,505:4,506:23,507:20,508:15,509:4,510:4,511:12,512:22,513:13,514:6,515:8,516:6,517:1,518:4,519:16,520:1,521:3,522:0,523:13,524:6,525:0,527:4,528:6,529:6,530:13,532:9,534:8,535:2,536:9,537:14,538:11,539:7,540:4,541:6,543:4,544:1,545:4,546:2,547:4,548:2,549:9,550:2,551:4,552:9,553:10,555:0,556:1,557:3,559:9,560:1,561:10,562:6,563:0,564:5,565:4,566:0,567:11,568:10,569:4,570:6,572:8,573:13,574:6,575:3,576:1,577:1,578:4,579:1,581:7,583:1,584:0,586:4,587:0,588:6,589:6,590:3,591:2,592:4,593:9,594:6,595:5,596:2,597:8,598:5,599:6,601:8,602:3,603:6,604:1,606:3,607:7,608:5,609:2,611:1,612:8,613:3,614:1,615:5,616:15,618:8,620:4,622:11,624:8,626:8,627:2,628:4,629:2,630:7,631:0,632:10,633:5,634:5,635:2,636:0,637:1,638:10,640:1,641:8,642:2,643:2,644:10,645:1,648:12,649:0,650:4,651:5,652:7,653:0,655:6,656:4,658:2,660:5,661:1,663:2,666:5,667:2,668:2,669:3,671:4,672:11,673:13,675:6,676:1,677:4,678:11,679:5,681:4,683:3,684:1,685:8,686:1,688:6,689:1,690:2,691:6,692:2,693:6,694:8,695:8,696:0,698:8,700:2,701:8,702:8,703:10,704:7,705:7,706:0,707:12,708:5,709:2,710:6,711:5,712:5,713:7,714:0,715:9,716:4,717:1,718:3,719:7,720:0,721:7,722:5,723:1,724:3,725:3,726:0,727:1,728:5,729:15,730:1,732:5,733:5,735:10,737:7,739:4,741:5,742:2,743:15,744:5,745:6,746:4,747:17,748:7,749:1,750:13,751:14,752:5,753:7,755:13,756:11,757:9,758:1,759:0,760:5,762:2,763:7,764:7,765:2,766:2,768:4,769:9,770:8,771:0,773:2,774:5,775:9,776:8,777:5,778:6,779:9,780:3,783:4,784:11,785:6,786:8,787:5,788:5,789:10,790:8,791:0,792:1,793:5,794:10,795:4,796:7,797:1,798:4,799:4,800:2,801:0,802:5,803:10,804:5,805:0,806:4,807:10,808:6,813:2,814:8,815:0,818:3,819:3,820:1,821:8,823:2,824:1,825:7,826:2,827:8,828:2,829:5,830:0,831:8,833:10,834:7,835:5,836:6,837:9,838:3,839:10,840:2,841:1,842:0,843:3,846:5,848:6,849:8,850:6,851:13,852:11,853:4,854:1,855:18,856:0,857:3,858:8,860:13,861:2,862:10,863:8,864:13,866:4,867:0,868:0,870:5,871:2,872:4,873:9,874:5,875:2,876:2,877:3,878:9,880:8,881:14,882:1,883:2,884:6,885:0,887:0,888:1,890:2,891:5,892:1,894:8,895:5,897:1,898:0,899:1,900:7,901:6,902:2,903:1,904:7,905:2,906:0,907:8,909:8,910:0,911:1,912:12,915:17,916:5,917:3,918:1,919:11,920:3,921:5,922:2,923:6,924:2,925:1,926:6,927:5,928:6,929:2,930:3,931:3,932:8,933:0,934:8,935:11,936:15,937:13,938:7,939:2,940:5,941:3,943:8,945:1,946:6,947:7,948:0,950:9,951:0,952:0,953:0,955:6,956:10,957:0,959:6,960:1,962:3,963:13,964:5,965:5,966:9,967:6,968:8,969:6,970:5,971:0,972:5,973:7,974:2,975:2,977:5,978:5,979:2,980:3,981:8,982:9,983:2,984:4,985:3,986:0,987:4,988:1,989:4,990:5,991:3,992:9,993:9,994:1,995:6,996:3,998:12,1000:10}); // Dec 27 phase-2 tuning: absolute layout salts for levels 501-1000 (measured on build 378664; overrides the picks above for those levels, 0 = base layout)
 const SALT40={40:8,45:7,46:4,47:8,49:8,50:3,55:3,59:2,60:7,63:9,65:4,68:9,70:4,73:1,75:7,82:2,83:8,85:3,87:3,88:3,90:8,93:7,95:2,98:1,100:1,102:9,105:2,108:9,115:3,117:2,120:1,122:9,125:7,130:4,135:4,137:2,138:7,140:7,142:1,145:9,147:9,148:4,150:3,153:1,155:4,157:3,160:3,163:1,165:2,167:1,170:8,173:1,175:1,177:1,178:6,180:7,182:5,185:1,187:1,190:4,195:9,197:4,198:7,200:4,202:2,203:9,205:2,208:9,220:6,225:4,227:1,228:1,230:8,235:5,237:2,238:2,242:8,245:3,250:2,252:4,255:8,257:1,260:5,262:4,263:2,268:4,270:9,273:2,275:6,277:7,278:2,280:5,282:6,283:2,288:6,290:5,292:5,293:6,295:2,300:7,302:8,308:7,310:6,313:4,315:2,317:5,320:1,322:1,327:2,328:8,330:4,333:1,335:6,338:2,340:1,345:3,347:1,350:7,355:1,357:6,358:7,360:1,362:7,365:2,367:1,368:1,370:9,375:5,377:2,378:2,380:4,382:3,385:4,387:1,388:1,390:9,395:8,397:1,398:7,400:3,402:5,405:3,408:6,410:7,415:6,417:1,418:5,420:9,422:7,425:2,427:1,428:2,430:1,435:7,437:2,438:5,440:4,442:9,447:1,448:2,450:4,455:5,457:1,458:4,460:3,465:8,467:2,468:3,470:7,473:1,475:1,477:7,478:5,480:9,482:1,485:2,488:5,490:4,493:3,495:7,497:8,498:8,500:5,502:7,505:6,508:6,510:6,517:4,518:6,522:9,525:8,527:8,528:6,530:1,533:7,535:3,537:6,538:7,540:3,542:1,545:5,548:8,550:5,553:5,555:1,557:1,558:8,560:4,568:1,573:2,575:1,577:1,578:2,580:7,582:3,585:5,588:8,590:2,593:1,595:4,597:2,598:3,600:3,602:1,607:1,608:7,610:9,612:1,613:4,615:9,617:6,618:5,620:1,622:1,623:4,625:7,628:8,630:3,635:6,637:4,638:6,642:4,645:1,647:3,648:1,650:2,653:1,655:2,658:6,660:9,662:5,663:4,665:2,668:3,670:2,673:1,675:9,677:4,678:4,680:2,682:1,685:1,690:2,695:7,697:6,698:4,700:5,702:9,703:9,705:2,708:2,715:8,717:5,718:9,720:7,722:1,725:1,728:1,735:2,738:5,740:1,742:2,745:2,747:3,748:8,750:7,753:1,755:4,758:2,760:2,762:3,763:1,767:1,770:3,773:6,775:3,777:3,780:6,785:1,787:5,788:6,790:2,795:9,797:1,798:4,800:2,802:2,803:1,807:4,808:2,810:6,813:1,815:8,817:6,818:3,820:2,827:1,832:1,833:6,837:6,838:5,840:7,847:6,850:1,852:6,853:3,855:1,857:8,858:7,860:2,862:6,865:2,868:2,870:3,873:9,875:1,877:1,880:1,882:2,885:5,887:7,890:9,893:9,895:4,897:2,898:1,905:7,910:7,913:3,915:1,917:1,918:7,920:1,922:8,925:2,928:5,930:4,937:2,938:6,940:4,942:5,945:5,947:5,950:3,955:7,957:4,958:8,960:1,962:9,965:2,967:6,970:6,973:8,977:3,978:4,980:7,982:8,985:1,990:6,995:2,997:1,998:1}; // levels 40+: the rider plan picked so that sending whatever color has the most riders showing does not win by itself
 // levels whose plan stopped being winnable once second-wave cars were added (found by tests/checkall.js FIX)
 const SALTW={105:1,168:23,225:3,285:1,295:1,325:1,402:7,408:1,420:1,425:1,442:1,445:4,605:1,615:4,642:1,742:1,765:4,899:2,935:1,982:1,56:1,839:1,869:2,865:1};
@@ -2569,7 +2611,9 @@ const EASEPLAN={233:2,275:2,475:2,461:1,310:2,395:1,20:1, // 310/395: Split Car 
 32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:3,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
 const SALTSC={70:1,150:10,167:4,170:46,175:14,282:4,310:28,335:27,345:34,385:34,395:79,445:6,490:19}; // Dec 22 Split Car: rider-plan salts for former belt levels under the 5% floor
 const SALTFIT={29:50,50:7,170:66,233:43,240:3,275:0,320:73,360:71,438:24,461:6,475:18,480:8}; // Dec 22 sizing: rider-plan salts lifting pruned-board levels over the 5% floor
-const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC,...SALTFIT};
+const SALTP7={600:21,625:12,665:3,685:2,782:13,837:14,542:20,580:22,585:15,617:33,619:27,865:5,999:15}; // Dec 26: 501+ structural pass — rider-plan salts for the levels the 501-1000 beatability audit found at 0% or under the 5% floor once the open-spot/K/growth fixes landed (picked by tests/beatability.js SEARCH, each solver-winnable and in or near its tier band). Dec 27 round 2: 542/580/585/617 (solver-unknown or NOWIN at the standard limit on the post-fix gate), 619 (NOWIN regression from the structural shift), 865 (0% on the post-fix gate), 999 (NOWIN on the post-fix gate) — same SEARCH method, verified at 1000 trials after the rebuild
+const SALTP8={503:0,504:0,505:2,506:5,507:0,508:10,509:0,510:6,511:8,512:0,513:15,514:0,515:14,516:0,517:4,518:6,519:1,520:0,521:3,522:1,523:3,524:0,525:0,527:6,528:6,529:1,530:1,532:1,534:4,535:16,536:0,537:6,538:9,539:3,540:3,541:0,543:1,544:1,545:5,546:0,547:0,548:6,549:6,550:1,551:0,552:9,553:2,555:12,556:16,557:1,559:1,560:4,561:0,562:4,563:6,564:3,565:1,566:6,567:0,568:12,569:0,570:0,572:9,573:16,574:0,575:10,576:0,577:1,578:5,579:1,581:4,583:0,584:7,586:11,587:13,588:13,589:11,590:2,591:0,592:0,593:1,594:0,595:5,596:0,597:2,598:8,599:0,601:11,602:1,603:4,604:0,606:0,607:1,608:4,609:0,611:0,612:1,613:3,614:0,615:4,616:0,618:3,620:1,622:1,624:6,626:5,627:4,628:8,629:14,630:3,631:15,632:11,633:11,634:0,635:16,636:6,637:4,638:2,640:0,641:0,642:2,643:10,644:0,645:1,648:3,649:7,650:2,651:14,652:2,653:2,655:14,656:0,658:7,660:9,661:0,663:9,666:5,667:0,668:4,669:0,671:0,672:0,673:1,675:9,676:0,677:4,678:3,679:0,681:3,683:8,684:0,685:2,686:0,688:0,689:16,690:2,691:0,692:1,693:6,694:13,695:7,696:1,698:4,700:1,701:9,702:9,703:9,704:4,705:2,706:14,707:1,708:15,709:1,710:9,711:13,712:0,713:1,714:8,715:8,716:0,717:5,718:9,719:6,720:3,721:15,722:1,723:2,724:0,725:15,726:9,727:3,728:8,729:0,730:3,732:0,733:0,735:2,737:0,739:0,741:0,742:1,743:4,744:6,745:2,746:3,747:1,748:8,749:1,750:7,751:0,752:0,753:1,755:2,756:10,757:0,758:2,759:2,760:5,762:3,763:5,764:9,765:13,766:0,768:2,769:2,770:3,771:5,773:4,774:0,775:14,776:0,777:3,778:0,779:0,780:6,783:7,784:5,785:1,786:0,787:5,788:5,789:0,790:2,791:11,792:2,793:10,794:0,795:9,796:0,797:1,798:4,799:0,800:2,801:63,802:7,803:1,804:0,805:7,806:2,807:4,808:4,813:1,814:8,815:6,818:3,819:4,820:2,821:0,823:7,824:12,825:5,826:0,827:1,828:3,829:16,830:69,831:0,833:3,834:0,835:0,836:0,837:4,838:5,839:1,840:7,841:0,842:9,843:0,846:0,848:0,849:0,850:5,851:0,852:6,853:2,854:0,855:4,856:6,857:8,858:2,860:2,861:4,862:6,863:0,864:0,866:0,867:12,868:7,870:1,871:0,872:7,873:9,874:0,875:6,876:11,877:5,878:7,880:1,881:0,882:2,883:6,884:3,885:11,887:1,888:9,890:9,891:0,892:14,894:0,895:4,897:2,898:7,899:2,900:0,901:7,902:0,903:5,904:0,905:4,906:15,907:0,909:0,910:2,911:0,912:0,915:12,916:0,917:1,918:2,919:4,920:6,921:0,922:11,923:5,924:3,925:2,926:0,927:0,928:5,929:16,930:8,931:0,932:5,933:1,934:0,935:8,936:0,937:2,938:7,939:7,940:6,941:1,943:11,945:5,946:6,947:7,948:14,950:4,951:15,952:1,953:1,955:7,956:0,957:3,959:12,960:1,962:9,963:4,964:0,965:2,966:1,967:6,968:0,969:0,970:6,971:10,972:12,973:8,974:0,975:12,977:3,978:9,979:4,980:9,981:0,982:1,983:12,984:3,985:1,986:15,987:0,988:8,989:2,990:7,991:0,992:7,993:0,994:1,995:2,996:9,998:1,1000:0}; // Dec 27 phase-2 tuning: absolute rider-plan salts for levels 501-1000 (measured on build 378664 with tests/beatability.js, every entry solver-winnable; spread last in SALT so these values, 0 included, are the ones that ship for 501+)
+const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC,...SALTFIT,...SALTP7,...SALTP8};
 const LAYOUTCACHE=new Map(); // layout depends only on level/params/feats/layout-salt, not rider-plan salt: reuse it when a level rebuilds
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
@@ -2641,8 +2685,20 @@ function layout(){
  dpr=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
  const colW=Math.min(W,H*.52,560);s=colW/400;ox=(W-colW)/2;LH=H/s;
  const col=$('col');col.style.left=ox+'px';col.style.width=colW+'px';
- const hudB=66/s,barH=86/s;
+ const hudB=66/s;let barH=100/s; // CSS floor for the bottom bar: 18 top pad + 72 buttons + 10 bottom pad at zero safe-area
+ // Reserve the bar's REAL height: the bar is DOM over the canvas and its true
+ // height also carries the device safe-area inset (100-134+ CSS px all-in).
+ // The old flat 86 reserve put boardBot inside the bar's footprint, so
+ // bottom-row cars rendered under the booster buttons and taps landed on the
+ // buttons instead of the cars. Measure the bar; never reserve less than CSS.
+ try{const br=$('bar').getBoundingClientRect();if(br&&br.height>100)barH=br.height/s}catch(e){}
  T=clamp(LH*.345,236,330);
+ // The top zone absorbs the bar's growth past the old 86 reserve (safe-area
+ // insets make the bar taller on many phones): the strip and board shift up
+ // together, so the board keeps the exact height it was tuned at and the
+ // pitch >= 10.5 car-spacing rule survives on every device. T never drops
+ // below its designed floor; any excess beyond that lands on the board.
+ T-=Math.min(Math.max(0,barH-86/s),Math.max(0,T-236),64);
  L.stripTop=T;L.slotY=T+38;L.badgeY=T+77;L.laneY=T+99;L.stripBot=T+112;
  L.boardTop=T+120;L.boardBot=LH-barH-4;
  // the plaza: a looping road the crowd circles, fed by roads coming down from the top
@@ -2654,16 +2710,22 @@ function fitLot(){
  // campaign lot fit exactly — no Endless-specific stretch of the board
  // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 2: corner list (tilted)
  const it=[];
- for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
- for(const g of lv.gars)it.push([g.x+g.w/2,g.y+g.h/2,g.w/2,g.h/2,0]);for(const br of lv.bars)br.cells.forEach(([x,y])=>it.push([x+.5,y+.5,.5,.5,0]));
+ // Fit the DRAWN size, not the logic cells: vehicles draw up to 25% longer
+ // and 15% wider than their cells (vehDrawSize), so a cells-only fit let
+ // bottom-row cars hang below the fitted box, over the bottom bar. Extents
+ // below are the drawn body's axis-aligned half extents, in grid units.
+ for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;const[dl,dw]=vehDrawSize({...b,st:'lot'},...boardSize(b));
+  if(b.tilt){const ca=Math.abs(Math.cos(b.ang)),sa=Math.abs(Math.sin(b.ang));it.push([b.cx,b.cy,(dl*ca+dw*sa)/18,(dl*sa+dw*ca)/18,0]);continue}
+  const[w,h]=dims(b),vert=b.dir===0||b.dir===2;it.push([b.x+w/2,b.y+h/2,(vert?dw:dl)/18,(vert?dl:dw)/18,0])}
+ for(const g of lv.gars)it.push([g.x+g.w/2,g.y+g.h/2,g.w/2,g.h/2,3]);for(const br of lv.bars)br.cells.forEach(([x,y])=>it.push([x+.5,y+.5,.5,.5,0]));
  const box=s=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const e=(a,b,c,d)=>{x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,c);y1=Math.max(y1,d)};
-  for(const[cx,cy,hx,hy,k]of it){if(k===2){for(const[dx,dy]of hx)e(cx*s+dx,cy*s+dy,cx*s+dx,cy*s+dy)}else e(cx*s-hx,cy*s-hy,cx*s+hx,cy*s+hy)}
+  for(const[cx,cy,hx,hy,k]of it){if(k===3){const ex=(hx-.5)*s+.5,ey=(hy-.5)*s+.5;e(cx*s-ex,cy*s-ey,cx*s+ex,cy*s+ey)}else e(cx*s-hx,cy*s-hy,cx*s+hx,cy*s+hy)}
   if(x0>x1){x0=y0=0;x1=lv.cols;y1=lv.rows}
   return[x0,y0,x1,y1]};
  // Dec 22 consistent car size: reclaim the old margins so full-size cars fit at
  // pitch >= 10.5 (u fixed at 9, centres spread sp >= 10.5/9). Generation prunes
  // any car that still does not fit, so this spread is achievable on every map.
- const M=16,availW=348,availH=L.boardBot-L.boardTop-2*M,u=9; // M reserves the outside driving lane round the lot
+ const M=13,availW=348,availH=L.boardBot-L.boardTop-2*M,u=9; // M reserves the outside driving lane round the lot (16->13: the drawn-size fit above needs the 6 units back to hold pitch >= 10.5)
  const fits=s=>{const[a,b,c,d]=box(s);return(c-a)*u<=availW&&(d-b)*u<=availH};
  let sp=1;const mx=lv.buses.some(b=>b.tilt)?SPMAX_T:SPMAX;
  for(let s=mx;s>=10.5/9;s-=.01){if(fits(s)){sp=s;break}}
@@ -2684,9 +2746,11 @@ function smoothPath(P){const pts=[];for(let i=0;i<P.length-1;i++){const p0=P[Mat
 function pathAt(pa,d){const{pts,len}=pa;let lo=0,hi=len.length-1;d=clamp(d,0,pa.tot);while(hi-lo>1){const m=(lo+hi)>>1;if(len[m]<=d)lo=m;else hi=m}
  const a=pts[lo],b=pts[hi],seg=len[hi]-len[lo]||1,t=(d-len[lo])/seg;
  // heading blends smoothly from point to point, so riders offset sideways from the road's centre glide round bends instead of hopping
- if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}}
- let a0=pa.ang[lo],da=pa.ang[hi]-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
- return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:a0+da*t}}
+ if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}
+  // per-segment heading change, normalised once here: pathAt is called for every rider every crowd step,
+  // so the atan2(sin,cos) normalisation it used to do per call is precomputed with the identical formula
+  pa.angD=[];for(let i=0;i<n-1;i++){const dd=pa.ang[i+1]-pa.ang[i];pa.angD.push(Math.atan2(Math.sin(dd),Math.cos(dd)))}}
+ return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:pa.ang[lo]+(pa.angD[lo]||0)*t}}
 // the loop: an oval sampled clockwise, split into rows of NLR riders
 let RG=null,RT=0,NR=0,ROWR=ROWT,FP=[];
 function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
@@ -2794,10 +2858,11 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  settleAllJit();barKey='';updateBar();refreshLot();
  hintBus=!endless&&n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;
- // Instructions rule: no teaching during gameplay. New mechanics get one
- // small dismissible splash before play (maybeMechSplash); detail is tap-only
- // in How to Play / pause. Splash waits for the level transition to finish.
- if(!endless&&state==='play'&&typeof started!=='undefined'&&started)try{maybeMechSplash(n)||maybeSysSplash(n)}catch(e){}
+ // Instructions rule: no teaching during gameplay. Entry splashes show
+ // before play only (entrySplashes: new mechanic first, then the level's
+ // goals); detail is tap-only in How to Play / pause. Splash waits for
+ // the level transition to finish.
+ if(!endless&&state==='play'&&typeof started!=='undefined'&&started)try{entrySplashes(n)}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
 function goFx(){const endOn=typeof END!=='undefined'&&END.on;const a=lv&&!endOn?arcLabelFor(lv.n):null;
@@ -4533,16 +4598,20 @@ function updateCrowd(dt){
     if(!due&&!(cs0(bg)))break;
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);if(END.on)endNoteBoard(q);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K/Math.max(1,nAt)}}}
  crowdGather(dt);
+ // grouped()/laneMax() cannot change during the rest of this call (nothing below re-enters the entry
+ // pickers that toggle __qOff, and HW only moves in layout()), so they are read once here instead of
+ // per rider per step: the opening presim runs this loop hundreds of times per level load
+ const GRP=grouped(),LM=laneMax();
  // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
  // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
  crowdClock+=dt;const walkDs=[];{const tw={},tn={};for(const w of ring){if(!w)continue;const k=crowdKey(w);tn[k]=(tn[k]||0)+1;if(w.walk)tw[k]=(tw[k]||0)+1}crowdShift={};for(const k in tn)crowdShift[k]=(tw[k]||0)/tn[k]}
  // a rider walking past others uses the inside edge and the nearest people half-step aside; when most of a color moves
  // together (stepping up after boardings) the block keeps its shape instead
- for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(grouped()&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
+ for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(GRP&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
-  if(q.ent&&grouped()){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
+  if(q.ent&&GRP){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
    /* it steps onto the spot it came to at the road's end (never straight across the loop); the line then carries it along the lane to its place */
    const e0=q.ec??i,[cx,cy]=cellXY(RP,Math.floor(e0/NLR),e0%NLR);if(q.ev===undefined){q.ev=0;q.dx=q.dx??q.sx;q.dy=q.dy??q.sy}
    const ddx=cx-q.dx,ddy=cy-q.dy,d=Math.hypot(ddx,ddy),A=420;q.ev=Math.min(walkCap()+Math.max(0,ringV),q.ev+A*dt,Math.sqrt(2*A*d)+Math.max(0,ringV));const st=Math.min(d,q.ev*dt);
@@ -4561,17 +4630,17 @@ function updateCrowd(dt){
   // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
   // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
   // the line steps up like real people: when the spot ahead opens, each person moves a beat after the one in front
-  if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||grouped()?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
+  if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||GRP?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
-  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>grouped()&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=grouped()&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(grouped()?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
-  const dlm=laneMax();q.walk=Math.abs(delta)>ROWR*1.6;
-  q.edge=!!(q.walk&&!grouped()&&globalThis.__edgeG!==true||q.walk&&grouped()&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
-  else if(ins*tdl>0&&!(grouped()&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
+  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>GRP&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=GRP&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(GRP?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
+  const dlm=LM;q.walk=Math.abs(delta)>ROWR*1.6;
+  q.edge=!!(q.walk&&!GRP&&globalThis.__edgeG!==true||q.walk&&GRP&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
+  else if(ins*tdl>0&&!(GRP&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
   tdl=Math.max(-dlm,Math.min(dlm,tdl));
-  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=grouped()?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
-  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=grouped()?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=laneMax();if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
+  let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=GRP?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
+  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=GRP?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=LM;if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
  if(grouped()&&state==='play'&&globalThis.__pack===true)packLine(); /* his pick (Dec 21, "No waiting"): riders stay where they step onto the loop, like live; __pack=true lines them up by color instead */
  {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
@@ -4581,6 +4650,9 @@ function updateCrowd(dt){
  updateLinesOnly(dt)}
 function updateLinesOnly(dt){
  // waiting lines: each rider walks down its road to its place in line
+ // grouped()/walkCap() are read once per call, not per rider: neither can change while this runs
+ // (during the opening presim holdSpeed() is pinned at 1, so WC is exact there too)
+ const GRP=grouped(),WC=walkCap();
  for(const F of feeders){const cnt=new Array(NLR).fill(0),lastPd={},aheadGo={};for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
   const tpd=HW+2+(cnt[q.lane]++)*ROWT+q.j*1.5,tl=q.lane-(NLR-1)/2;
@@ -4593,7 +4665,7 @@ function updateLinesOnly(dt){
   const beat=front?0:.05+q.j*.04,held=gap>.05&&(q.v||0)<2&&(q.st||0)<beat;
   if(q.wk===undefined)aheadGo[q.lane]=(q.v||0)>8&&!held;
   if(held){mvd=0}
-  else if(gap>.05){const wk=grouped()?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(grouped()?walkCap()*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
+  else if(gap>.05){const wk=GRP?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(GRP?WC*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
   else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
   else{q.pd=tpd;q.v=0}
   // single file: nobody walks past the person ahead of them in their lane (Parkle 1 keeps the line in order)
@@ -4855,7 +4927,7 @@ function objStart(board){if(END.on){objRun=null;updateObjectiveHud();return null
 }
 function objBlocked(){mastBlocked();if(!objRun)return;objRun.blocked++;if(objRun.sends<objRun.obj.target&&objRun.obj.family==='cleanstart')objRun.cleanBlocked++;updateObjectiveHud()}
 function objTap(){mastTap();if(objRun)objRun.taps++}
-function objBooster(){mastBooster();if(objRun)objRun.boosters++}
+function objBooster(){mastBooster();if(objRun)objRun.boosters++;cleanRun.boosters++}
 function objReveal(b){if(objRun&&b&&b.hid)objRun.mystery[b.id]=dep}
 function objSend(b){
  reqSend(b);
@@ -4995,8 +5067,9 @@ function objectiveWinHtml(award){
 // next. Requests anchor to the player's frontier pair (41-42, 43-44, ...),
 // so existing players start at their current pair with no retroactive missed
 // requests and no backlog. A missed part never expires and never blocks
-// progress: it stays open and can be finished by replaying its level or on
-// any later level (the task re-targets that board's colors). Completion
+// progress: it stays open and is finished on a later NEW level (award is
+// frontier-only; a replay never completes it, the task re-targets the new
+// level's board colors). Completion
 // pays a claim-once sticker plus coins; stickers live on the route
 // page. No expiry, guilt, lives, ads or paid anything.
 const REQ_CHARS={
@@ -5141,7 +5214,7 @@ function reqWinHtml(award){
  if(!award)return'';
  const st=award.state,char=st.char;
  if(!award.complete)return winChip('reqwin miss','Task '+char.icon+' '+st.progress+'/2',
-  char.icon+' '+char.name+' · Request '+st.progress+'/2 still open · '+award.progress+' · No rush: replay Level '+st.nextLevel+' or finish it on your next level. It never expires.');
+  char.icon+' '+char.name+' · Request '+st.progress+'/2 still open · '+award.progress+' · No rush: finish it on your next new level. It never expires.');
  if(st.part===1)return winChip('reqwin done','Task '+char.icon+' 1/2 ✓',
   char.icon+' '+char.name+' · Request 1/2 done! '+char.lines[1].replace('{task}','the next part')+' Part 2 waits on Level '+(st.start+1)+'.');
  return winChip('reqwin done','Task '+st.stickerIcon+' ✓',
@@ -5179,6 +5252,17 @@ function reqCardHtml(){
 // hint per attempt keeps eligibility. No ads, coins, lives or paid relief.
 let reliefRun={mode:'normal',hintUsed:false,hintId:-1,hintAction:'',hintText:''};
 let mastRun=null;
+// ===== Clean Win: the one goal on every level (Dec 27) =====
+// Win the attempt with no boosters used. Tracked on ALL levels: the
+// per-attempt counter below is the single source (mastRun/objRun only
+// exist from 41). A relief clear voids it, mirroring the mastery star
+// and the No Boosters stamp. save.clean is additive only: clean[level]=1
+// merges by union, so a clean win can never be lost or farmed twice.
+let cleanRun={level:0,boosters:0};
+function cleanInit(){
+ save.clean=save.clean&&typeof save.clean==='object'&&!Array.isArray(save.clean)?save.clean:{};
+ return save.clean;
+}
 function masteryFor(n,board){
  if(n<41)return null;
  const b=board||genLevel(n),arc=arcLabelFor(n),role=arc?arc.role:'play';
@@ -5229,9 +5313,10 @@ function updateReliefBtn(){
   if(show){el.textContent='Help 🛟';el.setAttribute('aria-label',reliefRun.hintUsed?'Relief options':'Relief options, free hint available')}
  }catch(e){}
 }
-function reliefStart(board,opt){if(END.on){mastRun=null;reliefRun={mode:'normal',hintUsed:false,hintId:-1,hintAction:'',hintText:''};updateMasteryHud();updateReliefBtn();return reliefRun}
+function reliefStart(board,opt){if(END.on){mastRun=null;cleanRun={level:0,boosters:0};reliefRun={mode:'normal',hintUsed:false,hintId:-1,hintAction:'',hintText:''};updateMasteryHud();updateReliefBtn();return reliefRun}
  const mode=opt&&opt.relief==='scenic'?'scenic':'normal';
  reliefRun={mode,hintUsed:false,hintId:-1,hintAction:'',hintText:''};
+ cleanRun={level:board?board.n:0,boosters:0};
  mastRun=board&&board.n>=41?{...masteryFor(board.n,board),taps:0,blocked:0,boosters:0}:null;
  if(mastRun)loopMastery(board.n,'starts');
  updateMasteryHud();updateReliefBtn();
@@ -5307,6 +5392,23 @@ function masteryWinHtml(award){
  const scenic=typeof reliefRun!=='undefined'&&reliefRun.mode!=='normal';
  const label='Par '+(scenic?'🌅':award.star?'⭐':'⛳')+' '+award.taps+'/'+award.par+(award.setText?' 🎁':'');
  return winChip('mastwin'+(scenic?' scenic':''),label,award.headline+' · '+award.detail+(award.setText?' · '+award.setText:''));
+}
+function awardClean(n){if(END.on)return null;
+ const C=cleanInit(),already=!!C[n];
+ const used=cleanRun&&cleanRun.level===n?(cleanRun.boosters||0):0;
+ const relief=reliefRun.mode!=='normal';
+ const clean=!relief&&used===0;
+ let newly=false;
+ if(clean&&!already){C[n]=1;newly=true}
+ return{clean,relief,used,already,newly,count:Object.keys(C).length};
+}
+function cleanWinHtml(award){
+ if(!award)return'';
+ const detail=award.clean
+  ?'Clean Win · No boosters used'+(award.newly?' · Earned!':' · Already earned')+' · '+award.count+' clean win'+(award.count===1?'':'s')+' total'
+  :award.relief?'Clean Win · Relief clear · Win normally with no boosters to earn it'
+  :'Clean Win · '+award.used+' booster'+(award.used===1?'':'s')+' used · Win with no boosters to earn it';
+ return winChip('cleanwin'+(award.clean?' done':''),'Clean Win '+(award.clean?'✓':'✗'),detail);
 }
 
 // --- solver-valid hint from the current reachable state ---
@@ -5958,6 +6060,7 @@ function win(){resetHold();if(END.on)return;anaEnd('win',lvT);state='won';const 
  const objAward=n>=41?awardObjective(n,frontier):null;
  const mastAward=n>=41?awardMastery(n,frontier):null;
  const reqAward=n>=41?awardRequest(n,frontier):null;
+ const cleanAward=awardClean(n);
  reliefRecordWin(n,reliefRun.mode,reliefRun.hintUsed);
  const forkPending=forkPendingForWin(n,frontier);
  const beat=routeBeatFor(n);if(frontier&&beat&&beat.landmarkBuilt)loopEvent('landmarkWins');
@@ -5966,14 +6069,14 @@ function win(){resetHold();if(END.on)return;anaEnd('win',lvT);state='won';const 
   :(n+1===41?'District Route opens next level · Landmark every 2 stops':'District Route opens at Level 41');
  const momChip=winChip('momwin','🚌 '+mom.count+(mom.paused?' ⏸':''),'🚌 Momentum · '+mom.text); // icon+number chip; word in tap detail
  const routeChip=winChip('routewin','Route 🗺️ '+(beat?beat.stop+'/10 🏗️ '+beat.pieces+'/5':'41'),'🗺️ Route · '+routeLine);
- const progressHtml='<div class="winchips">'+reqWinHtml(reqAward)+objectiveWinHtml(objAward)+momChip+masteryWinHtml(mastAward)+routeChip+'</div><div class="windetail" id="windetail" hidden></div>';
+ const progressHtml='<div class="winchips">'+cleanWinHtml(cleanAward)+reqWinHtml(reqAward)+objectiveWinHtml(objAward)+momChip+masteryWinHtml(mastAward)+routeChip+'</div><div class="windetail" id="windetail" hidden></div>';
  const choiceHtml=mom.choiceAt?`<div class="choiceRow"><button data-a="choice:${mom.choiceAt}:coins" aria-label="Choose 10 coins">+10 🪙</button></div>`:'';
  const wp=pickWin(),wd=wp.design,next=previewFor(n+1);
  let nextObj=null,nextMast=null;try{nextObj=n+1>=41?objectiveFor(n+1):null;nextMast=n+1>=41?masteryFor(n+1):null}catch(e){}
  const nextBest=nextMast?masteryBest(n+1):null;
  const nextDetail=`Next · Level ${next.n} · ${next.focus} · ${next.district} · ${next.beat}${nextObj?` · ${nextObj.icon} ${nextObj.name}`:''}${nextMast?` · ⛳ Par ${nextMast.par} · ${nextBest?'Best '+nextBest.taps:'No best'}${mastInit().star[n+1]?' ⭐':''}`:''}`;
  const nextHtml=`<button type="button" class="nextprev" data-a="windetail" aria-label="${nextDetail.replace(/"/g,'&quot;')}" data-detail="${nextDetail.replace(/"/g,'&quot;')}">${arcDots(lv.arc,next)}<b>Next ${next.n}</b>${nextObj?`<span>${nextObj.icon}</span>`:''}${nextMast?`<span>Par ${nextMast.par}</span>`:''}</button>`;
- setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;if(typeof newBuild!=='undefined'&&newBuild){try{checkUpdate('win')}catch(e){}return}winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><div class="winhead"><h2 class="gj${bonus?' bonus-h':''}" id="winh">${bonus?'Coin bonus multiplier':wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b id="pileN">+${bonus?bonus.amt:rewNow}</b></div></div>${bonus?bonusBarHtml():''}${progressHtml}${choiceHtml}<div class="winnextrow">${nextHtml}<button class="replay" data-a="replay">\u{1F501} Replay</button></div><div class="pmfoot"><button class="bbexit" data-a="winhome">\u2302 Home</button>${bonus?'<button class="bbprim gold bonustap" data-a="bonus">TAP!</button>':'<button class="bbprim" data-a="next">Next \u25B6</button>'}</div></div></div>`,
+ const renderWinPanel=()=>{if(state!=='won'||!lv||lv.n!==n)return;if(!$('modal').hidden&&document.querySelector('.winwrap'))return;winShownAt=Date.now();modal(`<div class="winwrap win-${wd.k}" data-design="${wp.designIndex}" data-phrase="${wp.phraseIndex}" role="img" aria-label="${wd.label}" style="background-image:url(${WIN_BG[wp.designIndex]})"><div class="fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="winpanel"><div class="winhead"><h2 class="gj${bonus?' bonus-h':''}" id="winh">${bonus?'Coin bonus multiplier':wp.phrase}</h2><div class="pile" id="pile"><span class="stack"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span><b id="pileN">+${bonus?bonus.amt:rewNow}</b></div></div>${bonus?bonusBarHtml():''}${progressHtml}${choiceHtml}<div class="winnextrow">${nextHtml}<button class="replay" data-a="replay">\u{1F501} Replay</button></div><div class="pmfoot"><button class="bbexit" data-a="winhome">\u2302 Home</button>${bonus?'<button class="bbprim gold bonustap" data-a="bonus">TAP!</button>':'<button class="bbprim" data-a="next">Next \u25B6</button>'}</div></div></div>`,
   (a,btn)=>{if(a==='windetail'){const d=document.getElementById('windetail');if(d){const show=d.hidden||d.textContent!==btn.dataset.detail;d.textContent=btn.dataset.detail;d.hidden=!show}return}
    if(a.startsWith('choice:')){const[,at,kind]=a.split(':');const got=claimMomentumChoice(at,kind);
     if(got){btn.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent=kind==='coins'?'+60 ✓':'Lift ✓';coinShow=null;updateBar()}return}
@@ -5990,9 +6093,13 @@ function win(){resetHold();if(END.on)return;anaEnd('win',lvT);state='won';const 
     return}
    if(a==='winhome'){coinShow=null;goHome();return}
    if(a==='replay'){coinShow=null;closeModal();breakTrip();startLevel(n);return}
-   if(a!=='next'||btn.disabled)return;if(typeof newBuild!=='undefined'&&newBuild){persist();try{checkUpdate('win')}catch(e){}return}btn.disabled=true;loopNext(Date.now()-(winShownAt||Date.now()));persist();collect(()=>{closeModal();
+   if(a!=='next'||btn.disabled)return;if(typeof newBuild!=='undefined'&&newBuild){persist();try{checkUpdate('win')}catch(e){}if(typeof recoverShown!=='undefined'&&recoverShown&&(typeof updStandDownFor==='undefined'||updStandDownFor!==newBuild))return}btn.disabled=true;loopNext(Date.now()-(winShownAt||Date.now()));persist();collect(()=>{closeModal();
     if(forkPending&&forkInit().pending&&forkInit().pending.after===n)forkMenu('win',()=>transition(n+1));
-    else transition(n+1)})},'win');if(bonus)bonusStart()},800)}
+    else transition(n+1)})},'win');if(bonus)bonusStart()};
+ try{pendingWinRender=renderWinPanel}catch(e){}
+ setTimeout(()=>{if(state!=='won'||!lv||lv.n!==n)return;
+  if(typeof newBuild!=='undefined'&&newBuild&&(typeof updStandDownFor==='undefined'||updStandDownFor!==newBuild)){try{checkUpdate('win')}catch(e){}if(typeof recoverShown!=='undefined'&&recoverShown)return}
+  renderWinPanel()},800)}
 // coins fly from the pile to the counter, which counts up as they land
 function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=from.getBoundingClientRect();tr=to.getBoundingClientRect()}catch(e){}
  const N=10,start=coinShow??save.coins,end=save.coins;let landed=0;
@@ -6010,7 +6117,7 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
  if(t<.75)camY=LH*ease(t/.75);
  else if(t<1.65){camY=LH;if(!tr.swapped&&t>1){tr.swapped=true;startLevel(tr.n,{trans:1})}}
  else{const k=Math.min(1,(t-1.65)/1.1);camY=LH*(1-(1-Math.pow(1-k,3)));
-  if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift');if(typeof started!=='undefined'&&started)try{maybeMechSplash(tr.n)||maybeSysSplash(tr.n)}catch(e){}}
+  if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift');if(typeof started!=='undefined'&&started)try{entrySplashes(tr.n)}catch(e){}}
   if(k>=1){camY=0;trans=null}}}
 // lose flow: the full strip, a sliding banner, then the rescue panel
 function lose(){resetHold();if(END.on)return;anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
@@ -6142,6 +6249,8 @@ $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]')
 $('btnPause').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()};
 $('reliefBtn').onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');reliefMenu()};
 {const el=$('mast');if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
+{const el=$('obj');if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
+{const el=$('req');if(el)el.onclick=()=>{ensureAudio();if(state!=='play')return;sfx('ui');state='paused';pauseMenu()}}
 
 
 // ===== Instructions rethink (v3.9.8) =====
@@ -6184,7 +6293,7 @@ function mechSeenInit(){
 function mechIntroFor(n){
  const seen=mechSeenInit();
  return MECH_INTRO.filter(m=>m.lv===n&&!seen[m.k])}
-function maybeMechSplash(n){
+function maybeMechSplash(n,next){
  if(state!=='play'||!lv||lv.n!==n)return false;
  const rows=mechIntroFor(n);
  if(!rows.length)return false;
@@ -6192,13 +6301,13 @@ function maybeMechSplash(n){
  persist();
  state='paused';
  modal('<h2>New!</h2><div class="huddetail">'+rows.map(m=>'<div><b>'+m.icon+' '+m.name+'</b> · '+m.line+'</div>').join('')+'</div><div class="mbtns"><button class="big wide" data-a="ok">Got it</button></div>',
-  ()=>{closeModal();state='play'});
+  ()=>{closeModal();state='play';if(next)next()});
  return true}
 
 // First-time chip splash: one short card the first time each 41+ system
 // appears, so Goal/Name/Par/Route/Momentum chips are never a mystery.
 // Dismissible, never repeats, detail stays in pause/win chip taps.
-function maybeSysSplash(n){
+function maybeSysSplash(n,next){
  if(n<41||state!=='play')return false;
  save.seenSys=save.seenSys&&typeof save.seenSys==='object'?save.seenSys:{};
  const rows=[];
@@ -6211,8 +6320,80 @@ function maybeSysSplash(n){
  for(const[k]of rows)save.seenSys[k]=1;persist();
  state='paused';
  modal('<h2>New chips</h2><div class="huddetail">'+rows.map(r=>'<div><b>'+r[1]+'</b> · '+r[2]+'</div>').join('')+'</div><div class="mbtns"><button class="big wide" data-a="ok">Got it</button></div>',
-  ()=>{closeModal();state='play'});
+  ()=>{closeModal();state='play';if(next)next()});
  return true}
+
+// ===== Goals splash (Dec 27): the level's goals BEFORE the first tap =====
+// One row builder, two homes: this pre-level splash (live=false) and the
+// Pause panel (live=true, real evaluator progress layered in). Clean Win
+// leads on every level; the 41+ systems follow where they exist. The
+// splash shows on every entry and leaves nothing over the board.
+function cleanIconHtml(){
+ return '<span class="bt k-lift" aria-hidden="true">'+ART.lift+'</span><svg class="no" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#e23b3b" stroke-width="5.5"/><path d="M11 37L37 11" stroke="#e23b3b" stroke-width="5.5" stroke-linecap="round"/></svg>';
+}
+function goalRowsHtml(live){
+ const rows=[];
+ const used=cleanRun?(cleanRun.boosters||0):0;
+ let cleanPill='';
+ if(live){
+  if(reliefRun.mode!=='normal')cleanPill='<span class="gpill lost">Relief clear</span>';
+  else if(used>0)cleanPill='<span class="gpill lost">✗ Lost · '+used+' used</span>';
+  else cleanPill='<span class="gpill ok">✓ Still clean</span>';
+ }
+ rows.push('<div class="grow clean"><span class="gic cleanic">'+cleanIconHtml()+'</span><span class="gt"><b>Clean Win</b><span>No boosters</span></span>'+cleanPill+'</div>');
+ if(lv&&lv.n>=41){
+  if(objRun&&objRun.obj){
+   const o=objRun.obj,set=objectiveSetState(o.level);
+   let sub=o.text;
+   if(live){const ev=objectiveEvaluate();if(ev)sub+=' · '+ev.progress}
+   rows.push('<div class="grow"><span class="gic" aria-hidden="true">'+o.icon+'</span><span class="gt"><b>'+o.name+'</b><span>'+sub+'</span></span><span class="gpill">Set '+set.stamps+'/5</span></div>');
+  }
+  if(mastRun){
+   const set=masterySetState(mastRun.level);
+   const pill=live?'<span class="gpill">Taps '+(mastRun.taps||0)+'/'+mastRun.par+'</span>':'<span class="gpill">Stars '+set.stars+'/5</span>';
+   rows.push('<div class="grow"><span class="gic" aria-hidden="true">⭐</span><span class="gt"><b>Par '+mastRun.par+'</b><span>Star at '+mastRun.par+' taps or fewer</span></span>'+pill+'</div>');
+  }
+  if(reqRun){
+   const st=reqRun.state;
+   if(!reqRun.eligible){
+    rows.push('<div class="grow"><span class="gic">'+charAvatarSvg(st.char)+'</span><span class="gt"><b>'+st.char.name+' · Part '+st.part+'</b><span>'+st.char.name+' waits at Level '+st.nextLevel+'</span></span><span class="gpill">'+st.progress+'/2</span></div>');
+   }else{
+    const t=reqRun.task;
+    let sub=t.text.charAt(0).toUpperCase()+t.text.slice(1);
+    if(live){const ev=requestEvaluate();if(ev)sub+=' · '+ev.progress}
+    else sub+=' · '+st.stickerIcon+' '+st.stickerName+' · +'+st.reward.coins+' coins';
+    rows.push('<div class="grow"><span class="gic">'+charAvatarSvg(st.char)+'</span><span class="gt"><b>'+st.char.name+' · Part '+st.part+'</b><span>'+sub+'</span></span><span class="gpill">'+st.progress+'/2</span></div>');
+   }
+  }
+ }
+ return rows.join('');
+}
+// "Show every level" (Dec 27): the goals splash is ON unless the player
+// turns it off, in this splash or in Settings (same save.goalsSplash field,
+// default ON like Music/Vibration: absent or not false means show it).
+// OFF skips only this splash; Pause keeps the full goals either way.
+function goalsSplashOn(){return save.goalsSplash!==false}
+function goalSplashHtml(n){
+ const p=previewFor(n);
+ return '<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎯</span>Goals</h2></div><p class="pmsub">Level '+n+' · '+p.district+'</p><div class="pmbody"><div class="goalrows">'+goalRowsHtml(false)+'</div><div class="gsetr">'+swRow('t:goals','🎯','Show every level','',goalsSplashOn(),'goals')+'</div></div><div class="pmfoot"><button class="bbprim" data-a="play">▶ Play</button></div>';
+}
+function maybeGoalSplash(n){
+ if(END.on||state!=='play'||!lv||lv.n!==n)return false;
+ if(!goalsSplashOn())return false;
+ state='paused';
+ const show=()=>modal(goalSplashHtml(n),a=>{
+  if(a==='t:goals'){save.goalsSplash=save.goalsSplash===false;persist();show();return}
+  closeModal();state='play'},'pmc');
+ show();
+ return true;
+}
+// Entry splash order on every level entry: a due new-mechanic splash
+// first, then the one-time chip splash, then this level's goals.
+function entrySplashes(n){
+ if(maybeMechSplash(n,()=>maybeGoalSplash(n)))return true;
+ if(maybeSysSplash(n,()=>maybeGoalSplash(n)))return true;
+ return maybeGoalSplash(n);
+}
 
 function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;END.rescueMode=false;END.pulse=null;{const pp=$('pips');if(pp)pp.style.display='none'}$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
@@ -6247,8 +6428,8 @@ function pauseMenu(){
  if(END.on){const best=endDisplayBest();
   modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
   a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()},'pmc');return}
- const arcL=arcLabelFor(lv.n),detail=[arcL?'\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5':'',objRun&&objRun.obj?objectiveHudText(objRun.obj):'',reqRun?reqHudText():'',mastRun?masteryHudText():''].filter(Boolean);
- modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody">${detail.length?'<div class="huddetail">'+detail.map(d=>'<div>'+d+'</div>').join('')+'</div>':''}<div class="pmlist"><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="how">\u2753 How to Play</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
+ const arcL=arcLabelFor(lv.n);
+ modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody"><div class="huddetail goalbox">${arcL?'<div class="garc">\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5</div>':''}<div class="goalrows">${goalRowsHtml(true)}</div></div><div class="pmlist"><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="how">\u2753 How to Play</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
  a=>{if(a==='how'){howToMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='shop'){openShop('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}},'pmc');
 }
 // ===== Level Browser: every level from home, grouped by district =====
@@ -6288,12 +6469,29 @@ function levelSearch(q){
  return out;
 }
 let levelBack='title',levelOpenStart=null,levelFocus=null,levelQuery='',levelPreview=null,levelShowAll=false;
+let lvBusy=0,lvPend=null;
+// Picking a level that has never been generated used to freeze the game for the whole
+// generation (measured ~0.4-0.5s on heavy levels): start it through the existing chunked
+// generator behind the open browser instead, and enter the moment it is cached.
+// Returns true when the level is already cached and the caller should start it now.
+function lvStartWhenReady(n,go){
+ if(LVCACHE.has(n))return true;
+ pregen(n);
+ if(lvPend)lvPend.dead=true;
+ const tk={dead:false};lvPend=tk;lvBusy=n;let frames=0;
+ const pump=()=>{if(tk.dead)return;
+  pregenTick(14);frames++;
+  if(LVCACHE.has(n)||!preGen||frames>480){if(lvPend===tk){lvPend=null;lvBusy=0}go();return}
+  requestAnimationFrame(pump)};
+ requestAnimationFrame(pump);
+ return false}
+function lvCancelPending(){if(lvPend)lvPend.dead=true;lvPend=null;lvBusy=0}
 function levelRowHtml(s){
  const marks=[s.done?'✓':'',s.stamp?'🎯':'',s.mastery?'⭐':'',s.scenic?'🌅':s.relief?'🛟':''].filter(Boolean).join(' ');
  const detail=[s.focus,s.district,s.objective?s.objective.icon+' '+s.objective.name:'',
   s.best?'Best '+s.best.taps:''].filter(Boolean).join(' · ');
  const status=s.current?'Current':s.done?'Beaten':s.open?'Up next':'Locked';
- return `<button type="button" class="levelrow ${s.done?'done':''} ${s.current?'cur':''} ${s.locked?'lock':''} ${levelFocus===s.n?'focus':''}" data-a="lvpick:${s.n}" data-level="${s.n}" aria-label="Level ${s.n}, ${status}, ${detail}${s.stamp?', objective stamp earned':''}${s.mastery?', mastery star earned':''}${s.scenic?', scenic clear':''}">
+ return `<button type="button" class="levelrow ${s.done?'done':''} ${s.current?'cur':''} ${s.locked?'lock':''} ${levelFocus===s.n?'focus':''} ${lvBusy===s.n?'busy':''}" data-a="lvpick:${s.n}" data-level="${s.n}" aria-label="Level ${s.n}, ${status}, ${detail}${s.stamp?', objective stamp earned':''}${s.mastery?', mastery star earned':''}${s.scenic?', scenic clear':''}">
   <span class="num">${s.done?'✓':s.n}</span>
   <span class="ltext"><b>Level ${s.n}</b><small>${detail}</small></span>
   ${marks?`<span class="marks" aria-hidden="true">${marks}</span>`:''}
@@ -6310,7 +6508,7 @@ function levelBrowserMenu(back,focus){
  const previewHtml=preview?`<div class="levelpreview" role="status"><b>\u{1F512} Level ${preview.n}</b><span>${preview.focus} \u00b7 ${preview.district}${preview.objective?' \u00b7 '+preview.objective.icon+' '+preview.objective.name:''} \u00b7 Beat Level ${preview.n-1} first</span></div>`:'';
  const g=levelGroupInfo(levelOpenStart);
  const tiles=Array.from({length:10},(_,i)=>{const st=levelStateFor(levelOpenStart+i);
-  return `<button type="button" class="pmtile ${st.current?'cur':st.locked?'lock':''}" data-a="lvpick:${st.n}" data-level="${st.n}" aria-label="Level ${st.n}, ${st.current?'current':st.done?'beaten':st.locked?'locked':'open'}">${st.n}<small>${st.current?'\u25B6':st.done?'\u2713':st.locked?'\u{1F512}':'\u00b7'}</small></button>`}).join('');
+  return `<button type="button" class="pmtile ${st.current?'cur':st.locked?'lock':''}${lvBusy===st.n?' busy':''}" data-a="lvpick:${st.n}" data-level="${st.n}" aria-label="Level ${st.n}, ${st.current?'current':st.done?'beaten':st.locked?'locked':'open'}">${st.n}<small>${lvBusy===st.n?'\u2026':st.current?'\u25B6':st.done?'\u2713':st.locked?'\u{1F512}':'\u00b7'}</small></button>`}).join('');
  const curGroup=levelGroupFor(cur).start;
  const earlier=curGroup>1?`<button class="pmrow" data-a="lvearlier"><span class="pmic route" style="width:48px;height:48px;font-size:24px" aria-hidden="true">\u{1F3D8}\uFE0F</span><span class="pmgrow"><span class="pmt">Earlier districts</span><span class="pmd nowrap">Levels 1\u2013${curGroup-1}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>`:'';
  const later=curGroup<LEVEL_MAX-9?`<button class="pmrow" data-a="lvlater"><span class="pmic spin" style="width:48px;height:48px;font-size:24px" aria-hidden="true">\u{1F306}</span><span class="pmgrow"><span class="pmt">Later districts</span><span class="pmd nowrap">Levels ${curGroup+10}\u2013${LEVEL_MAX}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>`:'';
@@ -6350,6 +6548,7 @@ function levelBrowserMenu(back,focus){
   <div class="levelscroll" id="levelScroll">${body}</div>`:''}</div>
   ${bbFoot('lvback','\u2039 Back',levelBack==='pause'?'lvresume':'lvplay',levelBack==='pause'?'\u25B6 Resume':'\u25B6 Play level '+frontierLevel())}`,
  a=>{
+  if(lvBusy&&a!=='lvpick:'+lvBusy)lvCancelPending(); // any other tap abandons a pending chunked start
   if(a==='lvfind'){levelShowAll=!levelShowAll;levelBrowserMenu(levelBack);return}
   if(a==='lvearlier'){levelShowAll=true;levelOpenStart=Math.max(1,curGroup-10);levelBrowserMenu(levelBack);return}
   if(a==='lvlater'){levelShowAll=true;levelOpenStart=Math.min(LEVEL_MAX-9,curGroup+10);levelBrowserMenu(levelBack);return}
@@ -6363,15 +6562,17 @@ function levelBrowserMenu(back,focus){
   if(a.startsWith('lvpick:')){
    const n=+a.slice(7),st=levelStateFor(n);
    if(st.locked){levelPreview=n;levelFocus=n;levelBrowserMenu(levelBack,n);return}
-   levelPreview=null;closeModal();$('title').hidden=true;started=true;
-   breakTrip();startLevel(n);try{ensureAudio();sfx('ui')}catch(e){}return}
+   levelPreview=null;
+   const go=()=>{closeModal();$('title').hidden=true;started=true;breakTrip();startLevel(n);try{ensureAudio();sfx('ui')}catch(e){}};
+   if(lvStartWhenReady(n,go))go();else levelBrowserMenu(levelBack,n); // uncached: generate in slices behind the browser, tile shows busy
+   return}
   closeModal();
   if(levelBack==='pause')pauseMenu();
   else{$('title').hidden=false;updateHomeProgress()}
  },'pmc');
  const form=$('levelSearchForm'),input=$('levelSearch');
  if(form&&form.addEventListener)form.addEventListener('submit',e=>{
-  e.preventDefault();const q=input?input.value.trim():'';
+  e.preventDefault();if(lvBusy)lvCancelPending();const q=input?input.value.trim():'';
   if(/^\d+$/.test(q)){const n=clamp(+q,1,LEVEL_MAX);levelQuery='';
    levelOpenStart=levelGroupFor(n).start;levelPreview=levelStateFor(n).locked?n:null;
    levelBrowserMenu(levelBack,n);return}
@@ -6397,7 +6598,7 @@ let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END
  started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();startEndless()}); // LOCAL TEST BUILD ONLY: Endless gate lifted in this copy; the shipping tree keeps the PR #122 gate$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
+$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;startEndless()}); // hot fix Dec 24: Endless down, button disabled = Coming Soon$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelShowAll=false;levelBrowserMenu('title',levelCurrent())});
 $('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
@@ -6413,7 +6614,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 // ===== rewards: free coins every 6 hours, a daily spin, District Route, and Momentum =====
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
 function spinNextText(){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return 'Next spin at midnight, in '+fmtLeft(mid-now)}
-let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
+let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinGate(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  const routeSub=(save.max||1)<41?'Opens at Level 41':rs.chip+' \u00b7 '+rs.count+(rs.claim?' \u00b7 reward ready':'');
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F381}</span>Rewards</h2></div><p class="pmsub">Free stuff, every day \u00b7 \u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmstack">
  <div class="pmcard${sr?' ring':''}"><span class="pmic coin" aria-hidden="true">\u{1FA99}</span><span class="pmgrow"><span class="pmt">15 free coins</span><span class="pmd nowrap">${sr?'Ready now \u00b7 6h':'Again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</span></span></div>
@@ -6425,32 +6626,70 @@ let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const s
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;
  save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);rewardsMenu()}
-const PRIZES=[{t:'2',c:2},{t:'5',c:5},{t:'2',c:2},{t:'5',c:5},{t:'10',c:10},{t:'5',c:5},{t:'2',c:2},{t:'15',c:15}];
+const PRIZES=[{t:'2',c:2},{t:'10',c:10},{t:'4',c:4},{t:'10',c:10},{t:'20',c:20},{t:'10',c:10},{t:'2',c:2},{t:'100',c:100}];
 const PCOL=['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'];
-function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
+// ===== Daily spin feel: J's tuning knobs — change these, nothing else =====
+// Press and HOLD the gold button: the wheel turns and the charge fill climbs.
+// RELEASE to throw: the wheel flies at the charged power and coasts to a stop;
+// the segment under the pointer at rest is the prize (nothing is pre-picked).
+const SPIN_TUNE={
+ chargeMs:900,    // hold time to reach 100% charge
+ minPower:0.18,   // throw power of a quick tap (fraction of max) — a tap still spins, never a dead button
+ maxVel:1900,     // throw speed at 100% power, degrees/sec
+ holdVel:380,     // wheel speed while holding at full charge, degrees/sec
+ decel:640,       // coast slowdown, degrees/sec^2 — higher stops sooner
+ decelVar:0.3     // each spin's decel is randomized by up to ±30%, so no memorized hold time can guarantee a segment
+};
+// STAGING ONLY: on /test-build/ the daily gate is bypassed so J can spin
+// repeatedly while tuning. This scratch source only ever builds the staging
+// page; the live path never contains '/test-build/', so the bypass stays off live.
+const SPIN_TEST=/\/test-build\//.test(location.pathname);
+const spinGate=()=>spinReady()||SPIN_TEST;
+function spinMenu(){if(!spinGate())return;const n=PRIZES.length,seg=360/n;
  const grad=PRIZES.map((_,i)=>`${PCOL[i]} ${i*seg}deg ${(i+1)*seg-1.6}deg,#fff ${(i+1)*seg-1.6}deg ${(i+1)*seg}deg`).join(',');
- const labels=PRIZES.map((p,i)=>`<span class="wlab" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===15?'<span class="jstar">★</span>':''}</span>`).join('');
+ const labels=PRIZES.map((p,i)=>`<span class="wlab${p.c===100?' jlab':''}" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===100?'<span class="jstar">★</span>':''}</span>`).join('');
  const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
  const bulbs=Array.from({length:16},(_,i)=>`<span class="bulb" style="--a:${i*22.5}deg;--i:${i}"></span>`).join('');
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3A1}</span>Daily spin</h2></div><p class="pmsub">One free spin</p><div class="pmbody"><div class="wheel" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','\u2039 Back','go','Spin!','gold spinbtn')}`,
- (a,btn)=>{if(a==='back'){rewardsMenu();return}if(a!=='go'||btn.disabled||!spinReady())return;btn.disabled=true;const i=Math.floor(Math.random()*n),p=PRIZES[i];
-  save.spin=dayKey();save.coins+=p.c;persist();
-  const rot=360*6+(360-(i*seg+seg/2))+(Math.random()-.5)*seg*.6,d=$('disc'),w=$('wheel'),ptr=$('sptr');sfx('lift');
-  let finished=false;
-  const done=()=>{if(finished)return;finished=true;if(w)w.classList.remove('spinning');if(ptr&&!reduced){ptr.style.transform='';ptr.classList.add('settle')}
-   sfx('coin');try{buzz(p.c===15?'win':35)}catch(e){}barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);
-   btn.innerHTML=`<span class="coin"></span>+${p.c} Nice!`;btn.disabled=false;btn.dataset.a='back';
-   if(w&&!reduced){if(p.c===15){const j=document.createElement('div');j.className='jack';j.textContent='JACKPOT!';w.appendChild(j)}
-    for(let k=0;k<70;k++){const c=document.createElement('span');c.className='sconf';c.style.left=(4+Math.random()*92)+'%';c.style.background=PCOL[k%PCOL.length];c.style.animationDuration=(1.1+Math.random()*.9)+'s';c.style.animationDelay=(Math.random()*.25)+'s';w.appendChild(c);setTimeout(()=>c.remove(),2400)}
-    for(let k=0;k<10;k++){const c=document.createElement('span');c.className='coin scoin';const ang=k/10*Math.PI*2;c.style.setProperty('--dx',Math.cos(ang)*120+'px');c.style.setProperty('--dy',(Math.sin(ang)*120-30)+'px');w.appendChild(c);setTimeout(()=>c.remove(),1100)}}};
-  if(reduced||!d){if(d)d.style.transform=`rotate(${rot}deg)`;done();return}
-  if(w)w.classList.add('spinning');
-  const t0=performance.now(),DUR=4000;
-  const frame=now=>{const u=Math.min(1,(now-t0)/DUR),e=1-Math.pow(1-u,5),cur=rot*e;
-   if(d.isConnected)d.style.transform=`rotate(${cur}deg)`;
-   if(ptr&&ptr.isConnected){const speed=5*Math.pow(1-u,4);ptr.style.transform=`rotate(${Math.sin(cur*Math.PI/22.5)*10*Math.min(1,speed)}deg)`}
-   if(u<1)requestAnimationFrame(frame);else done()};
-  requestAnimationFrame(frame)},'pmc')}
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">One free spin</p><div class="pmbody"><div class="wheel" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
+ (a,btn)=>{if(a==='back'){cancelAnimationFrame(raf);rewardsMenu();return}
+  if(a!=='go')return;
+  if(phase!=='idle'||performance.now()-threwAt<700)return; // the click trailing a hold-release, or a spin already running
+  startHold();releaseHold(0.55)},'pmc'); // plain click (keyboard/assistive): a fixed mid-power throw
+ const btn=$('mcard').querySelector('button[data-a="go"]'),d=$('disc'),w=$('wheel'),ptr=$('sptr'),sub=$('spinsub');
+ let phase='idle',charge=0,ang=0,vel=0,raf=0,lastT=0,holdStart=0,threwAt=0,dec=SPIN_TUNE.decel;
+ const draw=()=>{if(d&&d.isConnected)d.style.transform=`rotate(${ang}deg)`;
+  if(ptr&&ptr.isConnected&&!reduced){const s=Math.min(1,Math.abs(vel)/900);ptr.style.transform=`rotate(${Math.sin(ang*Math.PI/22.5)*10*s}deg)`}};
+ const finish=()=>{phase='done';const pa=(((-ang)%360)+360)%360,p=PRIZES[Math.floor(pa/seg)%n];
+  if(!SPIN_TEST)save.spin=dayKey(); // staging test spins never consume the daily gate
+  save.coins+=p.c;persist();
+  if(w)w.classList.remove('spinning');if(ptr&&!reduced){ptr.style.transform='';ptr.classList.add('settle')}
+  sfx('coin');try{buzz(p.c===100?'win':35)}catch(e){}barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);
+  if(sub)sub.textContent='One free spin';
+  if(btn){btn.innerHTML=`<span class="coin"></span>+${p.c} Nice!`;btn.disabled=false;btn.dataset.a='back'}
+  if(w&&!reduced){if(p.c===100){const j=document.createElement('div');j.className='jack';j.textContent='JACKPOT!';w.appendChild(j)}
+   for(let k=0;k<70;k++){const c=document.createElement('span');c.className='sconf';c.style.left=(4+Math.random()*92)+'%';c.style.background=PCOL[k%PCOL.length];c.style.animationDuration=(1.1+Math.random()*.9)+'s';c.style.animationDelay=(Math.random()*.25)+'s';w.appendChild(c);setTimeout(()=>c.remove(),2400)}
+   for(let k=0;k<10;k++){const c=document.createElement('span');c.className='coin scoin';const a2=k/10*Math.PI*2;c.style.setProperty('--dx',Math.cos(a2)*120+'px');c.style.setProperty('--dy',(Math.sin(a2)*120-30)+'px');w.appendChild(c);setTimeout(()=>c.remove(),1100)}}};
+ const step=t=>{const dt=Math.min(.05,Math.max(0,(t-lastT)/1000));lastT=t;
+  if(phase==='hold'){charge=Math.min(1,(t-holdStart)/SPIN_TUNE.chargeMs);vel=SPIN_TUNE.holdVel*(0.25+0.75*charge);ang+=vel*dt;draw();
+   const f=btn&&btn.querySelector('.hfill');if(f)f.style.width=(charge*100)+'%';
+   if(sub)sub.textContent='⚡ '+Math.round(charge*100)+'%';
+   raf=requestAnimationFrame(step)}
+  else if(phase==='coast'){vel-=dec*dt;ang+=vel*dt;draw();
+   if(vel<=0){vel=0;finish();return}
+   raf=requestAnimationFrame(step)}};
+ function startHold(){if(phase!=='idle'||!spinGate()||!btn||btn.disabled)return;phase='hold';charge=0;vel=0;holdStart=performance.now();lastT=holdStart;
+  btn.innerHTML='<span class="hfill"></span><span class="hlabel">Release!</span>';
+  if(w)w.classList.add('spinning');sfx('lift');raf=requestAnimationFrame(step)}
+ function releaseHold(forced){if(phase!=='hold')return;const power=forced!==undefined?forced:SPIN_TUNE.minPower+(1-SPIN_TUNE.minPower)*charge;
+  phase='coast';threwAt=performance.now();dec=SPIN_TUNE.decel*(1+(Math.random()*2-1)*SPIN_TUNE.decelVar);
+  vel=SPIN_TUNE.maxVel*power;if(btn)btn.disabled=true;
+  if(reduced){const dt=1/60;let g=0;while(vel>0&&g++<60*20){vel-=dec*dt;ang+=vel*dt}vel=0;draw();finish();return}
+  lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(step)}
+ if(btn){btn.addEventListener('pointerdown',e=>{e.preventDefault();try{btn.setPointerCapture(e.pointerId)}catch(err){}startHold()});
+  btn.addEventListener('pointerup',()=>releaseHold());
+  btn.addEventListener('pointercancel',()=>releaseHold());
+  btn.addEventListener('lostpointercapture',()=>releaseHold());
+  btn.addEventListener('contextmenu',e=>e.preventDefault())}}
 
 
 // ===== coin shop: boosters, packs, a starter bundle, a daily deal, and looks you buy once and keep =====
@@ -6584,16 +6823,27 @@ function openShop(from,tab){shopFrom=from||'hud';shopMenu(tab||shopTab)}
 // ===== settings: sound, vibration, 3D, effects, your name, and links =====
 let setFrom='hud';
 // Sunny Cards settings: future toggles/links are one row here or in settingsMenu; pass a color and it styles itself.
-const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; // menu-button system colors
+const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',goals:'#f97316',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; // menu-button system colors
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}</div>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}${swRow('t:goals','🎯','Show every level','Goals splash before each level',save.goalsSplash!==false,'goals')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
+  <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build b5543d</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 718c0a</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
+// One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
+// grants 10 of each booster + 1,000 coins. Nothing is applied until the
+// player confirms in the popup. The redemption is recorded in save.redeemed
+// (a new additive field); the save merge unions it, so the code can never
+// be redeemed twice on a save and the record survives a restore merge.
+const GIFT_CODE='GLORIA10',GIFT_CH=10,GIFT_COINS=1000;
+function giftMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${name}</b><span class="giftamt">${amt}</span></div>`;
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+GIFT_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+GIFT_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('gback','Cancel','gconfirm','Confirm')}`,a=>{
+  if(a==='gconfirm'){save.ch=save.ch&&typeof save.ch==='object'&&!Array.isArray(save.ch)?save.ch:{};for(const b of BOOST)save.ch[b.k]=(save.ch[b.k]||0)+GIFT_CH;save.coins=(+save.coins||0)+GIFT_COINS;save.redeemed=Object.assign({},save.redeemed&&typeof save.redeemed==='object'&&!Array.isArray(save.redeemed)?save.redeemed:{});save.redeemed[GIFT_CODE]=1;persist();try{sfx('coin')}catch(e){}toast('+10 each booster, +1,000 coins',2200)}
+  settingsMenu()},'pmc')}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
 function readCode(s){try{s=(s||'').replace(/\s+/g,'');if(!/^P2-/.test(s))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(3)))));return o&&typeof o==='object'&&o.max?o:null}catch(e){return null}}
@@ -6679,7 +6929,12 @@ function setAct(a){
  if(a==='t:fx'){save.fx=save.fx===false;persist();settingsMenu();return}
  if(a==='t:wx'){save.wx=save.wx!==true;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='t:sym'){save.sym=save.sym!==true;save.symSeq=Math.max(1,+save.symSeq||0)+1;persist();buildSprites();for(const k in prevCache)delete prevCache[k];settingsMenu();return}
+ if(a==='t:goals'){save.goalsSplash=save.goalsSplash===false;persist();settingsMenu();return}
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
+ if(a==='sredeem'){const inp=$('setCode'),msg=$('codeMsg');const v=(inp&&inp.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const say=t=>{if(msg){msg.textContent=t;msg.hidden=false}};
+  if(v===GIFT_CODE&&save.redeemed&&save.redeemed[GIFT_CODE]){say('This code was already redeemed.');return}
+  if(v!==GIFT_CODE){say(v?'Code not recognized. Check it and try again.':'Type a code first.');return}
+  giftMenu();return}
  if(a==='spcode'){playerCodeMenu('settings');return}if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
  if(a==='sver'){anaTaps=(anaTaps||0)+1;if(anaTaps>=7){anaTaps=0;anaMenu()}else if(anaTaps>=4)toast((7-anaTaps)+' more taps…');return}
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
@@ -6893,15 +7148,10 @@ let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRe
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless best">\u221E Endless</button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
   a=>{if(a==='ldendless'){ldMode='endless';
     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldendless';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
-    const note=document.querySelector('.pmnote');if(note)note.textContent='Your Endless best \u00b7 never resets';
-    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 Your best';
+    const note=document.querySelector('.pmnote');if(note)note.textContent='Endless is coming soon';
+    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 Coming Soon';
     const form=document.querySelector('.ldform');if(form)form.hidden=true;
-    const list=$('ldList');if(list){const nb=(typeof endNewBest==='function')?endNewBest():null,pb=(typeof endPrevBest==='function')?endPrevBest():null;
-     const statJ=b=>'<span class="pmlv pmstats"><span>\u2B50 '+b.score.toLocaleString()+'</span><span>\u{1F697} '+b.cars+'</span><span>Phase '+b.phase+'</span></span>';
-     const statO=b=>'<span class="pmlv pmstats"><span>\u2B50 '+b.score.toLocaleString()+'</span><span>\u{1F697} '+b.cars+'</span><span>Lv '+b.lv+'</span></span>';
-     list.innerHTML='<div class="pmrow you best"><span class="pmrank">\u221E</span><span class="pmname">Your best</span>'+(nb&&(nb.cars||nb.score)?statJ(nb):'<span class="pmlv">No runs yet</span>')+'</div>'
-      +(pb?'<div class="pmrow muted"><span class="pmrank">\u221E</span><span class="pmname">Old rules</span>'+statO(pb)+'</div>':'')
-      +'<div class="pmrow muted">Shared Endless ranks coming soon</div>'}return}
+    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted"><span class="pmrank">\u221E</span><span class="pmname">Endless</span><span class="pmlv">Coming Soon</span></div>';return}
    if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
     const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';
@@ -6932,7 +7182,8 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='b5543d';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='718c0a';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -6968,7 +7219,8 @@ function recoverOverlay(title,body,actions){
  modal(`<h2>${title}</h2><p>${body}</p><div class="btns">${btns}</div>`,
   a=>{recoverShown=false;const i=+String(a).slice(2);closeModal();
    if(actions[i]&&actions[i][1])actions[i][1]();
-   else if(wasPlay&&state==='paused')state='play'})}
+   else if(wasPlay&&state==='paused')state='play';
+   else if(state==='won'&&pendingWinRender)pendingWinRender()})}
 // Safe points only: open/home/win. A stale build found mid-level is queued
 // (newBuild) and forced at the next win/home, never by interrupting play.
 function updateSafePoint(){return state==='title'||state==='won'}
@@ -6979,7 +7231,7 @@ function forceUpdate(latest,blocked){
   // already restarted once and still on the old build: do not loop.
   // Offer a manual cache-clearing restart, or keep playing this build.
   recoverOverlay('Update is stuck','A newer Parkle 2 is out, but this copy is still loading the old one. Your progress is saved either way.',
-   [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',null]]);
+   [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',()=>{updStandDownFor=newBuild;if(state==='won'&&pendingWinRender)pendingWinRender()}]]);
   return}
  if(updForcedFor===latest)return;updForcedFor=latest;
  try{persist()}catch(e){} // progress/rewards saved before any restart
@@ -6992,6 +7244,7 @@ function checkUpdate(reason){
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
  // already proven stale and at a safe point: force without another fetch
  if(newBuild&&newBuild!==BUILD&&updateSafePoint()){
+  if(updStandDownFor===newBuild)return; // player already chose Keep playing on this build: never force it again
   const d0=staleDecision(BUILD,newBuild,restartGuard(),Date.now(),true);
   if(d0!=='none'){if(reason==='open'||reason==='win')blockedShownFor=null;forceUpdate(newBuild,d0==='blocked');return}}
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
@@ -7007,6 +7260,7 @@ function checkUpdate(reason){
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
   if(d==='none'){if(j.build===BUILD)newBuild=null;return}
   newBuild=j.build; // queued if mid-level; forced below only at safe points
+  if(updStandDownFor===j.build)return; // player already chose Keep playing on this build: do not force it again
   if(!updateSafePoint())return;
   if(reason==='open'||reason==='win')blockedShownFor=null;
   forceUpdate(j.build,d==='blocked');
@@ -7081,7 +7335,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · b5543d';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 718c0a';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -7597,7 +7851,10 @@ function settleJit(b){if(b.tilt||b.belt||b.st!=='lot'||!lv||lv.n>500){b.jit=b.jx
  const g0=lotGeom(b),cx=g0.cx,cy=g0.cy,A=hAng(b),want=laneChain(b),wantIds=want?want.split(',').map(Number):[],wantSet=new Set(wantIds);
  const fx=Math.cos(A),fy=Math.sin(A),px=-fy,py=fx,dl=g0.dl,dw=g0.dw,base=straightOBB(b);
  const bex=base.hl*Math.abs(fx)+base.hw*Math.abs(fy),bey=base.hl*Math.abs(fy)+base.hw*Math.abs(fx);
- const[lotX0,lotY0,lotX1,lotY1]=cellBox(0,0,lv.cols,lv.rows);
+ // Corners stay inside the LOT rect, not the whole grid: the grid can run
+ // many rows below the fitted lot, and the old grid-wide bound let rotated
+ // bottom-row cars swing a corner down under the bottom bar.
+ const[lotX0,lotY0,lotX1,lotY1]=[L.rx0,L.ry0,L.rx1,L.ry1];
  const bx0=Math.min(lotX0,cx-bex),bx1=Math.max(lotX1,cx+bex),by0=Math.min(lotY0,cy-2-bey),by1=Math.max(lotY1,cy-2+bey);
  // obstacles that must keep their gap: drawn neighbours plus garage/barrier rects,
  // each grandfathered to however close the straight car already sat
@@ -7916,7 +8173,7 @@ function render(){
   const bx=t<.18?lerp(xl-260,200,(t/.18)*(2-t/.18)):t>.82?lerp(200,xr+260,((t-.82)/.18)**2):200,by=L.boardTop+70;
   ctx.font='52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('😤',bx,by-62+Math.sin(time*12)*2);ctx.font='26px sans-serif';ctx.fillText('🔥',bx-38,by-48);ctx.fillText('🔥',bx+38,by-48);
   ctx.fillStyle='rgba(60,0,0,.35)';rr(bx-150,by-24,300,52,14);ctx.fill();ctx.fillStyle='#e8392e';rr(bx-150,by-28,300,52,14);ctx.fill();ctx.fillStyle='#ff6b5a';rr(bx-146,by-26,292,18,10);ctx.fill();
-  ctx.font='700 30px Fredoka,Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#8a1410';ctx.strokeText('HARD LEVEL',bx,by);ctx.fillStyle='#fff';ctx.fillText('🔥 HARD',bx,by);ctx.restore()}
+  ctx.font='700 30px Fredoka,Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#8a1410';ctx.strokeText('🔥 HARD',bx,by);ctx.fillStyle='#fff';ctx.fillText('🔥 HARD',bx,by);ctx.restore()}
  // Finale/Gate intro: bunting banner, readable in a second, never blocks play
  for(const f of fx)if(f.k==='finale'){const t=f.t/f.life,xl=-ox/s,xr=400+ox/s,still=reduced||save.fx===false;
   const al=t<.08?t/.08:t>.82?(1-t)/.18:1;ctx.save();ctx.globalAlpha=al;
@@ -7956,13 +8213,13 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false,bootFramed=false;
 function frame(now){window.__p2frame=now;if(!bootFramed){bootFramed=true;try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
- const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?2:4);if(state==='won'&&!preGen)prepNextBg()}
+ const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg()}
 addEventListener('resize',()=>{layout()}); // resize re-layouts only; parked poses never re-settle
 layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestAnimationFrame(frame);
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started}};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
