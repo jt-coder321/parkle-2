@@ -312,6 +312,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pmfoot .bbprim .hfill{position:absolute;top:0;left:0;bottom:0;width:0;background:linear-gradient(#57c94b,#2e9e3f);box-shadow:inset 0 -3px 0 rgba(0,80,20,.35)}
 .pmfoot .bbprim .hlabel{position:relative;z-index:1}
 .wheel .wlab.jlab{color:#ffdf5e}
+.wheel.dense .wlab{font-size:calc(var(--ws)*.07);gap:3px}
+.wheel.dense .wlab .coin{width:calc(var(--ws)*.062);height:calc(var(--ws)*.062)}
+.wheel.dense .wlab.jlab{font-size:calc(var(--ws)*.088)}
+.wheel.dense .wlab .jstar{font-size:calc(var(--ws)*.06)}
 .big.spinwin{background:linear-gradient(#57c94b,#2e9e3f);color:#fff;box-shadow:0 5px 0 #1f7a2e;text-shadow:0 1.5px 0 rgba(0,80,20,.45)}
 @media (prefers-reduced-motion:reduce){.wheel .bulb,.wheel .ptr.settle,.wheel .jack{animation:none}.wheel .sconf,.wheel .scoin{display:none}}
 '.shopb{cursor:pointer;padding-right:4px}.shopb .plus{width:20px;height:20px;border-radius:50%;background:#1f7a33;box-shadow:0 2px 0 #14532a;color:#fff;font:700 17px/20px var(--display);text-align:center;margin-left:1px}
@@ -1147,7 +1151,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='718c0a';window.__p2build=__P2_BUILD;
+const __P2_BUILD='23d543';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -6626,8 +6630,8 @@ let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const s
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;
  save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);rewardsMenu()}
-const PRIZES=[{t:'2',c:2},{t:'10',c:10},{t:'4',c:4},{t:'10',c:10},{t:'20',c:20},{t:'10',c:10},{t:'2',c:2},{t:'100',c:100}];
-const PCOL=['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'];
+const PRIZES=[{t:'100',c:100},{t:'2',c:2},{t:'10',c:10},{t:'4',c:4},{t:'10',c:10},{t:'2',c:2},{t:'20',c:20},{t:'4',c:4},{t:'10',c:10},{t:'2',c:2},{t:'10',c:10},{t:'2',c:2}];
+const PCOL=['#ff3b4f','#2aa6ff','#ffb321','#3fd94b','#9d52ff','#16bfae','#ff8a3d','#ff47b6','#ff6f4f','#00b8d9','#a06bff','#8bd450'];
 // ===== Daily spin feel: J's tuning knobs — change these, nothing else =====
 // Press and HOLD the gold button: the wheel turns and the charge fill climbs.
 // RELEASE to throw: the wheel flies at the charged power and coasts to a stop;
@@ -6650,7 +6654,7 @@ function spinMenu(){if(!spinGate())return;const n=PRIZES.length,seg=360/n;
  const labels=PRIZES.map((p,i)=>`<span class="wlab${p.c===100?' jlab':''}" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===100?'<span class="jstar">★</span>':''}</span>`).join('');
  const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
  const bulbs=Array.from({length:16},(_,i)=>`<span class="bulb" style="--a:${i*22.5}deg;--i:${i}"></span>`).join('');
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">One free spin</p><div class="pmbody"><div class="wheel" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">One free spin</p><div class="pmbody"><div class="wheel${n>8?' dense':''}" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
  (a,btn)=>{if(a==='back'){cancelAnimationFrame(raf);rewardsMenu();return}
   if(a!=='go')return;
   if(phase!=='idle'||performance.now()-threwAt<700)return; // the click trailing a hold-release, or a spin already running
@@ -6658,7 +6662,7 @@ function spinMenu(){if(!spinGate())return;const n=PRIZES.length,seg=360/n;
  const btn=$('mcard').querySelector('button[data-a="go"]'),d=$('disc'),w=$('wheel'),ptr=$('sptr'),sub=$('spinsub');
  let phase='idle',charge=0,ang=0,vel=0,raf=0,lastT=0,holdStart=0,threwAt=0,dec=SPIN_TUNE.decel;
  const draw=()=>{if(d&&d.isConnected)d.style.transform=`rotate(${ang}deg)`;
-  if(ptr&&ptr.isConnected&&!reduced){const s=Math.min(1,Math.abs(vel)/900);ptr.style.transform=`rotate(${Math.sin(ang*Math.PI/22.5)*10*s}deg)`}};
+  if(ptr&&ptr.isConnected&&!reduced){const s=Math.min(1,Math.abs(vel)/900);ptr.style.transform=`rotate(${Math.sin(ang*Math.PI/(seg/2))*10*s}deg)`}};
  const finish=()=>{phase='done';const pa=(((-ang)%360)+360)%360,p=PRIZES[Math.floor(pa/seg)%n];
   if(!SPIN_TEST)save.spin=dayKey(); // staging test spins never consume the daily gate
   save.coins+=p.c;persist();
@@ -6832,7 +6836,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 718c0a</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 23d543</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -7182,7 +7186,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='718c0a';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='23d543';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7335,7 +7339,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 718c0a';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 23d543';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
