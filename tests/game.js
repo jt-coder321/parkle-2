@@ -1524,8 +1524,20 @@ function layout(){
  dpr=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
  const colW=Math.min(W,H*.52,560);s=colW/400;ox=(W-colW)/2;LH=H/s;
  const col=$('col');col.style.left=ox+'px';col.style.width=colW+'px';
- const hudB=66/s,barH=86/s;
+ const hudB=66/s;let barH=100/s; // CSS floor for the bottom bar: 18 top pad + 72 buttons + 10 bottom pad at zero safe-area
+ // Reserve the bar's REAL height: the bar is DOM over the canvas and its true
+ // height also carries the device safe-area inset (100-134+ CSS px all-in).
+ // The old flat 86 reserve put boardBot inside the bar's footprint, so
+ // bottom-row cars rendered under the booster buttons and taps landed on the
+ // buttons instead of the cars. Measure the bar; never reserve less than CSS.
+ try{const br=$('bar').getBoundingClientRect();if(br&&br.height>100)barH=br.height/s}catch(e){}
  T=clamp(LH*.345,236,330);
+ // The top zone absorbs the bar's growth past the old 86 reserve (safe-area
+ // insets make the bar taller on many phones): the strip and board shift up
+ // together, so the board keeps the exact height it was tuned at and the
+ // pitch >= 10.5 car-spacing rule survives on every device. T never drops
+ // below its designed floor; any excess beyond that lands on the board.
+ T-=Math.min(Math.max(0,barH-86/s),Math.max(0,T-236),64);
  L.stripTop=T;L.slotY=T+38;L.badgeY=T+77;L.laneY=T+99;L.stripBot=T+112;
  L.boardTop=T+120;L.boardBot=LH-barH-4;
  // the plaza: a looping road the crowd circles, fed by roads coming down from the top
@@ -1537,16 +1549,22 @@ function fitLot(){
  // campaign lot fit exactly — no Endless-specific stretch of the board
  // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 2: corner list (tilted)
  const it=[];
- for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;if(b.tilt){it.push([b.cx,b.cy,obbC(obbOf(b)).map(([x,y])=>[x-b.cx,y-b.cy]),0,2]);continue}const[w,h]=dims(b);it.push([b.x+w/2,b.y+h/2,w/2,h/2,0])}
- for(const g of lv.gars)it.push([g.x+g.w/2,g.y+g.h/2,g.w/2,g.h/2,0]);for(const br of lv.bars)br.cells.forEach(([x,y])=>it.push([x+.5,y+.5,.5,.5,0]));
+ // Fit the DRAWN size, not the logic cells: vehicles draw up to 25% longer
+ // and 15% wider than their cells (vehDrawSize), so a cells-only fit let
+ // bottom-row cars hang below the fitted box, over the bottom bar. Extents
+ // below are the drawn body's axis-aligned half extents, in grid units.
+ for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;const[dl,dw]=vehDrawSize({...b,st:'lot'},...boardSize(b));
+  if(b.tilt){const ca=Math.abs(Math.cos(b.ang)),sa=Math.abs(Math.sin(b.ang));it.push([b.cx,b.cy,(dl*ca+dw*sa)/18,(dl*sa+dw*ca)/18,0]);continue}
+  const[w,h]=dims(b),vert=b.dir===0||b.dir===2;it.push([b.x+w/2,b.y+h/2,(vert?dw:dl)/18,(vert?dl:dw)/18,0])}
+ for(const g of lv.gars)it.push([g.x+g.w/2,g.y+g.h/2,g.w/2,g.h/2,3]);for(const br of lv.bars)br.cells.forEach(([x,y])=>it.push([x+.5,y+.5,.5,.5,0]));
  const box=s=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const e=(a,b,c,d)=>{x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,c);y1=Math.max(y1,d)};
-  for(const[cx,cy,hx,hy,k]of it){if(k===2){for(const[dx,dy]of hx)e(cx*s+dx,cy*s+dy,cx*s+dx,cy*s+dy)}else e(cx*s-hx,cy*s-hy,cx*s+hx,cy*s+hy)}
+  for(const[cx,cy,hx,hy,k]of it){if(k===3){const ex=(hx-.5)*s+.5,ey=(hy-.5)*s+.5;e(cx*s-ex,cy*s-ey,cx*s+ex,cy*s+ey)}else e(cx*s-hx,cy*s-hy,cx*s+hx,cy*s+hy)}
   if(x0>x1){x0=y0=0;x1=lv.cols;y1=lv.rows}
   return[x0,y0,x1,y1]};
  // Dec 22 consistent car size: reclaim the old margins so full-size cars fit at
  // pitch >= 10.5 (u fixed at 9, centres spread sp >= 10.5/9). Generation prunes
  // any car that still does not fit, so this spread is achievable on every map.
- const M=16,availW=348,availH=L.boardBot-L.boardTop-2*M,u=9; // M reserves the outside driving lane round the lot
+ const M=13,availW=348,availH=L.boardBot-L.boardTop-2*M,u=9; // M reserves the outside driving lane round the lot (16->13: the drawn-size fit above needs the 6 units back to hold pitch >= 10.5)
  const fits=s=>{const[a,b,c,d]=box(s);return(c-a)*u<=availW&&(d-b)*u<=availH};
  let sp=1;const mx=lv.buses.some(b=>b.tilt)?SPMAX_T:SPMAX;
  for(let s=mx;s>=10.5/9;s-=.01){if(fits(s)){sp=s;break}}
@@ -5508,7 +5526,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build b0bfce</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build e21a27</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
@@ -5843,7 +5861,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='b0bfce';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='e21a27';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -5996,7 +6014,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · b0bfce';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · e21a27';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -6512,7 +6530,10 @@ function settleJit(b){if(b.tilt||b.belt||b.st!=='lot'||!lv||lv.n>500){b.jit=b.jx
  const g0=lotGeom(b),cx=g0.cx,cy=g0.cy,A=hAng(b),want=laneChain(b),wantIds=want?want.split(',').map(Number):[],wantSet=new Set(wantIds);
  const fx=Math.cos(A),fy=Math.sin(A),px=-fy,py=fx,dl=g0.dl,dw=g0.dw,base=straightOBB(b);
  const bex=base.hl*Math.abs(fx)+base.hw*Math.abs(fy),bey=base.hl*Math.abs(fy)+base.hw*Math.abs(fx);
- const[lotX0,lotY0,lotX1,lotY1]=cellBox(0,0,lv.cols,lv.rows);
+ // Corners stay inside the LOT rect, not the whole grid: the grid can run
+ // many rows below the fitted lot, and the old grid-wide bound let rotated
+ // bottom-row cars swing a corner down under the bottom bar.
+ const[lotX0,lotY0,lotX1,lotY1]=[L.rx0,L.ry0,L.rx1,L.ry1];
  const bx0=Math.min(lotX0,cx-bex),bx1=Math.max(lotX1,cx+bex),by0=Math.min(lotY0,cy-2-bey),by1=Math.max(lotY1,cy-2+bey);
  // obstacles that must keep their gap: drawn neighbours plus garage/barrier rects,
  // each grandfathered to however close the straight car already sat
