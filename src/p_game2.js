@@ -2136,12 +2136,23 @@ function goalRowsHtml(live){
  }
  return rows.join('');
 }
+// "Show every level" (Dec 27): the goals splash is ON unless the player
+// turns it off, in this splash or in Settings (same save.goalsSplash field,
+// default ON like Music/Vibration: absent or not false means show it).
+// OFF skips only this splash; Pause keeps the full goals either way.
+function goalsSplashOn(){return save.goalsSplash!==false}
+function goalSplashHtml(n){
+ const p=previewFor(n);
+ return '<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎯</span>Goals</h2></div><p class="pmsub">Level '+n+' · '+p.district+'</p><div class="pmbody"><div class="goalrows">'+goalRowsHtml(false)+'</div><div class="gsetr">'+swRow('t:goals','🎯','Show every level','',goalsSplashOn(),'goals')+'</div></div><div class="pmfoot"><button class="bbprim" data-a="play">▶ Play</button></div>';
+}
 function maybeGoalSplash(n){
  if(END.on||state!=='play'||!lv||lv.n!==n)return false;
- const p=previewFor(n);
+ if(!goalsSplashOn())return false;
  state='paused';
- modal('<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎯</span>Goals</h2></div><p class="pmsub">Level '+n+' · '+p.district+'</p><div class="pmbody"><div class="goalrows">'+goalRowsHtml(false)+'</div></div><div class="pmfoot"><button class="bbprim" data-a="play">▶ Play</button></div>',
-  ()=>{closeModal();state='play'},'pmc');
+ const show=()=>modal(goalSplashHtml(n),a=>{
+  if(a==='t:goals'){save.goalsSplash=save.goalsSplash===false;persist();show();return}
+  closeModal();state='play'},'pmc');
+ show();
  return true;
 }
 // Entry splash order on every level entry: a due new-mechanic splash
