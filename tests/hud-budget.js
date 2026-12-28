@@ -2,8 +2,10 @@
 // HUD words budget + Midnight Confetti (v5.38): words almost never appear
 // during gameplay. Navy borderless pills (menu, level, hard flame, wave,
 // star taps/par, relief Help) sit in the center island between the feeder
-// roads; both queue corners stay clear. No coins, mood face, goal or task
-// chip during play: those systems keep running, detail lives in Menu/win.
+// roads; both queue corners stay clear. No coins or mood face chip during
+// play. Goal/task chips were restored Dec 27 (J): the #obj/#req elements
+// exist again, but only as icon+number pills inside the same capped row;
+// full goal text lives in the pre-level splash, Menu and win.
 const fs = require('fs');
 const path = require('path');
 let fails = 0;
@@ -18,10 +20,10 @@ ok(!/#mast\{[^}]*white-space:normal/.test(head) &&
    !/#wave\{[^}]*white-space:normal/.test(head),
   'no gameplay pill may wrap into stacked sentences');
 const hudMarkup = head.slice(head.indexOf('id="hud"'), head.indexOf('id="toast"'));
-for (const gone of ['id="face"', 'id="shopBtn"', 'id="coins"', 'id="obj"', 'id="req"', 'menulab']) {
+for (const gone of ['id="face"', 'id="shopBtn"', 'id="coins"', 'menulab']) {
   ok(!hudMarkup.includes(gone), `gameplay HUD has no ${gone} (Midnight Confetti)`);
 }
-for (const kept of ['id="btnPause"', 'id="lvl"', 'id="hard"', 'id="wave"', 'id="mast"', 'id="reliefBtn"', 'class="dot"']) {
+for (const kept of ['id="btnPause"', 'id="lvl"', 'id="hard"', 'id="wave"', 'id="obj"', 'id="req"', 'id="mast"', 'id="reliefBtn"', 'class="dot"']) {
   ok(hudMarkup.includes(kept), `gameplay HUD keeps ${kept}`);
 }
 ok(hudMarkup.includes('class="confetti" aria-hidden="true"'), 'confetti dots are decorative (aria-hidden)');
@@ -80,7 +82,8 @@ for (const n of [41, 45, 50, 56, 60, 65, 70, 80]) {
   const mast = G.masteryChipText();
   ok(/^⭐ \d+\/\d+$/.test(mast),
     `Lv ${n} par chip is star taps/par only (${JSON.stringify(mast)})`);
-  // Goal/task systems keep running with no chip; full detail in Menu/win.
+  // Goal/task systems run; their chips are icon+numbers only, full text
+  // in the pre-level splash, Menu and win.
   ok(!!G.objRun && !!G.reqRun, `Lv ${n} goal/task systems still run without chips`);
   ok(G.objectiveHudText(G.objRun.obj).length > 16,
     `Lv ${n} objective full text retained for pause/win`);
@@ -145,8 +148,8 @@ ok(src.includes('<b>Next ${next.n}</b>'), 'win Next is number only, no role word
 // Endless frame: same center island, pills only, booster bar hidden.
 S.level = 42; S.max = 42;
 G.startEndless(20261223);
-ok(G.__els.lvl.textContent === '∞ Lv 1' && G.__els.mast.textContent === '⭐ 0' && /→/.test(G.__els.wave.innerHTML),
-  'Endless HUD: ∞ Lv + ⭐ score + next-car pills only');
+ok(G.__els.lvl.textContent === '∞' && G.__els.mast.textContent === '🚗 0 · ⭐ 0' && /→/.test(G.__els.wave.innerHTML),
+  'Endless HUD (Jam Out): ∞ pill + Cars Out headline + points + next-car chip only, no words');
 ok(G.__els.bar.style.display === 'none' && G.__els.reliefBtn.hidden === true,
   'Endless HUD: booster bar hidden, no relief chip');
 ok(G.__els.toast.textContent === '∞ Endless' && G.save.level === 42,

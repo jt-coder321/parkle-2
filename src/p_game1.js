@@ -1074,10 +1074,11 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  settleAllJit();barKey='';updateBar();refreshLot();
  hintBus=!endless&&n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;
- // Instructions rule: no teaching during gameplay. New mechanics get one
- // small dismissible splash before play (maybeMechSplash); detail is tap-only
- // in How to Play / pause. Splash waits for the level transition to finish.
- if(!endless&&state==='play'&&typeof started!=='undefined'&&started)try{maybeMechSplash(n)||maybeSysSplash(n)}catch(e){}
+ // Instructions rule: no teaching during gameplay. Entry splashes show
+ // before play only (entrySplashes: new mechanic first, then the level's
+ // goals); detail is tap-only in How to Play / pause. Splash waits for
+ // the level transition to finish.
+ if(!endless&&state==='play'&&typeof started!=='undefined'&&started)try{entrySplashes(n)}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
 function goFx(){const endOn=typeof END!=='undefined'&&END.on;const a=lv&&!endOn?arcLabelFor(lv.n):null;
