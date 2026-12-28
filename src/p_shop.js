@@ -136,10 +136,21 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
  modal(`<div class="shead"><h2>Settings</h2></div><div class="shop setl">
   <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
+  <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
   <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
+// One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
+// grants 10 of each booster + 1,000 coins. Nothing is applied until the
+// player confirms in the popup. The redemption is recorded in save.redeemed
+// (a new additive field); the save merge unions it, so the code can never
+// be redeemed twice on a save and the record survives a restore merge.
+const GIFT_CODE='GLORIA10',GIFT_CH=10,GIFT_COINS=1000;
+function giftMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${name}</b><span class="giftamt">${amt}</span></div>`;
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+GIFT_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+GIFT_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('gback','Cancel','gconfirm','Confirm')}`,a=>{
+  if(a==='gconfirm'){save.ch=save.ch&&typeof save.ch==='object'&&!Array.isArray(save.ch)?save.ch:{};for(const b of BOOST)save.ch[b.k]=(save.ch[b.k]||0)+GIFT_CH;save.coins=(+save.coins||0)+GIFT_COINS;save.redeemed=Object.assign({},save.redeemed&&typeof save.redeemed==='object'&&!Array.isArray(save.redeemed)?save.redeemed:{});save.redeemed[GIFT_CODE]=1;persist();try{sfx('coin')}catch(e){}toast('+10 each booster, +1,000 coins',2200)}
+  settingsMenu()},'pmc')}
 // a backup code holds the whole save, so progress can move between the browser, the app and another phone
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
 function readCode(s){try{s=(s||'').replace(/\s+/g,'');if(!/^P2-/.test(s))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(3)))));return o&&typeof o==='object'&&o.max?o:null}catch(e){return null}}
@@ -226,6 +237,10 @@ function setAct(a){
  if(a==='t:wx'){save.wx=save.wx!==true;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='t:sym'){save.sym=save.sym!==true;save.symSeq=Math.max(1,+save.symSeq||0)+1;persist();buildSprites();for(const k in prevCache)delete prevCache[k];settingsMenu();return}
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
+ if(a==='sredeem'){const inp=$('setCode'),msg=$('codeMsg');const v=(inp&&inp.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const say=t=>{if(msg){msg.textContent=t;msg.hidden=false}};
+  if(v===GIFT_CODE&&save.redeemed&&save.redeemed[GIFT_CODE]){say('This code was already redeemed.');return}
+  if(v!==GIFT_CODE){say(v?'Code not recognized. Check it and try again.':'Type a code first.');return}
+  giftMenu();return}
  if(a==='spcode'){playerCodeMenu('settings');return}if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
  if(a==='sver'){anaTaps=(anaTaps||0)+1;if(anaTaps>=7){anaTaps=0;anaMenu()}else if(anaTaps>=4)toast((7-anaTaps)+' more taps…');return}
  if(a==='slead'){leaderMenu('settings');return}if(a==='snews'){whatsNew('settings');return}
