@@ -184,7 +184,10 @@ function settleJit(b){if(b.tilt||b.belt||b.st!=='lot'||!lv||lv.n>500){b.jit=b.jx
  const g0=lotGeom(b),cx=g0.cx,cy=g0.cy,A=hAng(b),want=laneChain(b),wantIds=want?want.split(',').map(Number):[],wantSet=new Set(wantIds);
  const fx=Math.cos(A),fy=Math.sin(A),px=-fy,py=fx,dl=g0.dl,dw=g0.dw,base=straightOBB(b);
  const bex=base.hl*Math.abs(fx)+base.hw*Math.abs(fy),bey=base.hl*Math.abs(fy)+base.hw*Math.abs(fx);
- const[lotX0,lotY0,lotX1,lotY1]=cellBox(0,0,lv.cols,lv.rows);
+ // Corners stay inside the LOT rect, not the whole grid: the grid can run
+ // many rows below the fitted lot, and the old grid-wide bound let rotated
+ // bottom-row cars swing a corner down under the bottom bar.
+ const[lotX0,lotY0,lotX1,lotY1]=[L.rx0,L.ry0,L.rx1,L.ry1];
  const bx0=Math.min(lotX0,cx-bex),bx1=Math.max(lotX1,cx+bex),by0=Math.min(lotY0,cy-2-bey),by1=Math.max(lotY1,cy-2+bey);
  // obstacles that must keep their gap: drawn neighbours plus garage/barrier rects,
  // each grandfathered to however close the straight car already sat
