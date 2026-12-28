@@ -1,28 +1,32 @@
 'use strict';
-// Daily spin redesign (v5.11): glossy wheel, chasing bulbs, pegs,
-// radial coin labels, pointer flick + settle, confetti/coin burst,
-// JACKPOT on 15. Prizes, colors, one-free-spin rule and
-// credit-at-tap must stay exactly as before.
+// Daily spin (v5.11 art; Dec 28, 2026 rework approved by J after staging
+// play-test): 12 segments, 100 jackpot 1-in-12 flanked by 2s, lows doubled,
+// hold-to-spin (hold charges, release throws, prize = segment under the
+// pointer at rest, credited at the stop). One-free-spin rule unchanged;
+// the staging-only SPIN_TEST gate must never appear in this source.
 const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 const src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
 const g2 = src('p_game2.js'), head = src('p_head.html');
 
-// Rules unchanged: same prizes/colors, one free spin a day, coins
-// credited at tap before the animation runs.
-ok(/const PRIZES=\[\{t:'2',c:2\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'5',c:5\},\{t:'10',c:10\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'15',c:15\}\];/.test(g2), 'prizes unchanged 2/5/2/5/10/5/2/15');
-ok(/const PCOL=\['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'\];/.test(g2), 'segment colors unchanged');
+// Rules per J's Dec 28 decision: new prizes/colors, one free spin a day,
+// coins credited when the wheel stops, never at the press.
+ok(/const PRIZES=\[\{t:'100',c:100\},\{t:'2',c:2\},\{t:'10',c:10\},\{t:'4',c:4\},\{t:'10',c:10\},\{t:'2',c:2\},\{t:'20',c:20\},\{t:'4',c:4\},\{t:'10',c:10\},\{t:'2',c:2\},\{t:'10',c:10\},\{t:'2',c:2\}\];/.test(g2), 'prizes are the Dec 28 layout: 100 jackpot 1-in-12, lows doubled');
+ok(/const PCOL=\['#ff3b4f','#2aa6ff','#ffb321','#3fd94b','#9d52ff','#16bfae','#ff8a3d','#ff47b6','#ff6f4f','#00b8d9','#a06bff','#8bd450'\];/.test(g2), 'segment colors are the Dec 28 12-color set');
 ok(/spinReady=\(\)=>save\.spin!==dayKey\(\)/.test(g2), 'one free spin a day rule unchanged');
 ok(/function spinNextText\(\)\{const now=new Date\(\),mid=new Date\(now\.getFullYear\(\),now\.getMonth\(\),now\.getDate\(\)\+1\);return 'Next spin at midnight, in '\+fmtLeft\(mid-now\)\}/.test(g2), 'next spin shows midnight countdown');
 ok(/pr\?'Free today':spinNextText\(\)/.test(g2) && !/Come back tomorrow/.test(g2), 'rewards row uses next-spin time, not come back tomorrow');
-ok(/save\.spin=dayKey\(\);save\.coins\+=p\.c;persist\(\);/.test(g2), 'coins credited at tap, persisted');
+ok(/save\.spin=dayKey\(\);\n  save\.coins\+=p\.c;persist\(\);/.test(g2), 'coins credited at the stop, persisted');
+ok(/const pa=\(\(\(-ang\)%360\)\+360\)%360,p=PRIZES\[Math\.floor\(pa\/seg\)%n\]/.test(g2) && !/const i=Math\.floor\(Math\.random\(\)\*n\),p=PRIZES\[i\]/.test(g2), 'prize is the segment under the pointer at rest, never pre-picked');
+ok(!/SPIN_TEST|spinGate|test-build/.test(g2), 'no staging test gate in production source');
 const spinSrc = g2.slice(g2.indexOf('function spinMenu'), g2.indexOf('/*@SHOP@*/'));
 ok((spinSrc.match(/save\.\w+/g) || []).join(',') === 'save.spin,save.coins', 'spin touches no other save field');
 
 // Wheel art: separators, radial labels, pegs, bulbs, hub, stand.
 ok(/#fff \$\{\(i\+1\)\*seg-1\.6\}deg/.test(g2), 'white separators between segments');
-ok(/class="wlab" style="--a:/.test(g2) && /rotate\(var\(--a\)\) translateY\(calc\(var\(--ws\)\*-\.335\)\) rotate\(90deg\)/.test(head), 'coin + number labels oriented radially');
-ok(/p\.c===15\?'<span class="jstar">★<\/span>'/.test(g2), 'jackpot segment carries a star');
+ok(/class="wlab\$\{p\.c===100\?' jlab':''\}" style="--a:/.test(g2) && /rotate\(var\(--a\)\) translateY\(calc\(var\(--ws\)\*-\.335\)\) rotate\(90deg\)/.test(head), 'coin + number labels oriented radially');
+ok(/wheel\$\{n>8\?' dense':''\}/.test(g2) && /\.wheel\.dense \.wlab\{/.test(head) && /\.wheel \.wlab\.jlab\{color:#ffdf5e\}/.test(head), 'dense label rules and gold jackpot label on the 12-segment wheel');
+ok(/p\.c===100\?'<span class="jstar">★<\/span>'/.test(g2), 'jackpot segment carries a star');
 ok(/class="peg" style="--a:/.test(g2) && /\.wheel \.peg\{/.test(head), 'pegs on every divider');
 ok(/Array\.from\(\{length:16\}/.test(g2) && /@keyframes bulbchase/.test(head), '16 chasing marquee bulbs');
 ok(/\.wheel\.spinning \.bulb\{animation-duration:\.36s/.test(head), 'bulbs chase faster while spinning');
@@ -30,23 +34,25 @@ ok(/class="stand"/.test(g2) && /\.wheel \.stand\{/.test(head), 'blue carnival st
 ok(/class="hub">★</.test(g2), 'star hub');
 ok(/--ws:min\(292px,calc\(100vw - 92px\)\)/.test(head), 'wheel fits phone width, no horizontal scroll');
 
-// Animation: 4s ease-out 6 turns, pointer flicks past pegs, settle bounce.
-ok(/const rot=360\*6\+/.test(g2), 'six full turns');
-ok(/DUR=4000/.test(g2) && /1-Math\.pow\(1-u,5\)/.test(g2), 'smooth 4 second ease-out');
-ok(/Math\.sin\(cur\*Math\.PI\/22\.5\)\*10/.test(g2), 'pointer flicks as pegs pass');
+// Hold-to-spin physics: hold charges, release throws, friction coast.
+ok(/chargeMs:900/.test(g2) && /minPower:0\.18/.test(g2) && /maxVel:1900/.test(g2) && /holdVel:380/.test(g2) && /decel:640/.test(g2) && /decelVar:0\.3/.test(g2), 'SPIN_TUNE matches the staging-approved feel');
+ok(/charge=Math\.min\(1,\(t-holdStart\)\/SPIN_TUNE\.chargeMs\)/.test(g2) && /vel=SPIN_TUNE\.maxVel\*power/.test(g2), 'hold charges, release throws at charged power');
+ok(/dec=SPIN_TUNE\.decel\*\(1\+\(Math\.random\(\)\*2-1\)\*SPIN_TUNE\.decelVar\)/.test(g2) && /SPIN_TUNE\.minPower\+\(1-SPIN_TUNE\.minPower\)\*charge/.test(g2), 'coast decel randomized per spin; quick tap still throws at min power');
+ok(/releaseHold\(0\.55\)/.test(g2), 'plain click throws at a fixed 55% power');
+ok(/Math\.sin\(ang\*Math\.PI\/\(seg\/2\)\)\*10/.test(g2), 'pointer flicks as pegs pass');
 ok(/ptr\.classList\.add\('settle'\)/.test(g2) && /@keyframes ptrsettle/.test(head), 'pointer settle bounce on landing');
 ok(/\.big\.spinbtn:active\{transform:translateY\(4px\) scale\(\.97\)\}/.test(head), 'button press squash');
 
 // Win moment: confetti + coin burst, JACKPOT pop, green +N Nice button.
 ok(/c\.className='sconf'/.test(g2) && /@keyframes sconffall/.test(head), 'confetti burst on win');
 ok(/c\.className='coin scoin'/.test(g2) && /@keyframes scoinburst/.test(head), 'coin burst on win');
-ok(/j\.textContent='JACKPOT!'/.test(g2) && /@keyframes jackpop/.test(head), 'JACKPOT pop on the 15');
+ok(/if\(p\.c===100\)\{const j=document\.createElement\('div'\);j\.className='jack';j\.textContent='JACKPOT!'/.test(g2) && /@keyframes jackpop/.test(head), 'JACKPOT pop on the 100');
 ok(/btn\.innerHTML=`<span class="coin"><\/span>\+\$\{p\.c\} Nice!`;btn\.disabled=false;btn\.dataset\.a='back'/.test(g2), 'primary flips to +N Nice! in same slot');
 ok(/\.big\.spinwin\{background:linear-gradient\(#57c94b,#2e9e3f\)/.test(head), 'win button is green');
-ok(/btn\.dataset\.a='back'/.test(g2) && /if\(a==='back'\)\{rewardsMenu\(\);return\}/.test(g2), 'Nice button returns to rewards');
+ok(/btn\.dataset\.a='back'/.test(g2) && /if\(a==='back'\)\{cancelAnimationFrame\(raf\);rewardsMenu\(\);return\}/.test(g2), 'Nice button returns to rewards');
 
 // Reduced motion: instant result, no confetti/bulb chase.
-ok(/if\(reduced\|\|!d\)\{if\(d\)d\.style\.transform=/.test(g2), 'reduced motion lands instantly');
+ok(/if\(reduced\)\{const dt=1\/60;let g=0;while\(vel>0/.test(g2), 'reduced motion resolves the throw instantly');
 ok(/prefers-reduced-motion:reduce\)\{\.wheel \.bulb/.test(head) && /\.wheel \.sconf,\.wheel \.scoin\{display:none\}/.test(head), 'reduced motion calms wheel');
 
 console.log(fails ? fails + ' failed' : 'daily-spin all passed');

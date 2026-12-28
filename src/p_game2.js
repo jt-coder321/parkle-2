@@ -2394,32 +2394,65 @@ let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const s
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;
  save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);rewardsMenu()}
-const PRIZES=[{t:'2',c:2},{t:'5',c:5},{t:'2',c:2},{t:'5',c:5},{t:'10',c:10},{t:'5',c:5},{t:'2',c:2},{t:'15',c:15}];
-const PCOL=['#ff6f4f','#2aa6ff','#3fd94b','#9d52ff','#ffb321','#ff47b6','#16bfae','#ff3b4f'];
+const PRIZES=[{t:'100',c:100},{t:'2',c:2},{t:'10',c:10},{t:'4',c:4},{t:'10',c:10},{t:'2',c:2},{t:'20',c:20},{t:'4',c:4},{t:'10',c:10},{t:'2',c:2},{t:'10',c:10},{t:'2',c:2}];
+const PCOL=['#ff3b4f','#2aa6ff','#ffb321','#3fd94b','#9d52ff','#16bfae','#ff8a3d','#ff47b6','#ff6f4f','#00b8d9','#a06bff','#8bd450'];
+// ===== Daily spin feel: J's tuning knobs — change these, nothing else =====
+// Press and HOLD the gold button: the wheel turns and the charge fill climbs.
+// RELEASE to throw: the wheel flies at the charged power and coasts to a stop;
+// the segment under the pointer at rest is the prize (nothing is pre-picked).
+const SPIN_TUNE={
+ chargeMs:900,    // hold time to reach 100% charge
+ minPower:0.18,   // throw power of a quick tap (fraction of max) — a tap still spins, never a dead button
+ maxVel:1900,     // throw speed at 100% power, degrees/sec
+ holdVel:380,     // wheel speed while holding at full charge, degrees/sec
+ decel:640,       // coast slowdown, degrees/sec^2 — higher stops sooner
+ decelVar:0.3     // each spin's decel is randomized by up to ±30%, so no memorized hold time can guarantee a segment
+};
 function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
  const grad=PRIZES.map((_,i)=>`${PCOL[i]} ${i*seg}deg ${(i+1)*seg-1.6}deg,#fff ${(i+1)*seg-1.6}deg ${(i+1)*seg}deg`).join(',');
- const labels=PRIZES.map((p,i)=>`<span class="wlab" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===15?'<span class="jstar">★</span>':''}</span>`).join('');
+ const labels=PRIZES.map((p,i)=>`<span class="wlab${p.c===100?' jlab':''}" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===100?'<span class="jstar">★</span>':''}</span>`).join('');
  const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
  const bulbs=Array.from({length:16},(_,i)=>`<span class="bulb" style="--a:${i*22.5}deg;--i:${i}"></span>`).join('');
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3A1}</span>Daily spin</h2></div><p class="pmsub">One free spin</p><div class="pmbody"><div class="wheel" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','\u2039 Back','go','Spin!','gold spinbtn')}`,
- (a,btn)=>{if(a==='back'){rewardsMenu();return}if(a!=='go'||btn.disabled||!spinReady())return;btn.disabled=true;const i=Math.floor(Math.random()*n),p=PRIZES[i];
-  save.spin=dayKey();save.coins+=p.c;persist();
-  const rot=360*6+(360-(i*seg+seg/2))+(Math.random()-.5)*seg*.6,d=$('disc'),w=$('wheel'),ptr=$('sptr');sfx('lift');
-  let finished=false;
-  const done=()=>{if(finished)return;finished=true;if(w)w.classList.remove('spinning');if(ptr&&!reduced){ptr.style.transform='';ptr.classList.add('settle')}
-   sfx('coin');try{buzz(p.c===15?'win':35)}catch(e){}barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);
-   btn.innerHTML=`<span class="coin"></span>+${p.c} Nice!`;btn.disabled=false;btn.dataset.a='back';
-   if(w&&!reduced){if(p.c===15){const j=document.createElement('div');j.className='jack';j.textContent='JACKPOT!';w.appendChild(j)}
-    for(let k=0;k<70;k++){const c=document.createElement('span');c.className='sconf';c.style.left=(4+Math.random()*92)+'%';c.style.background=PCOL[k%PCOL.length];c.style.animationDuration=(1.1+Math.random()*.9)+'s';c.style.animationDelay=(Math.random()*.25)+'s';w.appendChild(c);setTimeout(()=>c.remove(),2400)}
-    for(let k=0;k<10;k++){const c=document.createElement('span');c.className='coin scoin';const ang=k/10*Math.PI*2;c.style.setProperty('--dx',Math.cos(ang)*120+'px');c.style.setProperty('--dy',(Math.sin(ang)*120-30)+'px');w.appendChild(c);setTimeout(()=>c.remove(),1100)}}};
-  if(reduced||!d){if(d)d.style.transform=`rotate(${rot}deg)`;done();return}
-  if(w)w.classList.add('spinning');
-  const t0=performance.now(),DUR=4000;
-  const frame=now=>{const u=Math.min(1,(now-t0)/DUR),e=1-Math.pow(1-u,5),cur=rot*e;
-   if(d.isConnected)d.style.transform=`rotate(${cur}deg)`;
-   if(ptr&&ptr.isConnected){const speed=5*Math.pow(1-u,4);ptr.style.transform=`rotate(${Math.sin(cur*Math.PI/22.5)*10*Math.min(1,speed)}deg)`}
-   if(u<1)requestAnimationFrame(frame);else done()};
-  requestAnimationFrame(frame)},'pmc')}
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">One free spin</p><div class="pmbody"><div class="wheel${n>8?' dense':''}" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
+ (a,btn)=>{if(a==='back'){cancelAnimationFrame(raf);rewardsMenu();return}
+  if(a!=='go')return;
+  if(phase!=='idle'||performance.now()-threwAt<700)return; // the click trailing a hold-release, or a spin already running
+  startHold();releaseHold(0.55)},'pmc'); // plain click (keyboard/assistive): a fixed mid-power throw
+ const btn=$('mcard').querySelector('button[data-a="go"]'),d=$('disc'),w=$('wheel'),ptr=$('sptr'),sub=$('spinsub');
+ let phase='idle',charge=0,ang=0,vel=0,raf=0,lastT=0,holdStart=0,threwAt=0,dec=SPIN_TUNE.decel;
+ const draw=()=>{if(d&&d.isConnected)d.style.transform=`rotate(${ang}deg)`;
+  if(ptr&&ptr.isConnected&&!reduced){const s=Math.min(1,Math.abs(vel)/900);ptr.style.transform=`rotate(${Math.sin(ang*Math.PI/(seg/2))*10*s}deg)`}};
+ const finish=()=>{phase='done';const pa=(((-ang)%360)+360)%360,p=PRIZES[Math.floor(pa/seg)%n];
+  save.spin=dayKey();
+  save.coins+=p.c;persist();
+  if(w)w.classList.remove('spinning');if(ptr&&!reduced){ptr.style.transform='';ptr.classList.add('settle')}
+  sfx('coin');try{buzz(p.c===100?'win':35)}catch(e){}barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);
+  if(sub)sub.textContent='One free spin';
+  if(btn){btn.innerHTML=`<span class="coin"></span>+${p.c} Nice!`;btn.disabled=false;btn.dataset.a='back'}
+  if(w&&!reduced){if(p.c===100){const j=document.createElement('div');j.className='jack';j.textContent='JACKPOT!';w.appendChild(j)}
+   for(let k=0;k<70;k++){const c=document.createElement('span');c.className='sconf';c.style.left=(4+Math.random()*92)+'%';c.style.background=PCOL[k%PCOL.length];c.style.animationDuration=(1.1+Math.random()*.9)+'s';c.style.animationDelay=(Math.random()*.25)+'s';w.appendChild(c);setTimeout(()=>c.remove(),2400)}
+   for(let k=0;k<10;k++){const c=document.createElement('span');c.className='coin scoin';const a2=k/10*Math.PI*2;c.style.setProperty('--dx',Math.cos(a2)*120+'px');c.style.setProperty('--dy',(Math.sin(a2)*120-30)+'px');w.appendChild(c);setTimeout(()=>c.remove(),1100)}}};
+ const step=t=>{const dt=Math.min(.05,Math.max(0,(t-lastT)/1000));lastT=t;
+  if(phase==='hold'){charge=Math.min(1,(t-holdStart)/SPIN_TUNE.chargeMs);vel=SPIN_TUNE.holdVel*(0.25+0.75*charge);ang+=vel*dt;draw();
+   const f=btn&&btn.querySelector('.hfill');if(f)f.style.width=(charge*100)+'%';
+   if(sub)sub.textContent='⚡ '+Math.round(charge*100)+'%';
+   raf=requestAnimationFrame(step)}
+  else if(phase==='coast'){vel-=dec*dt;ang+=vel*dt;draw();
+   if(vel<=0){vel=0;finish();return}
+   raf=requestAnimationFrame(step)}};
+ function startHold(){if(phase!=='idle'||!spinReady()||!btn||btn.disabled)return;phase='hold';charge=0;vel=0;holdStart=performance.now();lastT=holdStart;
+  btn.innerHTML='<span class="hfill"></span><span class="hlabel">Release!</span>';
+  if(w)w.classList.add('spinning');sfx('lift');raf=requestAnimationFrame(step)}
+ function releaseHold(forced){if(phase!=='hold')return;const power=forced!==undefined?forced:SPIN_TUNE.minPower+(1-SPIN_TUNE.minPower)*charge;
+  phase='coast';threwAt=performance.now();dec=SPIN_TUNE.decel*(1+(Math.random()*2-1)*SPIN_TUNE.decelVar);
+  vel=SPIN_TUNE.maxVel*power;if(btn)btn.disabled=true;
+  if(reduced){const dt=1/60;let g=0;while(vel>0&&g++<60*20){vel-=dec*dt;ang+=vel*dt}vel=0;draw();finish();return}
+  lastT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(step)}
+ if(btn){btn.addEventListener('pointerdown',e=>{e.preventDefault();try{btn.setPointerCapture(e.pointerId)}catch(err){}startHold()});
+  btn.addEventListener('pointerup',()=>releaseHold());
+  btn.addEventListener('pointercancel',()=>releaseHold());
+  btn.addEventListener('lostpointercapture',()=>releaseHold());
+  btn.addEventListener('contextmenu',e=>e.preventDefault())}}
 
 /*@SHOP@*/
 /*@MECH@*/

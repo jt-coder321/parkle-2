@@ -43,7 +43,7 @@ ok(G.momNext(20).at === 30 && G.momNext(20).coins === 30, 'recurring streak ches
 
 // Daily sources demoted to small coins only.
 ok(/SUP_MS=6\*3600\*1000/.test(g2) && /save\.coins\+=15;persist\(\);sfx\('coin'\);barKey='';updateBar\(\);toast\('\+15 coins'/.test(g2) && /15 free coins/.test(g2) && !/Free supplies/.test(g2), 'free coins: 15 coins every 6 hours, no booster');
-ok(/PRIZES=\[\{t:'2',c:2\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'5',c:5\},\{t:'10',c:10\},\{t:'5',c:5\},\{t:'2',c:2\},\{t:'15',c:15\}\]/.test(g2), 'daily spin is coins-only, max 15');
+ok(/PRIZES=\[\{t:'100',c:100\},\{t:'2',c:2\},\{t:'10',c:10\},\{t:'4',c:4\},\{t:'10',c:10\},\{t:'2',c:2\},\{t:'20',c:20\},\{t:'4',c:4\},\{t:'10',c:10\},\{t:'2',c:2\},\{t:'10',c:10\},\{t:'2',c:2\}\]/.test(g2), 'daily spin is coins-only, max 100 (Dec 28 layout)');
 
 // Prices scaled to the new payout (booster = about 2-5 normal wins).
 ok(/cost:25/.test(g1) && /cost:15/.test(g1) && /cost:10/.test(g1), 'in-level booster prices Lift 25 / Pull 15 / Mix 10');

@@ -301,6 +301,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @keyframes scoinburst{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.05)}}
 .big.spinbtn{width:min(250px,100%);min-height:58px;margin:0 auto;font-size:24px;border-radius:18px;transition:transform .08s}
 .big.spinbtn:active{transform:translateY(4px) scale(.97)}
+.pmfoot .bbprim.spinbtn{position:relative;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+.pmfoot .bbprim .hfill{position:absolute;top:0;left:0;bottom:0;width:0;background:linear-gradient(#57c94b,#2e9e3f);box-shadow:inset 0 -3px 0 rgba(0,80,20,.35)}
+.pmfoot .bbprim .hlabel{position:relative;z-index:1}
+.wheel .wlab.jlab{color:#ffdf5e}
+.wheel.dense .wlab{font-size:calc(var(--ws)*.07);gap:3px}
+.wheel.dense .wlab .coin{width:calc(var(--ws)*.062);height:calc(var(--ws)*.062)}
+.wheel.dense .wlab.jlab{font-size:calc(var(--ws)*.088)}
+.wheel.dense .wlab .jstar{font-size:calc(var(--ws)*.06)}
 .big.spinwin{background:linear-gradient(#57c94b,#2e9e3f);color:#fff;box-shadow:0 5px 0 #1f7a2e;text-shadow:0 1.5px 0 rgba(0,80,20,.45)}
 @media (prefers-reduced-motion:reduce){.wheel .bulb,.wheel .ptr.settle,.wheel .jack{animation:none}.wheel .sconf,.wheel .scoin{display:none}}
 '.shopb{cursor:pointer;padding-right:4px}.shopb .plus{width:20px;height:20px;border-radius:50%;background:#1f7a33;box-shadow:0 2px 0 #14532a;color:#fff;font:700 17px/20px var(--display);text-align:center;margin-left:1px}
