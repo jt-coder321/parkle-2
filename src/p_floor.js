@@ -2735,6 +2735,296 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M94 112 L146 82" stroke="#ffffff" stroke-width="6" opacity="0.4" stroke-linecap="round"/>',
    extra: '<path d="M188 168 L193 182 L207 184 L195 193 L199 207 L188 198 L177 207 L181 184 L167 184 L179 175 Z" fill="#ffd21f" stroke="#c99700" stroke-width="3" stroke-linejoin="round"/>'
  });
+ // ================= TRANSITIONAL FILLERS (unclaimed pool stock) =================
+ // 24 subjects drawn only for the district pools, never claimed by any
+ // level (unique/subjects-filler.js + filler-notes.md). Scripted transform,
+ // same as the batches; evaluated strings byte-identical to the art module.
+ // ================= MARKET =================
+ // sack — burlap produce sack, tied at the neck, produce peeking over the top
+ SVG.sack = floorStd({
+   d: 'M104 54 Q120 44 136 54 L142 76 C168 94 178 122 174 156 C170 192 148 208 120 208 C92 208 70 192 66 156 C62 122 72 94 98 76 Z',
+   c0: '#e3c48c', c1: '#c49a58', c2: '#9c7434', outline: '#6b4a1c', shadeC: '#54380e',
+   behind: '<g stroke="#6b4a1c" stroke-width="4"><circle cx="94" cy="58" r="14" fill="#d94f3d"/><circle cx="121" cy="50" r="15" fill="#7cb350"/><circle cx="147" cy="58" r="14" fill="#f2a03d"/></g>',
+   inside: '<path d="M70 128 Q120 142 170 128 M74 164 Q120 178 166 164" stroke="#6b4a1c" stroke-width="4" fill="none" opacity="0.4"/>',
+   extra: '<path d="M97 68 L143 68 L145 84 L95 84 Z" fill="#8a5f24" stroke="#6b4a1c" stroke-width="4" stroke-linejoin="round"/>' +
+     '<path d="M104 54 Q120 66 136 54" stroke="#6b4a1c" stroke-width="5" fill="none" stroke-linecap="round"/>',
+   hl: [96, 108, 30, 14, -24, 0.16]
+ });
+
+ // woodcrates — stack of slatted wooden crates (one behind, one in front)
+ SVG.woodcrates = floorStd({
+   d: floorRR(46, 96, 148, 108, 6),
+   c0: '#dcb078', c1: '#bd8a44', c2: '#96682a', outline: '#66431a', shadeC: '#4a2f0c',
+   behind: '<path d="' + floorRR(64, 44, 112, 54, 5) + '" ' + floorPart('#66431a') + '/>' +
+     '<path d="M70 71 L170 71" stroke="#66431a" stroke-width="4" opacity="0.55"/>',
+   inside: '<path d="M46 132 L194 132 M46 168 L194 168" stroke="#66431a" stroke-width="6" opacity="0.5"/>' +
+     '<path d="M82 96 L82 204 M120 96 L120 204 M158 96 L158 204" stroke="#66431a" stroke-width="4" opacity="0.35"/>',
+   hl: [88, 116, 34, 13, -24, 0.16]
+ });
+
+ // barrel — wooden barrel with two steel hoops
+ SVG.barrel = floorStd({
+   d: 'M78 44 C64 84 64 156 78 196 Q120 208 162 196 C176 156 176 84 162 44 Q120 34 78 44 Z',
+   c0: '#cf9a52', c1: '#a8742f', c2: '#7d531d', outline: '#4f3410', shadeC: '#3d280a',
+   inside: '<ellipse cx="120" cy="45" rx="41" ry="8" fill="#5d3d16"/>' +
+     '<path d="M97 40 C88 84 88 156 97 200 M143 40 C152 84 152 156 143 200" stroke="#4f3410" stroke-width="4" fill="none" opacity="0.4"/>' +
+     '<rect x="58" y="72" width="124" height="13" fill="#3d4f61"/>' +
+     '<rect x="58" y="158" width="124" height="13" fill="#3d4f61"/>',
+   hl: [98, 104, 26, 13, -24, 0.15]
+ });
+
+ // milkcan — steel milk churn with domed lid and side handles
+ SVG.milkcan = floorStd({
+   d: 'M94 68 L94 56 Q94 44 106 44 L134 44 Q146 44 146 56 L146 68 C160 86 168 106 168 134 L168 186 Q168 202 152 202 L88 202 Q72 202 72 186 L72 134 C72 106 80 86 94 68 Z',
+   c0: '#d7dee2', c1: '#a7bcc4', c2: '#7d99a4', outline: '#3d545e', shadeC: '#26333a',
+   inside: '<rect x="70" y="60" width="100" height="11" fill="#3d545e" opacity="0.55"/>' +
+     '<path d="M74 150 L166 150" stroke="#3d545e" stroke-width="4" opacity="0.35"/>',
+   extra: '<path d="M73 108 Q50 118 73 144 M167 108 Q190 118 167 144" stroke="#3d545e" stroke-width="7" fill="none" stroke-linecap="round"/>',
+   hl: [98, 96, 26, 13, -24, 0.22]
+ });
+
+ // cabbage — round cabbage with curling leaf veins
+ (function () {
+   const pts = [];
+   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const r = 78 + (i % 2 ? -5 : 5); pts.push([120 + r * Math.cos(a), 124 + r * Math.sin(a)]); }
+   let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+   for (let i = 0; i < 10; i++) { const p = pts[(i + 1) % 10], q = pts[(i + 2) % 10]; d += 'Q' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ' ' + ((p[0] + q[0]) / 2).toFixed(1) + ' ' + ((p[1] + q[1]) / 2).toFixed(1); }
+   d += 'Z';
+   SVG.cabbage = floorStd({
+     d: d,
+     c0: '#bfe3a8', c1: '#8cc873', c2: '#5da24c', outline: '#35702c', shadeC: '#26541f',
+     inside: '<path d="M120 66 Q96 110 104 182 M120 66 Q144 110 136 182 M120 60 Q120 130 120 190 M66 108 Q104 128 174 104 M66 148 Q106 132 174 152" stroke="#35702c" stroke-width="4.5" fill="none" opacity="0.45"/>',
+     hl: [94, 88, 30, 14, -24, 0.18]
+   });
+ })();
+
+ // beetroot — round beet with a root tail and leafy top
+ SVG.beetroot = floorStd({
+   d: 'M120 92 C152 92 174 114 174 144 C174 172 152 192 132 202 C126 210 122 220 120 226 C118 220 114 210 108 202 C88 192 66 172 66 144 C66 114 88 92 120 92 Z',
+   c0: '#e0527e', c1: '#bc2a58', c2: '#8c1740', outline: '#5c0d29', shadeC: '#470a20',
+   inside: '<path d="M84 132 Q120 148 156 132 M88 162 Q120 176 152 162" stroke="#f2a0bb" stroke-width="4.5" fill="none" opacity="0.5"/>',
+   extra: '<g fill="#57a657" stroke="#2f6b2c" stroke-width="4" stroke-linejoin="round">' +
+     '<path d="M120 94 C104 74 102 52 110 30 C126 44 128 70 120 94 Z"/>' +
+     '<path d="M122 94 C128 68 142 52 160 46 C162 68 148 88 122 94 Z"/>' +
+     '<path d="M118 94 C110 70 96 56 78 52 C78 74 94 90 118 94 Z"/></g>',
+   hl: [96, 116, 28, 13, -24, 0.18]
+ });
+
+ // ================= SIGNAL =================
+ // signalflag — yard signal flag on a pole
+ SVG.signalflag = floorStd({
+   d: 'M86 38 C112 27 134 42 164 33 L164 86 C134 95 112 80 86 90 Z',
+   c0: '#ffb066', c1: '#f5821f', c2: '#d96a08', outline: '#8f4a08', shadeC: '#6e3804',
+   inside: '<path d="M86 56 C112 46 134 58 164 51 L164 68 C134 76 112 63 86 73 Z" fill="#ffffff" opacity="0.75"/>',
+   extra: '<rect x="79" y="30" width="9" height="180" rx="4" fill="#7d5a38" stroke="#54380e" stroke-width="3.5"/>' +
+     '<circle cx="83" cy="26" r="8" fill="#f2c14e" stroke="#8f4a08" stroke-width="3.5"/>',
+   hl: [108, 52, 24, 10, -18, 0.2]
+ });
+
+ // pallet — bare wooden pallet (deck boards over three blocks)
+ SVG.pallet = floorStd({
+   d: floorRR(42, 116, 156, 70, 4),
+   c0: '#e0b87e', c1: '#c29452', c2: '#9c7434', outline: '#66431a', shadeC: '#4a2f0c',
+   behind: '<path d="' + floorRR(56, 84, 128, 30, 4) + '" ' + floorPart('#66431a') + '/>',
+   inside: '<rect x="58" y="128" width="26" height="46" fill="#66431a" opacity="0.45"/>' +
+     '<rect x="107" y="128" width="26" height="46" fill="#66431a" opacity="0.45"/>' +
+     '<rect x="156" y="128" width="26" height="46" fill="#66431a" opacity="0.45"/>' +
+     '<path d="M42 126 L198 126" stroke="#66431a" stroke-width="5" opacity="0.6"/>',
+   hl: [84, 130, 34, 11, -24, 0.15]
+ });
+
+ // sawhorse — work sawhorse with hazard-striped beam
+ SVG.sawhorse = floorStd({
+   d: 'M50 82 L190 82 L190 108 L166 108 L180 202 L157 202 L143 118 L97 118 L83 202 L60 202 L74 108 L50 108 Z',
+   c0: '#f7cd55', c1: '#eab54a', c2: '#cf9527', outline: '#7d5a10', shadeC: '#5f430a',
+   inside: '<path d="M66 82 L92 108 M104 82 L130 108 M142 82 L168 108" stroke="#37474f" stroke-width="9" opacity="0.8"/>',
+   hl: [86, 128, 26, 12, -24, 0.14]
+ });
+
+ // paintcan — open paint can, teal paint inside, one drip down the front
+ SVG.paintcan = floorStd({
+   d: floorRR(74, 84, 92, 120, 9),
+   c0: '#d7dee2', c1: '#a7bcc4', c2: '#7d99a4', outline: '#3d545e', shadeC: '#26333a',
+   inside: '<ellipse cx="120" cy="88" rx="43" ry="10" fill="#2aa198"/>' +
+     '<rect x="72" y="118" width="96" height="15" fill="#e2574c" opacity="0.9"/>' +
+     '<path d="M104 133 L104 168 Q104 178 109 178 Q114 178 114 168 L114 133 Z" fill="#2aa198"/>',
+   extra: '<path d="M76 86 Q120 34 164 86" stroke="#3d545e" stroke-width="6" fill="none" stroke-linecap="round"/>',
+   hl: [96, 150, 24, 12, -24, 0.18]
+ });
+
+ // safetyvest — hi-vis vest with reflective bands
+ SVG.safetyvest = floorStd({
+   d: 'M86 38 L110 30 Q120 44 130 30 L154 38 L174 84 L159 97 L159 206 L81 206 L81 97 L66 84 Z',
+   c0: '#e6ee7a', c1: '#ccd64a', c2: '#a8b82e', outline: '#5f6b12', shadeC: '#47510c',
+   inside: '<rect x="79" y="128" width="82" height="14" fill="#eceff1" opacity="0.95"/>' +
+     '<rect x="79" y="168" width="82" height="14" fill="#eceff1" opacity="0.95"/>' +
+     '<rect x="98" y="52" width="11" height="154" fill="#eceff1" opacity="0.8"/>' +
+     '<rect x="131" y="52" width="11" height="154" fill="#eceff1" opacity="0.8"/>',
+   hl: [98, 76, 24, 11, -24, 0.16]
+ });
+
+ // generator — portable generator with panel, outlets and carry handle
+ SVG.generator = floorStd({
+   d: floorRR(54, 74, 132, 108, 10),
+   c0: '#f2705f', c1: '#d63c2e', c2: '#ab2418', outline: '#5f130c', shadeC: '#4a0e08',
+   inside: '<rect x="70" y="92" width="58" height="52" rx="6" fill="#37474f" opacity="0.85"/>' +
+     '<circle cx="88" cy="112" r="8" fill="#eceff1"/><circle cx="110" cy="112" r="8" fill="#eceff1"/>' +
+     '<circle cx="99" cy="132" r="5" fill="#f2c14e"/>' +
+     '<path d="M142 100 L172 100 M142 116 L172 116 M142 132 L172 132" stroke="#5f130c" stroke-width="6" opacity="0.55"/>',
+   extra: '<path d="M84 74 Q120 44 156 74" stroke="#37474f" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+     '<path d="M62 182 L62 198 M178 182 L178 198" stroke="#37474f" stroke-width="10" stroke-linecap="round"/>',
+   hl: [84, 92, 26, 11, -24, 0.15]
+ });
+
+ // ================= FERRY =================
+ // fishnet — draped fishing net with cork floats along the top rope
+ SVG.fishnet = floorStd({
+   d: floorRR(50, 62, 140, 126, 12),
+   c0: '#e2d0a4', c1: '#c8ad74', c2: '#a5854e', outline: '#6e5830', shadeC: '#54421f',
+   inside: (function () {
+     let s = '';
+     for (let x = -160; x < 260; x += 24) {
+       s += '<path d="M' + x + ' 56 L' + (x + 70) + ' 194 M' + (x + 70) + ' 56 L' + x + ' 194" stroke="#4d7d8c" stroke-width="3.4" opacity="0.55"/>';
+     }
+     return s;
+   })(),
+   extra: '<path d="M46 62 Q120 44 194 62" stroke="#6e5830" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+     '<g fill="#f5821f" stroke="#8f4a08" stroke-width="3.5"><circle cx="66" cy="56" r="10"/><circle cx="102" cy="50" r="10"/><circle cx="138" cy="50" r="10"/><circle cx="174" cy="56" r="10"/></g>' +
+     '<g fill="#546e7a" stroke="#37474f" stroke-width="3"><circle cx="78" cy="190" r="7"/><circle cx="120" cy="194" r="7"/><circle cx="162" cy="190" r="7"/></g>',
+   hl: [88, 84, 30, 12, -24, 0.13]
+ });
+
+ // glassfloat — round glass fishing float in a rope net
+ SVG.glassfloat = floorStd({
+   d: floorCirc(120, 124, 78),
+   c0: '#8fe0c8', c1: '#45b394', c2: '#26856a', outline: '#14523e', shadeC: '#0d3d2d',
+   inside: '<path d="M52 92 Q120 122 188 92 M52 156 Q120 126 188 156 M92 52 Q108 124 92 196 M148 52 Q132 124 148 196" stroke="#8a744a" stroke-width="6.5" fill="none" opacity="0.8"/>',
+   extra: '<circle cx="120" cy="38" r="11" fill="none" stroke="#8a744a" stroke-width="6"/>',
+   hl: [92, 88, 32, 15, -24, 0.22]
+ });
+
+ // sailbundle — furled sail lashed to its boom
+ SVG.sailbundle = floorStd({
+   d: 'M40 104 C72 88 168 88 200 104 C205 121 200 138 187 147 C148 161 92 161 53 147 C40 138 35 121 40 104 Z',
+   c0: '#f6ecd8', c1: '#e0cda6', c2: '#c2a678', outline: '#7d6540', shadeC: '#5f4c2a',
+   inside: '<path d="M48 122 Q120 138 192 122" stroke="#7d6540" stroke-width="4" fill="none" opacity="0.4"/>',
+   extra: '<g fill="#7d5a38" stroke="#54380e" stroke-width="3.5"><rect x="80" y="94" width="11" height="58" rx="4"/><rect x="115" y="90" width="11" height="66" rx="4"/><rect x="150" y="94" width="11" height="58" rx="4"/></g>' +
+     '<rect x="34" y="168" width="172" height="11" rx="5" fill="#a8742f" stroke="#54380e" stroke-width="3.5"/>',
+   hl: [88, 106, 32, 11, -16, 0.16]
+ });
+
+ // pilings — three pier pilings with a rope swag, waterline at the base
+ SVG.pilings = floorStd({
+   d: 'M56 54 L88 54 L88 172 L108 172 L108 42 L140 42 L140 172 L160 172 L160 54 L192 54 L192 198 L56 198 Z',
+   c0: '#bb9264', c1: '#96703f', c2: '#75552a', outline: '#453114', shadeC: '#33240d',
+   inside: '<rect x="50" y="166" width="148" height="34" fill="#2e8ba8" opacity="0.6"/>' +
+     '<path d="M64 84 L80 84 M64 120 L80 120 M116 74 L132 74 M116 116 L132 116 M168 84 L184 84 M168 120 L184 120" stroke="#453114" stroke-width="4" opacity="0.4"/>',
+   extra: '<path d="M72 88 Q124 122 176 88" stroke="#d9c39a" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+     '<path d="M72 88 Q124 122 176 88" stroke="#8a744a" stroke-width="2.6" fill="none" stroke-dasharray="5 6"/>',
+   hl: [76, 70, 20, 10, -24, 0.13]
+ });
+
+ // pennant — a string of triangular pennant flags (scaffolding bunting)
+ (function () {
+   const cols = ['#e2574c', '#f2a03d', '#2aa198', '#7d5fc0', '#57a657'];
+   const top = function (t) { return 58 + 30 * (1 - Math.pow(2 * t - 1, 2)); }; // catenary y at t
+   let d = '', extras = '';
+   for (let i = 0; i < 5; i++) {
+     const t0 = 0.06 + i * 0.176, t1 = t0 + 0.15, tm = (t0 + t1) / 2;
+     const x0 = 36 + t0 * 168, x1 = 36 + t1 * 168;
+     const y0 = top(t0), y1 = top(t1);
+     const tipx = 36 + tm * 168, tipy = top(tm) + 44;
+     d += 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' L' + tipx.toFixed(1) + ' ' + tipy.toFixed(1) + ' Z';
+     extras += '<path d="M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' L' + tipx.toFixed(1) + ' ' + tipy.toFixed(1) + ' Z" fill="' + cols[i] + '" stroke="#54421f" stroke-width="3.4" stroke-linejoin="round"/>';
+   }
+   // pennant tips reach ~y130; add a hanging second row? no: single row, add tail ribbons
+   SVG.pennant = floorStd({
+     d: d,
+     c0: '#e8e3d5', c1: '#cfc7ae', c2: '#b0a67f', outline: '#54421f', shadeC: '#54421f', shadeOp: 0.12,
+     extra: '<path d="M34 60 Q120 96 206 60" stroke="#8a744a" stroke-width="6" fill="none" stroke-linecap="round"/>' + extras +
+       '<rect x="30" y="34" width="8" height="150" rx="4" fill="#7d5a38" stroke="#54380e" stroke-width="3"/>' +
+       '<rect x="202" y="34" width="8" height="150" rx="4" fill="#7d5a38" stroke="#54380e" stroke-width="3"/>',
+     hl: [90, 70, 26, 10, -24, 0.1]
+   });
+ })();
+
+ // kelp — kelp fronds rising from a holdfast, one float bulb
+ SVG.kelp = floorStd({
+   d: 'M103 212 C91 172 117 150 105 112 C97 85 109 58 120 32 C133 58 145 85 137 112 C125 150 151 172 139 212 Q121 220 103 212 Z',
+   c0: '#63cc96', c1: '#37a96c', c2: '#1f7a49', outline: '#0f4d2c', shadeC: '#0a3820',
+   inside: '<path d="M121 44 C112 90 130 130 121 206" stroke="#0f4d2c" stroke-width="4.5" fill="none" opacity="0.45"/>',
+   extra: '<path d="M100 214 C84 184 96 160 86 132 C80 114 88 96 96 84 C108 102 106 124 100 142 C94 164 108 188 104 214 Z" fill="#2e9e66" stroke="#0f4d2c" stroke-width="4" stroke-linejoin="round" opacity="0.9"/>' +
+     '<path d="M142 214 C158 184 146 160 156 132 C162 114 154 96 146 84 C134 102 136 124 142 142 C148 164 134 188 138 214 Z" fill="#2e9e66" stroke="#0f4d2c" stroke-width="4" stroke-linejoin="round" opacity="0.9"/>' +
+     '<circle cx="120" cy="30" r="13" fill="#f2a03d" stroke="#8f4a08" stroke-width="4"/>',
+   hl: [108, 84, 20, 11, -24, 0.16]
+ });
+
+ // ================= TERMINUS =================
+ // bench — green park bench: two backrest slats with a real gap, seat slat,
+ // armrests and legs as separate subpaths (attempt 1 was one solid block and
+ // read as a torii gate, which is a claimed subject — redrawn slatted)
+ SVG.bench = floorStd({
+   d: floorRR(58, 50, 124, 17, 7) + ' ' + floorRR(58, 79, 124, 15, 7) + ' ' +
+      floorRR(48, 128, 144, 17, 8) + ' ' + floorRR(50, 102, 13, 30, 6) + ' ' + floorRR(177, 102, 13, 30, 6) + ' ' +
+      floorRR(64, 145, 15, 61, 5) + ' ' + floorRR(161, 145, 15, 61, 5),
+   c0: '#7cc47f', c1: '#4caf50', c2: '#35823a', outline: '#1d5621', shadeC: '#143d17',
+   hl: [84, 56, 30, 9, -24, 0.14]
+ });
+
+ // hydrant — fire hydrant with side caps and top nut
+ SVG.hydrant = floorStd({
+   d: 'M97 86 L97 72 Q97 57 109 55 L109 45 Q109 35 120 35 Q131 35 131 45 L131 55 Q143 57 143 72 L143 86 C155 98 162 113 162 133 L162 187 Q162 201 148 201 L92 201 Q78 201 78 187 L78 133 C78 113 85 98 97 86 Z',
+   c0: '#f2705f', c1: '#d63c2e', c2: '#ab2418', outline: '#5f130c', shadeC: '#4a0e08',
+   inside: '<path d="M80 150 L160 150 M82 176 L158 176" stroke="#5f130c" stroke-width="4.5" opacity="0.4"/>',
+   extra: '<circle cx="72" cy="122" r="13" fill="#cfd8dc" stroke="#37474f" stroke-width="4"/>' +
+     '<circle cx="168" cy="122" r="13" fill="#cfd8dc" stroke="#37474f" stroke-width="4"/>' +
+     '<circle cx="120" cy="112" r="14" fill="#cfd8dc" stroke="#37474f" stroke-width="4"/>' +
+     '<circle cx="120" cy="30" r="7" fill="#f2c14e" stroke="#5f130c" stroke-width="3.5"/>',
+   hl: [102, 92, 22, 11, -24, 0.16]
+ });
+
+ // awning — striped shop awning with a scalloped edge
+ SVG.awning = floorStd({
+   d: 'M46 82 Q120 28 194 82 L194 110 C182 97 170 97 160 110 C148 97 136 97 128 110 C116 97 104 97 96 110 C84 97 72 97 64 110 C54 97 46 97 46 110 Z',
+   c0: '#f28b7d', c1: '#e2574c', c2: '#c53a30', outline: '#7d1f16', shadeC: '#5f130c',
+   inside: '<path d="M76 52 L84 108 M104 40 L108 110 M136 40 L132 110 M164 52 L156 108" stroke="#ffffff" stroke-width="13" opacity="0.55"/>',
+   extra: '<path d="M58 118 L44 168 M182 118 L196 168" stroke="#37474f" stroke-width="6" stroke-linecap="round"/>',
+   hl: [88, 58, 30, 10, -24, 0.14]
+ });
+
+ // signpost — post with two blank direction boards (no words, arrows only)
+ SVG.signpost = floorStd({
+   d: 'M114 30 L126 30 L126 50 L184 50 L201 64 L184 78 L126 78 L126 100 L64 100 L47 114 L64 128 L114 128 Z',
+   c0: '#66bb6a', c1: '#43a047', c2: '#2e7d32', outline: '#1b4d1e', shadeC: '#123615',
+   inside: '<path d="M134 64 L176 64 M106 114 L72 114" stroke="#ffffff" stroke-width="5" opacity="0.55"/>',
+   extra: '<path d="M114 128 L126 128 L126 208 L114 208 Z" ' + floorPart('#1b4d1e', 4) + '/>' +
+     '<circle cx="120" cy="24" r="8" fill="#f2c14e" stroke="#1b4d1e" stroke-width="3.5"/>',
+   hl: [140, 56, 22, 9, -24, 0.15]
+ });
+
+ // manhole — round iron manhole cover with ring and dot pattern
+ SVG.manhole = floorStd({
+   d: floorCirc(120, 120, 84),
+   c0: '#aebec6', c1: '#7d99a4', c2: '#546e7a', outline: '#26333a', shadeC: '#1a242a',
+   inside: (function () {
+     let s = '<circle cx="120" cy="120" r="62" fill="none" stroke="#26333a" stroke-width="5" opacity="0.55"/>' +
+       '<circle cx="120" cy="120" r="34" fill="none" stroke="#26333a" stroke-width="4.5" opacity="0.5"/>';
+     const pts = [[120, 78], [156, 92], [170, 128], [156, 162], [120, 176], [84, 162], [70, 128], [84, 92]];
+     for (const p of pts) s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="#26333a" opacity="0.5"/>';
+     return s;
+   })(),
+   hl: [92, 84, 32, 14, -24, 0.16]
+ });
+
+ // litterbin — slatted street litter bin with a dark top opening
+ SVG.litterbin = floorStd({
+   d: 'M76 68 L164 68 L157 194 Q156 208 142 208 L98 208 Q84 208 83 194 Z',
+   c0: '#7cc47f', c1: '#4caf50', c2: '#35823a', outline: '#1d5621', shadeC: '#143d17',
+   inside: '<ellipse cx="120" cy="72" rx="42" ry="9" fill="#143d17"/>' +
+     '<path d="M94 76 L97 204 M120 78 L120 206 M146 76 L143 204" stroke="#1d5621" stroke-width="5" opacity="0.5"/>' +
+     '<rect x="74" y="98" width="92" height="11" fill="#eceff1" opacity="0.85"/>',
+   hl: [96, 130, 24, 12, -24, 0.14]
+ });
 
  return SVG;
 })();
@@ -2751,10 +3041,10 @@ const FLOOR_SUBJECTS=(function(){
 // now fully claimed and the pools hold only transitional filler stock
 // (unclaimed, drawn for pool use only; see filler-notes).
 const FLOOR_POOLS={
- market:[],
- signal:[],
- ferry:[],
- terminus:[],
+ market:['sack','woodcrates','barrel','milkcan','cabbage','beetroot'],
+ signal:['signalflag','pallet','sawhorse','paintcan','safetyvest','generator'],
+ ferry:['fishnet','glassfloat','sailbundle','pilings','pennant','kelp'],
+ terminus:['bench','hydrant','awning','signpost','manhole','litterbin'],
  general:[]
 };
 
