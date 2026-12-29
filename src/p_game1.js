@@ -1081,9 +1081,8 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  if(!endless&&state==='play'&&typeof started!=='undefined'&&started)try{entrySplashes(n)}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
-function goFx(){const endOn=typeof END!=='undefined'&&END.on;const a=lv&&!endOn?arcLabelFor(lv.n):null;
- if(a&&(a.role==='finale'||a.role==='gate')){fx.push({k:'finale',gate:a.role==='gate',label:a.role==='gate'?'🚪':'🏁',x:200,y:0,t:0,life:1.6});sfx('bump')}
- else if(lv&&lv.hard&&!endOn){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
+function goFx(){const endOn=typeof END!=='undefined'&&END.on;
+ if(lv&&lv.hard&&!endOn){fx.push({k:'hard',x:200,y:0,t:0,life:1.6});sfx('bump')}for(const F of feeders){const p=pathAt(feedPath(F),HW+70);fx.push({k:'go',x:p.x+(F.side<0?18:-18),y:p.y,t:-.15,life:1.9})}}
 // a waiting rider's spot: distance along its road (pd) and lane offset (ln)
 function fPlace(F,q){const p=pathAt(feedPath(F),q.pd),o=q.ln*LANE;q.x=p.x-Math.sin(p.a)*o;q.y=p.y+Math.cos(p.a)*o}
 const BOOST=[{k:'lift',lv:4,name:'Lift',cost:25,why:'any vehicle to the VIP spot',short:'VIP spot'},{k:'spot',lv:6,name:'Spot',why:'an extra spot for this level',short:'extra spot'},{k:'pull',lv:8,name:'Pull',cost:15,why:'matching riders to a bay car',short:'tap a bay car'},{k:'mix',lv:13,name:'Mix',cost:10,why:'shuffle vehicle colors',short:'shuffle'}];
