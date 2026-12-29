@@ -5665,7 +5665,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 3b2574</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build ad2539</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6015,7 +6015,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='3b2574';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='ad2539';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6168,7 +6168,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 3b2574';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · ad2539';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -15861,14 +15861,25 @@ function floorPaintBg(g){
    if(mcv){
     // J's mural rules (Dec 28, 2026, binding on every mural PR):
     // (1) FULL FILL: the scene paints the whole lot rect, edge to edge
-    //     (the old +6 inset left a plain band of lot at every edge);
+    //     (the old +6 inset left a plain band of lot at every edge),
+    //     and the paved apron below the lot too (see APRON FILL below);
     // (2) NO DISTORTION: cover-fit only (the drawImage crop below);
     // (3) BUTTONS ON TOP: no mural paint under or behind the booster
     //     bar. The bottom is clamped at paint time to the visible
     //     board bottom, re-measured from the real DOM bar exactly as
     //     layout() measures it, not just the fitted lot rect.
+    // APRON FILL (J, Dec 28, 2026): the paved apron between the lot's
+    // bottom edge (L.ry1) and the board bottom (L.boardBot) is part of
+    // the same paved board; left as plain yard cream under a muralled
+    // lot it read as a gap in the painting ("why are there gaps? it
+    // should be filled"). The mural now paints the union rect, lot +
+    // apron, as ONE cover-fit painting: the painted bottom starts at
+    // the board bottom instead of the lot bottom, and the same DOM-bar
+    // re-measure still caps it, so rule (3) is untouched (the result
+    // can never reach the bar band, and never paints less than the
+    // old lot-only fill: boardBot >= ry1 by construction in fitLot).
     let visBot=L.ry1;
-    if(L.boardBot!=null&&L.boardBot<visBot)visBot=L.boardBot;
+    if(L.boardBot!=null&&L.boardBot>visBot)visBot=L.boardBot;
     try{const br=$('bar').getBoundingClientRect();let bh=100/s;if(br&&br.height>100)bh=br.height/s;const vb=LH-bh-4;if(vb<visBot)visBot=vb}catch(e){}
     const mx0=L.rx0,mx1=L.rx1,my0=L.ry0,my1=visBot;
     if(mx1-mx0>=80&&my1-my0>=80){
