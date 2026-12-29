@@ -5852,14 +5852,41 @@ function floorBuildMuralPaint(key,img){
  for(let i=0;i<1760;i++){g.fillStyle='rgba(255,252,240,'+(0.03+r()*0.05)+')';g.beginPath();g.arc(r()*W,r()*H,1.2+r()*3.6,0,7);g.fill()}
  FLOOR_MURAL_PAINTS[key]=cv;
 }
+// Graffiti conversion (J, Dec 29, 2026): scenes listed in FLOOR_GRAFFITI
+// (module table) paint WITHOUT their background layers (sky/ground/
+// vignette fills), at 45% alpha, contain-fit on the main subject (see
+// floorPaintBg) — the subjects sit on the lot pavement like spray paint
+// instead of a pasted-on picture. The strip elements are exact
+// substrings of the generated scene, verified byte-exact against the
+// prep set; if any element ever fails to match, the scene stays on the
+// legacy full-scene paint rather than painting half-stripped.
+const FLOOR_GRAFFITI_OK={};
+function floorGraffitiFor(key){
+ if(typeof FLOOR_GRAFFITI==='undefined')return null;
+ const e=FLOOR_GRAFFITI[key];
+ return(e&&e.fit&&e.strip)?e:null;
+}
+function floorMuralSvg(key){
+ const raw=FLOOR_MURALS[key];
+ const ge=floorGraffitiFor(key);
+ if(!ge)return{svg:raw,graffiti:false};
+ let svg=raw;
+ for(const chunk of ge.strip){
+  if(svg.indexOf(chunk)<0)return{svg:raw,graffiti:false};
+  svg=svg.replace(chunk,'');
+ }
+ return{svg:svg,graffiti:true};
+}
 (function floorMuralInit(){
  try{
   if(typeof document==='undefined'||typeof Image==='undefined')return;
   if(typeof FLOOR_MURALS==='undefined')return; // module absent: fallback art only
   for(const key of Object.keys(FLOOR_MURALS)){
+   const ms=floorMuralSvg(key);
+   if(ms.graffiti)FLOOR_GRAFFITI_OK[key]=true;
    const img=new Image();
    img.onload=()=>{try{floorBuildMuralPaint(key,img);try{bg=null;nextBg=null}catch(e){}}catch(e){}};
-   img.src='data:image/svg+xml;utf8,'+encodeURIComponent(FLOOR_MURALS[key]);
+   img.src='data:image/svg+xml;utf8,'+encodeURIComponent(ms.svg);
   }
  }catch(e){}
 })();
@@ -5889,13 +5916,31 @@ function floorPaintBg(g){
     const mx0=L.rx0,mx1=L.rx1,my0=L.ry0,my1=visBot;
     if(mx1-mx0>=80&&my1-my0>=80){
      g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
-     g.globalAlpha=0.66;
-     // cover-fit: fill the lot rect, crop the overflow symmetrically;
-     // never stretch (see the block-murals section comment above)
-     const mw=mcv.width,mh=mcv.height,la=(mx1-mx0)/(my1-my0);
-     let sw=mw,sh=mh,sx=0,sy=0;
-     if(la>mw/mh){sh=mw/la;sy=(mh-sh)/2}else{sw=mh*la;sx=(mw-sw)/2}
-     g.drawImage(mcv,sx,sy,sw,sh,mx0,my0,mx1-mx0,my1-my0);
+     const ge=FLOOR_GRAFFITI_OK[mk]?floorGraffitiFor(mk):null;
+     if(ge){
+      // Graffiti paint (J, Dec 29, 2026): the scene's background layers
+      // were stripped at build, so only the subjects paint, straight
+      // onto the lot pavement, at the shared 45% alpha. Contain-fit:
+      // the main subject's prep-measured bbox (ge.fit, in paint-canvas
+      // pixels) lands inside the lot with a margin of 2.5% of the lot's
+      // smaller side, so no main subject is ever clipped; loose scatter
+      // outside the bbox may run to the lot edges, as sprayed paint
+      // would. Same booster-bar clamp as every mural (my1 above).
+      const bx0=ge.fit[0],by0=ge.fit[1],bw=ge.fit[2]-ge.fit[0]+1,bh=ge.fit[3]-ge.fit[1]+1;
+      const lotW=mx1-mx0,lotH=my1-my0,mgn=0.025*Math.min(lotW,lotH);
+      const sc=Math.min((lotW-2*mgn)/bw,(lotH-2*mgn)/bh);
+      const dx=mx0+(lotW-bw*sc)/2-bx0*sc,dy=my0+(lotH-bh*sc)/2-by0*sc;
+      g.globalAlpha=0.45;
+      g.drawImage(mcv,dx,dy,mcv.width*sc,mcv.height*sc);
+     }else{
+      g.globalAlpha=0.66;
+      // cover-fit: fill the lot rect, crop the overflow symmetrically;
+      // never stretch (see the block-murals section comment above)
+      const mw=mcv.width,mh=mcv.height,la=(mx1-mx0)/(my1-my0);
+      let sw=mw,sh=mh,sx=0,sy=0;
+      if(la>mw/mh){sh=mw/la;sy=(mh-sh)/2}else{sw=mh*la;sx=(mw-sw)/2}
+      g.drawImage(mcv,sx,sy,sw,sh,mx0,my0,mx1-mx0,my1-my0);
+     }
      g.restore();
     }
     return;
