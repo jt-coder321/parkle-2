@@ -9231,16 +9231,39 @@ function floorPaintBg(g){
    if(mcv){
     // J's mural rules (Dec 28, 2026, binding on every mural PR):
     // (1) FULL FILL: the scene paints the whole lot rect, edge to edge
-    //     (the old +6 inset left a plain band of lot at every edge);
+    //     (the old +6 inset left a plain band of lot at every edge),
+    //     the paved apron below the lot and the paved surround above
+    //     it too (see APRON FILL and TOP FILL below);
     // (2) NO DISTORTION: cover-fit only (the drawImage crop below);
     // (3) BUTTONS ON TOP: no mural paint under or behind the booster
     //     bar. The bottom is clamped at paint time to the visible
     //     board bottom, re-measured from the real DOM bar exactly as
     //     layout() measures it, not just the fitted lot rect.
+    // APRON FILL (J, Dec 28, 2026): the paved apron between the lot's
+    // bottom edge (L.ry1) and the board bottom (L.boardBot) is part of
+    // the same paved board; left as plain yard cream under a muralled
+    // lot it read as a gap in the painting ("why are there gaps? it
+    // should be filled"). The mural now paints the union rect, lot +
+    // apron, as ONE cover-fit painting: the painted bottom starts at
+    // the board bottom instead of the lot bottom, and the same DOM-bar
+    // re-measure still caps it, so rule (3) is untouched (the result
+    // can never reach the bar band, and never paints less than the
+    // old lot-only fill: boardBot >= ry1 by construction in fitLot).
+    // TOP FILL (J, Dec 28, 2026): the same gap read at the TOP of the
+    // lot: the paved surround between the yard's top edge and the
+    // lot's top edge (L.ry0) stayed plain cream above the painting.
+    // The paved area's top edge is L.boardTop-8, exactly where
+    // drawBg's yard fill starts and exactly L.stripBot, the bottom
+    // edge of the BUS LANE strip, so extending the paint window up
+    // to it can never touch the bus lane bar or any HUD element
+    // above it. The union rect is now surround + lot + apron, still
+    // ONE cover-fit painting, still clipped, still 0.66 alpha.
     let visBot=L.ry1;
-    if(L.boardBot!=null&&L.boardBot<visBot)visBot=L.boardBot;
+    if(L.boardBot!=null&&L.boardBot>visBot)visBot=L.boardBot;
     try{const br=$('bar').getBoundingClientRect();let bh=100/s;if(br&&br.height>100)bh=br.height/s;const vb=LH-bh-4;if(vb<visBot)visBot=vb}catch(e){}
-    const mx0=L.rx0,mx1=L.rx1,my0=L.ry0,my1=visBot;
+    let visTop=L.ry0;
+    if(L.boardTop!=null&&L.boardTop-8<visTop)visTop=L.boardTop-8;
+    const mx0=L.rx0,mx1=L.rx1,my0=visTop,my1=visBot;
     if(mx1-mx0>=80&&my1-my0>=80){
      g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
      g.globalAlpha=0.66;
