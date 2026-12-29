@@ -6877,6 +6877,1801 @@ M['mural-671-680']=scene671().svg;
 M['mural-681-690']=scene681().svg;
 M['mural-691-700']=scene691().svg;
 })();
+(function(){
+// ---------- shared helpers (same machinery family as designs-mural.js) ----------
+function rng(seed) { let t = seed >>> 0; return () => { t = (t * 1664525 + 1013904223) >>> 0; return t / 4294967296; }; }
+function polar(cx, cy, r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+function gearD(cx, cy, rTip, rRoot, teeth, rot) {
+const pitch = Math.PI * 2 / teeth;
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let d = '';
+for (let deg = 0; deg < 360; deg += 1) {
+const th = deg * Math.PI / 180 + (rot || 0), ph = ((th % pitch) + pitch) % pitch / pitch;
+const dist = Math.abs(ph - 0.5) * 2;
+const r = rRoot + (rTip - rRoot) * (1 - sstep(0.34, 0.58, dist));
+const p = polar(cx, cy, r, th - Math.PI / 2);
+d += (deg === 0 ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+}
+return d + 'Z';
+}
+
+// Scene builder: collects defs + body, seeded rng per scene.
+function Scene(seed, p) {
+this.R = rng(seed); this.p = p; this.S = ''; this.DEFS = '';
+const b = this; this.rr = (a, c) => a + b.R() * (c - a);
+}
+Scene.prototype.add = function (s) { this.S += s; };
+Scene.prototype.defs = function (s) { this.DEFS += s; };
+Scene.prototype.lin = function (id, stops, x2, y2) {
+this.defs('<linearGradient id="' + this.p + id + '" x1="0" y1="0" x2="' + (x2 || 0) + '" y2="' + (y2 === undefined ? 1 : y2) + '">' +
+stops.map(s => '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"/>').join('') + '</linearGradient>');
+return 'url(#' + this.p + id + ')';
+};
+Scene.prototype.rad = function (id, stops) {
+this.defs('<radialGradient id="' + this.p + id + '" cx="0.5" cy="0.5" r="0.5">' +
+stops.map(s => '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + s[2] + '"/>').join('') + '</radialGradient>');
+return 'url(#' + this.p + id + ')';
+};
+// sky band (deliberately calm top ~38%; payoff lives below y=430)
+Scene.prototype.sky = function (top, mid, bot, sunX, sunY, sunR, sunCol) {
+const g = this.lin('sky', [[0, top], [0.55, mid], [1, bot]]);
+this.add('<rect x="0" y="0" width="800" height="480" fill="' + g + '"/>');
+const glow = this.rad('sunG', [[0, '#fff3cf', 0.85], [1, '#fff3cf', 0]]);
+this.add('<circle cx="' + sunX + '" cy="' + sunY + '" r="' + (sunR * 1.55) + '" fill="' + glow + '"/>');
+this.add('<circle cx="' + sunX + '" cy="' + sunY + '" r="' + sunR + '" fill="' + sunCol + '"/>');
+this.add('<circle cx="' + sunX + '" cy="' + sunY + '" r="' + (sunR * 0.8) + '" fill="#fff6d8" opacity="0.65"/>');
+const cloud = (cx, cy, sc, op) => {
+let s = '<g fill="#fff3d0" opacity="' + op + '">';
+const puffs = [[-70, 6, 42], [-34, -12, 52], [14, -16, 58], [58, -2, 44], [88, 10, 30], [-2, 10, 62]];
+for (const q of puffs) s += '<ellipse cx="' + (cx + q[0] * sc) + '" cy="' + (cy + q[1] * sc) + '" rx="' + q[2] * sc + '" ry="' + (q[2] * 0.52 * sc) + '"/>';
+s += '<rect x="' + (cx - 105 * sc) + '" y="' + cy + '" width="' + 210 * sc + '" height="' + 14 * sc + '" rx="' + 7 * sc + '"/></g>';
+this.add(s);
+};
+cloud(140, 120, 0.8, 0.8); cloud(650, 88, 0.62, 0.75); cloud(690, 200, 0.48, 0.6); cloud(100, 250, 0.52, 0.55);
+const bird = (x, y, sc, op) => '<path d="M' + (x - 13 * sc) + ' ' + y + ' Q' + (x - 5 * sc) + ' ' + (y - 9 * sc) + ' ' + x + ' ' + y +
+' Q' + (x + 5 * sc) + ' ' + (y - 9 * sc) + ' ' + (x + 13 * sc) + ' ' + y + '" fill="none" stroke="#7a4d16" stroke-width="' + (3 * sc) + '" stroke-linecap="round" opacity="' + op + '"/>';
+this.add(bird(170, 165, 1, 0.5) + bird(215, 138, 0.7, 0.42) + bird(610, 150, 0.85, 0.48) + bird(655, 122, 0.6, 0.38));
+};
+// dusk/night sky: gradient, moon, stars, one calm cloud band
+Scene.prototype.duskSky = function (top, mid, bot, moonX, moonY) {
+const g = this.lin('sky', [[0, top], [0.55, mid], [1, bot]]);
+this.add('<rect x="0" y="0" width="800" height="480" fill="' + g + '"/>');
+const glow = this.rad('moonG', [[0, '#fdf6d8', 0.5], [1, '#fdf6d8', 0]]);
+this.add('<circle cx="' + moonX + '" cy="' + moonY + '" r="105" fill="' + glow + '"/>');
+this.add('<circle cx="' + moonX + '" cy="' + moonY + '" r="52" fill="#fdf3cf"/>');
+this.add('<circle cx="' + (moonX - 20) + '" cy="' + (moonY - 10) + '" r="9" fill="#e8d9ae" opacity="0.7"/>');
+this.add('<circle cx="' + (moonX + 14) + '" cy="' + (moonY + 16) + '" r="6.5" fill="#e8d9ae" opacity="0.6"/>');
+let s = '';
+for (let i = 0; i < 70; i++) {
+const x = this.rr(14, 786), y = this.rr(16, 380), r = this.rr(1.4, 3.4);
+s += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + r.toFixed(1) + '" fill="#fff6d8" opacity="' + this.rr(0.35, 0.9).toFixed(2) + '"/>';
+if (i % 9 === 0) s += '<path d="M' + x.toFixed(0) + ' ' + (y - 7) + ' L' + x.toFixed(0) + ' ' + (y + 7) + ' M' + (x - 7) + ' ' + y + ' L' + (x + 7) + ' ' + y + '" stroke="#fff6d8" stroke-width="1.6" opacity="0.5"/>';
+}
+this.add(s);
+this.add('<g fill="#e9d9f2" opacity="0.35"><ellipse cx="150" cy="300" rx="120" ry="20"/><ellipse cx="640" cy="250" rx="140" ry="22"/></g>');
+};
+// ground base + shading patches + dense stone speckle (texture richness)
+Scene.prototype.ground = function (top, mid, bot, speckleCols, nStones) {
+const g = this.lin('gnd', [[0, top], [0.4, mid], [1, bot]]);
+this.add('<rect x="0" y="452" width="800" height="748" fill="' + g + '"/>');
+for (let i = 0; i < 24; i++) {
+this.add('<ellipse cx="' + this.rr(20, 780).toFixed(0) + '" cy="' + this.rr(500, 1180).toFixed(0) + '" rx="' + this.rr(40, 130).toFixed(0) + '" ry="' + this.rr(10, 30).toFixed(0) + '" fill="#3d2c16" opacity="' + this.rr(0.04, 0.11).toFixed(2) + '"/>');
+}
+let s = '';
+const n = nStones || 820;
+for (let i = 0; i < n; i++) {
+const y = 490 + Math.pow(this.R(), 0.8) * 700, x = this.rr(8, 792);
+s += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="' + this.rr(1.6, 5.2).toFixed(1) + '" ry="' + this.rr(1, 3).toFixed(1) + '" fill="' + speckleCols[(this.R() * speckleCols.length) | 0] + '" opacity="' + this.rr(0.22, 0.48).toFixed(2) + '"/>';
+}
+this.add(s);
+};
+// cobblestone field for Old Town scenes (drawn over ground base)
+Scene.prototype.cobbles = function (y0, colA, colB, ink) {
+let s = '';
+let row = 0;
+for (let y = y0; y < 1196; y += 33, row++) {
+const off = (row % 2) * 30;
+for (let x = -20 + off; x < 820; x += 59) {
+const w = this.rr(24, 30), h = this.rr(9, 12.5);
+s += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="' + w.toFixed(1) + '" ry="' + h.toFixed(1) + '" fill="' + (this.R() < 0.5 ? colA : colB) + '" stroke="' + ink + '" stroke-width="1.6" opacity="0.9"/>';
+}
+}
+this.add(s);
+};
+// perspective track pair converging to VP
+Scene.prototype.track = function (bx, hw, n, vp, rail, tie, tieTop) {
+const VP = vp || [400, 474];
+let g = '';
+g += '<path d="M' + (bx - hw * 1.62) + ' 1200 L' + (VP[0] - 13) + ' ' + VP[1] + ' L' + (VP[0] + 13) + ' ' + VP[1] + ' L' + (bx + hw * 1.62) + ' 1200 Z" fill="#7d6242" opacity="0.85"/>';
+for (let i = 0; i < n; i++) {
+const t = Math.pow(i / n, 1.32), y = 1200 - (1200 - VP[1]) * t;
+const x = bx + (VP[0] - bx) * t, halfW = hw * (1 - t) + 3, hgt = Math.max(2.4, 15 * (1 - t) + 2), w = halfW * 1.52;
+g += '<rect x="' + (x - w).toFixed(1) + '" y="' + (y - hgt / 2).toFixed(1) + '" width="' + (2 * w).toFixed(1) + '" height="' + hgt.toFixed(1) + '" rx="' + (hgt * 0.3).toFixed(1) + '" fill="' + tie + '"/>';
+g += '<rect x="' + (x - w).toFixed(1) + '" y="' + (y - hgt / 2).toFixed(1) + '" width="' + (2 * w).toFixed(1) + '" height="' + (hgt * 0.38).toFixed(1) + '" rx="' + (hgt * 0.3).toFixed(1) + '" fill="' + tieTop + '" opacity="0.8"/>';
+}
+for (const sgn of [-1, 1]) {
+const bxr = bx + sgn * hw, vxr = VP[0] + sgn * 5, wBot = 8.5, wTop = 1.6;
+g += '<path d="M' + (bxr - wBot / 2) + ' 1200 L' + (bxr + wBot / 2) + ' 1200 L' + (vxr + wTop / 2) + ' ' + VP[1] + ' L' + (vxr - wTop / 2) + ' ' + VP[1] + ' Z" fill="' + rail + '"/>';
+g += '<path d="M' + (bxr - wBot * 0.22) + ' 1200 L' + (bxr + wBot * 0.1) + ' 1200 L' + (vxr + wTop * 0.1) + ' ' + VP[1] + ' L' + (vxr - wTop * 0.22) + ' ' + VP[1] + ' Z" fill="#d7e3e8" opacity="0.8"/>';
+}
+this.add(g);
+};
+// brick wall with per-brick variation (architecture texture)
+Scene.prototype.bricks = function (x, y, w, h, bh, cols, palette, ink) {
+let s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + palette[0] + '"/>';
+const rows = Math.floor(h / bh), bw = w / cols;
+for (let r = 0; r < rows; r++) {
+const off = (r % 2) * bw * 0.5;
+for (let c = -1; c < cols + 1; c++) {
+const bx = x + c * bw + off; if (bx + bw < x || bx > x + w) continue;
+s += '<rect x="' + bx.toFixed(1) + '" y="' + (y + r * bh + 1.4) + '" width="' + (bw - 2.6).toFixed(1) + '" height="' + (bh - 2.8).toFixed(1) + '" rx="2" fill="' + palette[(this.R() * palette.length) | 0] + '" opacity="0.92"/>';
+}
+}
+s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="none" stroke="' + ink + '" stroke-width="4"/>';
+this.add(s);
+};
+Scene.prototype.grass = function (n, avoid) {
+let s = '<g stroke="#3e7d4c" stroke-linecap="round" fill="none">';
+let placed = 0, guard = 0;
+while (placed < n && guard++ < n * 8) {
+const x = this.rr(16, 784), y = this.rr(540, 1180);
+if (avoid && avoid(x, y)) continue;
+const sc = this.rr(0.7, 1.25);
+for (let b = -2; b <= 2; b++) s += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' Q' + (x + b * 5 * sc).toFixed(0) + ' ' + (y - 9 * sc).toFixed(0) + ' ' + (x + b * 8.5 * sc).toFixed(0) + ' ' + (y - 15 * sc).toFixed(0) + '" stroke-width="' + (2.6 * sc).toFixed(1) + '" opacity="0.8"/>';
+placed++;
+}
+this.add(s + '</g>');
+};
+// fine micro-texture over the ground plane (stone flecks + worn flecks)
+Scene.prototype.grain = function (n) {
+const cols = ['#5d4630', '#a5875f', '#c2a878', '#4e3823', '#8a6a42'];
+let s = '';
+for (let i = 0; i < n; i++) {
+const y = 470 + Math.pow(this.R(), 0.75) * 720, x = this.rr(6, 794);
+s += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="' + this.rr(1.4, 4.6).toFixed(1) + '" ry="' + this.rr(0.9, 2.6).toFixed(1) + '" fill="' + cols[(this.R() * cols.length) | 0] + '" opacity="' + this.rr(0.18, 0.4).toFixed(2) + '"/>';
+}
+for (let i = 0; i < Math.floor(n / 2); i++) {
+const x = this.rr(10, 780), y = this.rr(500, 1180), a = this.rr(0, 3.14), l = this.rr(8, 26);
+s += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' L' + (x + Math.cos(a) * l).toFixed(0) + ' ' + (y + Math.sin(a) * l).toFixed(0) + '" stroke="#3d2c16" stroke-width="1.6" opacity="0.16"/>';
+}
+this.add(s);
+};
+Scene.prototype.vignette = function () {
+const v = this.rad('vig', [[0.62, '#3c2208', 0], [1, '#3c2208', 0.16]]);
+this.add('<rect x="0" y="0" width="800" height="1200" fill="' + v + '"/>');
+};
+Scene.prototype.svg = function () {
+const out = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800" viewBox="0 0 800 1200"><defs>' + this.DEFS + '</defs>' + this.S + '</svg>';
+return { svg: out, elements: (out.match(/<(path|circle|ellipse|rect|line|polyline|polygon)\b/g) || []).length };
+};
+// ---- small shared props (all return closed groups) ----
+Scene.prototype.bunting = function (x0, y0, x1, y1, n, cols, drop) {
+let s = '<path d="M' + x0 + ' ' + y0 + ' Q' + ((x0 + x1) / 2) + ' ' + (Math.max(y0, y1) + (drop || 46)) + ' ' + x1 + ' ' + y1 + '" fill="none" stroke="#5d3f1f" stroke-width="3"/>';
+for (let i = 1; i <= n; i++) {
+const t = i / (n + 1), mt = 1 - t;
+const x = mt * mt * x0 + 2 * mt * t * ((x0 + x1) / 2) + t * t * x1;
+const y = mt * mt * y0 + 2 * mt * t * (Math.max(y0, y1) + (drop || 46)) + t * t * y1;
+s += '<path d="M' + (x - 11) + ' ' + y.toFixed(0) + ' L' + (x + 11) + ' ' + y.toFixed(0) + ' L' + x + ' ' + (y + 24) + ' Z" fill="' + cols[i % cols.length] + '"/>';
+}
+return s;
+};
+Scene.prototype.lampPost = function (x, y, s, lit) {
+let g = '<rect x="' + (x - 3.4 * s) + '" y="' + (y - 96 * s) + '" width="' + (6.8 * s) + '" height="' + (96 * s) + '" rx="' + (3 * s) + '" fill="#37474e"/>';
+g += '<circle cx="' + x + '" cy="' + (y - 104 * s) + '" r="' + (17 * s) + '" fill="#ffd98a" opacity="' + (lit ? 0.3 : 0.12) + '"/>';
+g += '<rect x="' + (x - 9 * s) + '" y="' + (y - 118 * s) + '" width="' + (18 * s) + '" height="' + (24 * s) + '" rx="' + (6 * s) + '" fill="#26333a"/>';
+g += '<circle cx="' + x + '" cy="' + (y - 106 * s) + '" r="' + (6 * s) + '" fill="' + (lit ? '#fff3cf' : '#ffd98a') + '"/>';
+g += '<path d="M' + (x - 12 * s) + ' ' + (y - 118 * s) + ' L' + x + ' ' + (y - 130 * s) + ' L' + (x + 12 * s) + ' ' + (y - 118 * s) + ' Z" fill="#26333a"/>';
+return g;
+};
+Scene.prototype.crate = function (x, y, w, col, ink) {
+let g = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + (w * 0.78) + '" rx="5" fill="' + col + '" stroke="' + ink + '" stroke-width="3.6"/>';
+g += '<path d="M' + x + ' ' + (y + w * 0.39) + ' L' + (x + w) + ' ' + (y + w * 0.39) + ' M' + (x + w / 2) + ' ' + y + ' L' + (x + w / 2) + ' ' + (y + w * 0.78) + '" stroke="' + ink + '" stroke-width="3" opacity="0.55"/>';
+g += '<path d="M' + (x + 5) + ' ' + (y + 5) + ' L' + (x + w - 5) + ' ' + (y + w * 0.73) + ' M' + (x + w - 5) + ' ' + (y + 5) + ' L' + (x + 5) + ' ' + (y + w * 0.73) + '" stroke="' + ink + '" stroke-width="2.4" opacity="0.35"/>';
+return g;
+};
+Scene.prototype.pumpkin = function (x, y, r, col) {
+let g = '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + (r * 0.82) + '" fill="' + col + '"/>';
+for (const k of [-0.55, 0, 0.55]) g += '<path d="M' + (x + k * r) + ' ' + (y - r * 0.8) + ' Q' + (x + k * r * 1.25) + ' ' + y + ' ' + (x + k * r) + ' ' + (y + r * 0.8) + '" fill="none" stroke="#a03e22" stroke-width="2.6" opacity="0.55"/>';
+g += '<path d="M' + (x - 4) + ' ' + (y - r * 0.82) + ' Q' + x + ' ' + (y - r * 1.14) + ' ' + (x + 9) + ' ' + (y - r * 0.98) + '" fill="none" stroke="#3e7d4c" stroke-width="5" stroke-linecap="round"/>';
+g += '<ellipse cx="' + (x - r * 0.34) + '" cy="' + (y - r * 0.3) + '" rx="' + (r * 0.2) + '" ry="' + (r * 0.13) + '" fill="#ffb37a" opacity="0.65"/>';
+return g;
+};
+Scene.prototype.barrel = function (x, y, w, col, ink) {
+const h = w * 1.18;
+let g = '<path d="M' + x + ' ' + y + ' Q' + (x - w * 0.09) + ' ' + (y + h / 2) + ' ' + x + ' ' + (y + h) + ' L' + (x + w) + ' ' + (y + h) + ' Q' + (x + w * 1.09) + ' ' + (y + h / 2) + ' ' + (x + w) + ' ' + y + ' Z" fill="' + col + '" stroke="' + ink + '" stroke-width="3.4"/>';
+for (const t of [0.2, 0.52, 0.84]) g += '<path d="M' + (x - w * 0.05) + ' ' + (y + h * t) + ' L' + (x + w * 1.05) + ' ' + (y + h * t) + '" stroke="' + ink + '" stroke-width="4" opacity="0.75"/>';
+for (let i = 1; i < 4; i++) g += '<path d="M' + (x + w * i / 4) + ' ' + (y + 3) + ' L' + (x + w * i / 4) + ' ' + (y + h - 3) + '" stroke="' + ink + '" stroke-width="2" opacity="0.4"/>';
+return g;
+};
+Scene.prototype.tree = function (x, y, s, leaf, leafD) {
+let g = '<path d="M' + (x - 7 * s) + ' ' + y + ' L' + (x - 4 * s) + ' ' + (y - 62 * s) + ' L' + (x + 4 * s) + ' ' + (y - 62 * s) + ' L' + (x + 7 * s) + ' ' + y + ' Z" fill="#6e4f30"/>';
+g += '<path d="M' + x + ' ' + (y - 52 * s) + ' L' + (x - 30 * s) + ' ' + (y - 92 * s) + ' M' + x + ' ' + (y - 58 * s) + ' L' + (x + 28 * s) + ' ' + (y - 96 * s) + '" stroke="#6e4f30" stroke-width="' + (6 * s) + '" stroke-linecap="round" fill="none"/>';
+const blobs = [[0, -118, 52], [-42, -94, 38], [42, -96, 40], [-16, -140, 36], [24, -138, 34]];
+for (const q of blobs) g += '<circle cx="' + (x + q[0] * s) + '" cy="' + (y + q[1] * s) + '" r="' + (q[2] * s) + '" fill="' + leaf + '"/>';
+for (const q of blobs) g += '<circle cx="' + (x + q[0] * s - 10 * s) + '" cy="' + (y + q[1] * s - 9 * s) + '" r="' + (q[2] * 0.42 * s) + '" fill="' + leafD + '" opacity="0.75"/>';
+return g;
+};
+
+const INK = '#4a3418';
+const TEAL_D = '#0d4a50', TEAL = '#14666b', TEAL_L = '#1b7f86';
+const PLUM_D = '#4c2560', PLUM = '#7a3b8f', PLUM_L = '#9a5bb0';
+const CREAM = '#fff6df';
+void INK; void TEAL_D; void TEAL; void TEAL_L; void PLUM_D; void PLUM; void PLUM_L; void CREAM;
+
+// ================================================================
+// 701-710 · SPLITWORKS GATE (L710) — the roundhouse doors: a fan
+// of three brick bays at dawn, a plump loco nose peeking from
+// each arched doorway, fan tracks and Market flower crates below.
+// ================================================================
+function scene701() {
+const b = new Scene(701710, 'f701');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 640, 210, 84, '#ffedb8');
+// roundhouse facade: three bays
+b.add('<path d="M40 486 L40 300 Q400 218 760 300 L760 486 Z" fill="#8a5a34"/>');
+b.add('<path d="M28 306 Q400 210 772 306 L772 330 Q400 240 28 330 Z" fill="#6e4525"/>');
+b.bricks(52, 330, 696, 150, 25, 14, ['#96683c', '#a9743f', '#8a5a34', '#b5854e'], '#543e20');
+for (const bx of [148, 400, 652]) {
+b.add('<path d="M' + (bx - 86) + ' 486 L' + (bx - 86) + ' 396 A86 74 0 0 1 ' + (bx + 86) + ' 396 L' + (bx + 86) + ' 486 Z" fill="#2e1f0e"/>');
+b.add('<path d="M' + (bx - 86) + ' 486 L' + (bx - 86) + ' 396 A86 74 0 0 1 ' + (bx + 86) + ' 396" fill="none" stroke="#5d3a1a" stroke-width="10"/>');
+}
+// loco noses peeking out (teal, plum, coral)
+const noses = [[148, '#1b7f86', '#0d4a50'], [400, '#7a3b8f', '#4c2560'], [652, '#d95f43', '#93381f']];
+for (const nz of noses) {
+b.add('<circle cx="' + nz[0] + '" cy="452" r="46" fill="' + nz[1] + '" stroke="' + nz[2] + '" stroke-width="6"/>');
+b.add('<circle cx="' + nz[0] + '" cy="452" r="30" fill="' + nz[2] + '" opacity="0.35"/>');
+b.add('<circle cx="' + nz[0] + '" cy="428" r="10" fill="' + winG + '" stroke="' + brass + '" stroke-width="0"/>');
+b.add('<circle cx="' + nz[0] + '" cy="428" r="9" fill="#fff8e2" stroke="#c06f1d" stroke-width="3"/>');
+for (let rvt = 0; rvt < 8; rvt++) { const a = rvt / 8 * Math.PI * 2; b.add('<circle cx="' + (nz[0] + 38 * Math.cos(a)).toFixed(0) + '" cy="' + (452 + 38 * Math.sin(a)).toFixed(0) + '" r="3" fill="#2c1c08" opacity="0.7"/>'); }
+}
+b.add('<circle cx="400" cy="300" r="17" fill="#fdf3da" stroke="#c06f1d" stroke-width="4"/><path d="M400 288 L400 300 L409 305" stroke="#8f4f16" stroke-width="3.4" fill="none" stroke-linecap="round"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 760);
+b.track(148, 62, 13); b.track(400, 66, 14); b.track(652, 62, 13);
+// spare wheels + flower crates (Market foreground)
+for (const wx of [86, 714]) b.add('<circle cx="' + wx + '" cy="1066" r="40" fill="#2c3438" stroke="#171d20" stroke-width="5"/><circle cx="' + wx + '" cy="1066" r="15" fill="#66757c"/>');
+b.add(b.crate(228, 1006, 92, '#a9743f', '#5d3a1a') + b.crate(492, 1006, 92, '#b5854e', '#5d3a1a'));
+for (const fl of [[250, 990], [272, 982], [516, 990], [540, 984]]) b.add('<circle cx="' + fl[0] + '" cy="' + fl[1] + '" r="11" fill="#e8572a"/><circle cx="' + fl[0] + '" cy="' + fl[1] + '" r="4.6" fill="#ffd21f"/>');
+b.add(b.barrel(610, 1030, 52, '#8a5a2e', '#543e20'));
+b.grass(20, (x, y) => y < 1010 && x > 110 && x < 690);
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 711-720 · OLD TOWN GATE (L720) — the lighthouse square: the
+// block opens on Ferry Pier, so a lighthouse stands on its pier
+// beyond the town square; cobbles, a fountain edge, gulls.
+// ================================================================
+function scene711() {
+const b = new Scene(711720, 'f711');
+const sea = b.lin('sea', [[0, '#7ec3e8'], [0.5, '#3f8fd2'], [1, '#1673b8']]);
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 180, 200, 78, '#ffedb8');
+// sea band + pier
+b.add('<rect x="0" y="392" width="800" height="96" fill="' + sea + '"/>');
+for (let i = 0; i < 46; i++) b.add('<path d="M' + b.rr(6, 770).toFixed(0) + ' ' + b.rr(404, 476).toFixed(0) + ' q10 -5 20 0" stroke="#eaf7ff" stroke-width="2.6" fill="none" opacity="0.65"/>');
+b.add('<path d="M470 488 L470 452 L800 452 L800 488 Z" fill="#7d6242"/>');
+for (let i = 0; i < 9; i++) b.add('<rect x="' + (486 + i * 36) + '" y="436" width="9" height="34" fill="#5d4630"/>');
+// lighthouse (plump, coral bands)
+b.add('<path d="M612 452 L626 218 L682 218 L696 452 Z" fill="#fdf3da"/>');
+b.add('<path d="M618 380 L690 380 L694 452 L614 452 Z" fill="#e5484d"/>');
+b.add('<path d="M624 292 L684 292 L686 330 L622 330 Z" fill="#e5484d"/>');
+b.add('<rect x="618" y="196" width="72" height="24" rx="6" fill="#37474e"/>');
+b.add('<circle cx="654" cy="182" r="30" fill="#ffd98a" opacity="0.35"/>');
+b.add('<rect x="636" y="160" width="36" height="34" rx="8" fill="#ffe9ae" stroke="#37474e" stroke-width="4"/>');
+b.add('<path d="M628 160 L654 138 L680 160 Z" fill="#26333a"/>');
+b.add('<path d="M636 400 L654 372 L672 400 L672 452 L636 452 Z" fill="#37474e"/>');
+// little ferry crossing
+b.add('<g><path d="M96 452 L240 452 L224 476 L112 476 Z" fill="#c94f2e"/><rect x="126" y="424" width="86" height="28" rx="6" fill="#fdf3da"/><rect x="140" y="430" width="16" height="13" rx="3" fill="#ffe9ae"/><rect x="164" y="430" width="16" height="13" rx="3" fill="#ffe9ae"/><rect x="188" y="430" width="14" height="13" rx="3" fill="#ffe9ae"/><rect x="160" y="402" width="13" height="24" fill="#37474e"/></g>');
+for (let i = 0; i < 7; i++) b.add('<path d="M' + (60 + i * 26) + ' ' + (150 + (i % 3) * 26) + ' q7 -7 14 0 q7 -7 14 0" stroke="#7a4d16" stroke-width="2.8" fill="none" opacity="0.55"/>');
+// town rooftops left
+b.add('<g fill="#7a3b8f"><path d="M16 452 L16 372 L84 372 L84 452 Z"/><path d="M4 376 L50 338 L96 376 Z" fill="#4c2560"/><path d="M104 452 L104 392 L168 392 L168 452 Z"/><path d="M94 396 L136 362 L178 396 Z" fill="#4c2560"/></g>');
+b.add('<rect x="34" y="402" width="18" height="22" rx="4" fill="#ffe9ae"/><rect x="122" y="412" width="16" height="20" rx="4" fill="#ffe9ae"/>');
+// square: cobbles + fountain edge + lamps
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 420);
+b.cobbles(500, '#a08b62', '#8f7752', '#5d4630');
+b.add('<ellipse cx="400" cy="1120" rx="330" ry="96" fill="#3f8fd2"/>');
+b.add('<ellipse cx="400" cy="1104" rx="330" ry="92" fill="#7ec3e8"/>');
+for (let i = 0; i < 30; i++) b.add('<path d="M' + b.rr(110, 690).toFixed(0) + ' ' + b.rr(1050, 1170).toFixed(0) + ' q9 -4 18 0" stroke="#eaf7ff" stroke-width="2.4" fill="none" opacity="0.7"/>');
+b.add('<path d="M352 1010 Q400 950 448 1010 L440 1046 Q400 1024 360 1046 Z" fill="#66757c"/>');
+b.add('<circle cx="400" cy="946" r="13" fill="#aebfca"/><path d="M388 958 Q400 986 412 958" stroke="#aebfca" stroke-width="6" fill="none"/>');
+b.add(b.lampPost(120, 760, 1.15, true) + b.lampPost(680, 760, 1.15, true));
+b.add(b.bunting(120, 640, 680, 640, 9, ['#e8572a', '#ffd21f', '#1b7f86', '#e5484d'], 60));
+b.add(b.crate(560, 830, 84, '#a9743f', '#5d3a1a') + b.barrel(196, 856, 50, '#8a5a2e', '#543e20'));
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 721-730 · SPLITWORKS GATE (L730) — the hump yard: wagons
+// sorted over a gravity hump under a lattice signal gantry,
+// fan tracks spreading to the viewer.
+// ================================================================
+function scene721() {
+const b = new Scene(721730, 'f721');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 400, 196, 88, '#ffedb8');
+// hump silhouette + skyline sheds
+b.add('<path d="M0 486 Q150 356 300 420 Q430 470 560 452 L800 452 L800 486 Z" fill="#8a6238"/>');
+b.add('<g fill="#75512c"><path d="M596 452 L596 372 L700 340 L800 372 L800 452 Z"/><rect x="336" y="392" width="20" height="60"/><rect x="332" y="382" width="28" height="13" rx="3"/></g>');
+for (let i = 0; i < 5; i++) b.add('<circle cx="' + (352 + i * 6) + '\" cy="' + (366 - i * 17) + '" r="' + (6 + i * 2.4) + '" fill="#fff3d0" opacity="' + (0.46 - i * 0.05) + '"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 760);
+b.track(400, 92, 17); b.track(120, 58, 12); b.track(680, 58, 12);
+// signal gantry across
+b.add('<g fill="#37474e"><rect x="88" y="486" width="14" height="212"/><rect x="698" y="486" width="14" height="212"/><rect x="80" y="472" width="640" height="15" rx="5"/></g>');
+b.add('<g stroke="#37474e" stroke-width="4"><path d="M102 487 L698 640 M102 640 L698 487" opacity="0.6"/></g>');
+for (const hx of [226, 400, 574]) {
+b.add('<rect x="' + (hx - 17) + '" y="492" width="34" height="52" rx="9" fill="#26333a"/>');
+b.add('<circle cx="' + hx + '" cy="508" r="7" fill="' + (hx === 400 ? '#e5484d' : '#57c46a') + '"/><circle cx="' + hx + '" cy="528" r="7" fill="' + (hx === 400 ? '#3a4650' : '#e5484d') + '" opacity="' + (hx === 400 ? 1 : 0.35) + '"/>');
+}
+// wagons sorted on the fan (plump boxes, game colours)
+const wagon = (x, y, w, col, ink) => '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + (w * 0.52) + '" rx="10" fill="' + col + '" stroke="' + ink + '" stroke-width="4"/><path d="M' + x + ' ' + (y + w * 0.26) + ' L' + (x + w) + ' ' + (y + w * 0.26) + '" stroke="' + ink + '" stroke-width="3" opacity="0.5"/><circle cx="' + (x + w * 0.24) + '" cy="' + (y + w * 0.58) + '" r="' + (w * 0.09) + '" fill="#2c3438"/><circle cx="' + (x + w * 0.76) + '" cy="' + (y + w * 0.58) + '" r="' + (w * 0.09) + '" fill="#2c3438"/></g>';
+b.add(wagon(84, 700, 150, '#e8572a', '#93381f') + wagon(566, 700, 150, '#1b7f86', '#0d4a50'));
+b.add(wagon(300, 640, 128, '#7a3b8f', '#4c2560'));
+b.add(wagon(176, 830, 168, '#f5b82e', '#a8741a') + wagon(456, 830, 168, '#3f8fd2', '#1d5c96'));
+// loose gear + bolts on the ballast
+b.add('<path d="' + gearD(400, 1052, 30, 22, 8, 0.3) + '" fill="' + brass + '" stroke="#8f4f16" stroke-width="3.6"/><circle cx="400" cy="1052" r="9" fill="#86643f" stroke="#8f4f16" stroke-width="3"/>');
+b.add(b.crate(96, 1010, 88, '#a9743f', '#5d3a1a') + b.barrel(648, 1036, 52, '#8a5a2e', '#543e20'));
+b.grass(18, (x, y) => x > 90 && x < 710 && y > 600 && y < 1000);
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 731-740 · OLD TOWN GATE (L740) — the clockmaker's lane,
+// REBUILT Dec 28, 2026 after J's verdict on the first version
+// ("pretty lame, doesn't even look like anything"). One strong
+// hero now: a plum clock tower with a single huge friendly
+// tick-only clock face, flanked by two smaller clock shops, and
+// the lower two-thirds filled with a clock-repair stall row —
+// a pendulum workbench with the cat asleep on it, a pocket-
+// watch stall under the tower, a gear stall — plus a giant
+// dropped pocket watch in the foreground. Interest lives
+// below y=480 by design; the hero stays dead centre for the
+// cover-fit crop.
+// ================================================================
+function scene731() {
+const b = new Scene(731740, 'f731');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+const copper = b.lin('copper', [[0, '#f2a56b'], [0.55, '#cf6f35'], [1, '#9c4a1e']], 0.45);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+const halo = b.rad('halo', [[0, '#ffe9ae', 0.38], [1, '#ffe9ae', 0]]);
+b.duskSky('#35255c', '#63396f', '#a8556f', 556, 116);
+// ---- back skyline to the very top edge (Dec 28, 2026, J:
+// no pale band at the top of the lot): a rear rooftop band
+// spans the whole width with its tops at y 2-96, so the
+// scene's top edge is rooftops, chimneys and bunting on
+// every lot, however tall its window runs. It dips to y=190
+// across x 470-650 so the moon keeps its bay, and the front
+// skyline and the tower paint over it.
+let bk = '<g fill="#241539">';
+bk += '<path d="M-6 480 L-6 60 L40 22 L86 60 L86 30 L150 30 L150 66 L196 40 L196 96 L252 52 L308 96 L308 24 L372 24 L372 70 L428 44 L428 120 L470 190 L650 190 L668 84 L724 40 L724 78 L762 30 L806 64 L806 480 Z"/>';
+bk += '<rect x="104" y="6" width="12" height="30"/><rect x="326" y="2" width="11" height="26"/><rect x="690" y="52" width="11" height="36"/>';
+bk += '</g>';
+let bw = '';
+for (const wpos of [[30, 120], [120, 84], [228, 130], [338, 92], [398, 150], [688, 140], [742, 120], [180, 190], [262, 210], [356, 190]]) {
+bw += '<rect x="' + wpos[0] + '" y="' + wpos[1] + '" width="11" height="15" rx="3" fill="#ffd98a" opacity="0.55"/>';
+}
+b.add(bk + bw);
+b.add(b.bunting(-4, 64, 428, 48, 9, ['#f6cd7d', '#e8572a', '#1b7f86', '#e5484d'], 26));
+b.add(b.bunting(664, 88, 804, 66, 4, ['#f6cd7d', '#e8572a', '#1b7f86', '#e5484d'], 22));
+// ---- far skyline: a rooftop band across the WHOLE width, tops
+// reaching y~140-250, so the top of every crop window lands on
+// rooftops, chimneys and lit windows, never bare sky (revision
+// pass, Dec 28, 2026: J — "empty spots on the top"). Bodies run
+// to y=480, behind the ground horizon.
+let sk = '<g fill="#2c1a44">';
+sk += '<path d="M-6 480 L-6 300 L45 238 L96 300 L96 480 Z"/>';
+sk += '<rect x="88" y="210" width="108" height="270"/>';
+sk += '<path d="M188 480 L188 252 L237 176 L286 252 L286 480 Z"/>';
+sk += '<path d="M514 480 L514 258 L563 188 L612 258 L612 480 Z"/>';
+sk += '<rect x="604" y="226" width="102" height="254"/>';
+sk += '<path d="M698 480 L698 306 L752 246 L806 306 L806 480 Z"/>';
+sk += '<rect x="64" y="192" width="13" height="54"/><rect x="148" y="164" width="12" height="50"/>';
+sk += '<rect x="256" y="138" width="11" height="46"/><rect x="526" y="146" width="11" height="46"/>';
+sk += '<rect x="664" y="180" width="12" height="50"/><rect x="714" y="200" width="13" height="52"/>';
+sk += '</g>';
+sk += '<g fill="#e9d9f2" opacity="0.20"><circle cx="72" cy="182" r="7"/><circle cx="80" cy="168" r="9"/><circle cx="90" cy="152" r="11"/><circle cx="672" cy="170" r="7"/><circle cx="680" cy="156" r="9"/><circle cx="690" cy="140" r="11"/></g>';
+let lw = '';
+for (const wpos of [[30, 330], [58, 392], [118, 268], [158, 330], [128, 402], [222, 300], [246, 372], [540, 300], [574, 368], [636, 282], [668, 348], [640, 410], [730, 344], [762, 398]]) {
+lw += '<rect x="' + wpos[0] + '" y="' + wpos[1] + '" width="13" height="17" rx="3" fill="#ffd98a" opacity="' + (wpos[0] % 3 ? 0.85 : 0.6) + '"/>';
+}
+b.add(sk + lw);
+// ground + cobbles: the lane's buildings sit ON the plane
+b.ground('#6d5570', '#584562', '#463650', ['#3c2c42', '#8a7694', '#a08bb0', '#2e2133'], 380);
+b.cobbles(500, '#8f7ba0', '#7a688c', '#463650');
+// warm light pools under the three stalls
+for (const px of [146, 400, 654]) b.add('<ellipse cx="' + px + '" cy="992" rx="140" ry="24" fill="#ffd98a" opacity="0.10"/>');
+
+// ---- shared clock props (ticks only, never numerals) ----
+const clockF = (cx, cy, r, hA, mA) => {
+let s = '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 9) + '" fill="' + brass + '"/>';
+s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 9) + '" fill="none" stroke="#8f4f16" stroke-width="3"/>';
+s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#fdf3da"/>';
+s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.8).toFixed(1) + '" fill="none" stroke="#e8cf9e" stroke-width="2.4"/>';
+for (let i = 0; i < 12; i++) {
+const a = i / 12 * Math.PI * 2, big = i % 3 === 0, rl = big ? 15 : 10;
+s += '<path d="M' + (cx + (r - rl) * Math.cos(a)).toFixed(1) + ' ' + (cy + (r - rl) * Math.sin(a)).toFixed(1) + ' L' + (cx + (r - 3) * Math.cos(a)).toFixed(1) + ' ' + (cy + (r - 3) * Math.sin(a)).toFixed(1) + '" stroke="#8f4f16" stroke-width="' + (big ? 5 : 3) + '" stroke-linecap="round"/>';
+}
+s += '<path d="M' + cx + ' ' + cy + ' L' + (cx + r * 0.5 * Math.cos(hA)).toFixed(1) + ' ' + (cy + r * 0.5 * Math.sin(hA)).toFixed(1) + '" stroke="#4a3418" stroke-width="' + Math.max(5, r * 0.09).toFixed(1) + '" stroke-linecap="round"/>';
+s += '<path d="M' + cx + ' ' + cy + ' L' + (cx + r * 0.76 * Math.cos(mA)).toFixed(1) + ' ' + (cy + r * 0.76 * Math.sin(mA)).toFixed(1) + '" stroke="#4a3418" stroke-width="' + Math.max(4, r * 0.06).toFixed(1) + '" stroke-linecap="round"/>';
+s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + Math.max(4.5, r * 0.08).toFixed(1) + '" fill="#c06f1d" stroke="#8f4f16" stroke-width="2"/>';
+return s;
+};
+const gear = (cx, cy, rT, teeth, fill, hub) =>
+'<path d="' + gearD(cx, cy, rT, rT * 0.78, teeth, 0.3) + '" fill="' + fill + '" stroke="#5d3a10" stroke-width="3"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (rT * 0.34).toFixed(1) + '" fill="' + hub + '"/>';
+const watch = (x, y, r, caseCol, hA, mA) => {
+let s = '<circle cx="' + x + '" cy="' + (y - r - 8) + '" r="7.5" fill="none" stroke="' + caseCol + '" stroke-width="4"/>';
+s += '<rect x="' + (x - 6) + '" y="' + (y - r - 7) + '" width="12" height="10" rx="3" fill="' + caseCol + '"/>';
+s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + caseCol + '"/>';
+s += '<circle cx="' + x + '" cy="' + y + '" r="' + (r - 5) + '" fill="#fdf3da"/>';
+for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; s += '<path d="M' + (x + (r - 12) * Math.cos(a)).toFixed(1) + ' ' + (y + (r - 12) * Math.sin(a)).toFixed(1) + ' L' + (x + (r - 7) * Math.cos(a)).toFixed(1) + ' ' + (y + (r - 7) * Math.sin(a)).toFixed(1) + '" stroke="#8f4f16" stroke-width="2.4"/>'; }
+s += '<path d="M' + x + ' ' + y + ' L' + (x + r * 0.48 * Math.cos(hA)).toFixed(1) + ' ' + (y + r * 0.48 * Math.sin(hA)).toFixed(1) + ' M' + x + ' ' + y + ' L' + (x + r * 0.7 * Math.cos(mA)).toFixed(1) + ' ' + (y + r * 0.7 * Math.sin(mA)).toFixed(1) + '" stroke="#4a3418" stroke-width="3.4" stroke-linecap="round"/>';
+s += '<circle cx="' + x + '" cy="' + y + '" r="3.6" fill="#c06f1d"/>';
+return s;
+};
+
+// ---- side clock shops, taller and pushed out to the edges
+// (roofs peak at y=128, bodies run 214-815, two lit window rows
+// so no blank wall band survives in any crop window) ----
+// dir: -1 for the left shop, +1 for the right — "outer" is the
+// body's edge away from the tower, "inner" faces the tower.
+const sideShop = (cx, dir, awnCol, hA, mA) => {
+let s = '<path d="M' + (cx - 104) + ' 222 L' + cx + ' 128 L' + (cx + 104) + ' 222 Z" fill="#4c2560" stroke="#33173f" stroke-width="4"/>';
+s += '<rect x="' + (cx - 92) + '" y="214" width="184" height="601" fill="#7a3b8f"/>';
+s += '<rect x="' + (cx - 100) + '" y="206" width="200" height="13" rx="5" fill="#4c2560"/>';
+s += clockF(cx, 348, 40, hA, mA);
+// ---- wall fill (Dec 28, 2026, J's gap fix): the wall beside
+// and below the shop clock was still flat empty purple in the
+// gate window. Now the outer top corner carries a pocket
+// watch on a chain, the inner top corner a gear cluster, and
+// the band below the clock (y 408-505) a pendulum glowing in
+// an arched window, a small lit window, and a wall shelf with
+// two standing watches, a gear and a chain swag — no flat
+// wall band left anywhere on the shop face.
+const ox = cx + dir * 70;
+s += '<path d="M' + ox + ' 219 L' + ox + ' 268" stroke="#8f4f16" stroke-width="3.2" stroke-dasharray="5.5 4"/>';
+s += '<circle cx="' + ox + '" cy="222" r="4.4" fill="' + brass + '" stroke="#8f4f16" stroke-width="2"/>';
+s += watch(ox, 300, 17, brass, 4.1, 1.4);
+// left-strip fill (Dec 28, 2026): two gears stacked on the
+// outer wall strip below the corner watch — the last plain
+// patch on the shop face (x ox±13, y 355-411), clear of the
+// clock rim, the shelf row and the pendulum window.
+s += gear(ox, 368, 13, 8, copper, '#7c3c14') + gear(ox, 402, 8.5, 8, brass, '#8f4f16');
+s += gear(cx - dir * 64, 282, 15, 8, brass, '#8f4f16') + gear(cx - dir * 52, 306, 11, 8, copper, '#7c3c14');
+const pw = cx + dir * 66;
+s += '<path d="M' + (pw - 19) + ' 500 L' + (pw - 19) + ' 438 A19 17 0 0 1 ' + (pw + 19) + ' 438 L' + (pw + 19) + ' 500 Z" fill="' + winG + '" stroke="#4c2560" stroke-width="4.6"/>';
+s += '<path d="M' + pw + ' 430 L' + (pw - dir * 5) + ' 476" stroke="#7a4d16" stroke-width="3.2" stroke-linecap="round"/><circle cx="' + (pw - dir * 5) + '" cy="480" r="8.6" fill="' + brass + '" stroke="#8f4f16" stroke-width="2.2"/><circle cx="' + pw + '" cy="429" r="3.2" fill="#7a4d16"/>';
+s += '<path d="M' + (pw - 19) + ' 466 L' + (pw + 19) + ' 466" stroke="#4c2560" stroke-width="2.6" opacity="0.5"/>';
+const lw2 = cx - dir * 58;
+s += '<rect x="' + (lw2 - 17) + '" y="418" width="34" height="46" rx="6" fill="' + winG + '" stroke="#4c2560" stroke-width="4.4"/>';
+s += '<path d="M' + lw2 + ' 418 L' + lw2 + ' 464 M' + (lw2 - 17) + ' 441 L' + (lw2 + 17) + ' 441" stroke="#4c2560" stroke-width="2.6" opacity="0.6"/>';
+s += '<rect x="' + (cx - 52) + '" y="484" width="104" height="9" rx="4" fill="#54341c"/>';
+s += '<path d="M' + (cx - 40) + ' 493 L' + (cx - 40) + ' 502 L' + (cx - 31) + ' 493 Z" fill="#54341c"/><path d="M' + (cx + 40) + ' 493 L' + (cx + 40) + ' 502 L' + (cx + 31) + ' 493 Z" fill="#54341c"/>';
+s += watch(cx - 30, 470, 12, brass, 5.3, 2.0) + watch(cx + 32, 471, 11, copper, 3.6, -0.8);
+s += gear(cx + 1, 472, 10, 8, brass, '#8f4f16');
+s += '<path d="M' + (cx - 44) + ' 500 Q' + cx + ' 512 ' + (cx + 44) + ' 500" fill="none" stroke="' + brass + '" stroke-width="3"/>';
+// shop awning, striped with a scalloped hem
+for (let i = 0; i < 6; i++) {
+const t0 = i / 6, t1 = (i + 1) / 6;
+s += '<path d="M' + (cx - 100 + 200 * t0).toFixed(1) + ' 512 L' + (cx - 100 + 200 * t1).toFixed(1) + ' 512 L' + (cx - 107 + 214 * t1).toFixed(1) + ' 546 L' + (cx - 107 + 214 * t0).toFixed(1) + ' 546 Z" fill="' + (i % 2 ? '#fff6df' : awnCol) + '"/>';
+}
+for (let i = 0; i < 8; i++) s += '<circle cx="' + (cx - 94 + i * 27) + '" cy="548" r="7.5" fill="' + (i % 2 ? awnCol : '#fff6df') + '"/>';
+// two lit window rows, a gear turning in one, a watch in another
+for (const wy of [596, 706]) {
+for (const wx of [cx - 64, cx + 20]) {
+s += '<rect x="' + wx + '" y="' + wy + '" width="44" height="76" rx="7" fill="' + winG + '" stroke="#4c2560" stroke-width="4.6"/>';
+s += '<path d="M' + (wx + 22) + ' ' + wy + ' L' + (wx + 22) + ' ' + (wy + 76) + ' M' + wx + ' ' + (wy + 38) + ' L' + (wx + 44) + ' ' + (wy + 38) + '" stroke="#4c2560" stroke-width="3" opacity="0.65"/>';
+}
+}
+s += gear(cx - 42, 634, 15, 8, '#7a4d16', '#5d3a10');
+s += '<path d="M' + (cx + 42) + ' 708 L' + (cx + 42) + ' 722" stroke="#7a4d16" stroke-width="2.4"/><circle cx="' + (cx + 42) + '" cy="738" r="12" fill="#7a4d16"/><circle cx="' + (cx + 42) + '" cy="738" r="7.5" fill="#fdf3da"/><path d="M' + (cx + 42) + ' 738 L' + (cx + 46) + ' 733 M' + (cx + 42) + ' 738 L' + (cx + 38) + ' 742" stroke="#7a4d16" stroke-width="2"/>';
+s += '<rect x="' + (cx - 52) + '" y="800" width="104" height="11" rx="4" fill="#584562"/>';
+return s;
+};
+b.add(sideShop(134, -1, '#1b7f86', 5.0, 0.8) + sideShop(666, 1, '#e5484d', 1.1, 3.9));
+
+// ---- HERO: the clock tower, stretched up so its roof and
+// finial reach the top edge; the great face (r=96, centre
+// y=404) now sits WHOLE inside the wide gate lot's crop
+// window (y 287-913) instead of losing its top rim ----
+b.add('<path d="M400 66 L292 158 L508 158 Z" fill="#4c2560" stroke="#33173f" stroke-width="4"/>');
+b.add('<circle cx="400" cy="56" r="10" fill="' + brass + '" stroke="#8f4f16" stroke-width="2.6"/><rect x="396" y="62" width="8" height="12" fill="#c06f1d"/>');
+b.add('<circle cx="374" cy="124" r="8" fill="' + winG + '" stroke="#33173f" stroke-width="3"/><circle cx="426" cy="124" r="8" fill="' + winG + '" stroke="#33173f" stroke-width="3"/>');
+b.bricks(280, 152, 240, 648, 30, 5, ['#7a3b8f', '#83459c', '#71358a', '#8d4fa8'], '#3c1c4e');
+b.add('<rect x="268" y="140" width="264" height="17" rx="6" fill="#4c2560"/>');
+b.add('<circle cx="400" cy="404" r="148" fill="' + halo + '"/>');
+b.add(clockF(400, 404, 96, 2.2, -1.1));
+b.add('<rect x="272" y="524" width="256" height="12" rx="5" fill="#4c2560"/>');
+// tall glowing storefront: gears turning up top, watches below
+b.add('<path d="M336 800 L336 580 A64 54 0 0 1 464 580 L464 800 Z" fill="' + winG + '" stroke="#4c2560" stroke-width="6"/>');
+b.add(gear(388, 598, 33, 9, '#7a4d16', '#5d3a10') + gear(428, 628, 21, 8, '#7a4d16', '#5d3a10'));
+for (const wx of [368, 400, 432]) {
+b.add('<path d="M' + wx + ' 662 L' + wx + ' 678" stroke="#7a4d16" stroke-width="2.6"/>');
+b.add('<circle cx="' + wx + '" cy="694" r="14" fill="#7a4d16"/><circle cx="' + wx + '" cy="694" r="9" fill="#fdf3da" opacity="0.9"/><path d="M' + wx + ' 694 L' + (wx + 5) + ' 688 M' + wx + ' 694 L' + (wx - 6) + ' 698" stroke="#7a4d16" stroke-width="2.2"/>');
+}
+b.add('<path d="M400 530 L400 800 M336 664 L464 664" stroke="#4c2560" stroke-width="4" opacity="0.7"/>');
+b.add('<rect x="270" y="800" width="260" height="15" rx="6" fill="#4c2560"/>');
+b.add('<ellipse cx="400" cy="830" rx="72" ry="10" fill="#ffd98a" opacity="0.16"/>');
+// hanging sign-watches in the dark strips flanking the great
+// face (the exact spot J marked on the gate board): an iron
+// bracket arm off each tower edge, a short chain, and a lit
+// pocket watch at face height between face and side shops.
+for (const sd of [-1, 1]) {
+const edge = 400 + sd * 120, wx2 = 400 + sd * 148;
+b.add('<path d="M' + edge + ' 436 L' + (400 + sd * 138) + ' 436" stroke="#33173f" stroke-width="5.4" stroke-linecap="round"/>');
+b.add('<path d="M' + edge + ' 452 L' + (400 + sd * 140) + ' 438" stroke="#33173f" stroke-width="4.4" stroke-linecap="round"/>');
+b.add('<path d="M' + wx2 + ' 436 L' + wx2 + ' 442" stroke="#8f4f16" stroke-width="3"/>');
+b.add(watch(wx2, 462, 14, brass, 2.6, -1.9));
+}
+// bunting: finial to the side-shop peaks, peaks out to the
+// skyline rooftops, so strings of flags cross the whole top
+b.add(b.bunting(400, 64, 134, 140, 7, ['#f6cd7d', '#e8572a', '#1b7f86', '#e5484d'], 34));
+b.add(b.bunting(400, 64, 666, 140, 7, ['#f6cd7d', '#e8572a', '#1b7f86', '#e5484d'], 34));
+b.add(b.bunting(134, 140, 45, 240, 4, ['#f6cd7d', '#e8572a', '#1b7f86', '#e5484d'], 24));
+b.add(b.bunting(666, 140, 752, 248, 4, ['#f6cd7d', '#e8572a', '#1b7f86', '#e5484d'], 24));
+
+// ---- forecourt repaint (Dec 28, 2026, J: "the cream colour
+// itself is the gap — I don't want to see that cream pavement
+// anywhere in the lot"): the street in front of the stall row
+// is repainted over the pale cobble wash in the lane's own
+// deep cobble tones, with a curb line at its top edge so it
+// reads as the lane's street. Drawn BEFORE the stall row, so
+// the counters stand on it and every stall good and
+// foreground prop paints over it, unmoved.
+b.add('<rect x="0" y="840" width="800" height="360" fill="#463650"/>');
+b.add('<rect x="0" y="840" width="800" height="9" fill="#3a2a46"/>');
+let fb = '';
+{ let row = 0; for (let y = 862; y < 1196; y += 33, row++) { const off = (row % 2) * 30; for (let x = -20 + off; x < 820; x += 59) { const w = b.rr(24, 30), h = b.rr(9, 12.5); fb += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y + '" rx="' + w.toFixed(1) + '" ry="' + h.toFixed(1) + '" fill="' + (b.R() < 0.5 ? '#6f5a82' : '#5d4a6e') + '" stroke="#3a2a46" stroke-width="1.6" opacity="0.95"/>'; } } }
+b.add(fb);
+for (const px of [146, 400, 654]) b.add('<ellipse cx="' + px + '" cy="992" rx="140" ry="24" fill="#ffd98a" opacity="0.06"/>');
+
+// ---- the clock-repair stall row, lowered (base y=968) so the
+// counters and goods carry the bottom of the gate window and
+// the foreground below them fills the taller lots ----
+const stallFrame = (cx, awnCol, withBack) => {
+const x = cx - 112, w = 224, base = 968;
+let s = '';
+if (withBack) {
+s += '<rect x="' + (x + 10) + '" y="' + (base - 148) + '" width="' + (w - 20) + '" height="82" rx="6" fill="#54341c"/>';
+s += '<rect x="' + (x + 14) + '" y="' + (base - 106) + '" width="' + (w - 28) + '" height="7" rx="3" fill="#a9743f"/>';
+}
+s += '<rect x="' + (x + 2) + '" y="' + (base - 150) + '" width="9" height="86" fill="#5d3a1a"/>';
+s += '<rect x="' + (x + w - 11) + '" y="' + (base - 150) + '" width="9" height="86" fill="#5d3a1a"/>';
+const fx0 = x - 12, fx1 = x + w + 12, fy = base - 146, bx0 = x + 8, bx1 = x + w - 8, by = base - 192;
+for (let i = 0; i < 8; i++) {
+const t0 = i / 8, t1 = (i + 1) / 8;
+s += '<path d="M' + (fx0 + (fx1 - fx0) * t0).toFixed(1) + ' ' + fy + ' L' + (fx0 + (fx1 - fx0) * t1).toFixed(1) + ' ' + fy + ' L' + (bx0 + (bx1 - bx0) * t1).toFixed(1) + ' ' + by + ' L' + (bx0 + (bx1 - bx0) * t0).toFixed(1) + ' ' + by + ' Z" fill="' + (i % 2 ? '#fff6df' : awnCol) + '"/>';
+}
+for (let i = 0; i < 8; i++) s += '<circle cx="' + (fx0 + (fx1 - fx0) * (i + 0.5) / 8).toFixed(1) + '" cy="' + (fy + 2) + '" r="9" fill="' + (i % 2 ? awnCol : '#fff6df') + '"/>';
+s += '<circle cx="' + bx0 + '" cy="' + (by - 4) + '" r="6" fill="' + brass + '"/><circle cx="' + bx1 + '" cy="' + (by - 4) + '" r="6" fill="' + brass + '"/>';
+s += '<rect x="' + (x - 4) + '" y="' + (base - 64) + '" width="' + (w + 8) + '" height="64" rx="5" fill="#8a5a2e" stroke="#543e20" stroke-width="3.4"/>';
+s += '<rect x="' + (x - 8) + '" y="' + (base - 74) + '" width="' + (w + 16) + '" height="13" rx="5" fill="#a9743f" stroke="#543e20" stroke-width="3"/>';
+for (let i = 1; i < 4; i++) s += '<path d="M' + (x + w * i / 4) + ' ' + (base - 58) + ' L' + (x + w * i / 4) + ' ' + (base - 6) + '" stroke="#543e20" stroke-width="2.4" opacity="0.5"/>';
+return s;
+};
+// LEFT stall: the repair bench — a longcase clock stands behind
+// it, its pendulum swinging; the cat sleeps on the workbench.
+b.add(stallFrame(146, '#1b7f86', false));
+b.add('<rect x="104" y="728" width="84" height="176" fill="#6e4525" stroke="#46300f" stroke-width="4"/>');
+b.add('<rect x="98" y="720" width="96" height="12" rx="4" fill="#54341c"/>');
+b.add(clockF(148, 766, 27, 3.4, -2.2));
+b.add('<rect x="116" y="810" width="60" height="84" rx="4" fill="#2e1f0e" stroke="#46300f" stroke-width="3.4"/>');
+b.add('<path d="M148 818 L137 874" stroke="#c06f1d" stroke-width="3.4"/><circle cx="136" cy="880" r="10" fill="' + brass + '" stroke="#8f4f16" stroke-width="2.4"/>');
+b.add('<rect x="124" y="824" width="7" height="24" rx="3" fill="#8d9aa5"/><rect x="161" y="824" width="7" height="24" rx="3" fill="#8d9aa5"/>');
+// bench-top clutter: a clock face laid flat, loose gear, magnifier
+b.add('<ellipse cx="88" cy="886" rx="23" ry="9" fill="none" stroke="' + brass + '" stroke-width="5"/>');
+b.add(gear(54, 878, 13, 8, brass, '#8f4f16'));
+b.add('<circle cx="82" cy="858" r="11" fill="#cfe8f5" opacity="0.75" stroke="#37474e" stroke-width="3.4"/><path d="M90 866 L102 880" stroke="#37474e" stroke-width="5" stroke-linecap="round"/>');
+// the cat, asleep on the workbench, breath bubbles rising
+b.add('<g><ellipse cx="192" cy="882" rx="31" ry="12" fill="#e8762a"/><circle cx="220" cy="874" r="11.5" fill="#e8762a"/><path d="M212 864 L209 854 L217 860 M228 864 L231 854 L223 860" fill="#e8762a"/><path d="M164 880 Q146 870 152 856" stroke="#e8762a" stroke-width="6.4" fill="none" stroke-linecap="round"/><path d="M182 878 q5 4 10 0 M202 878 q5 4 10 0" stroke="#7a3410" stroke-width="2.2" fill="none"/><circle cx="234" cy="854" r="3" fill="#e9d9f2" opacity="0.55"/><circle cx="243" cy="841" r="4" fill="#e9d9f2" opacity="0.45"/><circle cx="254" cy="826" r="5" fill="#e9d9f2" opacity="0.35"/></g>');
+// CENTRE stall: pocket watches, under the great clock itself
+b.add(stallFrame(400, '#e5484d', true));
+b.add(watch(356, 848, 13, '#c7ced6', 1.9, -0.6) + watch(400, 845, 16, brass, 4.4, 1.2) + watch(444, 848, 13, copper, 2.8, 5.3));
+for (const hx of [322, 478]) {
+b.add('<path d="M' + hx + ' 824 L' + hx + ' 840" stroke="#8f4f16" stroke-width="2.6"/>');
+b.add(watch(hx, 858, 12, hx < 400 ? brass : copper, 0.7, 3.1));
+}
+b.add(watch(330, 877, 15, brass, 5.6, 2.2) + watch(392, 874, 18, '#c7ced6', 3.3, -1.4));
+b.add('<path d="M428 882 Q452 900 478 880" fill="none" stroke="' + brass + '" stroke-width="3.4"/>');
+b.add(gear(488, 878, 12, 8, brass, '#8f4f16'));
+// RIGHT stall: gears of every size, one hanging by its chain
+b.add(stallFrame(654, '#9a5bb0', true));
+b.add(gear(600, 846, 17, 9, brass, '#8f4f16') + gear(654, 842, 21, 10, copper, '#7c3c14') + gear(708, 846, 17, 9, '#8d9aa5', '#5d6a72'));
+b.add('<path d="M564 824 L564 848" stroke="#8f4f16" stroke-width="2.8"/>');
+b.add(gear(564, 868, 16, 8, brass, '#8f4f16'));
+b.add(gear(616, 874, 18, 9, copper, '#7c3c14') + gear(646, 882, 13, 8, brass, '#8f4f16'));
+b.add('<g transform="rotate(24 698 866)"><rect x="694" y="858" width="7" height="36" rx="3" fill="#8a5a2e"/><rect x="683" y="844" width="30" height="15" rx="4" fill="#8d9aa5" stroke="#5d6a72" stroke-width="2.6"/></g>');
+
+// ---- foreground, extended to the bottom edge: lamps whose
+// heads rise into the gate window, stacked crates, a barrel,
+// chain swags down to the giant dropped pocket watch, and a
+// scatter of gears touching y~1180 ----
+b.add(b.lampPost(40, 1030, 1.15, true) + b.lampPost(760, 1030, 1.15, true));
+b.add(b.crate(52, 1022, 88, '#6e4525', '#46300f'));
+b.add(b.crate(64, 977, 58, '#8a5a2e', '#543e20'));
+b.add(gear(196, 1096, 30, 9, copper, '#7c3c14') + gear(242, 1118, 20, 8, brass, '#8f4f16'));
+b.add(b.barrel(676, 1024, 56, '#8a5a2e', '#543e20'));
+b.add(b.crate(590, 1038, 62, '#6e4525', '#46300f'));
+b.add(gear(616, 1112, 24, 9, brass, '#8f4f16'));
+b.add('<path d="M348 958 Q246 910 152 940" fill="none" stroke="' + brass + '" stroke-width="4"/>');
+b.add('<path d="M452 958 Q554 910 648 940" fill="none" stroke="' + brass + '" stroke-width="4"/>');
+b.add('<circle cx="286" cy="928" r="5" fill="' + brass + '"/><circle cx="222" cy="934" r="5" fill="' + brass + '"/><circle cx="514" cy="928" r="5" fill="' + brass + '"/><circle cx="578" cy="934" r="5" fill="' + brass + '"/>');
+b.add(watch(400, 1016, 58, brass, 5.6, 2.4));
+b.add(gear(118, 1150, 14, 8, brass, '#8f4f16') + gear(688, 1146, 15, 8, copper, '#7c3c14') + gear(300, 1172, 11, 8, '#8d9aa5', '#5d6a72') + gear(516, 1162, 12, 8, brass, '#8f4f16') + gear(66, 1122, 10, 8, copper, '#7c3c14') + gear(738, 1124, 10, 8, brass, '#8f4f16'));
+b.grain(280); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 741-750 · THE PHOENIX (L750) — the wave's signature scene.
+// A friendly phoenix rises over the harbour at dusk: layered
+// coral-and-gold wings, a plump round body, a gentle face,
+// sparks and feather-motes drifting down to the water, where a
+// small ferry waits and a signal gantry nods to Splitworks.
+// Radiant, never scary: no flames near anything that burns.
+// ================================================================
+function scene741() {
+const b = new Scene(741750, 'f741');
+const gold = b.lin('gold', [[0, '#ffe9a3'], [0.5, '#f9b53e'], [1, '#e8762a']], 0.3);
+const coral = b.lin('coral', [[0, '#ffb37a'], [0.45, '#f97b4a'], [1, '#e5484d']], 0.3);
+const sea = b.lin('sea', [[0, '#5e6fb8'], [0.55, '#3a4a8c'], [1, '#232c5c']]);
+const glow = b.rad('pglow', [[0, '#ffd98a', 0.95], [0.55, '#f9a53e', 0.45], [1, '#f97b4a', 0]]);
+b.duskSky('#2c2350', '#5e2f68', '#c65b6e', 128, 150);
+// harbour silhouette: roofs left, signal gantry right
+b.add('<g fill="#241a3e"><path d="M0 486 L0 408 L70 408 L70 486 Z"/><path d="M-6 412 L35 378 L76 412 Z"/><path d="M84 486 L84 428 L150 428 L150 486 Z"/><path d="M76 432 L117 402 L158 432 Z"/></g>');
+b.add('<g fill="#241a3e"><rect x="700" y="352" width="11" height="134"/><rect x="762" y="352" width="11" height="134"/><rect x="694" y="344" width="86" height="11" rx="4"/></g>');
+b.add('<circle cx="706" cy="376" r="6" fill="#57c46a"/><circle cx="736" cy="376" r="6" fill="#e5484d"/><circle cx="766" cy="376" r="6" fill="#3a4650"/>');
+b.add('<rect x="30" y="438" width="14" height="18" rx="3" fill="#ffd98a" opacity="0.9"/><rect x="104" y="452" width="12" height="15" rx="3" fill="#ffd98a" opacity="0.8"/>');
+// sea
+b.add('<rect x="0" y="480" width="800" height="720" fill="' + sea + '"/>');
+// phoenix glow halo
+b.add('<circle cx="400" cy="620" r="330" fill="' + glow + '"/>');
+// tail ribbons: long layered plumes sweeping down to the water
+const plume = (x0, y0, x1, y1, x2, y2, col, w) => '<path d="M' + x0 + ' ' + y0 + ' Q' + x1 + ' ' + y1 + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+b.add(plume(372, 742, 300, 880, 238, 1052, '#e5484d', 26) + plume(388, 756, 356, 900, 330, 1086, '#f97b4a', 24) + plume(412, 756, 448, 902, 472, 1088, '#f97b4a', 24) + plume(430, 740, 502, 878, 566, 1050, '#e5484d', 26));
+b.add(plume(380, 748, 322, 884, 282, 1036, '#f9b53e', 13) + plume(420, 748, 480, 884, 522, 1038, '#f9b53e', 13));
+// wings: three layered feather arcs per side
+const wing = (sgn) => {
+let s = '';
+const rows = [[0, 0, 218, '#e5484d'], [-6, 26, 186, '#f97b4a'], [-10, 52, 152, '#f9b53e']];
+for (const rw of rows) {
+for (let i = 0; i < 7; i++) {
+const t = i / 6, ang = (-0.32 - t * 0.85), len = rw[2] * (1 - t * 0.22);
+const bx = 400 + sgn * (52 + rw[0]), by = 592 + rw[1];
+const tx = bx + sgn * len * Math.cos(ang) * 1.0, ty = by + len * Math.sin(ang) - 26 * t;
+s += '<path d="M' + bx.toFixed(0) + ' ' + by + ' Q' + (bx + sgn * len * 0.55).toFixed(0) + ' ' + (by - 44 - t * 18).toFixed(0) + ' ' + tx.toFixed(0) + ' ' + ty.toFixed(0) + ' Q' + (bx + sgn * len * 0.5).toFixed(0) + ' ' + (by + 30).toFixed(0) + ' ' + bx.toFixed(0) + ' ' + (by + 16) + ' Z" fill="' + rw[3] + '" opacity="0.96"/>';
+}
+}
+return s;
+};
+b.add(wing(-1) + wing(1));
+// body: plump teardrop, gold breast
+b.add('<path d="M400 520 Q478 560 472 668 Q466 762 400 782 Q334 762 328 668 Q322 560 400 520 Z" fill="' + coral + '"/>');
+b.add('<path d="M400 596 Q448 622 444 690 Q440 748 400 762 Q360 748 356 690 Q352 622 400 596 Z" fill="' + gold + '" opacity="0.95"/>');
+for (let i = 0; i < 5; i++) b.add('<path d="M' + (366 + i * 4) + ' ' + (640 + i * 24) + ' Q400 ' + (656 + i * 24) + ' ' + (434 - i * 4) + ' ' + (640 + i * 24) + '" fill="none" stroke="#e8762a" stroke-width="4" opacity="0.55"/>');
+// head: round, crest plumes, gentle face
+b.add('<circle cx="400" cy="492" r="66" fill="' + coral + '"/>');
+b.add('<ellipse cx="400" cy="516" rx="40" ry="30" fill="' + gold + '" opacity="0.9"/>');
+for (const cr of [[-26, -58, -52, -104], [0, -66, 0, -118], [26, -58, 52, -104]]) {
+b.add('<path d="M' + (400 + cr[0]) + ' ' + (492 + cr[1]) + ' Q' + (400 + cr[2] * 0.7) + ' ' + (492 + cr[3] * 0.7) + ' ' + (400 + cr[2]) + ' ' + (492 + cr[3]) + '" fill="none" stroke="#f9b53e" stroke-width="11" stroke-linecap="round"/>');
+b.add('<circle cx="' + (400 + cr[2]) + '" cy="' + (492 + cr[3]) + '" r="8" fill="#e5484d"/>');
+}
+b.add('<path d="M372 488 q12 10 24 0 M404 488 q12 10 24 0" stroke="#5e2410" stroke-width="4.6" fill="none" stroke-linecap="round"/>');
+b.add('<path d="M388 512 L412 512 L400 528 Z" fill="#e79a3c" stroke="#c06f1d" stroke-width="2.6"/>');
+b.add('<circle cx="356" cy="508" r="9" fill="#f97b6a" opacity="0.65"/><circle cx="444" cy="508" r="9" fill="#f97b6a" opacity="0.65"/>');
+// little feet tucked under
+b.add('<path d="M368 778 l-8 14 M384 782 l-3 14 M416 782 l3 14 M432 778 l8 14" stroke="#e79a3c" stroke-width="6" stroke-linecap="round"/>');
+// drifting sparks + feather motes
+let sp = '';
+for (let i = 0; i < 170; i++) { const x = b.rr(40, 760), y = b.rr(430, 1130); sp += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + b.rr(1.6, 4).toFixed(1) + '" fill="' + (b.R() < 0.5 ? '#ffd98a' : '#f9a53e') + '" opacity="' + b.rr(0.35, 0.9).toFixed(2) + '"/>'; }
+for (let i = 0; i < 30; i++) { const x = b.rr(90, 710), y = b.rr(700, 1120), a = b.rr(0, 180); sp += '<path d="M0 -11 Q7 0 0 11 Q-7 0 0 -11 Z" fill="' + (b.R() < 0.5 ? '#f97b4a' : '#f9b53e') + '" opacity="0.8" transform="translate(' + x.toFixed(0) + ' ' + y.toFixed(0) + ') rotate(' + a.toFixed(0) + ')"/>'; }
+b.add(sp);
+// ferry waiting below, small and calm
+b.add('<g><path d="M84 1036 L236 1036 L220 1064 L100 1064 Z" fill="#123a6e"/><rect x="112" y="1006" width="94" height="30" rx="7" fill="#fdf3da"/><rect x="126" y="1012" width="15" height="12" rx="3" fill="#ffd98a"/><rect x="150" y="1012" width="15" height="12" rx="3" fill="#ffd98a"/><rect x="174" y="1012" width="15" height="12" rx="3" fill="#ffd98a"/><rect x="152" y="984" width="12" height="24" fill="#241a3e"/><circle cx="158" cy="978" r="5" fill="#ffd98a"/></g>');
+b.add('<g><circle cx="676" cy="1066" r="17" fill="#e5484d"/><rect x="660" y="1062" width="32" height="7" fill="#fdf3da"/><path d="M676 1032 L676 1049" stroke="#241a3e" stroke-width="4"/></g>');
+// water sparkle + phoenix reflection shimmer
+let w = '';
+for (let i = 0; i < 200; i++) { const x = b.rr(10, 790), y = b.rr(880, 1180); w += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' q8 -4 16 0" stroke="' + (b.R() < 0.4 ? '#f9a53e' : '#aec6f5') + '" stroke-width="2.4" fill="none" opacity="' + b.rr(0.3, 0.75).toFixed(2) + '"/>'; }
+for (let i = 0; i < 26; i++) { const x = 400 + b.rr(-90, 90), y = b.rr(820, 1140); w += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' q12 -5 24 0" stroke="#f97b4a" stroke-width="3.4" fill="none" opacity="' + b.rr(0.4, 0.8).toFixed(2) + '"/>'; }
+b.add(w);
+b.grain(520); b.vignette();
+return b.svg();
+}
+// ================================================================
+// 751-760 · OLD TOWN GATE (L760) — the ferry landing: a big
+// friendly ferry nosing into the Old Town landing, bunting over
+// the quay, market carts waiting, water at the foot.
+// ================================================================
+function scene751() {
+const b = new Scene(751760, 'f751');
+const sea = b.lin('sea', [[0, '#7ec3e8'], [0.5, '#3f8fd2'], [1, '#1673b8']]);
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 620, 196, 80, '#ffedb8');
+b.add('<g fill="#7a3b8f"><path d="M8 452 L8 366 L96 366 L96 452 Z"/><path d="M-2 370 L52 330 L106 370 Z" fill="#4c2560"/><path d="M640 452 L640 380 L724 380 L724 452 Z"/><path d="M630 384 L682 348 L734 384 Z" fill="#4c2560"/></g>');
+b.add('<rect x="34" y="396" width="17" height="21" rx="4" fill="#ffe9ae"/><rect x="662" y="408" width="16" height="20" rx="4" fill="#ffe9ae"/>');
+b.add('<rect x="0" y="430" width="800" height="58" fill="' + sea + '"/>');
+for (let i = 0; i < 40; i++) b.add('<path d="M' + b.rr(6, 770).toFixed(0) + ' ' + b.rr(440, 480).toFixed(0) + ' q10 -5 20 0" stroke="#eaf7ff" stroke-width="2.6" fill="none" opacity="0.65"/>');
+// quay
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 420);
+b.cobbles(520, '#a08b62', '#8f7752', '#5d4630');
+b.add('<rect x="0" y="486" width="800" height="26" fill="#5d4630"/>');
+for (let i = 0; i < 11; i++) b.add('<rect x="' + (16 + i * 74) + '" y="470" width="11" height="44" rx="4" fill="#4e3823"/>');
+// FERRY hero, front-on
+b.add('<ellipse cx="400" cy="986" rx="238" ry="26" fill="#0d3a5e" opacity="0.35"/>');
+b.add('<path d="M196 830 L604 830 L566 958 Q400 984 234 958 Z" fill="#c94f2e"/>');
+b.add('<path d="M196 830 L604 830 L596 872 L204 872 Z" fill="#fdf3da"/>');
+for (let i = 0; i < 7; i++) b.add('<circle cx="' + (252 + i * 50) + '" cy="916" r="11" fill="#ffe9ae" stroke="#93381f" stroke-width="3"/>');
+b.add('<rect x="238" y="668" width="324" height="164" rx="20" fill="#fdf3da" stroke="#b8a888" stroke-width="4"/>');
+for (let i = 0; i < 4; i++) b.add('<rect x="' + (266 + i * 76) + '" y="700" width="56" height="66" rx="10" fill="' + winG + '" stroke="#37474e" stroke-width="4"/>');
+b.add('<rect x="252" y="588" width="296" height="82" rx="18" fill="#fdf3da" stroke="#b8a888" stroke-width="4"/>');
+for (let i = 0; i < 3; i++) b.add('<rect x="' + (300 + i * 76) + '" y="608" width="52" height="44" rx="9" fill="' + winG + '" stroke="#37474e" stroke-width="4"/>');
+b.add('<path d="M226 588 Q400 540 574 588 L574 606 L226 606 Z" fill="#e5484d"/>');
+b.add('<rect x="382" y="496" width="36" height="58" rx="7" fill="#37474e"/>');
+b.add('<circle cx="400" cy="486" r="9" fill="#ffd98a"/>');
+for (let i = 0; i < 4; i++) b.add('<circle cx="' + (404 + i * 7) + '" cy="' + (466 - i * 16) + '" r="' + (6 + i * 2.2) + '" fill="#fff3d0" opacity="' + (0.5 - i * 0.06) + '"/>');
+b.add('<path d="M238 588 L168 520 M562 588 L632 520" stroke="#37474e" stroke-width="5"/>');
+b.add('<circle cx="168" cy="512" r="13" fill="#e5484d"/><circle cx="632" cy="512" r="13" fill="#57c46a"/>');
+b.add(b.bunting(238, 560, 562, 560, 8, ['#e8572a', '#ffd21f', '#1b7f86', '#e5484d'], 44));
+// market carts waiting on the quay
+const cart = (x, y, col) => '<g><rect x="' + x + '" y="' + y + '" width="104" height="58" rx="9" fill="' + col + '" stroke="#5d3a1a" stroke-width="4"/><path d="M' + x + ' ' + y + ' L' + (x + 104) + ' ' + y + '" stroke="#5d3a1a" stroke-width="4"/><circle cx="' + (x + 24) + '" cy="' + (y + 66) + '" r="13" fill="#4a3418"/><circle cx="' + (x + 80) + '" cy="' + (y + 66) + '" r="13" fill="#4a3418"/><path d="M' + (x + 104) + ' ' + (y + 16) + ' L' + (x + 128) + ' ' + (y + 44) + '" stroke="#5d3a1a" stroke-width="6"/></g>';
+b.add(cart(66, 900, '#f5b82e') + cart(630, 900, '#1b7f86'));
+b.add(b.pumpkin(104, 884, 22, '#e8762a') + b.pumpkin(140, 890, 17, '#f08a35') + b.pumpkin(676, 884, 21, '#e8762a'));
+b.add(b.lampPost(150, 700, 1.1, true) + b.lampPost(650, 700, 1.1, true));
+// water at the foot with sparkle
+b.add('<rect x="0" y="1050" width="800" height="150" fill="' + sea + '"/>');
+for (let i = 0; i < 44; i++) b.add('<path d="M' + b.rr(8, 770).toFixed(0) + ' ' + b.rr(1066, 1180).toFixed(0) + ' q10 -5 20 0" stroke="#eaf7ff" stroke-width="2.6" fill="none" opacity="0.7"/>');
+b.grain(380); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 761-770 · SPLITWORKS GATE (L770) — the breakdown crane: a
+// great lattice rail crane lifting a wagon body clear of its
+// bogies, works hut and tool crates below.
+// ================================================================
+function scene761() {
+const b = new Scene(761770, 'f761');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+const steel = b.lin('steel', [[0, '#8fa5ae'], [1, '#54666e']], 0.2);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 190, 214, 82, '#ffedb8');
+b.add('<g fill="#8a6238"><path d="M600 478 L600 372 L706 340 L800 372 L800 478 Z"/><path d="M588 378 L706 334 L812 378 L798 394 L706 356 L614 394 Z" fill="#75512c"/><rect x="96" y="398" width="20" height="80"/><rect x="92" y="388" width="28" height="13" rx="3"/></g>');
+for (let i = 0; i < 5; i++) b.add('<circle cx="' + (112 + i * 6) + '" cy="' + (372 - i * 17) + '" r="' + (6 + i * 2.4) + '" fill="#fff3d0" opacity="' + (0.46 - i * 0.05) + '"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 780);
+b.track(400, 96, 17); b.track(70, 56, 12); b.track(730, 56, 12);
+// crane: carrier + lattice jib angled up-left, hook + chains
+b.add('<ellipse cx="470" cy="1000" rx="215" ry="24" fill="#3d2c16" opacity="0.3"/>');
+b.add('<rect x="330" y="918" width="280" height="64" rx="14" fill="' + steel + '" stroke="#37474e" stroke-width="5"/>');
+for (const wx of [376, 452, 528, 576]) b.add('<circle cx="' + wx + '" cy="992" r="25" fill="#2c3438" stroke="#171d20" stroke-width="4"/><circle cx="' + wx + '" cy="992" r="9" fill="#66757c"/>');
+b.add('<rect x="428" y="836" width="96" height="84" rx="12" fill="#54666e" stroke="#37474e" stroke-width="5"/>');
+b.add('<rect x="446" y="852" width="60" height="40" rx="8" fill="#ffe9ae" stroke="#37474e" stroke-width="4"/>');
+let jib = '<g stroke="#37474e" stroke-width="9" stroke-linecap="round">';
+jib += '<path d="M470 842 L196 486"/><path d="M516 842 L262 486"/>';
+jib += '</g><g stroke="#37474e" stroke-width="4.4">';
+for (let i = 1; i < 7; i++) { const t = i / 7; jib += '<path d="M' + (470 - 274 * t).toFixed(0) + ' ' + (842 - 356 * t).toFixed(0) + ' L' + (516 - 254 * t).toFixed(0) + ' ' + (842 - 356 * t).toFixed(0) + '"/>'; }
+for (let i = 0; i < 6; i++) { const t0 = i / 7, t1 = (i + 1) / 7; jib += '<path d="M' + (470 - 274 * t0).toFixed(0) + ' ' + (842 - 356 * t0).toFixed(0) + ' L' + (516 - 254 * t1).toFixed(0) + ' ' + (842 - 356 * t1).toFixed(0) + ' M' + (516 - 254 * t0).toFixed(0) + ' ' + (842 - 356 * t0).toFixed(0) + ' L' + (470 - 274 * t1).toFixed(0) + ' ' + (842 - 356 * t1).toFixed(0) + '"/>'; }
+jib += '</g>';
+jib += '<path d="M228 486 L228 566" stroke="#26333a" stroke-width="5"/>';
+jib += '<path d="M228 566 L176 640 M228 566 L280 640" stroke="#26333a" stroke-width="4.4"/>';
+b.add(jib);
+// lifted wagon body (no bogies — they sit below, waiting)
+b.add('<g><rect x="120" y="640" width="216" height="104" rx="14" fill="#e8572a" stroke="#93381f" stroke-width="5"/><path d="M120 692 L336 692" stroke="#93381f" stroke-width="4" opacity="0.55"/><rect x="146" y="664" width="52" height="40" rx="8" fill="#ffe9ae" stroke="#93381f" stroke-width="4"/><rect x="258" y="664" width="52" height="40" rx="8" fill="#ffe9ae" stroke="#93381f" stroke-width="4"/></g>');
+b.add('<g fill="#2c3438"><rect x="140" y="906" width="80" height="26" rx="8"/><rect x="248" y="906" width="80" height="26" rx="8"/><circle cx="162" cy="946" r="17"/><circle cx="198" cy="946" r="17"/><circle cx="270" cy="946" r="17"/><circle cx="306" cy="946" r="17"/></g>');
+// works hut + crates + spare gear
+b.add('<g><path d="M636 1010 L636 924 L716 924 L716 1010 Z" fill="#8a5a34"/><path d="M626 928 L676 892 L726 928 Z" fill="#5d3a1a"/><rect x="658" y="952" width="34" height="58" rx="6" fill="#ffe9ae" stroke="#5d3a1a" stroke-width="4"/></g>');
+b.add(b.crate(84, 1030, 84, '#a9743f', '#5d3a1a') + b.crate(452, 1058, 76, '#b5854e', '#5d3a1a'));
+b.add('<path d="' + gearD(560, 1086, 26, 19, 8, 0.2) + '" fill="' + brass + '" stroke="#8f4f16" stroke-width="3.4"/><circle cx="560" cy="1086" r="8" fill="#86643f" stroke="#8f4f16" stroke-width="3"/>');
+b.grass(16, (x, y) => x > 280 && x < 640 && y > 800);
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 771-780 · OLD TOWN GATE (L780) — the winter market: snow-
+// dusted stalls, strings of lanterns, a big fir with a star,
+// a cocoa cart breathing steam curls, dusk sky.
+// ================================================================
+function scene771() {
+const b = new Scene(771780, 'f771');
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.duskSky('#2e2a55', '#5e3f7d', '#a85c78', 150, 150);
+// rooftops with snow caps
+b.add('<g fill="#4c2560"><path d="M10 486 L10 396 L110 396 L110 486 Z"/><path d="M0 400 L60 362 L120 400 Z"/><path d="M640 486 L640 388 L750 388 L750 486 Z"/><path d="M628 392 L695 350 L762 392 Z"/></g>');
+b.add('<g fill="#fdf6ec"><path d="M0 400 L60 362 L120 400 L104 402 L60 374 L16 402 Z"/><path d="M628 392 L695 350 L762 392 L746 394 L695 362 L644 394 Z"/></g>');
+b.add('<rect x="38" y="424" width="16" height="20" rx="4" fill="#ffe9ae"/><rect x="668" y="418" width="16" height="20" rx="4" fill="#ffe9ae"/>');
+// snow ground
+b.add('<rect x="0" y="452" width="800" height="748" fill="#e9eef7"/>');
+for (let i = 0; i < 38; i++) b.add('<ellipse cx="' + b.rr(20, 780).toFixed(0) + '" cy="' + b.rr(500, 1180).toFixed(0) + '" rx="' + b.rr(40, 120).toFixed(0) + '" ry="' + b.rr(9, 24).toFixed(0) + '" fill="#ffffff" opacity="' + b.rr(0.35, 0.7).toFixed(2) + '"/>');
+let sn = '';
+for (let i = 0; i < 700; i++) sn += '<circle cx="' + b.rr(6, 794).toFixed(0) + '" cy="' + b.rr(470, 1190).toFixed(0) + '" r="' + b.rr(1.4, 4).toFixed(1) + '" fill="#ffffff" opacity="' + b.rr(0.3, 0.75).toFixed(2) + '"/>';
+b.add(sn);
+let snf = '';
+for (let i = 0; i < 260; i++) snf += '<ellipse cx="' + b.rr(6, 794).toFixed(0) + '" cy="' + b.rr(470, 1190).toFixed(0) + '" rx="' + b.rr(1.4, 3.4).toFixed(1) + '" ry="' + b.rr(0.9, 2).toFixed(1) + '" fill="' + (b.R() < 0.6 ? '#ffffff' : '#cdd9ec') + '" opacity="' + b.rr(0.3, 0.6).toFixed(2) + '"/>';
+b.add(snf);
+// the great fir, centre-back
+b.add('<rect x="388" y="700" width="24" height="96" rx="6" fill="#6e4f30"/>');
+const tier = (cy, w, col) => '<path d="M' + (400 - w) + ' ' + cy + ' Q400 ' + (cy - w * 0.85) + ' ' + (400 + w) + ' ' + cy + ' Q400 ' + (cy + w * 0.30) + ' ' + (400 - w) + ' ' + cy + ' Z" fill="' + col + '"/>';
+b.add(tier(716, 218, '#2e6b46') + tier(618, 178, '#357a50') + tier(524, 136, '#2e6b46') + tier(440, 94, '#357a50'));
+b.add('<path d="M400 300 L409 324 L434 325 L415 340 L422 364 L400 350 L378 364 L385 340 L366 325 L391 324 Z" fill="#ffd21f" stroke="#e79a3c" stroke-width="3"/>');
+for (const tg of [[716, 218], [618, 178], [524, 136], [440, 94]]) { for (let i = 0; i < 9; i++) { const a = b.rr(0, 6.28), fr = Math.sqrt(b.R()); const x = 400 + Math.cos(a) * tg[1] * 0.8 * fr, y = tg[0] - 2 + Math.sin(a) * tg[1] * 0.19 * fr; b.add('<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + b.rr(4, 7).toFixed(0) + '" fill="' + ['#e5484d', '#ffd21f', '#3f8fd2', '#f9a53e'][(b.R() * 4) | 0] + '"/>'); } }
+b.add('<path d="M196 690 Q400 760 604 690" stroke="#f6cd7d" stroke-width="3" fill="none"/>');
+for (let i = 0; i < 9; i++) { const t = (i + 1) / 10, x = 196 + 408 * t, y = 690 + 44 * Math.sin(t * Math.PI); b.add('<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="7" fill="#ffd98a" opacity="0.95"/>'); }
+// stalls left and right with snowy awnings
+const stall = (x, col) => '<g><ellipse cx="' + (x + 84) + '" cy="916" rx="102" ry="11" fill="#c9d4e6" opacity="0.85"/><rect x="' + (x + 8) + '" y="812" width="11" height="96" fill="#54381c"/><rect x="' + (x + 149) + '" y="812" width="11" height="96" fill="#54381c"/><rect x="' + x + '" y="806" width="168" height="12" rx="5" fill="#e8eef7"/><path d="M' + x + ' 806 L' + (x + 84) + ' 748 L' + (x + 168) + ' 806 Z" fill="' + col + '"/><rect x="' + (x + 10) + '" y="818" width="148" height="88" rx="8" fill="#6e4525"/><rect x="' + (x + 22) + '" y="832" width="124" height="40" rx="7" fill="' + winG + '" opacity="0.92"/></g>';
+b.add(stall(52, '#e5484d') + stall(580, '#1b7f86'));
+b.add(b.pumpkin(96, 940, 20, '#e8762a') + b.pumpkin(640, 940, 20, '#e8762a'));
+// cocoa cart centre-front with steam curls
+b.add('<g><rect x="316" y="952" width="168" height="86" rx="12" fill="#8a4aa3" stroke="#4c2560" stroke-width="5"/><rect x="316" y="952" width="168" height="26" rx="12" fill="#fdf3da"/><circle cx="348" cy="1052" r="16" fill="#37474e"/><circle cx="452" cy="1052" r="16" fill="#37474e"/><rect x="356" y="896" width="88" height="58" rx="10" fill="#c0ccd2" stroke="#66757c" stroke-width="4"/><path d="M372 896 Q366 866 380 850 M400 896 Q394 862 410 844 M428 896 Q424 868 436 852" stroke="#ffffff" stroke-width="6" fill="none" opacity="0.75" stroke-linecap="round"/></g>');
+b.add(b.lampPost(240, 900, 1.15, true) + b.lampPost(560, 900, 1.15, true));
+// falling snow over everything
+let sf = '';
+for (let i = 0; i < 190; i++) sf += '<circle cx="' + b.rr(4, 796).toFixed(0) + '" cy="' + b.rr(10, 1150).toFixed(0) + '" r="' + b.rr(1.6, 3.8).toFixed(1) + '" fill="#ffffff" opacity="' + b.rr(0.35, 0.85).toFixed(2) + '"/>';
+b.add(sf);
+b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 781-790 · SPLITWORKS GATE (L790) — the mail train at dusk:
+// a coral mail van front-on with glowing windows, sacks and
+// trolleys on the platform, pigeons settling on the gantry.
+// ================================================================
+function scene781() {
+const b = new Scene(781790, 'f781');
+const coral = b.lin('coral', [[0, '#ffb37a'], [0.45, '#f97b4a'], [1, '#d94f43']], 0.3);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.duskSky('#33254f', '#6d3560', '#c65b6e', 660, 158);
+b.add('<g fill="#241a3e"><path d="M0 486 L0 400 L96 400 L96 486 Z"/><path d="M-4 404 L48 368 L100 404 Z"/><rect x="700" y="330" width="11" height="156"/><rect x="760" y="330" width="11" height="156"/><rect x="694" y="322" width="84" height="11" rx="4"/></g>');
+for (let i = 0; i < 5; i++) b.add('<ellipse cx="' + (716 + i * 13) + '" cy="' + (312 - (i % 2) * 7) + '" rx="9" ry="6" fill="#241a3e"/>');
+b.add('<circle cx="706" cy="352" r="6" fill="#57c46a"/><circle cx="736" cy="352" r="6" fill="#e5484d"/>');
+b.ground('#7a5a70', '#654a5e', '#4e3846', ['#3d2c36', '#9a7c8c', '#b094a4', '#2e2130'], 760);
+b.track(400, 96, 17);
+b.add('<rect x="0" y="880" width="196" height="320" fill="#5e4453"/><rect x="604" y="880" width="196" height="320" fill="#5e4453"/>');
+b.add('<rect x="0" y="880" width="196" height="12" fill="#ffd98a" opacity="0.5"/><rect x="604" y="880" width="196" height="12" fill="#ffd98a" opacity="0.5"/>');
+// MAIL VAN hero, front-on (blank roundel — no lettering)
+b.add('<ellipse cx="400" cy="992" rx="222" ry="27" fill="#241a30" opacity="0.35"/>');
+b.add('<path d="M256 640 Q256 566 332 546 L468 546 Q544 566 544 640 L544 916 Q544 950 510 950 L290 950 Q256 950 256 916 Z" fill="' + coral + '" stroke="#93381f" stroke-width="6"/>');
+b.add('<path d="M256 640 Q256 566 332 546 L468 546 Q544 566 544 640 L544 668 L256 668 Z" fill="#fdf3da" opacity="0.94"/>');
+b.add('<circle cx="400" cy="600" r="25" fill="#fdf3da" stroke="#c06f1d" stroke-width="5"/>');
+b.add('<path d="M400 582 L405 594 L418 595 L408 603 L411 616 L400 609 L389 616 L392 603 L382 595 L395 594 Z" fill="#e79a3c"/>');
+b.add('<rect x="300" y="692" width="200" height="112" rx="24" fill="' + winG + '" stroke="#93381f" stroke-width="6"/>');
+b.add('<path d="M400 692 L400 804 M300 748 L500 748" stroke="#93381f" stroke-width="5" opacity="0.7"/>');
+for (const hx of [304, 496]) { b.add('<circle cx="' + hx + '" cy="866" r="28" fill="#ffd98a" opacity="0.32"/>'); b.add('<circle cx="' + hx + '" cy="866" r="17" fill="#fff8e2" stroke="#c06f1d" stroke-width="4"/>'); }
+b.add('<rect x="264" y="926" width="272" height="25" rx="9" fill="#37474e"/>');
+for (const wx of [318, 482]) b.add('<circle cx="' + wx + '" cy="968" r="31" fill="#2c3438" stroke="#171d20" stroke-width="4"/><circle cx="' + wx + '" cy="968" r="11" fill="#66757c"/>');
+// mail sacks + trolleys on both platforms
+const sack = (x, y, s, col) => '<path d="M' + x + ' ' + y + ' Q' + (x - 20 * s) + ' ' + (y - 44 * s) + ' ' + (x - 4 * s) + ' ' + (y - 58 * s) + ' Q' + (x + 4 * s) + ' ' + (y - 66 * s) + ' ' + (x + 10 * s) + ' ' + (y - 56 * s) + ' Q' + (x + 24 * s) + ' ' + (y - 40 * s) + ' ' + x + ' ' + y + ' Z" fill="' + col + '" stroke="#5d3a1a" stroke-width="3"/>';
+b.add(sack(96, 1006, 1.1, '#c9a86a') + sack(140, 1014, 0.9, '#b8945a') + sack(690, 1006, 1.05, '#c9a86a') + sack(646, 1016, 0.85, '#b8945a'));
+const trolley = (x, y) => '<g><rect x="' + x + '" y="' + y + '" width="96" height="12" rx="5" fill="#66757c"/><rect x="' + (x + 6) + '" y="' + (y - 34) + '" width="10" height="36" fill="#66757c"/><rect x="' + (x + 80) + '" y="' + (y - 34) + '" width="10" height="36" fill="#66757c"/><circle cx="' + (x + 18) + '" cy="' + (y + 22) + '" r="10" fill="#37474e"/><circle cx="' + (x + 78) + '" cy="' + (y + 22) + '" r="10" fill="#37474e"/></g>';
+b.add(trolley(52, 1080) + trolley(652, 1080));
+b.add('<rect x="66" y="1022" width="66" height="30" rx="8" fill="#e8c268" stroke="#b98d3e" stroke-width="3.4"/><rect x="666" y="1022" width="66" height="30" rx="8" fill="#e8c268" stroke="#b98d3e" stroke-width="3.4"/>');
+b.add(b.lampPost(216, 900, 1.1, true) + b.lampPost(584, 900, 1.1, true));
+b.add('<path d="' + gearD(400, 1086, 24, 17, 8, 0.5) + '" fill="' + brass + '" stroke="#8f4f16" stroke-width="3.2"/>');
+b.grain(420); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 791-800 · OLD TOWN GATE (L800) — the bookbinder's row: arched
+// shopfronts at dusk, stacks of blank-covered books, a cat
+// reading the light in a glowing window, lanterns, cobbles.
+// ================================================================
+function scene791() {
+const b = new Scene(791800, 'f791');
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.duskSky('#37264f', '#63396b', '#b85c7e', 140, 156);
+const shop = (x, w, h, col, dark) => '<rect x="' + x + '" y="' + (486 - h) + '" width="' + w + '" height="' + h + '" fill="' + col + '"/><path d="M' + (x - 8) + ' ' + (486 - h) + ' L' + (x + w / 2) + ' ' + (452 - h) + ' L' + (x + w + 8) + ' ' + (486 - h) + ' Z" fill="' + dark + '"/>';
+b.add(shop(24, 158, 296, '#8a4aa3', '#54296e') + shop(196, 168, 340, '#7a3b8f', '#4c2560') + shop(378, 172, 308, '#9a5bb0', '#5e2f78') + shop(564, 156, 288, '#7a3b8f', '#4c2560'));
+// arched glowing windows
+for (const wx of [66, 240, 424, 606]) {
+b.add('<path d="M' + wx + ' 486 L' + wx + ' 402 A37 34 0 0 1 ' + (wx + 74) + ' 402 L' + (wx + 74) + ' 486 Z" fill="' + winG + '" stroke="#4c2560" stroke-width="5"/>');
+b.add('<path d="M' + (wx + 37) + ' 372 L' + (wx + 37) + ' 486 M' + wx + ' 436 L' + (wx + 74) + ' 436" stroke="#4c2560" stroke-width="3.6" opacity="0.65"/>');
+}
+// cat silhouette in the second window, book stacks in the third
+b.add('<g fill="#4a2a10"><ellipse cx="277" cy="452" rx="21" ry="12"/><circle cx="294" cy="442" r="9"/><path d="M287 435 L285 426 L293 432 M300 435 L303 426 L295 432 Z"/><path d="M258 450 Q246 442 250 432" stroke="#4a2a10" stroke-width="5" fill="none" stroke-linecap="round"/></g>');
+b.add('<g><rect x="440" y="446" width="42" height="11" rx="3" fill="#e5484d"/><rect x="444" y="435" width="36" height="11" rx="3" fill="#1b7f86"/><rect x="448" y="424" width="30" height="11" rx="3" fill="#f5b82e"/></g>');
+b.ground('#6d5570', '#584562', '#463650', ['#3c2c42', '#8a7694', '#a08bb0', '#2e2133'], 380);
+b.cobbles(500, '#8f7ba0', '#7a688c', '#463650');
+// foreground book stacks (blank covers, ribbon markers)
+const stack = (x, y, n) => {
+let s = '';
+for (let i = 0; i < n; i++) { const w = 92 - i * 9, col = ['#e5484d', '#1b7f86', '#f5b82e', '#7a3b8f', '#3f8fd2'][i % 5]; s += '<rect x="' + (x - w / 2) + '" y="' + (y - i * 21) + '" width="' + w + '" height="19" rx="5" fill="' + col + '" stroke="#3a2410" stroke-width="2.6"/><rect x="' + (x - w / 2 + 7) + '" y="' + (y - i * 21) + '" width="6" height="19" fill="#fdf3da" opacity="0.75"/>'; }
+return s;
+};
+b.add(stack(150, 1060, 5) + stack(652, 1060, 4) + stack(400, 1108, 3));
+b.add('<path d="M376 1010 L424 1010 L416 1052 L384 1052 Z" fill="' + brass + '" opacity="0.9"/>');
+b.add(b.lampPost(268, 830, 1.2, true) + b.lampPost(532, 830, 1.2, true));
+b.add(b.bunting(268, 700, 532, 700, 6, ['#f6cd7d', '#e79a3c', '#e8572a'], 46));
+b.grain(400); b.vignette();
+return b.svg();
+}
+// ================================================================
+// 801-810 · SPLITWORKS GATE (L810) — the sleeper works: great
+// stacks of timber sleepers under a spanning gantry crane,
+// rail lengths, sawdust mounds, Market flower crates in front.
+// ================================================================
+function scene801() {
+const b = new Scene(801810, 'f801');
+const wood = b.lin('wood', [[0, '#bd8b52'], [0.55, '#a9743f'], [1, '#7d5027']], 0.25);
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 250, 208, 84, '#ffedb8');
+b.add('<g fill="#8a6238"><path d="M612 478 L612 380 L714 348 L800 380 L800 478 Z"/><path d="M600 386 L714 342 L812 386 L798 400 L714 362 L614 400 Z" fill="#75512c"/><rect x="330" y="400" width="19" height="78"/><rect x="326" y="390" width="27" height="13" rx="3"/></g>');
+for (let i = 0; i < 5; i++) b.add('<circle cx="' + (345 + i * 6) + '" cy="' + (374 - i * 17) + '" r="' + (6 + i * 2.4) + '" fill="#fff3d0" opacity="' + (0.46 - i * 0.05) + '"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 780);
+b.track(400, 84, 15);
+// gantry crane spanning the yard
+b.add('<g fill="#37474e"><rect x="96" y="470" width="16" height="330"/><rect x="688" y="470" width="16" height="330"/><rect x="84" y="452" width="632" height="20" rx="6"/></g>');
+b.add('<g stroke="#37474e" stroke-width="4.4"><path d="M112 472 L688 700 M112 700 L688 472" opacity="0.55"/></g>');
+b.add('<rect x="368" y="472" width="64" height="34" rx="7" fill="#54666e" stroke="#37474e" stroke-width="4"/>');
+b.add('<path d="M400 506 L400 560" stroke="#26333a" stroke-width="5"/>');
+b.add('<path d="M400 560 L356 606 M400 560 L444 606" stroke="#26333a" stroke-width="4.4"/>');
+// sleeper stacks: neat timber piles left, centre (one lifted), right
+const pile = (x, y, rows, w) => {
+let s = '';
+for (let r = 0; r < rows; r++) { const n = 5 - (r > 2 ? r - 2 : 0); for (let i = 0; i < n; i++) s += '<rect x="' + (x + i * (w / 5) + (r % 2) * 6) + '" y="' + (y - r * 27) + '" width="' + (w / 5 - 7) + '" height="24" rx="5" fill="' + wood + '" stroke="#5d3a1a" stroke-width="2.8"/>'; }
+return s;
+};
+b.add(pile(66, 1006, 5, 250) + pile(492, 1006, 5, 250));
+b.add('<g transform="rotate(-4 400 620)">' + pile(286, 648, 2, 228) + '</g>');
+// rail lengths laid out + sawdust mounds
+for (let i = 0; i < 4; i++) b.add('<rect x="' + (120 + i * 8) + '" y="' + (1052 + i * 22) + '" width="560" height="9" rx="4" fill="#8fa5ae"/>');
+b.add('<path d="M120 1150 Q180 1086 240 1150 Z" fill="#d9b878"/><path d="M566 1156 Q620 1100 674 1156 Z" fill="#d9b878"/>');
+// flower crates (Market foreground)
+b.add(b.crate(300, 1064, 84, '#a9743f', '#5d3a1a') + b.crate(420, 1064, 84, '#b5854e', '#5d3a1a'));
+for (const fl of [[322, 1048], [346, 1040], [444, 1048], [468, 1042]]) b.add('<circle cx="' + fl[0] + '" cy="' + fl[1] + '" r="11" fill="#e8572a"/><circle cx="' + fl[0] + '" cy="' + fl[1] + '" r="4.6" fill="#ffd21f"/>');
+b.add('<path d="' + gearD(110, 880, 24, 17, 8, 0.3) + '" fill="' + brass + '" stroke="#8f4f16" stroke-width="3.2"/>');
+b.grass(18, (x, y) => y > 1010);
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 811-820 · OLD TOWN GATE (L820) — the marina promenade: town
+// wall and lamps, yacht masts and sails beyond, an ice-cream
+// cart on the cobbles, gulls over sparkling water.
+// ================================================================
+function scene811() {
+const b = new Scene(811820, 'f811');
+const sea = b.lin('sea', [[0, '#7ec3e8'], [0.5, '#3f8fd2'], [1, '#1673b8']]);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 300, 190, 82, '#ffedb8');
+// water + yachts beyond the wall
+b.add('<rect x="0" y="356" width="800" height="132" fill="' + sea + '"/>');
+const yacht = (x, s, sail) => '<g><path d="M' + x + ' 452 L' + x + ' ' + (452 - 128 * s) + '" stroke="#5d4630" stroke-width="' + (4.4 * s) + '"/><path d="M' + (x + 4 * s) + ' ' + (452 - 122 * s) + ' L' + (x + 52 * s) + ' 446 L' + (x + 4 * s) + ' 446 Z" fill="' + sail + '"/><path d="M' + (x - 4 * s) + ' ' + (452 - 108 * s) + ' L' + (x - 38 * s) + ' 446 L' + (x - 4 * s) + ' 446 Z" fill="#fdf3da"/><path d="M' + (x - 30 * s) + ' 452 L' + (x + 34 * s) + ' 452 L' + (x + 24 * s) + ' 466 L' + (x - 20 * s) + ' 466 Z" fill="#c94f2e"/></g>';
+b.add(yacht(150, 1, '#ffffff') + yacht(330, 0.78, '#ffe9ae') + yacht(520, 0.9, '#ffffff') + yacht(680, 0.7, '#ffd6dd'));
+for (let i = 0; i < 34; i++) b.add('<path d="M' + b.rr(6, 770).toFixed(0) + ' ' + b.rr(380, 470).toFixed(0) + ' q10 -5 20 0" stroke="#eaf7ff" stroke-width="2.6" fill="none" opacity="0.6"/>');
+for (let i = 0; i < 6; i++) b.add('<path d="M' + (90 + i * 40) + ' ' + (140 + (i % 3) * 30) + ' q7 -7 14 0 q7 -7 14 0" stroke="#7a4d16" stroke-width="2.8" fill="none" opacity="0.55"/>');
+// promenade wall + cobbles
+b.add('<rect x="0" y="486" width="800" height="40" fill="#7a688c"/>');
+for (let i = 0; i < 12; i++) b.add('<rect x="' + (10 + i * 68) + '" y="494" width="46" height="24" rx="5" fill="#8f7ba0"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 380);
+b.cobbles(540, '#a08b62', '#8f7752', '#5d4630');
+b.add(b.lampPost(110, 760, 1.2, true) + b.lampPost(690, 760, 1.2, true) + b.lampPost(400, 720, 1.05, true));
+// ice-cream cart (cones drawn, never lettered)
+b.add('<g><path d="M316 830 L484 830 L452 776 L348 776 Z" fill="#e5484d"/><path d="M330 776 L470 776 L470 792 L330 792 Z" fill="#fdf3da"/><rect x="330" y="830" width="140" height="76" rx="11" fill="#fdf3da" stroke="#b8a888" stroke-width="4"/><circle cx="356" cy="922" r="17" fill="#37474e"/><circle cx="444" cy="922" r="17" fill="#37474e"/><path d="M386 830 L400 786 L414 830 Z" fill="#e8c268"/><circle cx="400" cy="778" r="14" fill="#f97b9e"/><path d="M368 830 L376 796 L390 830 Z" fill="#e8c268"/><circle cx="379" cy="790" r="11" fill="#a9743f"/><path d="M422 830 L430 796 L444 830 Z" fill="#e8c268"/><circle cx="433" cy="790" r="11" fill="#fdf3da"/></g>');
+b.add(b.bunting(110, 626, 400, 596, 5, ['#e8572a', '#ffd21f', '#1b7f86'], 40) + b.bunting(400, 596, 690, 626, 5, ['#e5484d', '#ffd21f', '#3f8fd2'], 40));
+b.add(b.crate(120, 1010, 82, '#a9743f', '#5d3a1a') + b.barrel(610, 1036, 50, '#8a5a2e', '#543e20'));
+b.grain(400); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 821-830 · SPLITWORKS GATE (L830) — the circus train: striped
+// wagons rolling side-on across the frame under bunting, a
+// star-topped wagon, balloons tied to a crate. No cages, no
+// acts — just the train, dressed for the fair.
+// ================================================================
+function scene821() {
+const b = new Scene(821830, 'f821');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 660, 200, 80, '#ffedb8');
+b.add('<g fill="#8a6238"><path d="M16 478 L16 386 L118 354 L220 386 L220 478 Z"/><path d="M4 392 L118 346 L232 392 L218 406 L118 364 L18 406 Z" fill="#75512c"/><rect x="586" y="404" width="19" height="74"/><rect x="582" y="394" width="27" height="13" rx="3"/></g>');
+for (let i = 0; i < 5; i++) b.add('<circle cx="' + (601 + i * 6) + '" cy="' + (378 - i * 17) + '" r="' + (6 + i * 2.4) + '" fill="#fff3d0" opacity="' + (0.46 - i * 0.05) + '"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 780);
+// side track: two long rails + sleepers
+let tr = '<rect x="0" y="872" width="800" height="15" fill="#7d6242"/>';
+for (let i = 0; i < 15; i++) tr += '<rect x="' + (8 + i * 54) + '" y="860" width="34" height="38" rx="4" fill="#6e4f30"/>';
+tr += '<rect x="0" y="866" width="800" height="7" fill="#8fa5ae"/><rect x="0" y="884" width="800" height="7" fill="#8fa5ae"/>';
+b.add(tr);
+// loco (side-on, plump) pulling right
+b.add('<g><path d="M496 862 L496 742 Q496 716 522 716 L560 716 L560 862 Z" fill="#14666b"/><rect x="560" y="762" width="150" height="100" rx="14" fill="#1b7f86"/><circle cx="610" cy="742" r="24" fill="#14666b"/><rect x="600" y="690" width="20" height="34" fill="#0d4a50"/><path d="M596 690 Q610 668 624 690 Z" fill="#0d4a50"/><path d="M700 800 L742 862 L700 862 Z" fill="#93381f"/><rect x="492" y="850" width="252" height="16" rx="6" fill="#e5484d"/><circle cx="540" cy="884" r="27" fill="#2c3438" stroke="#171d20" stroke-width="4"/><circle cx="648" cy="884" r="27" fill="#2c3438" stroke="#171d20" stroke-width="4"/><circle cx="712" cy="888" r="19" fill="#2c3438" stroke="#171d20" stroke-width="4"/><rect x="572" y="724" width="34" height="30" rx="7" fill="#ffe9ae" stroke="#0d4a50" stroke-width="4"/><path d="M520 706 Q560 660 640 668" stroke="#fff3d0" stroke-width="9" fill="none" opacity="0.55" stroke-linecap="round"/></g>');
+// wagons (striped, star-topped)
+const cwag = (x, colA, colB, star) => {
+let s = '<g><rect x="' + x + '" y="742" width="196" height="120" rx="14" fill="' + colA + '"/>';
+for (let i = 0; i < 4; i++) s += '<rect x="' + (x + 12 + i * 48) + '" y="742" width="24" height="120" fill="' + colB + '" opacity="0.85"/>';
+s += '<rect x="' + x + '" y="742" width="196" height="120" rx="14" fill="none" stroke="#5d3a1a" stroke-width="4.4"/>';
+s += '<circle cx="' + (x + 42) + '" cy="884" r="23" fill="#2c3438" stroke="#171d20" stroke-width="4"/><circle cx="' + (x + 154) + '" cy="884" r="23" fill="#2c3438" stroke="#171d20" stroke-width="4"/>';
+if (star) s += '<path d="M' + (x + 98) + ' 690 L106 716 L133 717 L112 733 L119 759 L98 744 L77 759 L84 733 L63 717 L90 716 Z" fill="#ffd21f" stroke="#e79a3c" stroke-width="3" transform="translate(0 6)"/>';
+return s + '</g>';
+};
+b.add(cwag(56, '#e5484d', '#fdf3da', true) + cwag(272, '#3f8fd2', '#fdf3da', false));
+b.add('<rect x="252" y="806" width="22" height="10" fill="#37474e"/><rect x="468" y="806" width="30" height="10" fill="#37474e"/>');
+b.add(b.bunting(40, 520, 760, 520, 13, ['#e5484d', '#ffd21f', '#1b7f86', '#e8572a'], 66));
+b.add(b.bunting(40, 600, 760, 600, 13, ['#ffd21f', '#1b7f86', '#e5484d', '#e8572a'], 60));
+// balloons on a crate + hay
+b.add(b.crate(96, 1010, 86, '#a9743f', '#5d3a1a'));
+for (const bl of [[120, 920, '#e5484d'], [152, 898, '#ffd21f'], [184, 922, '#3f8fd2']]) { b.add('<path d="M139 1010 Q' + bl[0] + ' ' + (bl[1] + 44) + ' ' + bl[0] + ' ' + (bl[1] + 22) + '" stroke="#5d3a1a" stroke-width="2.2" fill="none"/><ellipse cx="' + bl[0] + '" cy="' + bl[1] + '" rx="17" ry="21" fill="' + bl[2] + '"/>'); }
+b.add('<g><rect x="600" y="976" width="122" height="62" rx="29" fill="#e8c268" stroke="#b98d3e" stroke-width="4"/><path d="M624 980 Q620 1006 624 1034 M661 976 L661 1038 M698 980 Q702 1006 698 1034" stroke="#b98d3e" stroke-width="4" fill="none" opacity="0.7"/></g>');
+b.grass(20, (x, y) => y < 850 || y > 940);
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 831-840 · OLD TOWN GATE (L840) — the market hall: a great
+// arched glass hall in morning light, cheese wheels and milk
+// churns on the stalls, pigeons over the square.
+// ================================================================
+function scene831() {
+const b = new Scene(831840, 'f831');
+const glass = b.lin('glass', [[0, '#cfeef7'], [0.55, '#8fd0e8'], [1, '#5aa8cf']], 0.3);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#fff0bd', '#f9c168', '#f2a83e', 400, 186, 86, '#ffedb8');
+// hall: brick ends + glass arch
+b.add('<path d="M120 486 L120 330 Q400 190 680 330 L680 486 Z" fill="' + glass + '"/>');
+for (let i = 0; i < 5; i++) b.add('<path d="M' + (168 + i * 6) + ' ' + (330 - i * 22) + ' Q400 ' + (196 - i * 8) + ' ' + (632 - i * 6) + ' ' + (330 - i * 22) + '" fill="none" stroke="#fdf3da" stroke-width="7" opacity="0.8"/>');
+b.add('<path d="M120 486 L120 330 Q400 190 680 330 L680 486" fill="none" stroke="#7a3b8f" stroke-width="12"/>');
+b.add('<rect x="84" y="330" width="52" height="156" fill="#7a3b8f"/><rect x="664" y="330" width="52" height="156" fill="#7a3b8f"/>');
+b.add('<circle cx="400" cy="252" r="21" fill="#fdf3da" stroke="#c06f1d" stroke-width="4.6"/>');
+for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; b.add('<path d="M' + (400 + 13 * Math.cos(a)).toFixed(0) + ' ' + (252 + 13 * Math.sin(a)).toFixed(0) + ' L' + (400 + 18 * Math.cos(a)).toFixed(0) + ' ' + (252 + 18 * Math.sin(a)).toFixed(0) + '" stroke="#8f4f16" stroke-width="2.4"/>'); }
+// grand doorway with glow
+b.add('<path d="M336 486 L336 396 A64 54 0 0 1 464 396 L464 486 Z" fill="' + winG + '" stroke="#4c2560" stroke-width="6"/>');
+b.add('<path d="M400 348 L400 486" stroke="#4c2560" stroke-width="4" opacity="0.6"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 420);
+b.cobbles(520, '#a08b62', '#8f7752', '#5d4630');
+// stalls: cheese wheels left, churns right
+b.add('<g><rect x="66" y="806" width="180" height="13" rx="5" fill="#7a3b8f"/><path d="M66 806 L156 748 L246 806 Z" fill="#e5484d"/><rect x="80" y="820" width="152" height="92" rx="8" fill="#6e4525"/></g>');
+for (const ch of [[112, 866, 34], [168, 866, 30], [140, 824, 27]]) b.add('<circle cx="' + ch[0] + '" cy="' + ch[1] + '" r="' + ch[2] + '" fill="#f5c542" stroke="#d19a26" stroke-width="4"/><circle cx="' + ch[0] + '" cy="' + ch[1] + '" r="' + (ch[2] * 0.55) + '" fill="none" stroke="#d19a26" stroke-width="3" opacity="0.7"/>');
+b.add('<g><rect x="554" y="806" width="180" height="13" rx="5" fill="#7a3b8f"/><path d="M554 806 L644 748 L734 806 Z" fill="#1b7f86"/><rect x="568" y="820" width="152" height="92" rx="8" fill="#6e4525"/></g>');
+const churn = (x, y, s) => '<g><path d="M' + x + ' ' + y + ' L' + (x + 8 * s) + ' ' + (y - 52 * s) + ' L' + (x + 40 * s) + ' ' + (y - 52 * s) + ' L' + (x + 48 * s) + ' ' + y + ' Z" fill="#c0ccd2" stroke="#66757c" stroke-width="3.4"/><rect x="' + (x + 4 * s) + '" y="' + (y - 60 * s) + '" width="' + (40 * s) + '" height="' + (10 * s) + '" rx="4" fill="#8fa5ae"/></g>';
+b.add(churn(584, 908, 1) + churn(648, 908, 0.88) + churn(612, 972, 1.05));
+// pigeons
+for (const pg of [[300, 1010], [340, 1030], [486, 1006]]) b.add('<g><ellipse cx="' + pg[0] + '" cy="' + pg[1] + '" rx="15" ry="10" fill="#8fa5ae"/><circle cx="' + (pg[0] + 13) + '" cy="' + (pg[1] - 7) + '" r="6.4" fill="#66757c"/><path d="M' + (pg[0] - 13) + ' ' + pg[1] + ' l-11 -4 M' + pg[0] + ' ' + (pg[1] + 10) + ' l0 6 M' + (pg[0] + 6) + ' ' + (pg[1] + 10) + ' l0 6" stroke="#54666e" stroke-width="2.2"/></g>');
+b.add(b.lampPost(286, 800, 1.1, true) + b.lampPost(514, 800, 1.1, true));
+b.add(b.crate(356, 1058, 84, '#a9743f', '#5d3a1a'));
+b.grain(400); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 841-850 · SPLITWORKS GATE (L850) — the coaling tower: a tall
+// timber tower, a loco waiting beneath the chute, coal wagons
+// and sacks, amber light.
+// ================================================================
+function scene841() {
+const b = new Scene(841850, 'f841');
+const wood = b.lin('wood', [[0, '#bd8b52'], [0.55, '#a9743f'], [1, '#7d5027']], 0.25);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 620, 206, 82, '#ffedb8');
+b.add('<g fill="#8a6238"><path d="M30 478 L30 392 L128 360 L226 392 L226 478 Z"/><path d="M18 398 L128 352 L238 398 L224 412 L128 370 L32 412 Z" fill="#75512c"/></g>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 780);
+b.track(400, 92, 16);
+// tower: braced timber legs + hopper house
+b.add('<g stroke="#5d3a1a" stroke-width="13" stroke-linecap="round"><path d="M292 940 L330 560 M508 940 L470 560 M292 940 L470 560 M508 940 L330 560"/></g>');
+b.add('<g stroke="#5d3a1a" stroke-width="9"><path d="M306 800 L494 800 M322 680 L478 680"/></g>');
+b.add('<path d="M282 560 L282 400 Q282 372 310 372 L490 372 Q518 372 518 400 L518 560 Z" fill="' + wood + '" stroke="#5d3a1a" stroke-width="5"/>');
+b.add('<path d="M262 378 L400 318 L538 378 L522 398 L400 342 L278 398 Z" fill="#543e20"/>');
+b.add('<rect x="368" y="412" width="64" height="56" rx="9" fill="' + winG + '" stroke="#5d3a1a" stroke-width="4"/>');
+for (let i = 0; i < 5; i++) b.add('<path d="M282 ' + (492 + i * 14) + ' L518 ' + (492 + i * 14) + '" stroke="#5d3a1a" stroke-width="3.4" opacity="0.5"/>');
+// chute + coal stream to the tender
+b.add('<path d="M368 560 L432 560 L416 640 L384 640 Z" fill="#543e20"/>');
+b.add('<path d="M386 640 L414 640 L408 716 L392 716 Z" fill="#2b2b30"/>');
+for (let i = 0; i < 12; i++) b.add('<circle cx="' + b.rr(388, 412).toFixed(0) + '" cy="' + b.rr(648, 712).toFixed(0) + '" r="' + b.rr(2.4, 4.6).toFixed(1) + '" fill="#17171c"/>');
+// loco front under the tower (cab + tender top visible)
+b.add('<ellipse cx="400" cy="986" rx="200" ry="24" fill="#3d2c16" opacity="0.3"/>');
+b.add('<path d="M292 950 L292 800 Q292 770 322 770 L478 770 Q508 770 508 800 L508 950 Z" fill="#37474e"/>');
+b.add('<path d="M312 770 Q400 724 488 770 L488 800 Q400 762 312 800 Z" fill="#17171c"/>');
+for (let i = 0; i < 16; i++) b.add('<circle cx="' + b.rr(330, 470).toFixed(0) + '" cy="' + b.rr(742, 772).toFixed(0) + '" r="' + b.rr(5, 10).toFixed(0) + '" fill="#232328"/>');
+b.add('<rect x="330" y="824" width="140" height="66" rx="12" fill="' + winG + '" stroke="#171d20" stroke-width="5"/>');
+b.add('<path d="M400 824 L400 890" stroke="#171d20" stroke-width="4" opacity="0.7"/>');
+b.add('<rect x="282" y="936" width="236" height="22" rx="8" fill="#e5484d"/>');
+// coal wagons + sacks at the sides
+const cwag = (x, col) => '<g><rect x="' + x + '" y="880" width="130" height="66" rx="10" fill="' + col + '" stroke="#37474e" stroke-width="4"/><path d="M' + x + ' 880 Q' + (x + 65) + ' 852 ' + (x + 130) + ' 880 Z" fill="#232328"/><circle cx="' + (x + 30) + '" cy="958" r="15" fill="#2c3438"/><circle cx="' + (x + 100) + '" cy="958" r="15" fill="#2c3438"/></g>';
+b.add(cwag(56, '#54666e') + cwag(614, '#54666e'));
+b.add('<path d="M96 1064 Q76 1018 92 1000 Q104 986 116 1002 Q130 1020 118 1064 Z" fill="#4a3b2c"/><path d="M676 1072 Q658 1030 672 1012 Q684 998 696 1014 Q708 1032 698 1072 Z" fill="#4a3b2c"/>');
+b.add(b.barrel(240, 1040, 50, '#8a5a2e', '#543e20') + b.crate(520, 1030, 78, '#a9743f', '#5d3a1a'));
+b.grass(16, (x, y) => x < 240 || x > 560);
+b.grain(430); b.vignette();
+return b.svg();
+}
+// ================================================================
+// 851-860 · OLD TOWN GATE (L860) — the rooftop gardens: Old
+// Town rooftops at dusk, curling chimney smoke, potted plants
+// and washing lines, cats walking the ridges, swallows.
+// ================================================================
+function scene851() {
+const b = new Scene(851860, 'f851');
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.duskSky('#37264f', '#63396b', '#c66a72', 400, 140);
+// town-mass backdrop: the gaps between roof planes are never unpainted
+b.add('<rect x="0" y="470" width="800" height="730" fill="#33244e"/>');
+// roof field: big overlapping roof planes
+const roof = (x, y, w, h, col, dark) => '<g><path d="M' + x + ' ' + y + ' L' + (x + w / 2) + ' ' + (y - h) + ' L' + (x + w) + ' ' + y + ' Z" fill="' + col + '"/><path d="M' + x + ' ' + y + ' L' + (x + w / 2) + ' ' + (y - h) + ' L' + (x + w / 2) + ' ' + (y + 26) + ' L' + x + ' ' + (y + 26) + ' Z" fill="' + dark + '" opacity="0.55"/></g>';
+b.add(roof(-30, 640, 420, 210, '#8a4aa3', '#5e2f78'));
+b.add(roof(330, 610, 500, 240, '#7a3b8f', '#4c2560'));
+b.add(roof(120, 800, 560, 230, '#9a5bb0', '#6d3f7d'));
+b.add(roof(-40, 1010, 470, 200, '#7a3b8f', '#4c2560'));
+b.add(roof(400, 1040, 460, 210, '#8a4aa3', '#5e2f78'));
+// shingle rows on the front roofs
+let sh = '';
+for (let r = 0; r < 8; r++) for (let i = 0; i < 14; i++) sh += '<path d="M' + (140 + i * 44 + (r % 2) * 20) + ' ' + (700 + r * 26) + ' q11 9 22 0" stroke="#4c2560" stroke-width="3" fill="none" opacity="0.5"/>';
+for (let r = 0; r < 7; r++) for (let i = 0; i < 10; i++) sh += '<path d="M' + (30 + i * 42 + (r % 2) * 18) + ' ' + (916 + r * 24) + ' q10 8 20 0" stroke="#3a1c4e" stroke-width="3" fill="none" opacity="0.5"/>';
+for (let r = 0; r < 5; r++) for (let i = 0; i < 11; i++) sh += '<path d="M' + (360 + i * 42 + (r % 2) * 18) + ' ' + (478 + r * 25) + ' q10 8 20 0" stroke="#3a1c4e" stroke-width="3" fill="none" opacity="0.45"/>';
+for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) sh += '<path d="M' + (450 + i * 40 + (r % 2) * 18) + ' ' + (862 + r * 24) + ' q10 8 20 0" stroke="#4c2560" stroke-width="3" fill="none" opacity="0.45"/>';
+b.add(sh);
+// chimneys with curling smoke
+const chim = (x, y) => {
+let s = '<rect x="' + x + '" y="' + (y - 74) + '" width="34" height="78" rx="5" fill="#a9743f"/><rect x="' + (x - 5) + '" y="' + (y - 84) + '" width="44" height="14" rx="4" fill="#7d5027"/>';
+for (let i = 0; i < 4; i++) s += '<circle cx="' + (x + 17 + Math.sin(i * 1.4) * 12) + '" cy="' + (y - 104 - i * 26) + '" r="' + (8 + i * 3.4) + '" fill="#e9d9f2" opacity="' + (0.5 - i * 0.07) + '"/>';
+return s;
+};
+b.add(chim(196, 560) + chim(560, 520) + chim(300, 730) + chim(640, 880));
+// dormer windows glowing
+for (const dw of [[210, 660], [470, 700], [150, 880], [560, 940]]) {
+b.add('<g><path d="M' + dw[0] + ' ' + dw[1] + ' L' + (dw[0] + 26) + ' ' + (dw[1] - 26) + ' L' + (dw[0] + 52) + ' ' + dw[1] + ' Z" fill="#4c2560"/><rect x="' + (dw[0] + 9) + '" y="' + (dw[1] - 4) + '" width="34" height="34" rx="5" fill="' + winG + '" stroke="#4c2560" stroke-width="3.6"/></g>');
+}
+// potted plants on the ridges
+const pot = (x, y, s) => '<g><path d="M' + (x - 13 * s) + ' ' + y + ' L' + (x + 13 * s) + ' ' + y + ' L' + (x + 9 * s) + ' ' + (y + 18 * s) + ' L' + (x - 9 * s) + ' ' + (y + 18 * s) + ' Z" fill="#c94f2e"/><path d="M' + x + ' ' + y + ' Q' + (x - 16 * s) + ' ' + (y - 20 * s) + ' ' + (x - 20 * s) + ' ' + (y - 6 * s) + ' M' + x + ' ' + y + ' L' + x + ' ' + (y - 22 * s) + ' M' + x + ' ' + y + ' Q' + (x + 16 * s) + ' ' + (y - 20 * s) + ' ' + (x + 20 * s) + ' ' + (y - 6 * s) + '" stroke="#357a50" stroke-width="' + (4.4 * s) + '" fill="none" stroke-linecap="round"/><circle cx="' + (x - 14 * s) + '" cy="' + (y - 14 * s) + '" r="' + (4.6 * s) + '" fill="#e5484d"/><circle cx="' + (x + 13 * s) + '" cy="' + (y - 16 * s) + '" r="' + (4.6 * s) + '" fill="#f97b9e"/></g>';
+b.add(pot(120, 620, 1) + pot(700, 606, 1.1) + pot(430, 800, 0.95) + pot(96, 990, 1.05));
+// washing lines between roofs
+const line = (x0, y0, x1, y1, cols) => {
+let s = '<path d="M' + x0 + ' ' + y0 + ' Q' + ((x0 + x1) / 2) + ' ' + (Math.max(y0, y1) + 34) + ' ' + x1 + ' ' + y1 + '" stroke="#e9d9f2" stroke-width="2.6" fill="none" opacity="0.8"/>';
+for (let i = 0; i < cols.length; i++) { const t = (i + 1) / (cols.length + 1), x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + 30 * Math.sin(t * Math.PI); s += '<rect x="' + (x - 13).toFixed(0) + '" y="' + y.toFixed(0) + '" width="26" height="30" rx="4" fill="' + cols[i] + '" opacity="0.92"/>'; }
+return s;
+};
+b.add(line(230, 520, 540, 490, ['#fdf3da', '#e5484d', '#3f8fd2']) + line(90, 760, 400, 720, ['#ffd21f', '#fdf3da', '#1b7f86']));
+// cats on the ridges
+const rcat = (x, y, col) => '<g fill="' + col + '"><ellipse cx="' + x + '" cy="' + y + '" rx="21" ry="10"/><circle cx="' + (x + 19) + '" cy="' + (y - 6) + '" r="8.4"/><path d="M' + (x + 13) + ' ' + (y - 12) + ' L' + (x + 11) + ' ' + (y - 20) + ' L' + (x + 19) + ' ' + (y - 15) + ' M' + (x + 22) + ' ' + (y - 13) + ' L' + (x + 25) + ' ' + (y - 20) + ' L' + (x + 26) + ' ' + (y - 12) + ' Z"/><path d="M' + (x - 19) + ' ' + (y - 2) + ' Q' + (x - 32) + ' ' + (y - 14) + ' ' + (x - 26) + ' ' + (y - 22) + '" stroke="' + col + '" stroke-width="5" fill="none" stroke-linecap="round"/></g>';
+b.add(rcat(300, 646, '#2e2133') + rcat(600, 728, '#e8762a') + rcat(520, 924, '#2e2133'));
+// swallows
+for (let i = 0; i < 6; i++) b.add('<path d="M' + (120 + i * 34) + ' ' + (300 + (i % 3) * 34) + ' q7 -8 14 0 q7 -8 14 0" stroke="#241a3e" stroke-width="3" fill="none" opacity="0.7"/>');
+b.grain(700); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 861-870 · SPLITWORKS GATE (L870) — the level crossing: gates
+// down on Market Lane, a horse cart and apple stall waiting,
+// the signal box watching, a loco steaming through behind.
+// ================================================================
+function scene861() {
+const b = new Scene(861870, 'f861');
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 300, 200, 84, '#ffedb8');
+// signal box on the left bank
+b.add('<g><path d="M36 486 L36 356 L164 356 L164 486 Z" fill="#8a5a34"/><path d="M24 360 L100 318 L176 360 Z" fill="#5d3a1a"/><rect x="52" y="376" width="96" height="52" rx="7" fill="' + winG + '" stroke="#5d3a1a" stroke-width="4"/><path d="M84 376 L84 428 M116 376 L116 428" stroke="#5d3a1a" stroke-width="3.4"/><rect x="86" y="440" width="28" height="46" rx="5" fill="#5d3a1a"/></g>');
+b.add('<g fill="#8a6238"><path d="M640 478 L640 392 L736 362 L800 392 L800 478 Z"/></g>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 740);
+// road crossing the tracks (Market lane, left-right)
+b.add('<path d="M0 700 L800 700 L800 800 L0 800 Z" fill="#66757c"/>');
+for (let i = 0; i < 9; i++) b.add('<rect x="' + (20 + i * 92) + '" y="742" width="46" height="9" rx="4" fill="#fdf3da" opacity="0.85"/>');
+b.track(400, 92, 16);
+b.add('<path d="M310 800 L490 800 L520 872 L280 872 Z" fill="#7d6242" opacity="0.7"/>');
+// loco steaming through behind the gates (side-on, mid-frame)
+b.add('<g opacity="0.96"><path d="M470 690 L470 596 Q470 572 494 572 L524 572 L524 690 Z" fill="#7a3b8f"/><rect x="524" y="612" width="128" height="78" rx="12" fill="#9a5bb0"/><circle cx="566" cy="596" r="19" fill="#7a3b8f"/><rect x="556" y="552" width="17" height="28" fill="#4c2560"/><rect x="536" y="580" width="28" height="24" rx="6" fill="#ffe9ae" stroke="#4c2560" stroke-width="3.6"/><path d="M646 656 L680 690 L646 690 Z" fill="#93381f"/><rect x="466" y="680" width="218" height="13" rx="5" fill="#e5484d"/><circle cx="506" cy="700" r="21" fill="#2c3438"/><circle cx="590" cy="700" r="21" fill="#2c3438"/><circle cx="652" cy="703" r="15" fill="#2c3438"/><path d="M500 552 Q540 516 610 524" stroke="#fff3d0" stroke-width="9" fill="none" opacity="0.6" stroke-linecap="round"/></g>');
+// crossing gates down (both sides)
+const gate = (x, sgn) => '<g><rect x="' + x + '" y="636" width="13" height="86" rx="4" fill="#37474e"/><circle cx="' + (x + 6) + '" cy="640" r="9" fill="#e5484d"/><path d="M' + (x + 6) + ' 652 L' + (x + sgn * 168) + ' 700" stroke="#fdf3da" stroke-width="13"/><path d="M' + (x + 6) + ' 652 L' + (x + sgn * 168) + ' 700" stroke="#e5484d" stroke-width="13" stroke-dasharray="26 22"/></g>';
+b.add(gate(120, 1) + gate(667, -1));
+// horse cart waiting (cute horse, cart of apples)
+b.add('<g><ellipse cx="196" cy="952" rx="52" ry="30" fill="#a9743f"/><circle cx="246" cy="918" r="19" fill="#a9743f"/><path d="M232 904 Q246 884 254 902 Q262 886 262 908 L252 924 Z" fill="#7d5027"/><path d="M262 912 L272 920 L260 928" fill="#a9743f"/><circle cx="252" cy="914" r="3.4" fill="#2e1f0e"/><path d="M168 978 L162 1014 M224 978 L230 1014" stroke="#7d5027" stroke-width="8" stroke-linecap="round"/><path d="M148 946 Q128 920 140 900" stroke="#7d5027" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M196 930 L120 916" stroke="#5d3a1a" stroke-width="6"/></g>');
+b.add('<g><path d="M36 916 L124 916 L112 976 L48 976 Z" fill="#8a5a34"/><circle cx="58" cy="986" r="14" fill="#4a3418"/><circle cx="102" cy="986" r="14" fill="#4a3418"/>');
+for (const ap of [[58, 902], [82, 896], [104, 904], [70, 884], [94, 880]]) b.add('<circle cx="' + ap[0] + '" cy="' + ap[1] + '" r="11" fill="#e5484d"/><path d="M' + ap[0] + ' ' + (ap[1] - 10) + ' q3 -6 8 -5" stroke="#357a50" stroke-width="2.6" fill="none"/>');
+b.add('</g>');
+// apple stall right
+b.add('<g><rect x="600" y="906" width="150" height="12" rx="5" fill="#e8572a"/><path d="M600 906 L675 856 L750 906 Z" fill="#f5b82e"/><rect x="612" y="920" width="126" height="66" rx="8" fill="#6e4525"/>');
+for (const ap of [[636, 946], [664, 940], [694, 946], [650, 962], [682, 962]]) b.add('<circle cx="' + ap[0] + '" cy="' + ap[1] + '" r="11" fill="#57c46a"/><path d="M' + ap[0] + ' ' + (ap[1] - 10) + ' q3 -6 8 -5" stroke="#357a50" stroke-width="2.6" fill="none"/>');
+b.add('</g>');
+b.grass(16, (x, y) => y > 830);
+b.grain(420); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 871-880 · OLD TOWN GATE (L880) — the lantern festival: a
+// night square strung with round paper lanterns, the fountain
+// in moonlight, stall canopies below, one calm moon.
+// ================================================================
+function scene871() {
+const b = new Scene(871880, 'f871');
+const glowR = b.rad('lglow', [[0, '#ffd98a', 0.55], [1, '#ffd98a', 0]]);
+b.duskSky('#241c44', '#463064', '#8a4a72', 400, 132);
+// roofline silhouettes
+b.add('<g fill="#2e2148"><path d="M0 486 L0 402 L90 402 L90 486 Z"/><path d="M-4 406 L45 370 L94 406 Z"/><path d="M104 486 L104 424 L176 424 L176 486 Z"/><path d="M624 486 L624 418 L706 418 L706 486 Z"/><path d="M618 422 L665 388 L712 422 Z"/><path d="M716 486 L716 398 L800 398 L800 486 Z"/><path d="M710 402 L758 364 L806 402 Z"/></g>');
+b.add('<rect x="30" y="432" width="14" height="17" rx="3" fill="#ffd98a" opacity="0.9"/><rect x="128" y="446" width="12" height="15" rx="3" fill="#ffd98a" opacity="0.8"/><rect x="742" y="428" width="14" height="17" rx="3" fill="#ffd98a" opacity="0.85"/>');
+b.ground('#4a3a5e', '#3e304e', '#322740', ['#241b33', '#6a5a80', '#7d6a94', '#1c1428'], 380);
+b.cobbles(520, '#5e4e75', '#4e4066', '#322740');
+// lantern strings (three catenaries of glowing orbs)
+const lstring = (x0, y0, x1, y1, n, cols) => {
+let s = '<path d="M' + x0 + ' ' + y0 + ' Q' + ((x0 + x1) / 2) + ' ' + (Math.max(y0, y1) + 66) + ' ' + x1 + ' ' + y1 + '" stroke="#1c1428" stroke-width="3" fill="none"/>';
+for (let i = 1; i <= n; i++) {
+const t = i / (n + 1), mt = 1 - t;
+const x = mt * mt * x0 + 2 * mt * t * ((x0 + x1) / 2) + t * t * x1;
+const y = mt * mt * y0 + 2 * mt * t * (Math.max(y0, y1) + 66) + t * t * y1;
+s += '<circle cx="' + x.toFixed(0) + '" cy="' + (y + 17).toFixed(0) + '" r="26" fill="' + glowR + '"/>';
+s += '<ellipse cx="' + x.toFixed(0) + '" cy="' + (y + 17).toFixed(0) + '" rx="12.5" ry="15" fill="' + cols[i % cols.length] + '"/><path d="M' + (x - 12.5).toFixed(0) + ' ' + (y + 17).toFixed(0) + ' L' + (x + 12.5).toFixed(0) + ' ' + (y + 17).toFixed(0) + '" stroke="#00000033" stroke-width="2"/><rect x="' + (x - 4).toFixed(0) + '" y="' + (y - 1).toFixed(0) + '" width="8" height="5" fill="#c06f1d"/>';
+}
+return s;
+};
+b.add(lstring(60, 470, 740, 470, 9, ['#e5484d', '#f9a53e', '#f97b9e', '#ffd21f']));
+b.add(lstring(30, 600, 770, 600, 11, ['#f9a53e', '#e5484d', '#ffd21f', '#f97b9e']));
+b.add(lstring(90, 726, 710, 726, 9, ['#ffd21f', '#f97b9e', '#e5484d', '#f9a53e']));
+// fountain in moonlight (centre)
+b.add('<ellipse cx="400" cy="1030" rx="180" ry="46" fill="#5e7fb8"/>');
+b.add('<ellipse cx="400" cy="1018" rx="180" ry="44" fill="#8fb0e8"/>');
+for (let i = 0; i < 22; i++) b.add('<path d="M' + b.rr(240, 560).toFixed(0) + ' ' + b.rr(990, 1046).toFixed(0) + ' q9 -4 18 0" stroke="#eaf2ff" stroke-width="2.4" fill="none" opacity="0.75"/>');
+b.add('<path d="M368 1014 L376 924 L424 924 L432 1014 Z" fill="#7d6a94"/>');
+b.add('<ellipse cx="400" cy="918" rx="44" ry="13" fill="#8f7ba8"/>');
+b.add('<path d="M400 906 Q372 866 344 872 M400 906 Q400 858 400 850 M400 906 Q428 866 456 872" stroke="#aec6f5" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85"/>');
+b.add('<circle cx="400" cy="842" r="8" fill="#eaf2ff"/>');
+// stall canopies at the edges
+b.add('<g><path d="M40 1080 L180 1080 L156 1018 L64 1018 Z" fill="#63396b"/><path d="M52 1020 L168 1020" stroke="#f9a53e" stroke-width="6"/></g>');
+b.add('<g><path d="M620 1080 L760 1080 L736 1018 L644 1018 Z" fill="#63396b"/><path d="M632 1020 L748 1020" stroke="#f9a53e" stroke-width="6"/></g>');
+b.add(b.lampPost(240, 900, 1.1, true) + b.lampPost(560, 900, 1.1, true));
+b.grain(360); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 881-890 · SPLITWORKS GATE (L890) — the goods shed: a long
+// brick shed with a loading dock, a jib crane, stacks of
+// crates and barrels, a horse cart, pigeons on the ridge.
+// ================================================================
+function scene881() {
+const b = new Scene(881890, 'f881');
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 210, 202, 84, '#ffedb8');
+// the long shed
+b.add('<path d="M60 486 L60 320 L740 320 L740 486 Z" fill="#96683c"/>');
+b.add('<path d="M40 326 L400 252 L760 326 L744 348 L400 278 L56 348 Z" fill="#5d3a1a"/>');
+b.bricks(72, 336, 656, 144, 24, 15, ['#96683c', '#a9743f', '#8a5a34', '#b5854e'], '#543e20');
+for (const dx of [140, 330, 520]) {
+b.add('<rect x="' + dx + '" y="392" width="104" height="94" rx="7" fill="#46300f"/>');
+b.add('<path d="M' + dx + ' 416 L' + (dx + 104) + ' 416 M' + dx + ' 442 L' + (dx + 104) + ' 442 M' + dx + ' 468 L' + (dx + 104) + ' 468" stroke="#2e1f0e" stroke-width="4"/>');
+b.add('<rect x="' + (dx + 40) + '" y="352" width="24" height="22" rx="4" fill="' + winG + '" stroke="#543e20" stroke-width="3.4"/>');
+}
+for (let i = 0; i < 6; i++) b.add('<ellipse cx="' + (180 + i * 76) + '" cy="262" rx="10" ry="6.4" fill="#66757c"/><circle cx="' + (192 + i * 76) + '" cy="256" r="5.6" fill="#54666e"/>');
+// dock platform
+b.add('<rect x="40" y="486" width="720" height="34" fill="#7d6242"/>');
+b.add('<rect x="40" y="486" width="720" height="9" fill="#5d4630"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 760);
+b.track(400, 88, 15);
+// jib crane on the dock
+b.add('<g stroke="#37474e" stroke-linecap="round"><path d="M620 830 L620 560" stroke-width="12"/><path d="M620 566 L452 640" stroke-width="8"/><path d="M620 566 L700 640" stroke-width="6"/><path d="M540 602 L540 668" stroke-width="4.4"/></g>');
+b.add(b.crate(492, 668, 96, '#b5854e', '#5d3a1a'));
+// crate + barrel stacks on the dock and ground
+b.add(b.crate(96, 560, 92, '#a9743f', '#5d3a1a') + b.crate(110, 480, 80, '#b5854e', '#5d3a1a') + b.barrel(232, 566, 54, '#8a5a2e', '#543e20'));
+b.add(b.crate(120, 1010, 92, '#a9743f', '#5d3a1a') + b.crate(226, 1036, 78, '#b5854e', '#5d3a1a') + b.barrel(560, 1040, 54, '#8a5a2e', '#543e20'));
+// horse cart right
+b.add('<g><ellipse cx="676" cy="946" rx="46" ry="27" fill="#8a5a34"/><circle cx="720" cy="916" r="17" fill="#8a5a34"/><path d="M708 902 Q718 884 726 900 Q734 886 734 906 L726 920 Z" fill="#5d3a1a"/><circle cx="724" cy="912" r="3.2" fill="#2e1f0e"/><path d="M650 970 L644 1004 M702 970 L708 1004" stroke="#5d3a1a" stroke-width="7.4" stroke-linecap="round"/><path d="M632 940 Q614 916 624 898" stroke="#5d3a1a" stroke-width="6.4" fill="none" stroke-linecap="round"/><path d="M640 928 L566 918" stroke="#5d3a1a" stroke-width="5.6"/></g>');
+b.add('<g><path d="M486 918 L570 918 L560 972 L496 972 Z" fill="#a9743f"/><circle cx="504" cy="982" r="13" fill="#4a3418"/><circle cx="552" cy="982" r="13" fill="#4a3418"/><rect x="498" y="884" width="60" height="34" rx="7" fill="#c9a86a"/></g>');
+b.add('<path d="' + gearD(330, 1090, 26, 19, 8, 0.4) + '" fill="' + brass + '" stroke="#8f4f16" stroke-width="3.4"/>');
+b.grass(18, (x, y) => y > 990);
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 891-900 · OLD TOWN GATE (L900) — the grand staircase: a wide
+// ceremonial stair climbing to a tiered fountain and the town
+// gate arch, flower parterres and lantern posts flanking.
+// ================================================================
+function scene891() {
+const b = new Scene(891900, 'f891');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.sky('#fff0bd', '#f9c168', '#f2a83e', 400, 176, 88, '#ffedb8');
+// gate arch on the hilltop
+b.add('<path d="M0 420 Q400 330 800 420 L800 486 L0 486 Z" fill="#8f7ba0"/>');
+b.add('<g fill="#7a688c"><rect x="252" y="238" width="36" height="150"/><rect x="512" y="238" width="36" height="150"/><path d="M236 252 Q400 176 564 252 L564 282 Q400 210 236 282 Z"/></g>');
+b.add('<path d="M330 388 L330 316 A70 58 0 0 1 470 316 L470 388 Z" fill="#463650"/>');
+b.add('<path d="M330 388 L330 316 A70 58 0 0 1 470 316" fill="none" stroke="' + brass + '" stroke-width="0"/>');
+b.add('<circle cx="400" cy="238" r="17" fill="#fdf3da" stroke="#c06f1d" stroke-width="4.4"/>');
+b.add('<path d="M400 226 L400 238 L409 243" stroke="#8f4f16" stroke-width="3.2" fill="none" stroke-linecap="round"/>');
+// tiered fountain above the stair
+b.add('<ellipse cx="400" cy="430" rx="86" ry="17" fill="#8fb0e8"/>');
+b.add('<path d="M376 428 L382 388 L418 388 L424 428 Z" fill="#a08bb8"/>');
+b.add('<ellipse cx="400" cy="384" rx="34" ry="9" fill="#8fb0e8"/>');
+b.add('<path d="M400 380 Q382 350 362 356 M400 380 Q400 344 400 338 M400 380 Q418 350 438 356" stroke="#7ec3e8" stroke-width="5.4" fill="none" stroke-linecap="round"/>');
+// ground FIRST (an earlier draft painted it after the steps and buried them)
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 700);
+b.cobbles(1080, '#a08b62', '#8f7752', '#5d4630');
+// the staircase: wide steps converging up
+let st = '';
+for (let i = 0; i < 9; i++) { const y = 1050 - i * 62, w = 560 - i * 44; st += '<rect x="' + (400 - w / 2) + '" y="' + y + '" width="' + w + '" height="34" rx="7" fill="' + (i % 2 ? '#a08bb8' : '#8f7ba0') + '" stroke="#6d5570" stroke-width="2.6"/>'; }
+b.add(st);
+b.add('<path d="M96 1090 L272 528 L300 528 L124 1090 Z" fill="#7a688c"/>');
+b.add('<path d="M704 1090 L528 528 L500 528 L676 1090 Z" fill="#7a688c"/>');
+b.add('<circle cx="286" cy="514" r="13" fill="#a08bb8" stroke="#6d5570" stroke-width="3"/><circle cx="514" cy="514" r="13" fill="#a08bb8" stroke="#6d5570" stroke-width="3"/>');
+// red carpet down the middle
+b.add('<path d="M352 1050 L448 1050 L418 486 L382 486 Z" fill="#c94f6e" opacity="0.92"/>');
+// parterres
+const parterre = (x, y, col) => {
+let s = '<ellipse cx="' + x + '" cy="' + y + '" rx="86" ry="30" fill="#357a50"/>';
+for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; s += '<circle cx="' + (x + 62 * Math.cos(a)).toFixed(0) + '" cy="' + (y + 20 * Math.sin(a)).toFixed(0) + '" r="8" fill="' + col + '"/>'; }
+s += '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + col + '"/>';
+return s;
+};
+b.add(parterre(140, 700, '#e5484d') + parterre(660, 700, '#f97b9e') + parterre(140, 900, '#ffd21f') + parterre(660, 900, '#e8572a'));
+b.add(b.lampPost(226, 640, 1.15, true) + b.lampPost(574, 640, 1.15, true) + b.lampPost(196, 1010, 1.25, true) + b.lampPost(604, 1010, 1.25, true));
+b.add(b.bunting(226, 520, 574, 520, 7, ['#e5484d', '#ffd21f', '#1b7f86'], 46));
+b.grain(520); b.vignette();
+return b.svg();
+}
+// ================================================================
+// 901-910 · SPLITWORKS GATE (L910) — the harvest special: a
+// plump loco with grain wagons, a hay field beyond the fence,
+// sunflowers and apple crates from the Market half in front.
+// ================================================================
+function scene901() {
+const b = new Scene(901910, 'f901');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#fff0bd', '#f9c168', '#f2a83e', 250, 196, 88, '#ffedb8');
+// hay field band + haystacks
+b.add('<rect x="0" y="392" width="800" height="96" fill="#e8c268"/>');
+for (let i = 0; i < 130; i++) b.add('<path d="M' + b.rr(4, 792).toFixed(0) + ' ' + b.rr(404, 478).toFixed(0) + ' l4 -12" stroke="#c99b45" stroke-width="2.6" opacity="0.8"/>');
+const stack = (x, y, s) => '<g><path d="M' + (x - 44 * s) + ' ' + y + ' Q' + x + ' ' + (y - 74 * s) + ' ' + (x + 44 * s) + ' ' + y + ' Z" fill="#f0cd72"/><path d="M' + x + ' ' + (y - 70 * s) + ' L' + x + ' ' + y + '" stroke="#c99b45" stroke-width="3.4"/><path d="M' + (x - 26 * s) + ' ' + (y - 8 * s) + ' Q' + x + ' ' + (y + 4 * s) + ' ' + (x + 26 * s) + ' ' + (y - 8 * s) + '" stroke="#c99b45" stroke-width="3" fill="none"/></g>';
+b.add(stack(120, 470, 1) + stack(660, 462, 1.15) + stack(540, 476, 0.8));
+b.add('<g fill="#8a6238"><path d="M700 470 L700 396 L762 372 L800 396 L800 470 Z"/></g>');
+// fence line
+let fc = '';
+for (let i = 0; i < 13; i++) fc += '<rect x="' + (12 + i * 64) + '" y="452" width="9" height="42" rx="3" fill="#6e4f30"/>';
+fc += '<rect x="0" y="462" width="800" height="7" fill="#6e4f30"/><rect x="0" y="478" width="800" height="7" fill="#6e4f30"/>';
+b.add(fc);
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 760);
+b.track(400, 92, 16);
+// LOCO hero front-on (harvest green)
+b.add('<ellipse cx="400" cy="990" rx="218" ry="26" fill="#3d2c16" opacity="0.3"/>');
+b.add('<path d="M400 520 L400 640" stroke="#fff3d0" stroke-width="10" opacity="0.5" stroke-linecap="round"/>');
+for (let i = 0; i < 5; i++) b.add('<circle cx="' + (406 + i * 7) + '" cy="' + (500 - i * 22) + '" r="' + (7 + i * 2.8) + '" fill="#fff3d0" opacity="' + (0.5 - i * 0.06) + '"/>');
+b.add('<rect x="382" y="512" width="36" height="52" rx="7" fill="#2e5e3a"/>');
+b.add('<path d="M368 570 L432 570 L424 606 L376 606 Z" fill="' + brass + '"/>');
+b.add('<path d="M282 700 L282 640 Q282 606 316 606 L484 606 Q518 606 518 640 L518 700 Z" fill="#2e5e3a"/>');
+b.add('<rect x="322" y="628" width="64" height="46" rx="9" fill="' + winG + '" stroke="#1d4023" stroke-width="4.4"/><rect x="414" y="628" width="64" height="46" rx="9" fill="' + winG + '" stroke="#1d4023" stroke-width="4.4"/>');
+b.add('<path d="M258 950 L258 700 L542 700 L542 950 Q542 968 524 968 L276 968 Q258 968 258 950 Z" fill="#357a50"/>');
+b.add('<circle cx="400" cy="800" r="88" fill="#2e5e3a" stroke="#1d4023" stroke-width="6"/>');
+b.add('<circle cx="400" cy="800" r="62" fill="#3c8a58"/>');
+for (let rvt = 0; rvt < 10; rvt++) { const a = rvt / 10 * Math.PI * 2; b.add('<circle cx="' + (400 + 76 * Math.cos(a)).toFixed(0) + '" cy="' + (800 + 76 * Math.sin(a)).toFixed(0) + '" r="4.4" fill="#1d4023"/>'); }
+b.add('<circle cx="400" cy="772" r="17" fill="#fff8e2" stroke="#c06f1d" stroke-width="4"/>');
+b.add('<path d="M262 950 L538 950" stroke="#e5484d" stroke-width="17"/>');
+for (const bx of [300, 500]) b.add('<circle cx="' + bx + '" cy="950" r="13" fill="#c0ccd2" stroke="#66757c" stroke-width="3.4"/>');
+// grain wagon side (left) with wheat sheaves
+b.add('<g><rect x="52" y="820" width="150" height="86" rx="11" fill="#a9743f" stroke="#5d3a1a" stroke-width="4.4"/><circle cx="86" cy="922" r="17" fill="#2c3438"/><circle cx="168" cy="922" r="17" fill="#2c3438"/>');
+for (let i = 0; i < 5; i++) b.add('<path d="M' + (76 + i * 26) + ' 822 L' + (82 + i * 26) + ' 772 M' + (82 + i * 26) + ' 772 L' + (70 + i * 26) + ' 786 M' + (82 + i * 26) + ' 772 L' + (94 + i * 26) + ' 786" stroke="#e8c268" stroke-width="4.4" stroke-linecap="round"/>');
+b.add('</g>');
+// sunflowers + apple crates foreground
+const sunf = (x, y, s) => '<g><path d="M' + x + ' ' + (y + 64 * s) + ' Q' + (x + 6 * s) + ' ' + (y + 30 * s) + ' ' + x + ' ' + y + '" stroke="#357a50" stroke-width="' + (5 * s) + '" fill="none"/><circle cx="' + x + '" cy="' + y + '" r="' + (17 * s) + '" fill="#f9b53e"/><circle cx="' + x + '" cy="' + y + '" r="' + (9.4 * s) + '" fill="#7d5027"/></g>';
+b.add(sunf(636, 900, 1.1) + sunf(690, 940, 0.9) + sunf(600, 962, 0.8));
+b.add(b.crate(96, 1030, 86, '#a9743f', '#5d3a1a'));
+for (const ap of [[120, 1016], [146, 1010], [132, 998]]) b.add('<circle cx="' + ap[0] + '" cy="' + ap[1] + '" r="11" fill="#e5484d"/><path d="M' + ap[0] + ' ' + (ap[1] - 10) + ' q3 -6 8 -5" stroke="#357a50" stroke-width="2.6" fill="none"/>');
+b.add(b.barrel(620, 1046, 52, '#8a5a2e', '#543e20'));
+b.grass(22, (x, y) => x > 220 && x < 580 && y > 540 && y < 990);
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 911-920 · OLD TOWN GATE (L920) — the shipwright's yard: a
+// boat hull on stocks with its ribs showing, timber stacks, a
+// sheer crane, the town wall behind and water at the foot.
+// ================================================================
+function scene911() {
+const b = new Scene(911920, 'f911');
+const sea = b.lin('sea', [[0, '#7ec3e8'], [0.5, '#3f8fd2'], [1, '#1673b8']]);
+const wood = b.lin('wood', [[0, '#bd8b52'], [0.55, '#a9743f'], [1, '#7d5027']], 0.25);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 620, 196, 80, '#ffedb8');
+// town wall + roofs behind
+b.add('<rect x="0" y="420" width="800" height="66" fill="#7a688c"/>');
+for (let i = 0; i < 12; i++) b.add('<rect x="' + (10 + i * 68) + '" y="428" width="46" height="26" rx="5" fill="#8f7ba0"/>');
+b.add('<g fill="#7a3b8f"><path d="M60 424 L60 356 L140 356 L140 424 Z"/><path d="M50 360 L100 324 L150 360 Z" fill="#4c2560"/><path d="M620 424 L620 366 L700 366 L700 424 Z"/><path d="M610 370 L660 334 L710 370 Z" fill="#4c2560"/></g>');
+b.add('<rect x="86" y="382" width="15" height="19" rx="4" fill="#ffe9ae"/><rect x="646" y="390" width="15" height="19" rx="4" fill="#ffe9ae"/>');
+for (let i = 0; i < 5; i++) b.add('<path d="M' + (200 + i * 44) + ' ' + (150 + (i % 3) * 28) + ' q7 -7 14 0 q7 -7 14 0" stroke="#7a4d16" stroke-width="2.8" fill="none" opacity="0.55"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 720);
+// hull on stocks, centre: keel, ribs, partial planking
+b.add('<ellipse cx="400" cy="1006" rx="252" ry="24" fill="#3d2c16" opacity="0.3"/>');
+for (const sx of [236, 330, 470, 564]) b.add('<path d="M' + sx + ' 1000 L' + (sx + 14) + ' 924 L' + (sx + 40) + ' 924 L' + (sx + 30) + ' 1000 Z" fill="#5d3a1a"/>');
+b.add('<path d="M170 924 L630 924 L606 962 L194 962 Z" fill="#543e20"/>');
+for (let i = 0; i < 7; i++) {
+const t = i / 6, x = 196 + t * 408;
+b.add('<path d="M' + x + ' 930 Q' + (x + (400 - x) * 0.14) + ' ' + (770 - Math.sin(t * Math.PI) * 26) + ' ' + (x + (400 - x) * 0.3) + ' ' + (668 - Math.sin(t * Math.PI) * 40) + '" fill="none" stroke="#7d5027" stroke-width="13" stroke-linecap="round"/>');
+}
+b.add('<path d="M196 668 Q400 616 604 668 L596 700 Q400 652 204 700 Z" fill="' + wood + '" stroke="#5d3a1a" stroke-width="4"/>');
+// planked lower hull (finished part, coral paint)
+b.add('<path d="M196 700 Q400 652 604 700 L588 838 Q400 884 212 838 Z" fill="#c94f2e"/>');
+for (let i = 0; i < 4; i++) b.add('<path d="M' + (206 + i * 4) + ' ' + (724 + i * 34) + ' Q400 ' + (684 + i * 34) + ' ' + (594 - i * 4) + ' ' + (724 + i * 34) + '" fill="none" stroke="#93381f" stroke-width="3.6" opacity="0.6"/>');
+b.add('<path d="M196 700 Q400 652 604 700" fill="none" stroke="#fdf3da" stroke-width="9"/>');
+// sheer crane with a hanging plank
+b.add('<g stroke="#37474e" stroke-linecap="round"><path d="M672 1000 L672 560" stroke-width="12"/><path d="M672 570 L496 640" stroke-width="8"/><path d="M584 606 L584 690" stroke-width="4.4"/></g>');
+b.add('<g transform="rotate(7 584 716)"><rect x="520" y="692" width="128" height="17" rx="6" fill="' + wood + '" stroke="#5d3a1a" stroke-width="3"/></g>');
+// timber stacks + tools
+const pile = (x, y, rows) => { let s = ''; for (let r = 0; r < rows; r++) for (let i = 0; i < 4; i++) s += '<rect x="' + (x + i * 44) + '" y="' + (y - r * 25) + '" width="38" height="22" rx="5" fill="' + wood + '" stroke="#5d3a1a" stroke-width="2.6"/>'; return s; };
+b.add(pile(52, 1080, 4) + pile(596, 1086, 3));
+b.add(b.barrel(268, 1052, 50, '#8a5a2e', '#543e20') + b.crate(452, 1046, 76, '#a9743f', '#5d3a1a'));
+// water strip at the foot
+b.add('<rect x="0" y="1108" width="800" height="92" fill="' + sea + '"/>');
+for (let i = 0; i < 30; i++) b.add('<path d="M' + b.rr(8, 770).toFixed(0) + ' ' + b.rr(1122, 1184).toFixed(0) + ' q10 -5 20 0" stroke="#eaf7ff" stroke-width="2.6" fill="none" opacity="0.7"/>');
+b.grain(400); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 921-930 · SPLITWORKS GATE (L930) — the semaphore forest: a
+// stand of tall semaphore signals at sunset along the junction,
+// a small cabin, rabbits in the long grass.
+// ================================================================
+function scene921() {
+const b = new Scene(921930, 'f921');
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#ffd9a0', '#f79e4e', '#e8762a', 400, 226, 96, '#ffedb8');
+b.add('<g fill="#8a6238"><path d="M620 478 L620 398 L716 366 L800 398 L800 478 Z"/><path d="M608 404 L716 358 L812 404 L798 418 L716 378 L622 418 Z" fill="#75512c"/></g>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 740);
+b.track(400, 88, 16); b.track(96, 54, 12);
+// semaphore posts: white posts, red arms, spectacle glasses
+const sema = (x, yBase, s, armA, lamp) => {
+let g = '<rect x="' + (x - 5 * s) + '" y="' + (yBase - 300 * s) + '" width="' + (10 * s) + '" height="' + (300 * s) + '" fill="#e8e4da" stroke="#8a8a80" stroke-width="2.4"/>';
+for (let i = 0; i < 5; i++) g += '<path d="M' + (x - 14 * s) + ' ' + (yBase - (52 + i * 52) * s) + ' L' + (x + 14 * s) + ' ' + (yBase - (52 + i * 52) * s) + '" stroke="#8a8a80" stroke-width="' + (3.4 * s) + '"/>';
+g += '<circle cx="' + x + '" cy="' + (yBase - 292 * s) + '" r="' + (10 * s) + '" fill="#37474e"/>';
+g += '<g transform="rotate(' + armA + ' ' + x + ' ' + (yBase - 292 * s) + ')"><path d="M' + x + ' ' + (yBase - 300 * s) + ' L' + (x + 86 * s) + ' ' + (yBase - 300 * s) + ' L' + (x + 86 * s) + ' ' + (yBase - 282 * s) + ' L' + x + ' ' + (yBase - 282 * s) + ' Z" fill="#e5484d"/><rect x="' + (x + 58 * s) + '" y="' + (yBase - 300 * s) + '" width="' + (14 * s) + '" height="' + (18 * s) + '" fill="#fdf3da"/></g>';
+g += '<circle cx="' + x + '" cy="' + (yBase - 258 * s) + '" r="' + (7.4 * s) + '" fill="' + lamp + '"/>';
+return g;
+};
+b.add(sema(150, 900, 1.06, -38, '#57c46a') + sema(310, 860, 0.92, 0, '#e5484d') + sema(520, 880, 1.0, -38, '#57c46a') + sema(668, 920, 1.12, 0, '#e5484d'));
+// junction cabin
+b.add('<g><path d="M60 1010 L60 922 L156 922 L156 1010 Z" fill="#8a5a34"/><path d="M50 926 L108 890 L166 926 Z" fill="#5d3a1a"/><rect x="78" y="942" width="60" height="40" rx="6" fill="' + winG + '" stroke="#5d3a1a" stroke-width="3.6"/></g>');
+// rabbits in the grass
+const rab = (x, y, s) => '<g fill="#c9b8a6"><ellipse cx="' + x + '" cy="' + y + '" rx="' + (21 * s) + '" ry="' + (13 * s) + '"/><circle cx="' + (x + 19 * s) + '" cy="' + (y - 8 * s) + '" r="' + (9.4 * s) + '"/><path d="M' + (x + 14 * s) + ' ' + (y - 15 * s) + ' L' + (x + 12 * s) + ' ' + (y - 36 * s) + ' M' + (x + 21 * s) + ' ' + (y - 16 * s) + ' L' + (x + 23 * s) + ' ' + (y - 37 * s) + '" stroke="#c9b8a6" stroke-width="' + (5.4 * s) + '" stroke-linecap="round"/><circle cx="' + (x + 22 * s) + '" cy="' + (y - 9 * s) + '" r="' + (1.9 * s) + '" fill="#2e1f0e"/><circle cx="' + (x - 21 * s) + '" cy="' + (y - 3 * s) + '" r="' + (6 * s) + '" fill="#efe6da"/></g>';
+b.add(rab(268, 1050, 1) + rab(560, 1086, 0.85) + rab(640, 1020, 0.7));
+b.add(b.crate(420, 1058, 78, '#a9743f', '#5d3a1a'));
+b.grass(34, (x, y) => (x > 120 && x < 200) || (x > 640 && x < 720));
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 931-940 · OLD TOWN GATE (L940) — the parcel office and
+// pigeon loft: a plum mail coach heaped with parcels, the loft
+// with pigeons looping home, sacks and cobbles.
+// ================================================================
+function scene931() {
+const b = new Scene(931940, 'f931');
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+b.sky('#ffe9ad', '#f9c168', '#f2a83e', 250, 200, 82, '#ffedb8');
+// office + loft skyline
+b.add('<g><path d="M36 486 L36 340 L220 340 L220 486 Z" fill="#7a3b8f"/><path d="M24 346 L128 296 L232 346 Z" fill="#4c2560"/><rect x="66" y="386" width="52" height="64" rx="8" fill="' + winG + '" stroke="#4c2560" stroke-width="4.4"/><rect x="140" y="386" width="52" height="64" rx="8" fill="' + winG + '" stroke="#4c2560" stroke-width="4.4"/><path d="M118 450 L118 486" stroke="#4c2560" stroke-width="5"/></g>');
+b.add('<g><rect x="586" y="330" width="150" height="156" fill="#8a5a34"/><path d="M574 336 L661 288 L748 336 Z" fill="#5d3a1a"/><rect x="612" y="356" width="98" height="66" rx="8" fill="#6e4525"/>');
+for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) b.add('<rect x="' + (622 + j * 23) + '" y="' + (364 + i * 19) + '" width="16" height="13" rx="3" fill="#2e1f0e"/>');
+b.add('<path d="M622 448 L700 448" stroke="#5d3a1a" stroke-width="6"/>');
+for (const pg of [[630, 440], [664, 436], [696, 441]]) b.add('<ellipse cx="' + pg[0] + '" cy="' + pg[1] + '" rx="9" ry="6" fill="#8fa5ae"/><circle cx="' + (pg[0] + 8) + '" cy="' + (pg[1] - 4) + '" r="4" fill="#66757c"/>');
+b.add('</g>');
+// pigeons looping home
+for (let i = 0; i < 7; i++) { const x = 330 + i * 30, y = 190 + Math.sin(i * 1.1) * 36; b.add('<path d="M' + x + ' ' + y + ' q8 -9 16 0 q8 -9 16 0" stroke="#54666e" stroke-width="3.2" fill="none" opacity="0.8"/>'); }
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 420);
+b.cobbles(520, '#a08b62', '#8f7752', '#5d4630');
+// MAIL COACH hero (horse-drawn, plum + brass)
+b.add('<ellipse cx="400" cy="996" rx="240" ry="24" fill="#3d2c16" opacity="0.28"/>');
+b.add('<g><path d="M238 950 L238 756 Q238 716 278 716 L470 716 Q510 716 510 756 L510 950 Z" fill="#7a3b8f" stroke="#4c2560" stroke-width="6"/><path d="M238 800 L510 800" stroke="#4c2560" stroke-width="5" opacity="0.6"/><rect x="300" y="742" width="148" height="86" rx="14" fill="' + winG + '" stroke="#4c2560" stroke-width="5"/><path d="M374 742 L374 828" stroke="#4c2560" stroke-width="4" opacity="0.65"/><circle cx="374" cy="700" r="24" fill="#fdf3da" stroke="#c06f1d" stroke-width="5"/><path d="M374 684 L378 696 L391 697 L381 705 L384 718 L374 711 L364 718 L367 705 L357 697 L370 696 Z" fill="#e79a3c"/><rect x="238" y="930" width="272" height="24" rx="8" fill="#4c2560"/></g>');
+for (const wx of [286, 462]) b.add('<circle cx="' + wx + '" cy="986" r="34" fill="none" stroke="#4a3418" stroke-width="8"/><circle cx="' + wx + '" cy="986" r="7" fill="#4a3418"/>');
+// parcels heaped on the roof + beside
+const parcel = (x, y, w, col) => '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + (w * 0.66) + '" rx="6" fill="' + col + '" stroke="#5d3a1a" stroke-width="3.2"/><path d="M' + (x + w / 2) + ' ' + y + ' L' + (x + w / 2) + ' ' + (y + w * 0.66) + ' M' + x + ' ' + (y + w * 0.33) + ' L' + (x + w) + ' ' + (y + w * 0.33) + '" stroke="#5d3a1a" stroke-width="2.6" opacity="0.55"/></g>';
+b.add(parcel(286, 664, 76, '#c9a86a') + parcel(366, 656, 84, '#b5854e') + parcel(120, 1006, 88, '#c9a86a') + parcel(586, 1014, 80, '#b5854e') + parcel(606, 952, 64, '#c9a86a'));
+// horse waiting right
+b.add('<g><ellipse cx="690" cy="900" rx="42" ry="25" fill="#8a5a34"/><circle cx="728" cy="872" r="16" fill="#8a5a34"/><path d="M716 860 Q724 842 732 858 Q740 844 740 864 L732 878 Z" fill="#5d3a1a"/><circle cx="732" cy="868" r="3" fill="#2e1f0e"/><path d="M664 922 L658 952 M716 922 L722 952" stroke="#5d3a1a" stroke-width="7" stroke-linecap="round"/><path d="M650 894 Q634 872 644 856" stroke="#5d3a1a" stroke-width="6.4" fill="none" stroke-linecap="round"/></g>');
+b.add(b.lampPost(180, 800, 1.1, true));
+b.add('<path d="' + gearD(520, 1096, 24, 17, 8, 0.2) + '" fill="' + brass + '" stroke="#8f4f16" stroke-width="3.2"/>');
+b.grain(400); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 941-950 · SPLITWORKS GATE (L950) — the works open day: the
+// depot dressed for visitors, a loco on a display plinth,
+// bunting, stalls and balloon bunches, the roundhouse behind.
+// ================================================================
+function scene941() {
+const b = new Scene(941950, 'f941');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#fff0bd', '#f9c168', '#f2a83e', 400, 184, 88, '#ffedb8');
+// roundhouse arc behind
+b.add('<path d="M60 486 L60 316 Q400 224 740 316 L740 486 Z" fill="#8a5a34"/>');
+b.add('<path d="M48 322 Q400 214 752 322 L752 346 Q400 244 48 346 Z" fill="#6e4525"/>');
+for (const bx of [190, 400, 610]) b.add('<path d="M' + (bx - 64) + ' 486 L' + (bx - 64) + ' 404 A64 54 0 0 1 ' + (bx + 64) + ' 404 L' + (bx + 64) + ' 486 Z" fill="#2e1f0e"/>');
+b.add('<circle cx="190" cy="452" r="34" fill="#1b7f86"/><circle cx="610" cy="452" r="34" fill="#e8572a"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 760);
+// display plinth + loco (front-on, polished teal)
+b.add('<rect x="216" y="952" width="368" height="30" rx="8" fill="#66757c"/>');
+b.add('<rect x="196" y="982" width="408" height="24" rx="8" fill="#54666e"/>');
+b.add('<ellipse cx="400" cy="1014" rx="230" ry="20" fill="#3d2c16" opacity="0.3"/>');
+b.add('<path d="M400 556 L400 640" stroke="#fff3d0" stroke-width="9" opacity="0.5" stroke-linecap="round"/>');
+for (let i = 0; i < 4; i++) b.add('<circle cx="' + (405 + i * 6) + '" cy="' + (540 - i * 20) + '" r="' + (6 + i * 2.4) + '" fill="#fff3d0" opacity="' + (0.48 - i * 0.05) + '"/>');
+b.add('<rect x="384" y="548" width="32" height="46" rx="6" fill="#0d4a50"/>');
+b.add('<path d="M372 600 L428 600 L420 632 L380 632 Z" fill="' + brass + '"/>');
+b.add('<path d="M292 716 L292 660 Q292 628 326 628 L474 628 Q508 628 508 660 L508 716 Z" fill="#0d4a50"/>');
+b.add('<rect x="330" y="648" width="58" height="42" rx="8" fill="' + winG + '" stroke="#082c30" stroke-width="4.2"/><rect x="412" y="648" width="58" height="42" rx="8" fill="' + winG + '" stroke="#082c30" stroke-width="4.2"/>');
+b.add('<path d="M270 944 L270 716 L530 716 L530 944 Q530 960 514 960 L286 960 Q270 960 270 944 Z" fill="#14666b"/>');
+b.add('<circle cx="400" cy="812" r="82" fill="#0d4a50" stroke="#082c30" stroke-width="6"/>');
+b.add('<circle cx="400" cy="812" r="57" fill="#1b7f86"/>');
+for (let rvt = 0; rvt < 10; rvt++) { const a = rvt / 10 * Math.PI * 2; b.add('<circle cx="' + (400 + 70 * Math.cos(a)).toFixed(0) + '" cy="' + (812 + 70 * Math.sin(a)).toFixed(0) + '" r="4.2" fill="#082c30"/>'); }
+b.add('<circle cx="400" cy="786" r="16" fill="#fff8e2" stroke="#c06f1d" stroke-width="4"/>');
+b.add('<path d="M274 944 L526 944" stroke="#e5484d" stroke-width="16"/>');
+// bunting swags + balloons + stalls
+b.add(b.bunting(50, 520, 750, 520, 13, ['#e5484d', '#ffd21f', '#1b7f86', '#e8572a'], 70));
+b.add(b.bunting(50, 620, 750, 620, 13, ['#ffd21f', '#1b7f86', '#e5484d', '#e8572a'], 60));
+for (const bl of [[120, 830, '#e5484d'], [150, 806, '#ffd21f'], [652, 818, '#3f8fd2'], [682, 842, '#f97b9e']]) b.add('<path d="M' + bl[0] + ' ' + (bl[1] + 26) + ' L' + (bl[0] + 6) + ' 1010" stroke="#5d3a1a" stroke-width="2.2"/><ellipse cx="' + bl[0] + '" cy="' + bl[1] + '" rx="17" ry="21" fill="' + bl[2] + '"/>');
+const stall = (x, col) => '<g><rect x="' + x + '" y="912" width="130" height="11" rx="5" fill="#5d3a1a"/><path d="M' + x + ' 912 L' + (x + 65) + ' 862 L' + (x + 130) + ' 912 Z" fill="' + col + '"/><rect x="' + (x + 9) + '" y="924" width="112" height="62" rx="7" fill="#6e4525"/></g>';
+b.add(stall(52, '#e5484d') + stall(618, '#1b7f86'));
+b.add(b.pumpkin(104, 1006, 19, '#e8762a') + b.pumpkin(676, 1006, 19, '#e8762a'));
+b.grass(18, (x, y) => y > 1020);
+b.grain(430); b.vignette();
+return b.svg();
+}
+// ================================================================
+// 951-960 · OLD TOWN GATE (L960) — the observatory hill: a
+// domed observatory over the sleeping town, its telescope
+// poking from the slit, a shooting star, lit windows below.
+// ================================================================
+function scene951() {
+const b = new Scene(951960, 'f951');
+const dome = b.lin('dome', [[0, '#aebfca'], [0.55, '#7e97a6'], [1, '#54666e']], 0.3);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.duskSky('#1f1838', '#3a2a5e', '#6d3f7d', 640, 128);
+// deep-night backdrop: the band between sky and hill is never unpainted
+b.add('<rect x="0" y="470" width="800" height="730" fill="#241a40"/>');
+// shooting star, clear of the moon: bright head, tapering trail, sparkle cross
+b.add('<path d="M150 96 L100 62" stroke="#fff6d8" stroke-width="5" stroke-linecap="round" opacity="0.9"/><path d="M160 108 L118 76" stroke="#fff6d8" stroke-width="2.6" stroke-linecap="round" opacity="0.5"/><circle cx="152" cy="98" r="5.4" fill="#fff8e0"/><path d="M152 84 L152 112 M138 98 L166 98" stroke="#fff8e0" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>');
+// hill
+b.add('<path d="M0 1200 L0 700 Q400 560 800 700 L800 1200 Z" fill="#2e2148"/>');
+for (let i = 0; i < 560; i++) b.add('<circle cx="' + b.rr(6, 794).toFixed(0) + '" cy="' + b.rr(700, 1180).toFixed(0) + '" r="' + b.rr(1.2, 3.4).toFixed(1) + '" fill="#574a75" opacity="' + b.rr(0.25, 0.6).toFixed(2) + '"/>');
+// observatory: drum + dome + telescope
+b.add('<rect x="286" y="476" width="228" height="120" rx="10" fill="#4e4066"/>');
+for (let i = 0; i < 4; i++) b.add('<rect x="' + (306 + i * 52) + '" y="512" width="30" height="42" rx="6" fill="' + winG + '" opacity="0.92"/>');
+b.add('<path d="M278 482 A122 104 0 0 1 522 482 Z" fill="' + dome + '"/>');
+b.add('<path d="M386 388 L414 388 L410 478 L390 478 Z" fill="#241c44"/>');
+b.add('<g transform="rotate(24 400 420)"><rect x="392" y="252" width="17" height="150" rx="8" fill="#c0ccd2" stroke="#66757c" stroke-width="3.4"/><rect x="386" y="238" width="29" height="24" rx="7" fill="#37474e"/></g>');
+b.add('<path d="M278 482 L522 482" stroke="#37474e" stroke-width="7"/>');
+// fir silhouettes on the hill shoulders
+const fir9 = (x, y, s) => '<g fill="#1c1428"><path d="M' + x + ' ' + (y - 64 * s) + ' L' + (x + 26 * s) + ' ' + (y - 18 * s) + ' L' + (x + 12 * s) + ' ' + (y - 18 * s) + ' L' + (x + 32 * s) + ' ' + (y + 22 * s) + ' L' + (x - 32 * s) + ' ' + (y + 22 * s) + ' L' + (x - 12 * s) + ' ' + (y - 18 * s) + ' L' + (x - 26 * s) + ' ' + (y - 18 * s) + ' Z"/><rect x="' + (x - 4 * s) + '" y="' + (y + 22 * s) + '" width="' + (8 * s) + '" height="' + (13 * s) + '" fill="#140e20"/></g>';
+b.add(fir9(92, 760, 1.1) + fir9(246, 836, 0.85) + fir9(664, 770, 1.15) + fir9(726, 824, 0.9) + fir9(58, 880, 1.3) + fir9(752, 930, 1.35));
+// winding path with lanterns down the hill
+b.add('<path d="M400 596 Q330 700 420 790 Q510 880 420 970 Q350 1040 400 1120" fill="none" stroke="#6a5a80" stroke-width="17" opacity="0.75"/>');
+for (const lp of [[352, 690], [452, 800], [386, 916], [430, 1030]]) b.add('<circle cx="' + lp[0] + '" cy="' + lp[1] + '" r="12" fill="#ffd98a" opacity="0.3"/><circle cx="' + lp[0] + '" cy="' + lp[1] + '" r="5.4" fill="#ffe9ae"/>');
+// sleeping town below (roofs + lit windows)
+b.add('<g fill="#241a3e"><path d="M16 1200 L16 1052 L130 1052 L130 1200 Z"/><path d="M6 1056 L73 1014 L140 1056 Z"/><path d="M640 1200 L640 1066 L770 1066 L770 1200 Z"/><path d="M630 1070 L705 1026 L780 1070 Z"/><path d="M470 1200 L470 1100 L580 1100 L580 1200 Z"/><path d="M460 1104 L525 1068 L590 1104 Z"/></g>');
+for (const wn of [[44, 1090], [84, 1120], [668, 1104], [716, 1134], [496, 1130], [536, 1152]]) b.add('<rect x="' + wn[0] + '" y="' + wn[1] + '" width="15" height="18" rx="3.4" fill="#ffd98a" opacity="0.92"/>');
+// owl on a branch, watching the sky
+b.add('<g><path d="M120 830 Q180 806 236 826" stroke="#1c1428" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="182" cy="796" rx="19" ry="24" fill="#8a6a9e"/><circle cx="182" cy="778" r="14" fill="#a587b8"/><circle cx="176" cy="776" r="4.6" fill="#241a3e"/><circle cx="188" cy="776" r="4.6" fill="#241a3e"/><circle cx="176" cy="776" r="1.8" fill="#ffd98a"/><circle cx="188" cy="776" r="1.8" fill="#ffd98a"/><path d="M179 784 L185 784 L182 790 Z" fill="#e79a3c"/><path d="M166 758 L162 746 L172 754 M198 758 L202 746 L192 754" fill="#8a6a9e"/></g>');
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 961-970 · SPLITWORKS GATE (L970) — the sunset freightliner:
+// a long container train side-on across the frame at sunset,
+// a gantry silhouette, a river sparkle strip at the foot.
+// ================================================================
+function scene961() {
+const b = new Scene(961970, 'f961');
+const sea = b.lin('sea', [[0, '#f2a83e'], [0.5, '#c65b6e'], [1, '#63396b']]);
+b.sky('#ffd9a0', '#f79e4e', '#e8762a', 400, 240, 104, '#ffedb8');
+b.add('<g fill="#7a4030"><path d="M30 478 L30 398 L120 366 L210 398 L210 478 Z"/><path d="M18 404 L120 358 L222 404 L208 418 L120 376 L32 418 Z" fill="#5e2f22"/><rect x="600" y="412" width="18" height="66"/><rect x="596" y="402" width="26" height="12" rx="3"/></g>');
+for (let i = 0; i < 5; i++) b.add('<circle cx="' + (615 + i * 6) + '" cy="' + (386 - i * 16) + '" r="' + (6 + i * 2.3) + '" fill="#ffe3c2" opacity="' + (0.44 - i * 0.05) + '"/>');
+b.ground('#8a5a44', '#744a38', '#5c3a2c', ['#46302a', '#a87c5f', '#c2a878', '#38241e'], 740);
+// embankment + track
+b.add('<path d="M0 690 L800 690 L800 760 L0 760 Z" fill="#6e4525"/>');
+let tr = '';
+for (let i = 0; i < 15; i++) tr += '<rect x="' + (8 + i * 54) + '" y="700" width="34" height="36" rx="4" fill="#543e20"/>';
+tr += '<rect x="0" y="706" width="800" height="7" fill="#c0ccd2"/><rect x="0" y="724" width="800" height="7" fill="#c0ccd2"/>';
+b.add(tr);
+// gantry silhouette
+b.add('<g fill="#46302a"><rect x="96" y="470" width="13" height="226"/><rect x="690" y="470" width="13" height="226"/><rect x="88" y="458" width="622" height="14" rx="5"/></g>');
+b.add('<circle cx="240" cy="492" r="6.4" fill="#57c46a"/><circle cx="560" cy="492" r="6.4" fill="#e5484d"/>');
+// long train: loco + five containers
+b.add('<g><path d="M24 690 L24 580 Q24 556 48 556 L76 556 L76 690 Z" fill="#93381f"/><rect x="76" y="592" width="104" height="98" rx="11" fill="#c94f2e"/><circle cx="118" cy="576" r="17" fill="#93381f"/><rect x="110" y="532" width="16" height="28" fill="#5e2f22"/><rect x="88" y="566" width="26" height="22" rx="5" fill="#ffe9ae" stroke="#93381f" stroke-width="3.4"/><rect x="20" y="678" width="164" height="13" rx="5" fill="#5e2f22"/><circle cx="52" cy="700" r="20" fill="#2c2226"/><circle cx="140" cy="700" r="20" fill="#2c2226"/><path d="M60 540 Q110 500 190 508" stroke="#ffe3c2" stroke-width="9" fill="none" opacity="0.6" stroke-linecap="round"/></g>');
+const cont = (x, col, ink) => '<g><rect x="' + x + '" y="586" width="118" height="102" rx="8" fill="' + col + '" stroke="' + ink + '" stroke-width="3.6"/>' + [0.2, 0.42, 0.64, 0.86].map(t => '<path d="M' + (x + 118 * t) + ' 590 L' + (x + 118 * t) + ' 684" stroke="' + ink + '" stroke-width="3" opacity="0.5"/>').join('') + '<circle cx="' + (x + 28) + '" cy="700" r="16" fill="#2c2226"/><circle cx="' + (x + 90) + '" cy="700" r="16" fill="#2c2226"/></g>';
+b.add(cont(196, '#1b7f86', '#0d4a50') + cont(322, '#f5b82e', '#a8741a') + cont(448, '#7a3b8f', '#4c2560') + cont(574, '#3f8fd2', '#1d5c96') + cont(700, '#e8572a', '#93381f'));
+// river sparkle at the foot
+b.add('<rect x="0" y="1010" width="800" height="190" fill="' + sea + '"/>');
+for (let i = 0; i < 60; i++) b.add('<path d="M' + b.rr(8, 760).toFixed(0) + ' ' + b.rr(1030, 1180).toFixed(0) + ' q11 -5 22 0" stroke="' + (b.R() < 0.45 ? '#ffd98a' : '#e8b7c2') + '" stroke-width="2.8" fill="none" opacity="' + b.rr(0.35, 0.8).toFixed(2) + '"/>');
+b.add('<g><path d="M96 1096 L188 1096 L176 1116 L108 1116 Z" fill="#46302a"/><rect x="126" y="1074" width="34" height="22" rx="5" fill="#5e2f22"/><rect x="140" y="1058" width="8" height="17" fill="#46302a"/><circle cx="144" cy="1052" r="4.6" fill="#ffd98a"/></g>');
+b.grass(14, (x, y) => y > 780 && y < 1000);
+b.grain(400); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 971-980 · OLD TOWN GATE (L980) — the frozen fountain rink:
+// an ice rink ringed round the town fountain, penguins and
+// ducks in scarves gliding, snow falling, lantern light.
+// ================================================================
+function scene971() {
+const b = new Scene(971980, 'f971');
+b.duskSky('#2c2a55', '#563a6e', '#9a5a78', 668, 146);
+b.add('<g fill="#3a2a55"><path d="M8 486 L8 402 L100 402 L100 486 Z"/><path d="M-2 406 L54 368 L110 406 Z"/><path d="M646 486 L646 394 L752 394 L752 486 Z"/><path d="M634 398 L699 356 L764 398 Z"/></g>');
+b.add('<g fill="#fdf6ec"><path d="M-2 406 L54 368 L110 406 L94 408 L54 380 L14 408 Z"/><path d="M634 398 L699 356 L764 398 L748 400 L699 368 L650 400 Z"/></g>');
+b.add('<rect x="36" y="430" width="15" height="19" rx="3.4" fill="#ffd98a" opacity="0.92"/><rect x="676" y="424" width="15" height="19" rx="3.4" fill="#ffd98a" opacity="0.9"/>');
+// snowfield
+b.add('<rect x="0" y="452" width="800" height="748" fill="#dfe8f5"/>');
+for (let i = 0; i < 36; i++) b.add('<ellipse cx="' + b.rr(20, 780).toFixed(0) + '" cy="' + b.rr(500, 1180).toFixed(0) + '" rx="' + b.rr(40, 120).toFixed(0) + '" ry="' + b.rr(9, 24).toFixed(0) + '" fill="#ffffff" opacity="' + b.rr(0.3, 0.65).toFixed(2) + '"/>');
+let spk9 = '';
+for (let i = 0; i < 820; i++) spk9 += '<circle cx="' + b.rr(6, 794).toFixed(0) + '" cy="' + b.rr(466, 1190).toFixed(0) + '" r="' + b.rr(0.9, 2.4).toFixed(1) + '" fill="' + (b.R() < 0.55 ? '#ffffff' : '#b9d2ee') + '" opacity="' + b.rr(0.25, 0.6).toFixed(2) + '"/>';
+b.add(spk9);
+// a snowman and snowy firs keep the quiet band behind the rink company
+const fir7 = (x, y, s) => '<g><path d="M' + x + ' ' + (y - 62 * s) + ' L' + (x + 25 * s) + ' ' + (y - 16 * s) + ' L' + (x + 11 * s) + ' ' + (y - 16 * s) + ' L' + (x + 30 * s) + ' ' + (y + 20 * s) + ' L' + (x - 30 * s) + ' ' + (y + 20 * s) + ' L' + (x - 11 * s) + ' ' + (y - 16 * s) + ' L' + (x - 25 * s) + ' ' + (y - 16 * s) + ' Z" fill="#2e6b46"/><path d="M' + x + ' ' + (y - 62 * s) + ' L' + (x + 25 * s) + ' ' + (y - 16 * s) + ' L' + (x + 11 * s) + ' ' + (y - 16 * s) + ' L' + (x + 30 * s) + ' ' + (y + 20 * s) + ' L' + (x - 30 * s) + ' ' + (y + 20 * s) + ' L' + (x - 11 * s) + ' ' + (y - 16 * s) + ' L' + (x - 25 * s) + ' ' + (y - 16 * s) + ' Z" fill="#ffffff" opacity="0.30"/><rect x="' + (x - 4 * s) + '" y="' + (y + 20 * s) + '" width="' + (8 * s) + '" height="' + (12 * s) + '" fill="#5d4126"/></g>';
+b.add(fir7(648, 592, 1.15) + fir7(720, 636, 0.9) + fir7(64, 646, 0.95));
+b.add('<g><ellipse cx="150" cy="664" rx="56" ry="9" fill="#c9d8ec" opacity="0.9"/><circle cx="150" cy="642" r="24" fill="#ffffff"/><circle cx="150" cy="604" r="19" fill="#ffffff"/><circle cx="150" cy="574" r="14.5" fill="#ffffff"/><path d="M133 586 Q150 595 167 586 L167 597 Q150 605 133 597 Z" fill="#e5484d"/><path d="M163 594 L176 616 L166 619 L156 600 Z" fill="#e5484d"/><circle cx="145" cy="570" r="2.4" fill="#2b2b33"/><circle cx="155" cy="570" r="2.4" fill="#2b2b33"/><path d="M156 577 L167 580 L156 583 Z" fill="#e8762a"/><circle cx="150" cy="600" r="2.5" fill="#2b2b33"/><circle cx="150" cy="613" r="2.5" fill="#2b2b33"/><circle cx="150" cy="636" r="2.5" fill="#2b2b33"/><path d="M137 604 L112 588 M163 604 L188 590" stroke="#7d5027" stroke-width="4.2" stroke-linecap="round" fill="none"/></g>');
+// the rink: a great ice ellipse
+b.add('<ellipse cx="400" cy="880" rx="330" ry="215" fill="#bcd8f2"/>');
+b.add('<ellipse cx="400" cy="872" rx="330" ry="215" fill="#d6ebfc"/>');
+let skate = '';
+for (let i = 0; i < 60; i++) { const x = b.rr(120, 680), y = b.rr(720, 1060); skate += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' q26 10 52 2" stroke="#ffffff" stroke-width="2.6" fill="none" opacity="0.65"/>'; }
+b.add(skate);
+// fountain, frozen mid-spray (ice sculpture heart)
+b.add('<ellipse cx="400" cy="906" rx="86" ry="19" fill="#a8c8ec"/>');
+b.add('<path d="M372 902 L380 812 L420 812 L428 902 Z" fill="#647d9e" stroke="#4a5f7c" stroke-width="3"/>');
+b.add('<path d="M400 812 Q356 762 372 724 Q384 696 400 716 Q416 696 428 724 Q444 762 400 812 Z" fill="#a5d3f7" stroke="#ffffff" stroke-width="3.4"/>');
+b.add('<path d="M400 812 Q372 776 380 744" stroke="#ffffff" stroke-width="5" fill="none" opacity="0.8"/>');
+// skating penguins (scarved) + ducks
+const peng = (x, y, s, scarf) => '<g><ellipse cx="' + x + '" cy="' + y + '" rx="' + (21 * s) + '" ry="' + (27 * s) + '" fill="#2e3440"/><ellipse cx="' + x + '" cy="' + (y + 6 * s) + '" rx="' + (12.4 * s) + '" ry="' + (17 * s) + '" fill="#fdf6ec"/><circle cx="' + (x - 5 * s) + '" cy="' + (y - 12 * s) + '" r="' + (2.4 * s) + '" fill="#fdf6ec"/><circle cx="' + (x + 5 * s) + '" cy="' + (y - 12 * s) + '" r="' + (2.4 * s) + '" fill="#fdf6ec"/><path d="M' + (x - 4 * s) + ' ' + (y - 5 * s) + ' L' + (x + 4 * s) + ' ' + (y - 5 * s) + ' L' + x + ' ' + (y + 1 * s) + ' Z" fill="#f9a53e"/><path d="M' + (x - 21 * s) + ' ' + (y - 2 * s) + ' Q' + (x - 34 * s) + ' ' + (y - 14 * s) + ' ' + (x - 30 * s) + ' ' + (y - 24 * s) + ' M' + (x + 21 * s) + ' ' + (y - 2 * s) + ' Q' + (x + 34 * s) + ' ' + (y - 14 * s) + ' ' + (x + 30 * s) + ' ' + (y - 24 * s) + '" stroke="#2e3440" stroke-width="' + (6 * s) + '" fill="none" stroke-linecap="round"/><path d="M' + (x - 13 * s) + ' ' + (y + 28 * s) + ' L' + (x - 4 * s) + ' ' + (y + 28 * s) + ' M' + (x + 4 * s) + ' ' + (y + 28 * s) + ' L' + (x + 13 * s) + ' ' + (y + 28 * s) + '" stroke="#8fa5ae" stroke-width="' + (3.4 * s) + '" stroke-linecap="round"/><path d="M' + (x - 14 * s) + ' ' + (y - 18 * s) + ' Q' + x + ' ' + (y - 11 * s) + ' ' + (x + 14 * s) + ' ' + (y - 18 * s) + ' L' + (x + 14 * s) + ' ' + (y - 10 * s) + ' Q' + x + ' ' + (y - 3 * s) + ' ' + (x - 14 * s) + ' ' + (y - 10 * s) + ' Z" fill="' + scarf + '"/></g>';
+b.add(peng(216, 830, 1.05, '#e5484d') + peng(586, 856, 0.92, '#1b7f86') + peng(310, 990, 0.8, '#f5b82e') + peng(520, 1006, 0.72, '#e5484d'));
+const duck = (x, y, s, scarf) => '<g><ellipse cx="' + x + '" cy="' + y + '" rx="' + (20 * s) + '" ry="' + (13 * s) + '" fill="#fdf6ec"/><circle cx="' + (x + 16 * s) + '" cy="' + (y - 10 * s) + '" r="' + (9 * s) + '" fill="#fdf6ec"/><circle cx="' + (x + 18 * s) + '" cy="' + (y - 12 * s) + '" r="' + (1.9 * s) + '" fill="#2e1f0e"/><path d="M' + (x + 23 * s) + ' ' + (y - 9 * s) + ' L' + (x + 31 * s) + ' ' + (y - 6 * s) + ' L' + (x + 23 * s) + ' ' + (y - 3 * s) + ' Z" fill="#f9a53e"/><path d="M' + (x - 18 * s) + ' ' + (y - 4 * s) + ' L' + (x - 28 * s) + ' ' + (y - 12 * s) + '" stroke="#e8e0cc" stroke-width="' + (4.4 * s) + '" stroke-linecap="round"/><path d="M' + (x + 8 * s) + ' ' + (y - 16 * s) + ' Q' + (x + 16 * s) + ' ' + (y - 12 * s) + ' ' + (x + 24 * s) + ' ' + (y - 15 * s) + ' L' + (x + 23 * s) + ' ' + (y - 8 * s) + ' Q' + (x + 15 * s) + ' ' + (y - 5 * s) + ' ' + (x + 8 * s) + ' ' + (y - 9 * s) + ' Z" fill="' + scarf + '"/></g>';
+b.add(duck(528, 796, 0.95, '#3f8fd2') + duck(150, 950, 0.8, '#e5484d'));
+b.add(b.lampPost(96, 800, 1.15, true) + b.lampPost(704, 800, 1.15, true));
+b.add(b.bunting(96, 668, 704, 668, 10, ['#e5484d', '#ffd21f', '#3f8fd2', '#f97b9e'], 56));
+let sf = '';
+for (let i = 0; i < 200; i++) sf += '<circle cx="' + b.rr(4, 796).toFixed(0) + '" cy="' + b.rr(10, 1150).toFixed(0) + '" r="' + b.rr(1.6, 3.8).toFixed(1) + '" fill="#ffffff" opacity="' + b.rr(0.35, 0.85).toFixed(2) + '"/>';
+b.add(sf);
+b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 981-990 · SPLITWORKS GATE (L990) — the festival of engines:
+// three plump locos front-on under a bunting gantry (teal,
+// plum, coral), lamps lit, petal confetti, the whole yard
+// dressed for the last celebration before the finale.
+// ================================================================
+function scene981() {
+const b = new Scene(981990, 'f981');
+const brass = b.lin('brass', [[0, '#f6cd7d'], [0.55, '#e79a3c'], [1, '#c06f1d']], 0.45);
+const winG = b.lin('win', [[0, '#ffe9ae'], [1, '#f5b82e']]);
+b.sky('#fff0bd', '#f9c168', '#f2a83e', 400, 188, 90, '#ffedb8');
+b.add('<g fill="#8a6238"><path d="M24 478 L24 392 L110 362 L196 392 L196 478 Z"/><path d="M12 398 L110 354 L208 398 L194 412 L110 372 L26 412 Z" fill="#75512c"/><rect x="640" y="398" width="19" height="80"/><rect x="636" y="388" width="27" height="13" rx="3"/></g>');
+for (let i = 0; i < 5; i++) b.add('<circle cx="' + (655 + i * 6) + '" cy="' + (372 - i * 17) + '" r="' + (6 + i * 2.4) + '" fill="#fff3d0" opacity="' + (0.46 - i * 0.05) + '"/>');
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 780);
+b.track(148, 60, 13); b.track(400, 68, 14); b.track(652, 60, 13);
+// gantry dressed with bunting + lamps
+b.add('<g fill="#37474e"><rect x="66" y="470" width="14" height="200"/><rect x="720" y="470" width="14" height="200"/><rect x="58" y="456" width="684" height="15" rx="5"/></g>');
+b.add(b.bunting(80, 478, 720, 478, 12, ['#e5484d', '#ffd21f', '#1b7f86', '#e8572a'], 52));
+for (const hx of [148, 400, 652]) { b.add('<circle cx="' + hx + '" cy="500" r="16" fill="#ffd98a" opacity="0.4"/><circle cx="' + hx + '" cy="500" r="8" fill="#fff3cf"/>'); }
+// three locos front-on
+const loco = (cx, body, dark, light) => {
+let s = '<ellipse cx="' + cx + '" cy="986" rx="118" ry="20" fill="#3d2c16" opacity="0.3"/>';
+s += '<rect x="' + (cx - 15) + '" y="560" width="30" height="42" rx="6" fill="' + dark + '"/>';
+s += '<path d="M' + (cx - 24) + ' 612 L' + (cx + 24) + ' 612 L' + (cx + 17) + ' 642 L' + (cx - 17) + ' 642 Z" fill="' + brass + '"/>';
+s += '<path d="M' + (cx - 78) + ' 726 L' + (cx - 78) + ' 668 Q' + (cx - 78) + ' 640 ' + (cx - 50) + ' 640 L' + (cx + 50) + ' 640 Q' + (cx + 78) + ' 640 ' + (cx + 78) + ' 668 L' + (cx + 78) + ' 726 Z" fill="' + dark + '"/>';
+s += '<rect x="' + (cx - 56) + '" y="656" width="112" height="40" rx="9" fill="' + winG + '" stroke="' + dark + '" stroke-width="4.2"/>';
+s += '<path d="M' + (cx - 92) + ' 950 L' + (cx - 92) + ' 726 L' + (cx + 92) + ' 726 L' + (cx + 92) + ' 950 Q' + (cx + 92) + ' 966 ' + (cx + 76) + ' 966 L' + (cx - 76) + ' 966 Q' + (cx - 92) + ' 966 ' + (cx - 92) + ' 950 Z" fill="' + body + '"/>';
+s += '<circle cx="' + cx + '" cy="830" r="56" fill="' + dark + '"/><circle cx="' + cx + '" cy="830" r="38" fill="' + light + '"/>';
+for (let rvt = 0; rvt < 8; rvt++) { const a = rvt / 8 * Math.PI * 2; s += '<circle cx="' + (cx + 47 * Math.cos(a)).toFixed(0) + '" cy="' + (830 + 47 * Math.sin(a)).toFixed(0) + '" r="3.6" fill="' + dark + '"/>'; }
+s += '<circle cx="' + cx + '" cy="806" r="12.4" fill="#fff8e2" stroke="#c06f1d" stroke-width="3.4"/>';
+s += '<path d="M' + (cx - 92) + ' 944 L' + (cx + 92) + ' 944" stroke="#e5484d" stroke-width="14"/>';
+for (const bx of [cx - 62, cx + 62]) s += '<circle cx="' + bx + '" cy="944" r="10.4" fill="#c0ccd2" stroke="#66757c" stroke-width="3"/>';
+s += '<path d="M' + (cx - 60) + ' 566 Q' + (cx - 30) + ' 528 ' + (cx + 16) + ' 534" stroke="#fff3d0" stroke-width="8" fill="none" opacity="0.5" stroke-linecap="round"/>';
+return s;
+};
+b.add(loco(148, '#14666b', '#0d4a50', '#1b7f86') + loco(400, '#7a3b8f', '#4c2560', '#9a5bb0') + loco(652, '#d95f43', '#93381f', '#f97b4a'));
+// foreground: crates, a buoy nod to the Ferry, petal confetti
+b.add(b.crate(56, 1040, 80, '#a9743f', '#5d3a1a') + b.barrel(668, 1052, 50, '#8a5a2e', '#543e20'));
+b.add('<g><circle cx="400" cy="1076" r="19" fill="#e5484d"/><rect x="382" y="1071" width="36" height="9" fill="#fdf3da"/><path d="M400 1044 L400 1058" stroke="#37474e" stroke-width="4.4"/></g>');
+let cf = '';
+for (let i = 0; i < 60; i++) { const x = b.rr(16, 784), y = b.rr(500, 1150), a = b.rr(0, 180); cf += '<path d="M0 -8 Q5 0 0 8 Q-5 0 0 -8 Z" fill="' + ['#e5484d', '#ffd21f', '#f97b9e', '#e8572a'][(b.R() * 4) | 0] + '" opacity="' + b.rr(0.5, 0.9).toFixed(2) + '" transform="translate(' + x.toFixed(0) + ' ' + y.toFixed(0) + ') rotate(' + a.toFixed(0) + ')"/>'; }
+b.add(cf);
+b.grass(16, (x, y) => y > 1000);
+b.grain(430); b.vignette();
+return b.svg();
+}
+
+// ================================================================
+// 991-1000 · THE FINALE (L1000) — the journey's end: a great
+// golden trophy on a stepped plinth at golden dusk, red carpet
+// running to the viewer, petal confetti in the air, and the
+// whole journey nodding from the skyline — castle hill, a tiny
+// train on its viaduct, the harbour and ferry, market stalls
+// at the edges. One hero, everything else in support.
+// ================================================================
+function scene991() {
+const b = new Scene(991000, 'f991');
+const gold = b.lin('gold', [[0, '#ffeeb0'], [0.35, '#f9cd5e'], [0.7, '#eda62e'], [1, '#c97a1a']], 0.25);
+const goldD = b.lin('goldD', [[0, '#f9cd5e'], [1, '#b96f16']], 0.3);
+const sea = b.lin('sea', [[0, '#7ec3e8'], [0.55, '#3f8fd2'], [1, '#1673b8']]);
+const glow = b.rad('fglow', [[0, '#fff3cf', 0.9], [1, '#fff3cf', 0]]);
+b.sky('#fff0bd', '#f9c168', '#f2a83e', 400, 208, 96, '#ffedb8');
+b.add('<circle cx="400" cy="640" r="330" fill="' + glow + '"/>');
+// skyline collage: castle hill left, viaduct + tiny train centre, harbour right
+b.add('<path d="M0 486 Q120 396 260 440 L260 486 Z" fill="#8f7ba0"/>');
+b.add('<g fill="#7a3b8f"><rect x="66" y="368" width="30" height="66"/><rect x="118" y="348" width="36" height="86"/><rect x="170" y="368" width="30" height="66"/><path d="M60 372 L81 344 L102 372 Z M110 352 L136 320 L162 352 Z M164 372 L185 344 L206 372 Z" fill="#4c2560"/><rect x="128" y="392" width="14" height="24" rx="6" fill="#2e1f0e"/></g>');
+b.add('<path d="M114 322 L136 300 L136 330" fill="none" stroke="#4c2560" stroke-width="3.4"/><path d="M136 300 L162 308 L136 318 Z" fill="#e5484d"/>');
+b.add('<g fill="#8a6238"><rect x="300" y="428" width="16" height="58"/><rect x="484" y="428" width="16" height="58"/><path d="M292 428 Q400 396 508 428 L508 442 Q400 412 292 442 Z"/></g>');
+b.add('<g><rect x="346" y="382" width="74" height="32" rx="8" fill="#1b7f86"/><rect x="388" y="362" width="30" height="24" rx="6" fill="#1b7f86"/><rect x="356" y="364" width="12" height="20" rx="4" fill="#0d4a50"/><circle cx="376" cy="376" r="7.4" fill="#ffd98a"/><rect x="428" y="388" width="50" height="26" rx="6" fill="#e8762a"/><circle cx="364" cy="420" r="8" fill="#2c3438"/><circle cx="390" cy="420" r="8" fill="#2c3438"/><circle cx="442" cy="420" r="8" fill="#2c3438"/><circle cx="466" cy="420" r="8" fill="#2c3438"/></g>');
+b.add('<rect x="560" y="430" width="240" height="58" fill="' + sea + '"/>');
+b.add('<g><path d="M636 430 L724 430 L714 448 L646 448 Z" fill="#c94f2e"/><rect x="656" y="410" width="48" height="20" rx="5" fill="#fdf3da"/><rect x="676" y="394" width="9" height="17" fill="#37474e"/></g>');
+b.add('<path d="M580 430 L580 372" stroke="#5d4630" stroke-width="5"/><path d="M584 376 L616 424 L584 424 Z" fill="#fdf3da"/>');
+for (let i = 0; i < 20; i++) b.add('<path d="M' + b.rr(566, 786).toFixed(0) + ' ' + b.rr(440, 480).toFixed(0) + ' q9 -4 18 0" stroke="#eaf7ff" stroke-width="2.4" fill="none" opacity="0.65"/>');
+// square ground + carpet
+b.ground('#9a7c52', '#86694a', '#6b4f30', ['#5d4630', '#a5875f', '#c2a878', '#4e3823'], 420);
+b.cobbles(540, '#a08b62', '#8f7752', '#5d4630');
+b.add('<path d="M330 1200 L368 830 L432 830 L470 1200 Z" fill="#c22e4e"/>');
+b.add('<path d="M330 1200 L368 830 L380 830 L348 1200 Z" fill="#a82440"/>');
+b.add('<path d="M470 1200 L432 830 L420 830 L452 1200 Z" fill="#a82440"/>');
+for (let i = 0; i < 7; i++) { const y = 880 + i * 48, w = 76 + i * 7; b.add('<path d="M' + (400 - w / 2) + ' ' + y + ' L' + (400 + w / 2) + ' ' + y + '" stroke="#eda62e" stroke-width="3.4" opacity="0.7"/>'); }
+// plinth: three steps
+b.add('<rect x="252" y="792" width="296" height="34" rx="8" fill="#8f7ba0"/>');
+b.add('<rect x="276" y="760" width="248" height="34" rx="8" fill="#a08bb8"/>');
+b.add('<rect x="302" y="728" width="196" height="34" rx="8" fill="#8f7ba0"/>');
+// THE TROPHY
+b.add('<path d="M316 560 Q316 700 400 706 Q484 700 484 560 L484 540 L316 540 Z" fill="' + gold + '" stroke="#a86a12" stroke-width="5"/>');
+b.add('<path d="M316 566 Q238 560 240 632 Q242 692 330 690" fill="none" stroke="' + goldD + '" stroke-width="21" stroke-linecap="round"/>');
+b.add('<path d="M484 566 Q562 560 560 632 Q558 692 470 690" fill="none" stroke="' + goldD + '" stroke-width="21" stroke-linecap="round"/>');
+b.add('<ellipse cx="400" cy="540" rx="86" ry="15" fill="#ffeeb0" stroke="#a86a12" stroke-width="4.4"/>');
+b.add('<path d="M340 570 Q336 660 372 690" stroke="#fff6d8" stroke-width="13" fill="none" opacity="0.55" stroke-linecap="round"/>');
+b.add('<path d="M400 592 L409 614 L432 615 L414 629 L420 651 L400 638 L380 651 L386 629 L368 615 L391 614 Z" fill="#c22e4e" stroke="#8f1f36" stroke-width="2.6"/>');
+b.add('<rect x="382" y="704" width="36" height="26" fill="' + goldD + '"/>');
+b.add('<path d="M352 730 L448 730 L440 762 L360 762 Z" fill="' + gold + '" stroke="#a86a12" stroke-width="4"/>');
+// sparkles around the cup
+let spk = '';
+for (const s4 of [[286, 520], [516, 500], [262, 640], [540, 626], [400, 452], [330, 470], [474, 462]]) {
+spk += '<path d="M' + s4[0] + ' ' + (s4[1] - 15) + ' L' + (s4[0] + 4) + ' ' + (s4[1] - 4) + ' L' + (s4[0] + 15) + ' ' + s4[1] + ' L' + (s4[0] + 4) + ' ' + (s4[1] + 4) + ' L' + s4[0] + ' ' + (s4[1] + 15) + ' L' + (s4[0] - 4) + ' ' + (s4[1] + 4) + ' L' + (s4[0] - 15) + ' ' + s4[1] + ' L' + (s4[0] - 4) + ' ' + (s4[1] - 4) + ' Z" fill="#fff6d8"/>';
+}
+for (let i = 0; i < 26; i++) spk += '<circle cx="' + b.rr(180, 620).toFixed(0) + '" cy="' + b.rr(430, 720).toFixed(0) + '" r="' + b.rr(1.8, 3.6).toFixed(1) + '" fill="#fff6d8" opacity="' + b.rr(0.4, 0.9).toFixed(2) + '"/>';
+b.add(spk);
+// bunting + lanterns + market stalls at the edges
+b.add(b.bunting(40, 520, 330, 470, 6, ['#e5484d', '#ffd21f', '#1b7f86'], 44) + b.bunting(470, 470, 760, 520, 6, ['#ffd21f', '#e5484d', '#1b7f86'], 44));
+b.add(b.lampPost(120, 900, 1.25, true) + b.lampPost(680, 900, 1.25, true));
+const stall = (x, col) => '<g><rect x="' + x + '" y="972" width="128" height="11" rx="5" fill="#5d3a1a"/><path d="M' + x + ' 972 L' + (x + 64) + ' 920 L' + (x + 128) + ' 972 Z" fill="' + col + '"/><rect x="' + (x + 9) + '" y="984" width="110" height="58" rx="7" fill="#6e4525"/></g>';
+b.add(stall(36, '#e5484d') + stall(636, '#1b7f86'));
+b.add(b.pumpkin(84, 1058, 19, '#e8762a') + b.pumpkin(690, 1058, 19, '#e8762a'));
+// petal confetti in the air and on the carpet
+let cf = '';
+for (let i = 0; i < 80; i++) { const x = b.rr(16, 784), y = b.rr(430, 1160), a = b.rr(0, 180); cf += '<path d="M0 -8 Q5 0 0 8 Q-5 0 0 -8 Z" fill="' + ['#e5484d', '#ffd21f', '#f97b9e', '#e8572a'][(b.R() * 4) | 0] + '" opacity="' + b.rr(0.45, 0.9).toFixed(2) + '" transform="translate(' + x.toFixed(0) + ' ' + y.toFixed(0) + ') rotate(' + a.toFixed(0) + ')"/>'; }
+b.add(cf);
+b.grain(380); b.vignette();
+return b.svg();
+}
+M['mural-701-710']=scene701().svg;
+M['mural-711-720']=scene711().svg;
+M['mural-721-730']=scene721().svg;
+M['mural-731-740']=scene731().svg;
+M['mural-741-750']=scene741().svg;
+M['mural-751-760']=scene751().svg;
+M['mural-761-770']=scene761().svg;
+M['mural-771-780']=scene771().svg;
+M['mural-781-790']=scene781().svg;
+M['mural-791-800']=scene791().svg;
+M['mural-801-810']=scene801().svg;
+M['mural-811-820']=scene811().svg;
+M['mural-821-830']=scene821().svg;
+M['mural-831-840']=scene831().svg;
+M['mural-841-850']=scene841().svg;
+M['mural-851-860']=scene851().svg;
+M['mural-861-870']=scene861().svg;
+M['mural-871-880']=scene871().svg;
+M['mural-881-890']=scene881().svg;
+M['mural-891-900']=scene891().svg;
+M['mural-901-910']=scene901().svg;
+M['mural-911-920']=scene911().svg;
+M['mural-921-930']=scene921().svg;
+M['mural-931-940']=scene931().svg;
+M['mural-941-950']=scene941().svg;
+M['mural-951-960']=scene951().svg;
+M['mural-961-970']=scene961().svg;
+M['mural-971-980']=scene971().svg;
+M['mural-981-990']=scene981().svg;
+M['mural-991-1000']=scene991().svg;
+})();
  return M;
 })();
 // Graffiti conversion table, blocks 1-300 (Workstream A prep, Dec 29, 2026;
@@ -6884,4 +8679,4 @@ M['mural-691-700']=scene691().svg;
 // strip = exact top-level SVG elements removed at paint build (background
 // layers only; subjects untouched); fit = largest-component bbox of the
 // stripped scene at 1200x1800, the contain-fit source box.
-const FLOOR_GRAFFITI={"mural-1-10":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a1sky)\"/>","<rect x=\"0\" y=\"400\" width=\"800\" height=\"800\" fill=\"url(#a1grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[10,493,1192,1388]},"mural-11-20":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a2sky)\"/>","<rect x=\"0\" y=\"392\" width=\"800\" height=\"808\" fill=\"url(#a2grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,702,1199,1799]},"mural-21-30":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"440\" fill=\"url(#a3sky)\"/>","<rect x=\"0\" y=\"440\" width=\"800\" height=\"760\" fill=\"url(#a3grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,483,1199,1504]},"mural-31-40":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a4sky)\"/>","<rect x=\"0\" y=\"440\" width=\"800\" height=\"760\" fill=\"url(#a4grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,522,1199,1799]},"mural-41-50":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a5sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a5grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,477,1199,1799]},"mural-51-60":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a6sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a6grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[1,249,1199,1787]},"mural-61-70":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a7sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a7grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[111,522,1088,1519]},"mural-71-80":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a8sky)\"/>","<rect x=\"0\" y=\"400\" width=\"800\" height=\"800\" fill=\"url(#a8grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[3,1015,1199,1799]},"splitworks":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"490\" fill=\"url(#sky)\"/>","<rect x=\"0\" y=\"462\" width=\"800\" height=\"738\" fill=\"url(#ground)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,205,1199,1799]},"mural-91-100":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"460\" fill=\"url(#a9sky)\"/>","<rect x=\"0\" y=\"430\" width=\"800\" height=\"770\" fill=\"url(#a9grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,1193,1199,1799]},"mural-101-110":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"470\" fill=\"url(#m110sky)\"/>","<rect x=\"0\" y=\"446\" width=\"800\" height=\"754\" fill=\"url(#m110gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m110vig)\"/>"],"fit":[0,435,1199,1799]},"mural-111-120":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#m120sky)\"/>","<rect x=\"0\" y=\"424\" width=\"800\" height=\"776\" fill=\"url(#m120gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m120vig)\"/>"],"fit":[7,61,864,1064]},"mural-121-130":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"460\" fill=\"url(#m130sky)\"/>","<rect x=\"0\" y=\"436\" width=\"800\" height=\"764\" fill=\"url(#m130gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m130vig)\"/>"],"fit":[30,141,1199,1730]},"mural-131-140":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"440\" fill=\"url(#m140sky)\"/>","<rect x=\"0\" y=\"430\" width=\"800\" height=\"770\" fill=\"url(#m140gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m140vig)\"/>"],"fit":[44,891,947,1371]},"mural-141-150":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"730\" fill=\"url(#m150sky)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m150vig)\"/>"],"fit":[0,183,1199,1799]},"mural-151-160":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"470\" fill=\"url(#m160sky)\"/>","<rect x=\"0\" y=\"462\" width=\"800\" height=\"738\" fill=\"url(#m160gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m160vig)\"/>"],"fit":[17,320,1199,1604]},"mural-161-170":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"860\" fill=\"#a05a38\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"860\" fill=\"#7a3c1e\" opacity=\"0.18\"/>","<rect x=\"0\" y=\"860\" width=\"800\" height=\"340\" fill=\"#5d5148\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m170vig)\"/>"],"fit":[0,0,1199,1538]},"mural-171-180":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"560\" fill=\"url(#m180sky)\"/>","<rect x=\"0\" y=\"520\" width=\"800\" height=\"560\" fill=\"url(#m180gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m180vig)\"/>"],"fit":[0,222,1199,995]},"mural-181-190":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#m190sky)\"/>","<path d=\"M0 430 L800 430 L800 1200 L0 1200 Z\" fill=\"#6a5638\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m190vig)\"/>"],"fit":[0,357,1199,1799]},"mural-191-200":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"560\" fill=\"url(#m200sky)\"/>","<rect x=\"0\" y=\"656\" width=\"800\" height=\"424\" fill=\"url(#m200gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m200vig)\"/>"],"fit":[0,191,1199,1799]},"mural-201-210":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,711,1199,1799]},"mural-211-220":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#bsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#bgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#bvig)\"/>"],"fit":[0,727,1199,1650]},"mural-221-230":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#csky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#cgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#cvig)\"/>"],"fit":[0,204,1199,1609]},"mural-231-240":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#dsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#dgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#dvig)\"/>"],"fit":[0,816,1199,1755]},"mural-241-250":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#esky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#egnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#evig)\"/>"],"fit":[0,462,1199,1799]},"mural-251-260":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#fsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#fgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#fvig)\"/>"],"fit":[0,465,1199,1214]},"mural-261-270":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#gsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#gsnow)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#gvig)\"/>"],"fit":[0,711,1199,1799]},"mural-271-280":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#hsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#hgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#hvig)\"/>"],"fit":[65,725,1121,1670]},"mural-281-290":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#isky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#ignd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#ivig)\"/>"],"fit":[13,480,1196,1799]},"mural-291-300":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#jsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#jgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#jvig)\"/>"],"fit":[0,198,1199,1352]},"mural-301-310":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[82,480,874,1799]},"mural-311-320":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,513,1199,1614]},"mural-321-330":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,438,1199,1799]},"mural-331-340":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,922,1199,1582]},"mural-341-350":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,477,1199,1799]},"mural-351-360":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,570,1199,1799]},"mural-361-370":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[353,722,1192,1776]},"mural-371-380":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[106,507,1164,1391]},"mural-381-390":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,528,1199,1101]},"mural-391-400":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,625,1199,1367]},"mural-401-410":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[74,778,1121,1563]},"mural-411-420":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,461,1199,1417]},"mural-421-430":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,635,1199,1799]},"mural-431-440":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,817,1199,1799]},"mural-441-450":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[252,887,1152,1488]},"mural-451-460":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,813,1199,1595]},"mural-461-470":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[85,397,1114,1799]},"mural-471-480":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,537,1199,1574]},"mural-481-490":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[212,794,1141,1799]},"mural-491-500":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"592\" fill=\"url(#asky)\"/>","<path d=\"M0 640 L800 640 L800 1200 L0 1200 Z\" fill=\"#3a6f8c\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,309,1199,1799]},"mural-501-510":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,711,1199,1799]},"mural-511-520":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,561,1199,1522]},"mural-521-530":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,773,1199,1544]},"mural-531-540":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,89,1199,839]},"mural-541-550":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,477,1162,1799]},"mural-551-560":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,486,1199,765]},"mural-561-570":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[255,630,1150,1799]},"mural-571-580":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,559,1199,813]},"mural-581-590":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,486,1154,1799]},"mural-591-600":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[59,561,1199,1548]},"mural-601-610":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"486\" width=\"800\" height=\"396\" fill=\"url(#astone)\"/>","<rect x=\"0\" y=\"882\" width=\"800\" height=\"318\" fill=\"url(#awater)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,125,1199,1337]},"mural-611-620":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[16,626,1199,1721]},"mural-621-630":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"700\" width=\"800\" height=\"500\" fill=\"url(#awater)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,421,1199,1799]},"mural-631-640":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[69,1081,1099,1595]},"mural-641-650":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,477,1199,1799]},"mural-651-660":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,791,1199,1174]},"mural-661-670":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"690\" width=\"800\" height=\"510\" fill=\"url(#awater)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,468,1199,1333]},"mural-671-680":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,500,1199,854]},"mural-681-690":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"700\" width=\"800\" height=\"500\" fill=\"#2e3a63\"/>","<rect x=\"0\" y=\"700\" width=\"800\" height=\"500\" fill=\"url(#aWaterD)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,366,1199,1094]},"mural-691-700":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,516,1199,1748]}};
+const FLOOR_GRAFFITI={"mural-1-10":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a1sky)\"/>","<rect x=\"0\" y=\"400\" width=\"800\" height=\"800\" fill=\"url(#a1grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[10,493,1192,1388]},"mural-11-20":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a2sky)\"/>","<rect x=\"0\" y=\"392\" width=\"800\" height=\"808\" fill=\"url(#a2grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,702,1199,1799]},"mural-21-30":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"440\" fill=\"url(#a3sky)\"/>","<rect x=\"0\" y=\"440\" width=\"800\" height=\"760\" fill=\"url(#a3grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,483,1199,1504]},"mural-31-40":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a4sky)\"/>","<rect x=\"0\" y=\"440\" width=\"800\" height=\"760\" fill=\"url(#a4grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,522,1199,1799]},"mural-41-50":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a5sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a5grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,477,1199,1799]},"mural-51-60":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a6sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a6grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[1,249,1199,1787]},"mural-61-70":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a7sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a7grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[111,522,1088,1519]},"mural-71-80":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a8sky)\"/>","<rect x=\"0\" y=\"400\" width=\"800\" height=\"800\" fill=\"url(#a8grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[3,1015,1199,1799]},"splitworks":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"490\" fill=\"url(#sky)\"/>","<rect x=\"0\" y=\"462\" width=\"800\" height=\"738\" fill=\"url(#ground)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,205,1199,1799]},"mural-91-100":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"460\" fill=\"url(#a9sky)\"/>","<rect x=\"0\" y=\"430\" width=\"800\" height=\"770\" fill=\"url(#a9grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,1193,1199,1799]},"mural-101-110":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"470\" fill=\"url(#m110sky)\"/>","<rect x=\"0\" y=\"446\" width=\"800\" height=\"754\" fill=\"url(#m110gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m110vig)\"/>"],"fit":[0,435,1199,1799]},"mural-111-120":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#m120sky)\"/>","<rect x=\"0\" y=\"424\" width=\"800\" height=\"776\" fill=\"url(#m120gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m120vig)\"/>"],"fit":[7,61,864,1064]},"mural-121-130":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"460\" fill=\"url(#m130sky)\"/>","<rect x=\"0\" y=\"436\" width=\"800\" height=\"764\" fill=\"url(#m130gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m130vig)\"/>"],"fit":[30,141,1199,1730]},"mural-131-140":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"440\" fill=\"url(#m140sky)\"/>","<rect x=\"0\" y=\"430\" width=\"800\" height=\"770\" fill=\"url(#m140gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m140vig)\"/>"],"fit":[44,891,947,1371]},"mural-141-150":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"730\" fill=\"url(#m150sky)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m150vig)\"/>"],"fit":[0,183,1199,1799]},"mural-151-160":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"470\" fill=\"url(#m160sky)\"/>","<rect x=\"0\" y=\"462\" width=\"800\" height=\"738\" fill=\"url(#m160gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m160vig)\"/>"],"fit":[17,320,1199,1604]},"mural-161-170":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"860\" fill=\"#a05a38\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"860\" fill=\"#7a3c1e\" opacity=\"0.18\"/>","<rect x=\"0\" y=\"860\" width=\"800\" height=\"340\" fill=\"#5d5148\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m170vig)\"/>"],"fit":[0,0,1199,1538]},"mural-171-180":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"560\" fill=\"url(#m180sky)\"/>","<rect x=\"0\" y=\"520\" width=\"800\" height=\"560\" fill=\"url(#m180gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m180vig)\"/>"],"fit":[0,222,1199,995]},"mural-181-190":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#m190sky)\"/>","<path d=\"M0 430 L800 430 L800 1200 L0 1200 Z\" fill=\"#6a5638\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m190vig)\"/>"],"fit":[0,357,1199,1799]},"mural-191-200":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"560\" fill=\"url(#m200sky)\"/>","<rect x=\"0\" y=\"656\" width=\"800\" height=\"424\" fill=\"url(#m200gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m200vig)\"/>"],"fit":[0,191,1199,1799]},"mural-201-210":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,711,1199,1799]},"mural-211-220":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#bsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#bgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#bvig)\"/>"],"fit":[0,727,1199,1650]},"mural-221-230":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#csky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#cgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#cvig)\"/>"],"fit":[0,204,1199,1609]},"mural-231-240":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#dsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#dgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#dvig)\"/>"],"fit":[0,816,1199,1755]},"mural-241-250":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#esky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#egnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#evig)\"/>"],"fit":[0,462,1199,1799]},"mural-251-260":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#fsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#fgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#fvig)\"/>"],"fit":[0,465,1199,1214]},"mural-261-270":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#gsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#gsnow)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#gvig)\"/>"],"fit":[0,711,1199,1799]},"mural-271-280":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#hsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#hgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#hvig)\"/>"],"fit":[65,725,1121,1670]},"mural-281-290":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#isky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#ignd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#ivig)\"/>"],"fit":[13,480,1196,1799]},"mural-291-300":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#jsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#jgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#jvig)\"/>"],"fit":[0,198,1199,1352]},"mural-301-310":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[82,480,874,1799]},"mural-311-320":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,513,1199,1614]},"mural-321-330":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,438,1199,1799]},"mural-331-340":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,922,1199,1582]},"mural-341-350":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,477,1199,1799]},"mural-351-360":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,570,1199,1799]},"mural-361-370":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[353,722,1192,1776]},"mural-371-380":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[106,507,1164,1391]},"mural-381-390":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,528,1199,1101]},"mural-391-400":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,625,1199,1367]},"mural-401-410":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[74,778,1121,1563]},"mural-411-420":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,461,1199,1417]},"mural-421-430":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,635,1199,1799]},"mural-431-440":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,817,1199,1799]},"mural-441-450":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[252,887,1152,1488]},"mural-451-460":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,813,1199,1595]},"mural-461-470":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[85,397,1114,1799]},"mural-471-480":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,537,1199,1574]},"mural-481-490":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[212,794,1141,1799]},"mural-491-500":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"592\" fill=\"url(#asky)\"/>","<path d=\"M0 640 L800 640 L800 1200 L0 1200 Z\" fill=\"#3a6f8c\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,309,1199,1799]},"mural-501-510":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,711,1199,1799]},"mural-511-520":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,561,1199,1522]},"mural-521-530":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,773,1199,1544]},"mural-531-540":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,89,1199,839]},"mural-541-550":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,477,1162,1799]},"mural-551-560":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,486,1199,765]},"mural-561-570":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[255,630,1150,1799]},"mural-571-580":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,559,1199,813]},"mural-581-590":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,486,1154,1799]},"mural-591-600":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[59,561,1199,1548]},"mural-601-610":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"486\" width=\"800\" height=\"396\" fill=\"url(#astone)\"/>","<rect x=\"0\" y=\"882\" width=\"800\" height=\"318\" fill=\"url(#awater)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,125,1199,1337]},"mural-611-620":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[16,626,1199,1721]},"mural-621-630":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"700\" width=\"800\" height=\"500\" fill=\"url(#awater)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,421,1199,1799]},"mural-631-640":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[69,1081,1099,1595]},"mural-641-650":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,477,1199,1799]},"mural-651-660":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,791,1199,1174]},"mural-661-670":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"690\" width=\"800\" height=\"510\" fill=\"url(#awater)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,468,1199,1333]},"mural-671-680":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,500,1199,854]},"mural-681-690":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"700\" width=\"800\" height=\"500\" fill=\"#2e3a63\"/>","<rect x=\"0\" y=\"700\" width=\"800\" height=\"500\" fill=\"url(#aWaterD)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,366,1199,1094]},"mural-691-700":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,516,1199,1748]},"mural-701-710":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f701sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f701gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f701vig)\"/>"],"fit":[3,189,1192,1799]},"mural-711-720":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f711sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f711gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f711vig)\"/>"],"fit":[0,1470,1199,1799]},"mural-721-730":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f721sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f721gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f721vig)\"/>"],"fit":[0,510,1199,1799]},"mural-731-740":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f731sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f731gnd)\"/>","<rect x=\"0\" y=\"840\" width=\"800\" height=\"360\" fill=\"#463650\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f731vig)\"/>"],"fit":[0,3,1199,1799]},"mural-741-750":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f741sky)\"/>","<rect x=\"0\" y=\"480\" width=\"800\" height=\"720\" fill=\"url(#f741sea)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f741vig)\"/>"],"fit":[126,549,987,1649]},"mural-751-760":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f751sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f751gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f751vig)\"/>"],"fit":[0,495,1199,1502]},"mural-761-770":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f761sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f761gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f761vig)\"/>"],"fit":[0,711,1199,1799]},"mural-771-780":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f771sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"#e9eef7\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f771vig)\"/>"],"fit":[0,699,1199,1443]},"mural-781-790":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f781sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f781gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f781vig)\"/>"],"fit":[367,711,832,1799]},"mural-791-800":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f791sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f791gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f791vig)\"/>"],"fit":[25,156,556,767]},"mural-801-810":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f801sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f801gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f801vig)\"/>"],"fit":[126,513,1199,1799]},"mural-811-820":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f811sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f811gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f811vig)\"/>"],"fit":[0,486,1199,829]},"mural-821-830":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f821sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f821gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f821vig)\"/>"],"fit":[0,1018,1199,1411]},"mural-831-840":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f831sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f831gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f831vig)\"/>"],"fit":[126,150,1073,733]},"mural-841-850":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f841sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f841gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f841vig)\"/>"],"fit":[347,477,903,1799]},"mural-851-860":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f851sky)\"/>","<rect x=\"0\" y=\"470\" width=\"800\" height=\"730\" fill=\"#33244e\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f851vig)\"/>"],"fit":[0,555,1199,1598]},"mural-861-870":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f861sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f861gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f861vig)\"/>"],"fit":[0,711,1199,1799]},"mural-871-880":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f871sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f871gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f871vig)\"/>"],"fit":[283,1251,1199,1639]},"mural-881-890":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f881sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f881gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f881vig)\"/>"],"fit":[42,376,1153,1799]},"mural-891-900":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f891sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f891gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f891vig)\"/>"],"fit":[0,132,1199,1644]},"mural-901-910":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f901sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f901gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f901vig)\"/>"],"fit":[0,558,1199,1799]},"mural-911-920":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f911sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f911gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f911vig)\"/>"],"fit":[255,831,1016,1508]},"mural-921-930":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f921sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f921gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f921vig)\"/>"],"fit":[13,711,813,1799]},"mural-931-940":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f931sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f931gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f931vig)\"/>"],"fit":[60,959,1199,1640]},"mural-941-950":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f941sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f941gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f941vig)\"/>"],"fit":[72,144,1127,728]},"mural-951-960":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f951sky)\"/>","<rect x=\"0\" y=\"470\" width=\"800\" height=\"730\" fill=\"#241a40\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f951vig)\"/>"],"fit":[0,375,1199,1799]},"mural-961-970":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f961sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f961gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f961vig)\"/>"],"fit":[0,537,1199,1157]},"mural-971-980":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f971sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"#dfe8f5\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f971vig)\"/>"],"fit":[0,839,1199,1656]},"mural-981-990":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f981sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f981gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f981vig)\"/>"],"fit":[18,531,1153,1799]},"mural-991-1000":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#f991sky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#f991gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#f991vig)\"/>"],"fit":[59,543,1159,1799]}};
