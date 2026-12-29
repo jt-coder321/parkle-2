@@ -5665,7 +5665,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8eaccb</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 1589d1</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6015,7 +6015,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='8eaccb';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='1589d1';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6168,7 +6168,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 8eaccb';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 1589d1';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -6636,7 +6636,8 @@ function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.fra
 // Keeping the scenes out of index.html holds the game page under the
 // push-size ceiling as more waves are wired (Dec 29, 2026).
 // The Android app's built-in copy embeds only index.html, so murals.js
-// can be ABSENT there: every reference to FLOOR_MURALS in p_floor.js is
+// can be ABSENT there: every reference to FLOOR_MURALS (and to the
+// FLOOR_GRAFFITI table at the end of this file) in p_floor.js is
 // guarded (typeof check) and the game falls back to the icon/filler
 // floor art, exactly what un-muralled blocks paint today. Nothing in
 // this file may be referenced unguarded from the game script.
@@ -10002,6 +10003,12 @@ M['mural-291-300']=scene291().svg;
 })();
  return M;
 })();
+// Graffiti conversion table, blocks 1-300 (Workstream A prep, Dec 29, 2026;
+// mural-161-170 wall strip + fit recomputed per J's decision, same method).
+// strip = exact top-level SVG elements removed at paint build (background
+// layers only; subjects untouched); fit = largest-component bbox of the
+// stripped scene at 1200x1800, the contain-fit source box.
+const FLOOR_GRAFFITI={"mural-1-10":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a1sky)\"/>","<rect x=\"0\" y=\"400\" width=\"800\" height=\"800\" fill=\"url(#a1grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[10,493,1192,1388]},"mural-11-20":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a2sky)\"/>","<rect x=\"0\" y=\"392\" width=\"800\" height=\"808\" fill=\"url(#a2grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,702,1199,1799]},"mural-21-30":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"440\" fill=\"url(#a3sky)\"/>","<rect x=\"0\" y=\"440\" width=\"800\" height=\"760\" fill=\"url(#a3grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,483,1199,1504]},"mural-31-40":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a4sky)\"/>","<rect x=\"0\" y=\"440\" width=\"800\" height=\"760\" fill=\"url(#a4grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,522,1199,1799]},"mural-41-50":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a5sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a5grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,477,1199,1799]},"mural-51-60":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a6sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a6grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[1,249,1199,1787]},"mural-61-70":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#a7sky)\"/>","<rect x=\"0\" y=\"420\" width=\"800\" height=\"780\" fill=\"url(#a7grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[111,522,1088,1519]},"mural-71-80":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"420\" fill=\"url(#a8sky)\"/>","<rect x=\"0\" y=\"400\" width=\"800\" height=\"800\" fill=\"url(#a8grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[3,1015,1199,1799]},"splitworks":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"490\" fill=\"url(#sky)\"/>","<rect x=\"0\" y=\"462\" width=\"800\" height=\"738\" fill=\"url(#ground)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,205,1199,1799]},"mural-91-100":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"460\" fill=\"url(#a9sky)\"/>","<rect x=\"0\" y=\"430\" width=\"800\" height=\"770\" fill=\"url(#a9grn)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#vig)\"/>"],"fit":[0,1193,1199,1799]},"mural-101-110":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"470\" fill=\"url(#m110sky)\"/>","<rect x=\"0\" y=\"446\" width=\"800\" height=\"754\" fill=\"url(#m110gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m110vig)\"/>"],"fit":[0,435,1199,1799]},"mural-111-120":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#m120sky)\"/>","<rect x=\"0\" y=\"424\" width=\"800\" height=\"776\" fill=\"url(#m120gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m120vig)\"/>"],"fit":[7,61,864,1064]},"mural-121-130":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"460\" fill=\"url(#m130sky)\"/>","<rect x=\"0\" y=\"436\" width=\"800\" height=\"764\" fill=\"url(#m130gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m130vig)\"/>"],"fit":[30,141,1199,1730]},"mural-131-140":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"440\" fill=\"url(#m140sky)\"/>","<rect x=\"0\" y=\"430\" width=\"800\" height=\"770\" fill=\"url(#m140gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m140vig)\"/>"],"fit":[44,891,947,1371]},"mural-141-150":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"730\" fill=\"url(#m150sky)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m150vig)\"/>"],"fit":[0,183,1199,1799]},"mural-151-160":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"470\" fill=\"url(#m160sky)\"/>","<rect x=\"0\" y=\"462\" width=\"800\" height=\"738\" fill=\"url(#m160gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m160vig)\"/>"],"fit":[17,320,1199,1604]},"mural-161-170":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"860\" fill=\"#a05a38\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"860\" fill=\"#7a3c1e\" opacity=\"0.18\"/>","<rect x=\"0\" y=\"860\" width=\"800\" height=\"340\" fill=\"#5d5148\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m170vig)\"/>"],"fit":[0,0,1199,1538]},"mural-171-180":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"560\" fill=\"url(#m180sky)\"/>","<rect x=\"0\" y=\"520\" width=\"800\" height=\"560\" fill=\"url(#m180gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m180vig)\"/>"],"fit":[0,222,1199,995]},"mural-181-190":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"430\" fill=\"url(#m190sky)\"/>","<path d=\"M0 430 L800 430 L800 1200 L0 1200 Z\" fill=\"#6a5638\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m190vig)\"/>"],"fit":[0,357,1199,1799]},"mural-191-200":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"560\" fill=\"url(#m200sky)\"/>","<rect x=\"0\" y=\"656\" width=\"800\" height=\"424\" fill=\"url(#m200gnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#m200vig)\"/>"],"fit":[0,191,1199,1799]},"mural-201-210":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#asky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#agnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#avig)\"/>"],"fit":[0,711,1199,1799]},"mural-211-220":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#bsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#bgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#bvig)\"/>"],"fit":[0,727,1199,1650]},"mural-221-230":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#csky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#cgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#cvig)\"/>"],"fit":[0,204,1199,1609]},"mural-231-240":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#dsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#dgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#dvig)\"/>"],"fit":[0,816,1199,1755]},"mural-241-250":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#esky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#egnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#evig)\"/>"],"fit":[0,462,1199,1799]},"mural-251-260":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#fsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#fgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#fvig)\"/>"],"fit":[0,465,1199,1214]},"mural-261-270":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#gsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#gsnow)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#gvig)\"/>"],"fit":[0,711,1199,1799]},"mural-271-280":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#hsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#hgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#hvig)\"/>"],"fit":[65,725,1121,1670]},"mural-281-290":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#isky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#ignd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#ivig)\"/>"],"fit":[13,480,1196,1799]},"mural-291-300":{"strip":["<rect x=\"0\" y=\"0\" width=\"800\" height=\"480\" fill=\"url(#jsky)\"/>","<rect x=\"0\" y=\"452\" width=\"800\" height=\"748\" fill=\"url(#jgnd)\"/>","<rect x=\"0\" y=\"0\" width=\"800\" height=\"1200\" fill=\"url(#jvig)\"/>"],"fit":[0,198,1199,1352]}};
 
 // ===== floor designs: painted art on the lot floor, revealed as cars clear =====
 // Purely aesthetic (J, Dec 28, 2026: "no impact to the game"). Guarantees:
@@ -15857,14 +15864,41 @@ function floorBuildMuralPaint(key,img){
  for(let i=0;i<1760;i++){g.fillStyle='rgba(255,252,240,'+(0.03+r()*0.05)+')';g.beginPath();g.arc(r()*W,r()*H,1.2+r()*3.6,0,7);g.fill()}
  FLOOR_MURAL_PAINTS[key]=cv;
 }
+// Graffiti conversion (J, Dec 29, 2026): scenes listed in FLOOR_GRAFFITI
+// (module table) paint WITHOUT their background layers (sky/ground/
+// vignette fills), at 45% alpha, contain-fit on the main subject (see
+// floorPaintBg) — the subjects sit on the lot pavement like spray paint
+// instead of a pasted-on picture. The strip elements are exact
+// substrings of the generated scene, verified byte-exact against the
+// prep set; if any element ever fails to match, the scene stays on the
+// legacy full-scene paint rather than painting half-stripped.
+const FLOOR_GRAFFITI_OK={};
+function floorGraffitiFor(key){
+ if(typeof FLOOR_GRAFFITI==='undefined')return null;
+ const e=FLOOR_GRAFFITI[key];
+ return(e&&e.fit&&e.strip)?e:null;
+}
+function floorMuralSvg(key){
+ const raw=FLOOR_MURALS[key];
+ const ge=floorGraffitiFor(key);
+ if(!ge)return{svg:raw,graffiti:false};
+ let svg=raw;
+ for(const chunk of ge.strip){
+  if(svg.indexOf(chunk)<0)return{svg:raw,graffiti:false};
+  svg=svg.replace(chunk,'');
+ }
+ return{svg:svg,graffiti:true};
+}
 (function floorMuralInit(){
  try{
   if(typeof document==='undefined'||typeof Image==='undefined')return;
   if(typeof FLOOR_MURALS==='undefined')return; // module absent: fallback art only
   for(const key of Object.keys(FLOOR_MURALS)){
+   const ms=floorMuralSvg(key);
+   if(ms.graffiti)FLOOR_GRAFFITI_OK[key]=true;
    const img=new Image();
    img.onload=()=>{try{floorBuildMuralPaint(key,img);try{bg=null;nextBg=null}catch(e){}}catch(e){}};
-   img.src='data:image/svg+xml;utf8,'+encodeURIComponent(FLOOR_MURALS[key]);
+   img.src='data:image/svg+xml;utf8,'+encodeURIComponent(ms.svg);
   }
  }catch(e){}
 })();
@@ -15894,13 +15928,31 @@ function floorPaintBg(g){
     const mx0=L.rx0,mx1=L.rx1,my0=L.ry0,my1=visBot;
     if(mx1-mx0>=80&&my1-my0>=80){
      g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
-     g.globalAlpha=0.66;
-     // cover-fit: fill the lot rect, crop the overflow symmetrically;
-     // never stretch (see the block-murals section comment above)
-     const mw=mcv.width,mh=mcv.height,la=(mx1-mx0)/(my1-my0);
-     let sw=mw,sh=mh,sx=0,sy=0;
-     if(la>mw/mh){sh=mw/la;sy=(mh-sh)/2}else{sw=mh*la;sx=(mw-sw)/2}
-     g.drawImage(mcv,sx,sy,sw,sh,mx0,my0,mx1-mx0,my1-my0);
+     const ge=FLOOR_GRAFFITI_OK[mk]?floorGraffitiFor(mk):null;
+     if(ge){
+      // Graffiti paint (J, Dec 29, 2026): the scene's background layers
+      // were stripped at build, so only the subjects paint, straight
+      // onto the lot pavement, at the shared 45% alpha. Contain-fit:
+      // the main subject's prep-measured bbox (ge.fit, in paint-canvas
+      // pixels) lands inside the lot with a margin of 2.5% of the lot's
+      // smaller side, so no main subject is ever clipped; loose scatter
+      // outside the bbox may run to the lot edges, as sprayed paint
+      // would. Same booster-bar clamp as every mural (my1 above).
+      const bx0=ge.fit[0],by0=ge.fit[1],bw=ge.fit[2]-ge.fit[0]+1,bh=ge.fit[3]-ge.fit[1]+1;
+      const lotW=mx1-mx0,lotH=my1-my0,mgn=0.025*Math.min(lotW,lotH);
+      const sc=Math.min((lotW-2*mgn)/bw,(lotH-2*mgn)/bh);
+      const dx=mx0+(lotW-bw*sc)/2-bx0*sc,dy=my0+(lotH-bh*sc)/2-by0*sc;
+      g.globalAlpha=0.45;
+      g.drawImage(mcv,dx,dy,mcv.width*sc,mcv.height*sc);
+     }else{
+      g.globalAlpha=0.66;
+      // cover-fit: fill the lot rect, crop the overflow symmetrically;
+      // never stretch (see the block-murals section comment above)
+      const mw=mcv.width,mh=mcv.height,la=(mx1-mx0)/(my1-my0);
+      let sw=mw,sh=mh,sx=0,sy=0;
+      if(la>mw/mh){sh=mw/la;sy=(mh-sh)/2}else{sw=mh*la;sx=(mw-sw)/2}
+      g.drawImage(mcv,sx,sy,sw,sh,mx0,my0,mx1-mx0,my1-my0);
+     }
      g.restore();
     }
     return;
