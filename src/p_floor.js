@@ -5803,6 +5803,12 @@ function floorFor(n){
 // The Splitworks mural (block 8, levels 81-90) is the piece J approved
 // from the preview on Dec 28, 2026: a 1,467-element rail-yard scene,
 // ported byte-identically from the approved preview module.
+// Waves A-C (this PR) add the other 29 murals of levels 1-300, ported
+// byte-identically from murals-wave-a/b/c.js. The same PR also fixes
+// the mural clip in floorPaintBg to J's three rules of Dec 28, 2026:
+// full fill of the whole lot rect (no inset band), cover-fit with no
+// distortion, and no mural paint under the booster bar (bottom
+// clamped to the visible board bottom, re-measured at paint time).
 const FLOOR_MURALS=(function(){
  const M={};
  M.splitworks=(function(){
@@ -9692,7 +9698,18 @@ function floorPaintBg(g){
   if(mk){
    const mcv=FLOOR_MURAL_PAINTS[mk];
    if(mcv){
-    const mx0=L.rx0+6,mx1=L.rx1-6,my0=L.ry0+6,my1=L.ry1-6;
+    // J's mural rules (Dec 28, 2026, binding on every mural PR):
+    // (1) FULL FILL: the scene paints the whole lot rect, edge to edge
+    //     (the old +6 inset left a plain band of lot at every edge);
+    // (2) NO DISTORTION: cover-fit only (the drawImage crop below);
+    // (3) BUTTONS ON TOP: no mural paint under or behind the booster
+    //     bar. The bottom is clamped at paint time to the visible
+    //     board bottom, re-measured from the real DOM bar exactly as
+    //     layout() measures it, not just the fitted lot rect.
+    let visBot=L.ry1;
+    if(L.boardBot!=null&&L.boardBot<visBot)visBot=L.boardBot;
+    try{const br=$('bar').getBoundingClientRect();let bh=100/s;if(br&&br.height>100)bh=br.height/s;const vb=LH-bh-4;if(vb<visBot)visBot=vb}catch(e){}
+    const mx0=L.rx0,mx1=L.rx1,my0=L.ry0,my1=visBot;
     if(mx1-mx0>=80&&my1-my0>=80){
      g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
      g.globalAlpha=0.66;
