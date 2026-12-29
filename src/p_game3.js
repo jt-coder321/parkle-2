@@ -509,22 +509,6 @@ function render(){
   ctx.font='52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('😤',bx,by-62+Math.sin(time*12)*2);ctx.font='26px sans-serif';ctx.fillText('🔥',bx-38,by-48);ctx.fillText('🔥',bx+38,by-48);
   ctx.fillStyle='rgba(60,0,0,.35)';rr(bx-150,by-24,300,52,14);ctx.fill();ctx.fillStyle='#e8392e';rr(bx-150,by-28,300,52,14);ctx.fill();ctx.fillStyle='#ff6b5a';rr(bx-146,by-26,292,18,10);ctx.fill();
   ctx.font='700 30px Fredoka,Nunito,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#8a1410';ctx.strokeText('🔥 HARD',bx,by);ctx.fillStyle='#fff';ctx.fillText('🔥 HARD',bx,by);ctx.restore()}
- // Finale/Gate intro: bunting banner, readable in a second, never blocks play
- for(const f of fx)if(f.k==='finale'){const t=f.t/f.life,xl=-ox/s,xr=400+ox/s,still=reduced||save.fx===false;
-  const al=t<.08?t/.08:t>.82?(1-t)/.18:1;ctx.save();ctx.globalAlpha=al;
-  const dst=lv?districtStyleFor(lv.n):null,A=dst?dst.accent:'#c22e2e',B=dst?dst.accent2:'#ffd21f';
-  const bx=still?200:t<.16?lerp(xl-240,200,(t/.16)*(2-t/.16)):t>.84?lerp(200,xr+240,((t-.84)/.16)**2):200,by=L.boardTop+64;
-  ctx.strokeStyle='rgba(20,24,40,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx-150,by-44);ctx.quadraticCurveTo(bx,by-24,bx+150,by-44);ctx.stroke();
-  for(let i=0;i<9;i++){const tt=i/8,x=bx-150+300*tt,y=by-44+40*tt*(1-tt)+2;ctx.fillStyle=[A,B,'#ffd21f','#ff8ac2'][i%4];
-   ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y);ctx.lineTo(x,y+15);ctx.closePath();ctx.fill()}
-  ctx.fillStyle='rgba(20,24,40,.32)';rr(bx-110,by-16,220,42,15);ctx.fill();
-  ctx.fillStyle=f.gate?'#8a5a00':'#c22e2e';rr(bx-110,by-20,220,42,15);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.22)';rr(bx-104,by-18,208,14,7);ctx.fill();
-  ctx.strokeStyle='#fff';ctx.lineWidth=2.6;rr(bx-110,by-20,220,42,15);ctx.stroke();
-  let fs=23;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif';
-  while(ctx.measureText(f.label).width>292&&fs>13){fs--;ctx.font='700 '+fs+'px Fredoka,Nunito,sans-serif'}
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle='#fff';ctx.fillText(f.label,bx,by+3);ctx.restore()}
  // first-level hint + solver-valid relief hint
  if(hintBus>=0&&state==='play'&&buses[hintBus]){const b=buses[hintBus];let[cx,cy]=busCenter(b);cx+=(b.jx||0);cy+=(b.jy||0);const bob=motionStill()?0:Math.sin(time*5)*5;
   const reliefHint=typeof reliefRun!=='undefined'&&reliefRun.hintId===hintBus;
