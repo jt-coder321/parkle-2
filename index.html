@@ -1152,7 +1152,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='8fbf4d';window.__p2build=__P2_BUILD;
+const __P2_BUILD='a58d6c';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -6831,7 +6831,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8fbf4d</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build a58d6c</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -7181,7 +7181,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='8fbf4d';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='a58d6c';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7334,7 +7334,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 8fbf4d';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · a58d6c';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -13587,7 +13587,7 @@ function floorFor(n){
 // guards every use: no module means the block keeps the icon/filler
 // floor art, exactly as un-muralled blocks do.
 // Block index -> mural key. Block b covers levels 10b+1 .. 10b+10.
-const FLOOR_MURAL_BLOCKS={0:'mural-1-10',1:'mural-11-20',2:'mural-21-30',3:'mural-31-40',4:'mural-41-50',5:'mural-51-60',6:'mural-61-70',7:'mural-71-80',8:'splitworks',9:'mural-91-100',10:'mural-101-110',11:'mural-111-120',12:'mural-121-130',13:'mural-131-140',14:'mural-141-150',15:'mural-151-160',16:'mural-161-170',17:'mural-171-180',18:'mural-181-190',19:'mural-191-200',20:'mural-201-210',21:'mural-211-220',22:'mural-221-230',23:'mural-231-240',24:'mural-241-250',25:'mural-251-260',26:'mural-261-270',27:'mural-271-280',28:'mural-281-290',29:'mural-291-300',30:"mural-301-310",31:"mural-311-320",32:"mural-321-330",33:"mural-331-340",34:"mural-341-350",35:"mural-351-360",36:"mural-361-370",37:"mural-371-380",38:"mural-381-390",39:"mural-391-400",40:"mural-401-410",41:"mural-411-420",42:"mural-421-430",43:"mural-431-440",44:"mural-441-450",45:"mural-451-460",46:"mural-461-470",47:"mural-471-480",48:"mural-481-490",49:"mural-491-500",50:"mural-501-510",51:"mural-511-520",52:"mural-521-530",53:"mural-531-540",54:"mural-541-550",55:"mural-551-560",56:"mural-561-570",57:"mural-571-580",58:"mural-581-590",59:"mural-591-600",60:"mural-601-610",61:"mural-611-620",62:"mural-621-630",63:"mural-631-640",64:"mural-641-650",65:"mural-651-660",66:"mural-661-670",67:"mural-671-680",68:"mural-681-690",69:"mural-691-700"};
+const FLOOR_MURAL_BLOCKS={0:'mural-1-10',1:'mural-11-20',2:'mural-21-30',3:'mural-31-40',4:'mural-41-50',5:'mural-51-60',6:'mural-61-70',7:'mural-71-80',8:'splitworks',9:'mural-91-100',10:'mural-101-110',11:'mural-111-120',12:'mural-121-130',13:'mural-131-140',14:'mural-141-150',15:'mural-151-160',16:'mural-161-170',17:'mural-171-180',18:'mural-181-190',19:'mural-191-200',20:'mural-201-210',21:'mural-211-220',22:'mural-221-230',23:'mural-231-240',24:'mural-241-250',25:'mural-251-260',26:'mural-261-270',27:'mural-271-280',28:'mural-281-290',29:'mural-291-300',30:"mural-301-310",31:"mural-311-320",32:"mural-321-330",33:"mural-331-340",34:"mural-341-350",35:"mural-351-360",36:"mural-361-370",37:"mural-371-380",38:"mural-381-390",39:"mural-391-400",40:"mural-401-410",41:"mural-411-420",42:"mural-421-430",43:"mural-431-440",44:"mural-441-450",45:"mural-451-460",46:"mural-461-470",47:"mural-471-480",48:"mural-481-490",49:"mural-491-500",50:"mural-501-510",51:"mural-511-520",52:"mural-521-530",53:"mural-531-540",54:"mural-541-550",55:"mural-551-560",56:"mural-561-570",57:"mural-571-580",58:"mural-581-590",59:"mural-591-600",60:"mural-601-610",61:"mural-611-620",62:"mural-621-630",63:"mural-631-640",64:"mural-641-650",65:"mural-651-660",66:"mural-661-670",67:"mural-671-680",68:"mural-681-690",69:"mural-691-700",70:"mural-701-710",71:"mural-711-720",72:"mural-721-730",73:"mural-731-740",74:"mural-741-750",75:"mural-751-760",76:"mural-761-770",77:"mural-771-780",78:"mural-781-790",79:"mural-791-800",80:"mural-801-810",81:"mural-811-820",82:"mural-821-830",83:"mural-831-840",84:"mural-841-850",85:"mural-851-860",86:"mural-861-870",87:"mural-871-880",88:"mural-881-890",89:"mural-891-900",90:"mural-901-910",91:"mural-911-920",92:"mural-921-930",93:"mural-931-940",94:"mural-941-950",95:"mural-951-960",96:"mural-961-970",97:"mural-971-980",98:"mural-981-990",99:"mural-991-1000"};
 function floorMuralFor(n){
  if(!n||n<1)return null;
  const k=FLOOR_MURAL_BLOCKS[Math.floor((n-1)/10)];
