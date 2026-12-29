@@ -5791,7 +5791,11 @@ function floorFor(n){
 // fills the lot rect (a scene needs the whole floor, not the centred
 // square the icons use) with NO rotation or scale jitter (a scene sits
 // still), under the same worn-paint treatment (66% alpha, speckle and
-// scratch wear, cached background, drawn once at level load). Blocks
+// scratch wear, cached background, drawn once at level load). The scene
+// is painted COVER-FIT: scaled to fill the lot rect with the overflow
+// cropped symmetrically, never stretched, so a wide, short gate lot
+// cannot squash a portrait scene into a frieze (wave A note, Dec 28,
+// 2026); on portrait lots this matches the approved L90 preview. Blocks
 // without a mural keep the icon system exactly as before. Adding a
 // mural is a data-only append: one builder entry in FLOOR_MURALS plus
 // one line in FLOOR_MURAL_BLOCKS. Assignment is a pure function of the
@@ -6315,7 +6319,12 @@ function floorPaintBg(g){
     if(mx1-mx0>=80&&my1-my0>=80){
      g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
      g.globalAlpha=0.66;
-     g.drawImage(mcv,mx0,my0,mx1-mx0,my1-my0);
+     // cover-fit: fill the lot rect, crop the overflow symmetrically;
+     // never stretch (see the block-murals section comment above)
+     const mw=mcv.width,mh=mcv.height,la=(mx1-mx0)/(my1-my0);
+     let sw=mw,sh=mh,sx=0,sy=0;
+     if(la>mw/mh){sh=mw/la;sy=(mh-sh)/2}else{sw=mh*la;sx=(mw-sw)/2}
+     g.drawImage(mcv,sx,sy,sw,sh,mx0,my0,mx1-mx0,my1-my0);
      g.restore();
     }
     return;
