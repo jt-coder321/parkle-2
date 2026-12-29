@@ -5666,7 +5666,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 4c18d1</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build e4cb90</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6016,7 +6016,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='4c18d1';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='e4cb90';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6169,7 +6169,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 4c18d1';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · e4cb90';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -12422,7 +12422,11 @@ function floorFor(n){
 // fills the lot rect (a scene needs the whole floor, not the centred
 // square the icons use) with NO rotation or scale jitter (a scene sits
 // still), under the same worn-paint treatment (66% alpha, speckle and
-// scratch wear, cached background, drawn once at level load). Blocks
+// scratch wear, cached background, drawn once at level load). The scene
+// is painted COVER-FIT: scaled to fill the lot rect with the overflow
+// cropped symmetrically, never stretched, so a wide, short gate lot
+// cannot squash a portrait scene into a frieze (wave A note, Dec 28,
+// 2026); on portrait lots this matches the approved L90 preview. Blocks
 // without a mural keep the icon system exactly as before. Adding a
 // mural is a data-only append: one builder entry in FLOOR_MURALS plus
 // one line in FLOOR_MURAL_BLOCKS. Assignment is a pure function of the
@@ -12946,7 +12950,12 @@ function floorPaintBg(g){
     if(mx1-mx0>=80&&my1-my0>=80){
      g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
      g.globalAlpha=0.66;
-     g.drawImage(mcv,mx0,my0,mx1-mx0,my1-my0);
+     // cover-fit: fill the lot rect, crop the overflow symmetrically;
+     // never stretch (see the block-murals section comment above)
+     const mw=mcv.width,mh=mcv.height,la=(mx1-mx0)/(my1-my0);
+     let sw=mw,sh=mh,sx=0,sy=0;
+     if(la>mw/mh){sh=mw/la;sy=(mh-sh)/2}else{sw=mh*la;sx=(mw-sw)/2}
+     g.drawImage(mcv,sx,sy,sw,sh,mx0,my0,mx1-mx0,my1-my0);
      g.restore();
     }
     return;
