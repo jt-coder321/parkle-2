@@ -9231,14 +9231,25 @@ function floorPaintBg(g){
    if(mcv){
     // J's mural rules (Dec 28, 2026, binding on every mural PR):
     // (1) FULL FILL: the scene paints the whole lot rect, edge to edge
-    //     (the old +6 inset left a plain band of lot at every edge);
+    //     (the old +6 inset left a plain band of lot at every edge),
+    //     and the paved apron below the lot too (see APRON FILL below);
     // (2) NO DISTORTION: cover-fit only (the drawImage crop below);
     // (3) BUTTONS ON TOP: no mural paint under or behind the booster
     //     bar. The bottom is clamped at paint time to the visible
     //     board bottom, re-measured from the real DOM bar exactly as
     //     layout() measures it, not just the fitted lot rect.
+    // APRON FILL (J, Dec 28, 2026): the paved apron between the lot's
+    // bottom edge (L.ry1) and the board bottom (L.boardBot) is part of
+    // the same paved board; left as plain yard cream under a muralled
+    // lot it read as a gap in the painting ("why are there gaps? it
+    // should be filled"). The mural now paints the union rect, lot +
+    // apron, as ONE cover-fit painting: the painted bottom starts at
+    // the board bottom instead of the lot bottom, and the same DOM-bar
+    // re-measure still caps it, so rule (3) is untouched (the result
+    // can never reach the bar band, and never paints less than the
+    // old lot-only fill: boardBot >= ry1 by construction in fitLot).
     let visBot=L.ry1;
-    if(L.boardBot!=null&&L.boardBot<visBot)visBot=L.boardBot;
+    if(L.boardBot!=null&&L.boardBot>visBot)visBot=L.boardBot;
     try{const br=$('bar').getBoundingClientRect();let bh=100/s;if(br&&br.height>100)bh=br.height/s;const vb=LH-bh-4;if(vb<visBot)visBot=vb}catch(e){}
     const mx0=L.rx0,mx1=L.rx1,my0=L.ry0,my1=visBot;
     if(mx1-mx0>=80&&my1-my0>=80){
