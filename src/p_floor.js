@@ -18,6 +18,13 @@
 // subject, and claimed subjects are retired from the pools so they can
 // never appear anywhere else.
 //
+// Block murals layer on top of the icon system (direction change, J,
+// Dec 28, 2026, after player feedback that per-level icons were "too
+// much going on" and got ignored): a 10-level block with a mural in
+// FLOOR_MURALS paints that one scene on all 10 of its levels instead of
+// the per-level icons; blocks without a mural are untouched. See the
+// block-murals section below.
+//
 // Subject art: the canonical floor-design subjects module (Dec 28, 2026),
 // built to J's quality bar ("like the quality we made for the victory
 // screens but more simple"): layered vector illustration — a real drawn
@@ -5777,6 +5784,458 @@ function floorFor(n){
  return{key,rot:((floorHash(n^0x51ab)%100)/100-0.5)*0.09,scl:0.90+((floorHash(n^0x9e37)%100)/100)*0.12};
 }
 
+// ---------- block murals (direction change, J, Dec 28, 2026) ----------
+// One mural per 10-level block (block b = levels 10b+1 .. 10b+10, the
+// Gate level is the block's 10th), themed on the block's route. A
+// muralled block paints its scene on all 10 of its levels: the scene
+// fills the lot rect (a scene needs the whole floor, not the centred
+// square the icons use) with NO rotation or scale jitter (a scene sits
+// still), under the same worn-paint treatment (66% alpha, speckle and
+// scratch wear, cached background, drawn once at level load). Blocks
+// without a mural keep the icon system exactly as before. Adding a
+// mural is a data-only append: one builder entry in FLOOR_MURALS plus
+// one line in FLOOR_MURAL_BLOCKS. Assignment is a pure function of the
+// level number; no save fields, no mechanics interaction.
+// The Splitworks mural (block 8, levels 81-90) is the piece J approved
+// from the preview on Dec 28, 2026: a 1,467-element rail-yard scene,
+// ported byte-identically from the approved preview module.
+const FLOOR_MURALS=(function(){
+ const M={};
+ M.splitworks=(function(){
+  // ---------- helpers ----------
+  function rng(seed) { let t = seed >>> 0; return () => { t = (t * 1664525 + 1013904223) >>> 0; return t / 4294967296; }; }
+  function polar(cx, cy, r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+  function gearD(cx, cy, rTip, rRoot, teeth, rot) {
+    const pitch = Math.PI * 2 / teeth;
+    const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    let d = '';
+    for (let deg = 0; deg < 360; deg += 1) {
+      const th = deg * Math.PI / 180 + (rot || 0), ph = ((th % pitch) + pitch) % pitch / pitch;
+      const dist = Math.abs(ph - 0.5) * 2;
+      const r = rRoot + (rTip - rRoot) * (1 - sstep(0.34, 0.58, dist));
+      const p = polar(cx, cy, r, th - Math.PI / 2);
+      d += (deg === 0 ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+    }
+    return d + 'Z';
+  }
+  const R = rng(90210);
+  const rr = (a, b) => a + R() * (b - a);
+
+  // ---------- palette (signal family: accent #d98a00, accent2 #14666b) ----------
+  const INK = '#4a3418';           // warm dark outline for yard objects
+  const TEAL_D = '#0d4a50', TEAL = '#14666b', TEAL_L = '#1b7f86';
+  const BRASS_0 = '#f6cd7d', BRASS_1 = '#e79a3c', BRASS_2 = '#c06f1d', BRASS_INK = '#8f4f16';
+  const RUST_0 = '#d9754a', RUST_1 = '#c65a35', RUST_2 = '#a03e22', RUST_INK = '#6e2a14';
+  const CREAM = '#fff6df';
+
+  let S = '';
+  const add = s => { S += s; };
+
+  // ================= SKY =================
+  add('<rect x="0" y="0" width="800" height="490" fill="url(#sky)"/>');
+  // sun + halo
+  add('<circle cx="392" cy="238" r="150" fill="url(#sunGlow)"/>');
+  add('<circle cx="392" cy="238" r="98" fill="#ffedb8"/>');
+  add('<circle cx="392" cy="238" r="98" fill="none" stroke="#f6b352" stroke-width="7" opacity="0.55"/>');
+  add('<circle cx="392" cy="238" r="80" fill="#fff6d8" opacity="0.7"/>');
+  // clouds (flat-bottom puffs)
+  function cloud(cx, cy, sc, op) {
+    let g = '<g fill="#fff3d0" opacity="' + op + '">';
+    const puffs = [[-70, 6, 42], [-34, -12, 52], [14, -16, 58], [58, -2, 44], [88, 10, 30], [-2, 10, 62]];
+    for (const p of puffs) g += '<ellipse cx="' + (cx + p[0] * sc) + '" cy="' + (cy + p[1] * sc) + '" rx="' + p[2] * sc + '" ry="' + p[2] * 0.52 * sc + '"/>';
+    g += '<rect x="' + (cx - 105 * sc) + '" y="' + cy + '" width="' + 210 * sc + '" height="' + 14 * sc + '" rx="' + 7 * sc + '"/></g>';
+    return g;
+  }
+  add(cloud(140, 128, 0.82, 0.85));
+  add(cloud(648, 92, 0.66, 0.8));
+  add(cloud(700, 205, 0.5, 0.65));
+  add(cloud(96, 262, 0.55, 0.6));
+  // birds (simple double-arc silhouettes, no letters)
+  function bird(x, y, sc, op) {
+    return '<path d="M' + (x - 13 * sc) + ' ' + y + ' Q' + (x - 5 * sc) + ' ' + (y - 9 * sc) + ' ' + x + ' ' + y +
+      ' Q' + (x + 5 * sc) + ' ' + (y - 9 * sc) + ' ' + (x + 13 * sc) + ' ' + y + '" fill="none" stroke="#7a4d16" stroke-width="' + (3 * sc) + '" stroke-linecap="round" opacity="' + op + '"/>';
+  }
+  add(bird(150, 168, 1, 0.55) + bird(196, 140, 0.7, 0.45) + bird(628, 150, 0.85, 0.5) + bird(676, 122, 0.6, 0.4));
+
+  // ================= SKYLINE (silhouette band) =================
+  const SIL = '#8a6238', SIL_D = '#75512c';
+  // engine shed, left
+  add('<g fill="' + SIL + '">'
+    + '<path d="M28 470 L28 372 L150 322 L272 372 L272 470 Z"/>'
+    + '<path d="M14 378 L150 318 L286 378 L272 396 L150 344 L28 396 Z" fill="' + SIL_D + '"/>'
+    + '</g>');
+  // shed arch doorway + windows
+  add('<path d="M104 470 L104 408 A46 40 0 0 1 196 408 L196 470 Z" fill="#5d3f1f"/>');
+  add('<path d="M116 470 L116 412 A34 30 0 0 1 184 412 L184 470 Z" fill="#46300f" opacity="0.85"/>');
+  for (const wx of [52, 226]) add('<rect x="' + wx + '" y="402" width="20" height="26" rx="3" fill="#ffe9ae" opacity="0.85"/>');
+  // chimneys + smoke
+  function chimney(x, top, w) {
+    let g = '<rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + (470 - top) + '" fill="' + SIL + '"/>' +
+      '<rect x="' + (x - 4) + '" y="' + (top - 10) + '" width="' + (w + 8) + '" height="14" rx="3" fill="' + SIL_D + '"/>';
+    let sx = x + w / 2, sy = top - 22;
+    for (let i = 0; i < 6; i++) { g += '<circle cx="' + (sx + i * rr(-3, 9) + i * 5) + '" cy="' + (sy - i * 17) + '" r="' + (7 + i * 2.6) + '" fill="#fff3d0" opacity="' + (0.5 - i * 0.05) + '"/>'; }
+    return g;
+  }
+  add(chimney(306, 318, 26));
+  add(chimney(508, 288, 30));
+  // water tower, right
+  add('<g stroke="' + SIL_D + '" stroke-width="7" stroke-linecap="round">'
+    + '<path d="M600 470 L622 372"/><path d="M724 470 L702 372"/><path d="M628 470 L646 372"/><path d="M696 470 L678 372"/>'
+    + '<path d="M606 428 L718 428" stroke-width="5"/><path d="M612 452 L712 380" stroke-width="4"/><path d="M712 452 L612 380" stroke-width="4"/></g>');
+  add('<path d="M584 372 L584 316 Q584 300 600 300 L724 300 Q740 300 740 316 L740 372 Q662 388 584 372 Z" fill="' + SIL + '"/>');
+  add('<path d="M572 302 L662 258 L752 302 L736 312 L662 272 L588 312 Z" fill="' + SIL_D + '"/>');
+  add('<rect x="654" y="372" width="16" height="66" fill="' + SIL_D + '"/>');
+  add('<circle cx="662" cy="330" r="11" fill="#ffe9ae" opacity="0.9"/>');
+
+  // ================= GROUND =================
+  add('<rect x="0" y="462" width="800" height="738" fill="url(#ground)"/>');
+  // soft ground shading patches
+  for (let i = 0; i < 26; i++) {
+    add('<ellipse cx="' + rr(20, 780).toFixed(0) + '" cy="' + rr(500, 1180).toFixed(0) + '" rx="' + rr(40, 130).toFixed(0) + '" ry="' + rr(10, 30).toFixed(0) + '" fill="#5d4630" opacity="' + rr(0.05, 0.13).toFixed(2) + '"/>');
+  }
+
+  // ================= TRACKS =================
+  const VP = [400, 474];
+  function track(bx, hw, n, seedSkip) {
+    let g = '';
+    // ballast bed
+    g += '<path d="M' + (bx - hw * 1.62) + ' 1200 L' + (VP[0] - 13) + ' ' + VP[1] + ' L' + (VP[0] + 13) + ' ' + VP[1] + ' L' + (bx + hw * 1.62) + ' 1200 Z" fill="#7d6242"/>';
+    g += '<path d="M' + (bx - hw * 1.4) + ' 1200 L' + (VP[0] - 9) + ' ' + VP[1] + ' L' + (VP[0] + 9) + ' ' + VP[1] + ' L' + (bx + hw * 1.4) + ' 1200 Z" fill="#86694a"/>';
+    // sleepers
+    for (let i = 0; i < n; i++) {
+      const t = Math.pow(i / n, 1.32), y = 1200 - (1200 - VP[1]) * t;
+      const x = bx + (VP[0] - bx) * t, halfW = hw * (1 - t) + 3, hgt = Math.max(2.4, 15 * (1 - t) + 2);
+      const w = halfW * 1.52;
+      g += '<rect x="' + (x - w).toFixed(1) + '" y="' + (y - hgt / 2).toFixed(1) + '" width="' + (2 * w).toFixed(1) + '" height="' + hgt.toFixed(1) + '" rx="' + (hgt * 0.3).toFixed(1) + '" fill="#6e4f30"/>';
+      g += '<rect x="' + (x - w).toFixed(1) + '" y="' + (y - hgt / 2).toFixed(1) + '" width="' + (2 * w).toFixed(1) + '" height="' + (hgt * 0.38).toFixed(1) + '" rx="' + (hgt * 0.3).toFixed(1) + '" fill="#86643f" opacity="0.8"/>';
+    }
+    // rails (tapered quads) + top highlight
+    for (const sgn of [-1, 1]) {
+      const bxr = bx + sgn * hw, vxr = VP[0] + sgn * 5;
+      const wBot = 8.5, wTop = 1.6;
+      g += '<path d="M' + (bxr - wBot / 2) + ' 1200 L' + (bxr + wBot / 2) + ' 1200 L' + (vxr + wTop / 2) + ' ' + VP[1] + ' L' + (vxr - wTop / 2) + ' ' + VP[1] + ' Z" fill="#66757c"/>';
+      g += '<path d="M' + (bxr - wBot * 0.22) + ' 1200 L' + (bxr + wBot * 0.1) + ' 1200 L' + (vxr + wTop * 0.1) + ' ' + VP[1] + ' L' + (vxr - wTop * 0.22) + ' ' + VP[1] + ' Z" fill="#d7e3e8" opacity="0.85"/>';
+    }
+    return g;
+  }
+  add(track(52, 74, 15));
+  add(track(748, 74, 15));
+  add(track(400, 92, 17));
+  // ballast speckle texture over the beds
+  {
+    let g = '';
+    for (let i = 0; i < 750; i++) {
+      const y = 500 + Math.pow(R(), 0.8) * 690, x = rr(8, 792);
+      const cols = ['#5d4630', '#a5875f', '#c2a878', '#4e3823'];
+      g += '<ellipse cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" rx="' + rr(1.6, 5.2).toFixed(1) + '" ry="' + rr(1, 3).toFixed(1) + '" fill="' + cols[(R() * 4) | 0] + '" opacity="' + rr(0.25, 0.5).toFixed(2) + '"/>';
+    }
+    add(g);
+  }
+  // distant fence rows converging to VP (posts + one wire each side)
+  for (const sgn of [-1, 1]) {
+    let g = '', prev = null;
+    for (let i = 0; i < 7; i++) {
+      const t = i / 7, x = (sgn < 0 ? 18 : 782) + (VP[0] + sgn * 30 - (sgn < 0 ? 18 : 782)) * t;
+      const y = 486 + (VP[1] + 4 - 486) * t + 26 * (1 - t), h = 34 * (1 - t) + 7;
+      g += '<rect x="' + (x - 2.5 * (1 - t) - 1) + '" y="' + (y - h) + '" width="' + (5 * (1 - t) + 2) + '" height="' + h + '" rx="2" fill="#5d3f1f"/>';
+      if (prev) g += '<path d="M' + prev[0] + ' ' + (prev[1] - prev[2] * 0.72) + ' L' + x + ' ' + (y - h * 0.72) + '" stroke="#5d3f1f" stroke-width="2.4" opacity="0.65"/>';
+      prev = [x, y, h];
+    }
+    add(g);
+  }
+  // telegraph poles receding along the right track
+  {
+    let g = '';
+    const poles = [[668, 668, 128], [572, 556, 88], [516, 500, 58]];
+    let tops = [];
+    for (const p of poles) {
+      const [x, y, h] = p, w = h * 0.075;
+      g += '<rect x="' + (x - w / 2) + '" y="' + (y - h) + '" width="' + w + '" height="' + h + '" rx="' + w * 0.3 + '" fill="#5d3f1f"/>';
+      g += '<rect x="' + (x - h * 0.30) + '" y="' + (y - h + 6) + '" width="' + h * 0.60 + '" height="' + (h * 0.07) + '" rx="3" fill="#5d3f1f"/>';
+      g += '<circle cx="' + (x - h * 0.24) + '" cy="' + (y - h + 2) + '" r="' + (h * 0.035 + 1) + '" fill="' + CREAM + '"/>';
+      g += '<circle cx="' + (x + h * 0.24) + '" cy="' + (y - h + 2) + '" r="' + (h * 0.035 + 1) + '" fill="' + CREAM + '"/>';
+      tops.push([x - h * 0.24, y - h + 2], [x + h * 0.24, y - h + 2]);
+    }
+    for (let i = 0; i + 2 < tops.length; i += 2) {
+      for (const k of [0, 1]) {
+        const a = tops[i + k], b = tops[i + 2 + k];
+        g += '<path d="M' + a[0] + ' ' + a[1] + ' Q' + ((a[0] + b[0]) / 2) + ' ' + (Math.max(a[1], b[1]) + 13) + ' ' + b[0] + ' ' + b[1] + '" fill="none" stroke="#46300f" stroke-width="2" opacity="0.5"/>';
+      }
+    }
+    add(g);
+  }
+
+  // ================= FREIGHT WAGON (left, behind loco) =================
+  {
+    let g = '<g>';
+    g += '<path d="M52 596 L232 584 L244 700 L64 712 Z" fill="url(#wagon)"/>';   // body
+    g += '<path d="M40 592 Q146 552 252 580 L246 600 Q146 574 46 610 Z" fill="#7d5027"/>'; // tarp roof
+    for (let i = 0; i < 5; i++) { const y = 616 + i * 19; g += '<path d="M58 ' + y + ' L238 ' + (y - 11) + '" stroke="#5d3a1a" stroke-width="3" opacity="0.55"/>'; }
+    for (const x of [66, 142, 222]) g += '<path d="M' + x + ' 592 L' + (x + 8) + ' 706" stroke="#5d3a1a" stroke-width="6" opacity="0.6"/>';
+    g += '<rect x="128" y="618" width="34" height="52" rx="4" fill="none" stroke="#5d3a1a" stroke-width="4" opacity="0.7"/>';
+    g += '<circle cx="96" cy="724" r="25" fill="#33393d"/><circle cx="96" cy="724" r="10" fill="#66757c"/><circle cx="200" cy="718" r="25" fill="#33393d"/><circle cx="200" cy="718" r="10" fill="#66757c"/>';
+    g += '<rect x="58" y="700" width="180" height="10" rx="4" fill="#46300f"/>';
+    g += '</g>';
+    add(g);
+  }
+
+  // ================= SIGNAL GANTRY =================
+  {
+    let g = '<g stroke="#3c4a50" stroke-linecap="round">';
+    for (const px of [86, 714]) {
+      g += '<path d="M' + (px - 13) + ' 648 L' + (px - 10) + ' 448 M' + (px + 13) + ' 648 L' + (px + 10) + ' 448" stroke-width="8"/>';
+      for (let i = 0; i < 5; i++) {
+        const y0 = 622 - i * 36, y1 = y0 - 36;
+        g += '<path d="M' + (px - 12 + i * 0.7) + ' ' + y0 + ' L' + (px + 12 - i * 0.7) + ' ' + y1 + ' M' + (px + 12 - i * 0.7) + ' ' + y0 + ' L' + (px - 12 + i * 0.7) + ' ' + y1 + '" stroke-width="3.4" opacity="0.85"/>';
+      }
+    }
+    g += '<path d="M73 448 L727 448 M73 420 L727 420" stroke-width="8"/>';
+    for (let x = 92; x < 720; x += 36) g += '<path d="M' + x + ' 448 L' + (x + 34) + ' 420" stroke-width="3.2" opacity="0.85"/>';
+    g += '<path d="M73 462 L727 462" stroke-width="4" opacity="0.7"/>'; // walkway
+    g += '</g>';
+    // signal heads: left green lit, centre + right red lit
+    const heads = [[238, '#39d353', 2], [400, '#e5484d', 0], [562, '#e5484d', 0]];
+    for (const hd of heads) {
+      const [hx, lit, li] = hd;
+      g += '<rect x="' + (hx - 4) + '" y="448" width="8" height="16" fill="#3c4a50"/>';
+      g += '<rect x="' + (hx - 17) + '" y="462" width="34" height="70" rx="10" fill="#26333a" stroke="#141f24" stroke-width="3"/>';
+      const lampCols = ['#e5484d', '#f5b82e', '#39d353'];
+      for (let i = 0; i < 3; i++) {
+        const cy = 478 + i * 20;
+        if (i === li) g += '<circle cx="' + hx + '" cy="' + cy + '" r="13" fill="' + lampCols[i] + '" opacity="0.28"/>';
+        g += '<circle cx="' + hx + '" cy="' + cy + '" r="6.4" fill="' + (i === li ? lampCols[i] : '#10181c') + '"/>';
+        if (i === li) g += '<circle cx="' + (hx - 2) + '" cy="' + (cy - 2) + '" r="2.1" fill="#ffffff" opacity="0.85"/>';
+      }
+    }
+    add(g);
+  }
+
+  // ================= SIGNAL BOX (right) =================
+  {
+    let g = '<g>';
+    g += '<rect x="600" y="756" width="164" height="14" rx="4" fill="#5d4630"/>'; // base
+    g += '<rect x="606" y="668" width="152" height="92" fill="#e8cf9e"/>';        // lower storey
+    g += '<rect x="606" y="668" width="152" height="92" fill="none" stroke="' + INK + '" stroke-width="4"/>';
+    for (let i = 1; i < 4; i++) g += '<path d="M606 ' + (668 + i * 23) + ' L758 ' + (668 + i * 23) + '" stroke="#c8a468" stroke-width="2.4" opacity="0.6"/>';
+    g += '<rect x="596" y="576" width="172" height="98" fill="#f3e3bd" stroke="' + INK + '" stroke-width="4"/>'; // glazed upper
+    g += '<rect x="608" y="588" width="148" height="74" fill="url(#winGlow)"/>';
+    for (let i = 0; i <= 4; i++) g += '<rect x="' + (608 + i * 37) + '" y="588" width="5" height="74" fill="' + TEAL + '"/>';
+    g += '<rect x="608" y="620" width="148" height="5" fill="' + TEAL + '"/>';
+    // tiny lever silhouettes inside the glass
+    for (let i = 0; i < 4; i++) g += '<path d="M' + (626 + i * 30) + ' 660 L' + (632 + i * 30) + ' 632" stroke="#7a4d16" stroke-width="4" stroke-linecap="round"/><circle cx="' + (633 + i * 30) + '" cy="630" r="4.4" fill="#b4482e"/>';
+    g += '<path d="M586 580 L682 540 L778 580 L764 596 L682 562 L600 596 Z" fill="' + TEAL + '" stroke="' + TEAL_D + '" stroke-width="4" stroke-linejoin="round"/>'; // roof
+    g += '<rect x="672" y="520" width="20" height="30" rx="4" fill="' + TEAL_D + '"/>'; // chimney pot
+    // gear emblem on the lower-storey wall, right of the door
+    g += '<path d="' + gearD(716, 716, 16, 11.8, 8, 0.3) + '" fill="url(#brass)" stroke="' + BRASS_INK + '" stroke-width="3"/>';
+    g += '<circle cx="716" cy="716" r="5.2" fill="#e8cf9e" stroke="' + BRASS_INK + '" stroke-width="2.4"/>';
+    // door + lantern + steps (lower left of the box)
+    g += '<rect x="618" y="700" width="30" height="60" rx="4" fill="' + TEAL + '" stroke="' + TEAL_D + '" stroke-width="3"/>';
+    g += '<circle cx="642" cy="732" r="3" fill="' + BRASS_0 + '"/>';
+    g += '<circle cx="668" cy="706" r="17" fill="#ffd98a" opacity="0.3"/>';
+    g += '<rect x="660" y="696" width="16" height="21" rx="4" fill="#26333a"/><rect x="664" y="700" width="8" height="10" fill="#ffd98a"/>';
+    g += '<path d="M612 760 L652 760 L646 770 L618 770 Z" fill="#86643f"/>';
+    // notice board on two posts, blank papers (no letters)
+    g += '<rect x="540" y="748" width="7" height="42" fill="#5d3f1f"/><rect x="578" y="748" width="7" height="42" fill="#5d3f1f"/>';
+    g += '<g transform="rotate(-2 560 742)"><rect x="528" y="700" width="66" height="50" rx="5" fill="#f8efdb" stroke="' + INK + '" stroke-width="3.4"/>';
+    g += '<rect x="537" y="709" width="20" height="26" rx="2" fill="#ffffff" stroke="#cbb894" stroke-width="1.6"/>';
+    g += '<rect x="563" y="709" width="20" height="26" rx="2" fill="#fdf3da" stroke="#cbb894" stroke-width="1.6"/>';
+    g += '<rect x="550" y="716" width="7" height="7" rx="3.5" fill="' + RUST_1 + '"/></g>';
+    g += '</g>';
+    add(g);
+  }
+
+  // ================= LOCOMOTIVE (hero, front view) =================
+  {
+    let g = '<g>';
+    // ground shadow
+    g += '<ellipse cx="400" cy="1006" rx="215" ry="30" fill="#3d2c16" opacity="0.30"/>';
+    // side tanks
+    for (const sgn of [-1, 1]) {
+      const x = sgn < 0 ? 210 : 538;
+      g += '<rect x="' + x + '" y="646" width="54" height="192" rx="12" fill="url(#teal)" stroke="' + TEAL_D + '" stroke-width="5"/>';
+      g += '<rect x="' + (x + 9) + '" y="660" width="36" height="120" rx="8" fill="none" stroke="' + TEAL_D + '" stroke-width="3" opacity="0.65"/>';
+      for (let i = 0; i < 4; i++) g += '<circle cx="' + (x + 27) + '" cy="' + (672 + i * 34) + '" r="3" fill="' + TEAL_D + '" opacity="0.8"/>';
+    }
+    // wheels peeking behind the pilot
+    for (const wx of [272, 528]) {
+      g += '<circle cx="' + wx + '" cy="958" r="60" fill="#2c3438" stroke="#171d20" stroke-width="5"/>';
+      for (let i = 0; i < 8; i++) { const p = polar(wx, 958, 50, i * Math.PI / 4 + 0.2); g += '<path d="M' + wx + ' 958 L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + '" stroke="#7e8c93" stroke-width="7"/>'; }
+      g += '<circle cx="' + wx + '" cy="958" r="15" fill="#66757c" stroke="#171d20" stroke-width="4"/>';
+    }
+    // chimney + dome (behind boiler face)
+    g += '<path d="M400 560 m-34 0 a34 30 0 0 1 68 0 Z" fill="url(#brass)" stroke="' + BRASS_INK + '" stroke-width="4"/>'; // dome
+    g += '<path d="M372 512 L428 512 L420 566 L380 566 Z" fill="#20565e" stroke="#0b3238" stroke-width="5" stroke-linejoin="round"/>';
+    g += '<ellipse cx="400" cy="510" rx="36" ry="10" fill="#2c6a72" stroke="#0b3238" stroke-width="4"/>';
+    g += '<ellipse cx="400" cy="508" rx="24" ry="6" fill="#10181c"/>';
+    // boiler / smokebox front
+    g += '<circle cx="400" cy="716" r="136" fill="#2c4a52" stroke="#16323a" stroke-width="6"/>';
+    g += '<circle cx="400" cy="716" r="112" fill="url(#teal)"/>';
+    g += '<circle cx="400" cy="716" r="112" fill="none" stroke="' + TEAL_D + '" stroke-width="5"/>';
+    // door rivets
+    for (let i = 0; i < 28; i++) { const p = polar(400, 716, 122, i * Math.PI * 2 / 28); g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.4" fill="#0b3238"/><circle cx="' + (p[0] - 1).toFixed(1) + '" cy="' + (p[1] - 1).toFixed(1) + '" r="1.2" fill="#9fd8dc" opacity="0.8"/>'; }
+    // door dart + spokes
+    g += '<circle cx="400" cy="716" r="21" fill="url(#brass)" stroke="' + BRASS_INK + '" stroke-width="4"/>';
+    for (let i = 0; i < 3; i++) { const p = polar(400, 716, 44, i * Math.PI * 2 / 3 - Math.PI / 2); g += '<path d="M400 716 L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + '" stroke="' + BRASS_1 + '" stroke-width="7" stroke-linecap="round"/>'; }
+    g += '<circle cx="400" cy="716" r="9" fill="' + BRASS_2 + '" stroke="' + BRASS_INK + '" stroke-width="3"/>';
+    // hinges (right of door)
+    for (const hy of [664, 768]) g += '<rect x="496" y="' + hy + '" width="26" height="15" rx="5" fill="#20565e" stroke="#0b3238" stroke-width="3.4"/>';
+    // handrail across the door
+    g += '<path d="M302 716 L498 716" stroke="#d7e3e8" stroke-width="5" stroke-linecap="round" opacity="0.9"/>';
+    for (const hx of [302, 498]) g += '<circle cx="' + hx + '" cy="716" r="6" fill="#9fb3ba" stroke="#0b3238" stroke-width="2.6"/>';
+    // blank brass oval plate (no numbers, ever)
+    g += '<ellipse cx="400" cy="796" rx="31" ry="18" fill="url(#brass)" stroke="' + BRASS_INK + '" stroke-width="3.6"/>';
+    g += '<ellipse cx="400" cy="796" rx="22" ry="11" fill="none" stroke="' + BRASS_INK + '" stroke-width="2" opacity="0.7"/>';
+    // headlamp on top of the smokebox
+    g += '<circle cx="400" cy="586" r="46" fill="#ffd98a" opacity="0.30"/>';
+    g += '<rect x="374" y="556" width="52" height="58" rx="10" fill="url(#brass)" stroke="' + BRASS_INK + '" stroke-width="4.4"/>';
+    g += '<circle cx="400" cy="585" r="17" fill="url(#lampGlow)"/>';
+    g += '<circle cx="400" cy="585" r="17" fill="none" stroke="' + BRASS_INK + '" stroke-width="3"/>';
+    g += '<circle cx="394" cy="579" r="5.4" fill="#ffffff" opacity="0.9"/>';
+    g += '<rect x="388" y="544" width="24" height="12" rx="5" fill="' + BRASS_2 + '" stroke="' + BRASS_INK + '" stroke-width="3"/>';
+    // running board + buffer beam
+    g += '<rect x="192" y="830" width="416" height="20" rx="6" fill="#37474e" stroke="#1d292e" stroke-width="4"/>';
+    g += '<rect x="206" y="850" width="388" height="42" rx="8" fill="url(#rust)" stroke="' + RUST_INK + '" stroke-width="5"/>';
+    for (const bx of [266, 534]) {
+      g += '<rect x="' + (bx - 17) + '" y="858" width="34" height="24" rx="5" fill="#26333a"/>';
+      g += '<circle cx="' + bx + '" cy="870" r="16" fill="#8d9aa0" stroke="#26333a" stroke-width="4"/>';
+      g += '<circle cx="' + (bx - 4) + '" cy="865" r="5" fill="#e8f0f2"/>';
+    }
+    // small side lamps on the beam ends
+    for (const lx of [212, 588]) {
+      g += '<rect x="' + (lx - 10) + '" y="838" width="20" height="24" rx="5" fill="url(#brass)" stroke="' + BRASS_INK + '" stroke-width="3"/>';
+      g += '<circle cx="' + lx + '" cy="850" r="5.6" fill="#fff3cf"/>';
+    }
+    // cowcatcher / pilot: frame + slats
+    g += '<path d="M246 892 L554 892 L406 1008 L394 1008 Z" fill="' + RUST_2 + '" opacity="0.28"/>';
+    for (let i = 0; i <= 8; i++) {
+      const tx = 262 + i * 34.5, bx2 = 400 + (tx - 400) * 0.16;
+      g += '<path d="M' + tx + ' 894 L' + bx2.toFixed(1) + ' 1002" stroke="' + RUST_1 + '" stroke-width="11" stroke-linecap="round"/>';
+    }
+    g += '<path d="M240 890 L560 890 L560 904 L240 904 Z" fill="' + RUST_1 + '"/>';
+    g += '<path d="M388 1000 L412 1000 L406 1014 L394 1014 Z" fill="' + RUST_INK + '"/>';
+    // cylinder steam wisps
+    for (const sgn of [-1, 1]) {
+      for (let i = 0; i < 4; i++) g += '<circle cx="' + (400 + sgn * (168 + i * 17)) + '" cy="' + (884 + i * 13) + '" r="' + (9 + i * 3.4) + '" fill="#ffffff" opacity="' + (0.5 - i * 0.09) + '"/>';
+    }
+    // main steam plume from the chimney
+    {
+      const puffs = [[388, 464, 21, .78], [408, 440, 27, .72], [382, 408, 33, .66], [352, 372, 26, .6], [368, 332, 38, .52], [322, 298, 30, .45], [338, 256, 36, .37], [296, 222, 27, .3]];
+      for (const p of puffs) g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + p[2] + '" fill="#fffaf0" opacity="' + p[3] + '"/>';
+    }
+    g += '</g>';
+    add(g);
+  }
+
+  // ================= FOREGROUND =================
+  {
+    let g = '';
+    // spare rail lying diagonally, bottom-left
+    g += '<path d="M18 1172 L306 1096 L312 1112 L24 1190 Z" fill="#66757c"/>';
+    g += '<path d="M22 1176 L308 1101" stroke="#d7e3e8" stroke-width="3.4" opacity="0.8"/>';
+    for (const fx of [70, 218]) {
+      g += '<rect x="' + fx + '" y="' + (1152 - fx * 0.09) + '" width="34" height="17" rx="4" fill="#4c5a60" transform="rotate(-14 ' + fx + ' 1155)"/>';
+      for (const b of [[0, 0], [22, -3]]) g += '<circle cx="' + (fx + 7 + b[0]) + '" cy="' + (1158 - fx * 0.09 + b[1]) + '" r="3.2" fill="#26333a"/>';
+    }
+    // stacked spare sleepers, bottom-left
+    for (let i = 0; i < 4; i++) {
+      const y = 1012 + i * 27, x = 38 + (i % 2) * 14;
+      g += '<rect x="' + x + '" y="' + y + '" width="176" height="24" rx="5" fill="' + (i % 2 ? '#77572f' : '#86643f') + '" stroke="#543e20" stroke-width="3"/>';
+      g += '<ellipse cx="' + (x + 164) + '" cy="' + (y + 12) + '" rx="6" ry="8" fill="none" stroke="#543e20" stroke-width="2.2" opacity="0.7"/>';
+    }
+    // switch stand, right of the centre track
+    g += '<rect x="566" y="1052" width="34" height="18" rx="4" fill="#37474e"/>';
+    g += '<rect x="579" y="986" width="8" height="70" fill="#37474e"/>';
+    g += '<circle cx="583" cy="968" r="19" fill="' + CREAM + '" stroke="#26333a" stroke-width="4"/>';
+    g += '<path d="M564 968 A19 19 0 0 1 602 968 Z" fill="#e5484d"/>';
+    g += '<circle cx="583" cy="968" r="4" fill="#26333a"/>';
+    g += '<path d="M583 986 L612 1032" stroke="#37474e" stroke-width="6" stroke-linecap="round"/>';
+    g += '<circle cx="614" cy="1036" r="7" fill="' + RUST_1 + '" stroke="' + RUST_INK + '" stroke-width="3"/>';
+    // crates + barrel + cat, bottom-right
+    g += '<rect x="636" y="1024" width="118" height="92" rx="6" fill="#a9743f" stroke="#5d3a1a" stroke-width="4"/>';
+    g += '<path d="M636 1070 L754 1070 M695 1024 L695 1116" stroke="#5d3a1a" stroke-width="3.4" opacity="0.65"/>';
+    g += '<path d="M642 1030 L748 1110 M748 1030 L642 1110" stroke="#5d3a1a" stroke-width="3" opacity="0.4"/>';
+    g += '<rect x="656" y="944" width="100" height="82" rx="6" fill="#b5854e" stroke="#5d3a1a" stroke-width="4"/>';
+    g += '<path d="M656 985 L756 985 M706 944 L706 1026" stroke="#5d3a1a" stroke-width="3.4" opacity="0.65"/>';
+    // barrel
+    g += '<path d="M560 1046 Q548 1090 560 1134 L612 1134 Q624 1090 612 1046 Z" fill="#8a5a2e" stroke="#543e20" stroke-width="4"/>';
+    for (const by of [1064, 1090, 1116]) g += '<path d="M' + (by === 1090 ? 550 : 554) + ' ' + by + ' L' + (by === 1090 ? 622 : 618) + ' ' + by + '" stroke="#3f2c12" stroke-width="5"/>';
+    for (let i = 0; i < 4; i++) g += '<path d="M' + (568 + i * 12) + ' 1050 L' + (568 + i * 12) + ' 1130" stroke="#543e20" stroke-width="2.2" opacity="0.55"/>';
+    // the cat, asleep on the top crate
+    g += '<g fill="#33565e">'
+      + '<ellipse cx="706" cy="934" rx="30" ry="13"/>'
+      + '<circle cx="680" cy="926" r="12.5"/>'
+      + '<path d="M671 918 L668 906 L679 913 Z"/><path d="M688 917 L692 906 L696 915 Z"/>'
+      + '<path d="M734 938 Q752 934 748 920" fill="none" stroke="#33565e" stroke-width="6.5" stroke-linecap="round"/>'
+      + '</g>';
+    g += '<path d="M674 926 Q679 929 684 926" fill="none" stroke="#12262b" stroke-width="2.2" stroke-linecap="round"/>';
+    // scattered gears + bolts on the ballast
+    g += '<path d="' + gearD(298, 1112, 27, 20, 8, 0.4) + '" fill="url(#brass)" stroke="' + BRASS_INK + '" stroke-width="3.6"/>';
+    g += '<circle cx="298" cy="1112" r="8.6" fill="#86643f" stroke="' + BRASS_INK + '" stroke-width="3"/>';
+    g += '<path d="' + gearD(352, 1140, 17, 12.5, 8, 0.9) + '" fill="#7e8c93" stroke="#4c5a60" stroke-width="3"/>';
+    g += '<circle cx="352" cy="1140" r="5.2" fill="#86643f" stroke="#4c5a60" stroke-width="2.4"/>';
+    for (const b of [[392, 1126], [420, 1152], [262, 1158]]) g += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="5.6" fill="#4c5a60"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="2.2" fill="#26333a"/>';
+    // puddle with a sun glint, lower-left centre
+    g += '<ellipse cx="292" cy="1080" rx="72" ry="17" fill="#ffe1a0" opacity="0.30"/>';
+    g += '<ellipse cx="278" cy="1076" rx="38" ry="8" fill="#fff3cf" opacity="0.4"/>';
+    add(g);
+  }
+  // grass tufts along the beds and around the yard furniture
+  {
+    let g = '<g stroke="#3e7d4c" stroke-linecap="round" fill="none">';
+    const spots = [];
+    for (let i = 0; i < 90 && spots.length < 30; i++) {
+      const x = rr(16, 784), y = rr(520, 1180);
+      if (x > 190 && x < 615 && y > 500 && y < 1030) continue;   // keep the hero clear
+      if (x > 590 && x < 790 && y > 520 && y < 800) continue;    // keep the signal box clear
+      if (x > 30 && x < 265 && y > 545 && y < 745) continue;     // keep the wagon clear
+      spots.push([x, y]);
+    }
+    for (const sp of spots) {
+      const [x, y] = sp, sc = rr(0.7, 1.25);
+      for (let b = -2; b <= 2; b++) g += '<path d="M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' Q' + (x + b * 5 * sc).toFixed(0) + ' ' + (y - 9 * sc).toFixed(0) + ' ' + (x + b * 8.5 * sc).toFixed(0) + ' ' + (y - 15 * sc).toFixed(0) + '" stroke-width="' + (2.6 * sc).toFixed(1) + '" opacity="0.8"/>';
+    }
+    add(g + '</g>');
+  }
+  // unify: soft top light + gentle vignette
+  add('<rect x="0" y="0" width="800" height="1200" fill="url(#vig)"/>');
+
+  const DEFS =
+    '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#ffe9ad"/><stop offset="0.55" stop-color="#f9c168"/><stop offset="1" stop-color="#f2a83e"/></linearGradient>' +
+    '<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#9a7c52"/><stop offset="0.4" stop-color="#86694a"/><stop offset="1" stop-color="#6b4f30"/></linearGradient>' +
+    '<linearGradient id="teal" x1="0" y1="0" x2="0.35" y2="1">' +
+      '<stop offset="0" stop-color="#2b9aa4"/><stop offset="0.55" stop-color="' + TEAL_L + '"/><stop offset="1" stop-color="' + TEAL + '"/></linearGradient>' +
+    '<linearGradient id="brass" x1="0" y1="0" x2="0.45" y2="1">' +
+      '<stop offset="0" stop-color="' + BRASS_0 + '"/><stop offset="0.55" stop-color="' + BRASS_1 + '"/><stop offset="1" stop-color="' + BRASS_2 + '"/></linearGradient>' +
+    '<linearGradient id="rust" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0" stop-color="' + RUST_0 + '"/><stop offset="0.55" stop-color="' + RUST_1 + '"/><stop offset="1" stop-color="' + RUST_2 + '"/></linearGradient>' +
+    '<linearGradient id="wagon" x1="0" y1="0" x2="0.25" y2="1">' +
+      '<stop offset="0" stop-color="#bd8b52"/><stop offset="0.55" stop-color="#a9743f"/><stop offset="1" stop-color="#7d5027"/></linearGradient>' +
+    '<linearGradient id="winGlow" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#ffe9ae"/><stop offset="1" stop-color="#f5b82e"/></linearGradient>' +
+    '<radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">' +
+      '<stop offset="0" stop-color="#fff3cf" stop-opacity="0.85"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="lampGlow" cx="0.42" cy="0.4" r="0.75">' +
+      '<stop offset="0" stop-color="#fff8e2"/><stop offset="0.6" stop-color="#ffd98a"/><stop offset="1" stop-color="#f5a623"/></radialGradient>' +
+    '<radialGradient id="vig" cx="0.5" cy="0.42" r="0.85">' +
+      '<stop offset="0.62" stop-color="#3c2208" stop-opacity="0"/><stop offset="1" stop-color="#3c2208" stop-opacity="0.16"/></radialGradient>';
+
+  const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800" viewBox="0 0 800 1200">' +
+    '<defs>' + DEFS + '</defs>' + S + '</svg>';
+  
+  return SVG;
+ })();
+ return M;
+})();
+// Block index -> mural key. Block b covers levels 10b+1 .. 10b+10.
+const FLOOR_MURAL_BLOCKS={8:'splitworks'};
+function floorMuralFor(n){
+ if(!n||n<1)return null;
+ const k=FLOOR_MURAL_BLOCKS[Math.floor((n-1)/10)];
+ return(k&&FLOOR_MURALS[k])?k:null;
+}
+
 // ---- illustration -> worn floor paint, rasterized once at boot ----
 const FLOOR_PAINTS={};let FLOOR_READY=false;
 function floorBuildPaint(key,img){
@@ -5809,6 +6268,38 @@ function floorBuildPaint(key,img){
  }catch(e){}
 })();
 
+// ---- mural -> worn floor paint, rasterized once at boot ----
+// Murals rasterize at their authored 1200x1800 (the lot is portrait,
+// about 2:3) with the wear counts scaled by canvas area, so the speckle
+// density matches the icon paints; the recipe and its seed are the
+// approved preview's own, so the shipped paint is the previewed paint.
+// One rasterization per mural per session, at boot; the per-level cost
+// stays a single drawImage inside drawBg, exactly like the icons.
+const FLOOR_MURAL_PAINTS={};
+function floorBuildMuralPaint(key,img){
+ const W=1200,H=1800,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const g=cv.getContext('2d');g.drawImage(img,0,0,W,H);
+ let t=(4000+key.length*131+key.charCodeAt(0))>>>0;
+ const r=()=>{t=(t*1664525+1013904223)>>>0;return t/4294967296};
+ g.globalCompositeOperation='destination-out';
+ for(let i=0;i<6300;i++){g.fillStyle='rgba(0,0,0,'+(0.05+r()*0.13)+')';g.beginPath();g.arc(r()*W,r()*H,1.2+r()*5.4,0,7);g.fill()}
+ g.strokeStyle='rgba(0,0,0,0.10)';g.lineCap='round';
+ for(let i=0;i<92;i++){g.lineWidth=1.5+r()*3.3;g.beginPath();const x=r()*W,y=r()*H,a=r()*Math.PI,l=18+r()*69;g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+ g.globalCompositeOperation='source-over';
+ for(let i=0;i<1760;i++){g.fillStyle='rgba(255,252,240,'+(0.03+r()*0.05)+')';g.beginPath();g.arc(r()*W,r()*H,1.2+r()*3.6,0,7);g.fill()}
+ FLOOR_MURAL_PAINTS[key]=cv;
+}
+(function floorMuralInit(){
+ try{
+  if(typeof document==='undefined'||typeof Image==='undefined')return;
+  for(const key of Object.keys(FLOOR_MURALS)){
+   const img=new Image();
+   img.onload=()=>{try{floorBuildMuralPaint(key,img);try{bg=null;nextBg=null}catch(e){}}catch(e){}};
+   img.src='data:image/svg+xml;utf8,'+encodeURIComponent(FLOOR_MURALS[key]);
+  }
+ }catch(e){}
+})();
+
 // Paint the current level's design into the background canvas. Called from
 // drawBg right after the yard fill, before the stall markings, so the yard's
 // painted lines stay crisp on top of the design. The context arrives already
@@ -5816,6 +6307,20 @@ function floorBuildPaint(key,img){
 function floorPaintBg(g){
  try{
   if(!lv||!lv.n)return;
+  const mk=floorMuralFor(lv.n);
+  if(mk){
+   const mcv=FLOOR_MURAL_PAINTS[mk];
+   if(mcv){
+    const mx0=L.rx0+6,mx1=L.rx1-6,my0=L.ry0+6,my1=L.ry1-6;
+    if(mx1-mx0>=80&&my1-my0>=80){
+     g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
+     g.globalAlpha=0.66;
+     g.drawImage(mcv,mx0,my0,mx1-mx0,my1-my0);
+     g.restore();
+    }
+    return;
+   }
+  }
   const f=floorFor(lv.n);if(!f)return;
   const cv=FLOOR_PAINTS[f.key];if(!cv)return;
   const x0=L.rx0+6,x1=L.rx1-6,y0=L.ry0+6,y1=L.ry1-6;
