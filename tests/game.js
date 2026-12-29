@@ -5666,7 +5666,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build ef81fa</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 53743e</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6016,7 +6016,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='ef81fa';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='53743e';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6169,7 +6169,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · ef81fa';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 53743e';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -12434,6 +12434,12 @@ function floorFor(n){
 // The Splitworks mural (block 8, levels 81-90) is the piece J approved
 // from the preview on Dec 28, 2026: a 1,467-element rail-yard scene,
 // ported byte-identically from the approved preview module.
+// Waves A-C (this PR) add the other 29 murals of levels 1-300, ported
+// byte-identically from murals-wave-a/b/c.js. The same PR also fixes
+// the mural clip in floorPaintBg to J's three rules of Dec 28, 2026:
+// full fill of the whole lot rect (no inset band), cover-fit with no
+// distortion, and no mural paint under the booster bar (bottom
+// clamped to the visible board bottom, re-measured at paint time).
 const FLOOR_MURALS=(function(){
  const M={};
  M.splitworks=(function(){
@@ -16323,7 +16329,18 @@ function floorPaintBg(g){
   if(mk){
    const mcv=FLOOR_MURAL_PAINTS[mk];
    if(mcv){
-    const mx0=L.rx0+6,mx1=L.rx1-6,my0=L.ry0+6,my1=L.ry1-6;
+    // J's mural rules (Dec 28, 2026, binding on every mural PR):
+    // (1) FULL FILL: the scene paints the whole lot rect, edge to edge
+    //     (the old +6 inset left a plain band of lot at every edge);
+    // (2) NO DISTORTION: cover-fit only (the drawImage crop below);
+    // (3) BUTTONS ON TOP: no mural paint under or behind the booster
+    //     bar. The bottom is clamped at paint time to the visible
+    //     board bottom, re-measured from the real DOM bar exactly as
+    //     layout() measures it, not just the fitted lot rect.
+    let visBot=L.ry1;
+    if(L.boardBot!=null&&L.boardBot<visBot)visBot=L.boardBot;
+    try{const br=$('bar').getBoundingClientRect();let bh=100/s;if(br&&br.height>100)bh=br.height/s;const vb=LH-bh-4;if(vb<visBot)visBot=vb}catch(e){}
+    const mx0=L.rx0,mx1=L.rx1,my0=L.ry0,my1=visBot;
     if(mx1-mx0>=80&&my1-my0>=80){
      g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
      g.globalAlpha=0.66;
