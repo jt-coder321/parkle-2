@@ -30,7 +30,7 @@ jobs:
       - name: Check levels 1-60 and every 10th level (winnable without boosters, no crashes, no driving over obstacles)
         run: QUICK=1 node tests/checkall.js
       - name: Put a copy of the game inside the app for offline play
-        run: mkdir -p android/app/src/main/assets/game && cp index.html android/app/src/main/assets/game/index.html
+        run: mkdir -p android/app/src/main/assets/game && cp index.html android/app/src/main/assets/game/index.html && cp murals.js android/app/src/main/assets/game/murals.js
       - name: Restore signing key from secrets
         env:
           PARKLE2_KEYSTORE_B64: ${{ secrets.PARKLE2_KEYSTORE_B64 }}
