@@ -1,5 +1,3 @@
-// colorblind-safe matching: every rider color also has its own shape, shown on riders and
-// vehicles so matching never depends on color alone. Off by default; Settings > Color symbols turns it on.
 const SYM=['circle','square','triangle','diamond','star','plus','heart','hexagon','moon','ring'];
 const symOn=()=>typeof save!=='undefined'&&save.sym===true;
 function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.translate(x,y);g.fillStyle=fg||'#2a3150';g.strokeStyle=fg||'#2a3150';
@@ -17,20 +15,9 @@ function drawSym(g,ci,x,y,r,fg){if(ci<0||ci>=SYM.length)return;g.save();g.transl
   case'ring':g.lineWidth=r*.52;g.beginPath();g.arc(0,0,r*.68,0,7);g.stroke();break}
  g.restore()}
 // a chunky toy vehicle: drop shadow, extruded side wall, then the top face
-// Dec 21 (his ask): cars draw 25% larger on levels 1-500 only; 501+ keep the old size exactly.
-// Draw-only: boardSize/parkSize stay the logic sizes (tap, belt, blocking, levels untouched).
-// Spacing fix: width grows 15% not 25% so side-by-side neighbours keep a gap, and a parked/driving
-// car is capped to the widened bay (62x33; heavy keeps its two-bay width) so it never spills over
 // the next bay or the seat badge.
-// Dec 22 (his level 125 screenshot: cars really tight, can't breathe): on dense boards the +25%
-// body is wider/longer than its cell pitch, so neighbours overlapped. In the lot a car now fits
-// inside its own pitch with a small breathing gap; boards with room (spread lot) keep full size.
-// The cap relaxes as a car drives to its bay (and tightens coming back), so nothing pops.
 const bigCars=()=>!!(typeof lv!=='undefined'&&lv); // Dec 22 (his call): same car size on every map, 1-1000
 function vehDrawSize(b,len,wid){if(bigCars()){len*=b.heavy?1.1:1.25;wid*=b.heavy?1.05:1.15;
- // consistent size: never shrink a car to its cell pitch. Generation prunes cars that
- // do not fit at full size (fitCars) and fitLot spreads centres to pitch >= 10.5,
- // so neighbours keep their breathing gap without the car itself changing size.
  if(b.st==='park'||b.st==='leave'){len=Math.min(len,b.heavy?65:62);wid=Math.min(wid,b.heavy?76:33)}}return[len,wid]}
 function drawVehicle(b,x,y,a,len,wid,o){[len,wid]=vehDrawSize(b,len,wid);if(G3&&G3.rec&&!(o&&o.g)){veh3(b,x,y,a,len,wid,o,ctx.globalAlpha);return drawVehicleOn(G3.ovx,b,x,y,a,len,wid,Object.assign({},o,{deco:1}))}return drawVehicleOn((o&&o.g)||ctx,b,x,y,a,len,wid,o)}
 function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
@@ -45,7 +32,6 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  body(hg,'#2a2f45');const bz=isBus(b)&&!hid&&!lk;for(let k2=hg-1;k2>0;k2-=1.2)body(k2,bz&&k2>hg*.28&&k2<hg*.72?'#26304f':d);
  // wheels poking out under the side that faces the viewer
  ctx.fillStyle='#1d2133';for(const[ux,uy]of[[L2-len*.2,W2],[-L2+len*.2,W2],[L2-len*.2,-W2],[-L2+len*.2,-W2]]){const px=ux*Math.cos(a)-uy*Math.sin(a),py=ux*Math.sin(a)+uy*Math.cos(a);if(py>-1){const rw=Math.min(5,wid*.17),rh=hg*.55+1;ctx.fillStyle='#1d2133';ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw,rh,0,0,7);ctx.fill();ctx.fillStyle=d;ctx.beginPath();ctx.ellipse(px,py+hg*.8,rw*.48,rh*.48,0,0,7);ctx.fill();
-  // slow hub dot rolls with distance (capped rate, never strobes; no tread stripes)
   if((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)&&!b.lift&&!hid&&!lk){const ha=(b.hub||0)*.03;ctx.fillStyle='rgba(220,232,245,.92)';ctx.beginPath();ctx.arc(px+Math.cos(ha)*rw*.55,py+hg*.8+Math.sin(ha)*rh*.55,Math.max(.9,rw*.22),0,7);ctx.fill()}}}
  ctx.rotate(a);
  ctx.fillStyle=c;rr(-L2,-W2,len,wid,r);ctx.fill();
@@ -90,7 +76,7 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
  if(symOn()&&!hid&&!lk){const sr=Math.min(6.2,wid*.27),badge=(ci,bx)=>{if(ci>=SYM.length)return;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(bx,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,bx,-W2-1,sr*.64)};
   if(b.sc!==undefined){badge(b.color,len/4);badge(b.sc,-len/4)}else badge(b.pc!==undefined?b.pc:b.color,0)}
- if(!o.deco){ // lights (his pick #3): DRL strip + bright lenses moving, brake flare, white reverse lamp
+ if(!o.deco){ 
   const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)||b.drv>0||b.roll>0);
   const head=moving?.35+.65*Math.min(1,(b.v||40)/280):.22,brk=hid||lk?0:(b.brk||0),rv=!hid&&!lk&&b.rv;
   if(moving){ctx.fillStyle=`rgba(255,246,200,${.35+.55*head})`;rr(L2-2.4,-W2+2.6,2.2,wid-5.2,1.1);ctx.fill()}

@@ -1,7 +1,5 @@
 // ===== save =====
-let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; // no symSeq/wxSeq here: absence marks a pre-hotfix save for the migrations below
-// Frontier = furthest level reached. save.level is only a replay/resume pointer and can sit far
-// below save.max after replaying an early level; Play must always open the frontier, never the pointer.
+let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; 
 function frontierLevel(){return Math.max(save.level||1,save.max||1)}
 // Endless best is additive only (v5.56): one whole tuple from one run,
 // never a Franken-best mixed across copies. Key/format unchanged.
@@ -11,15 +9,11 @@ function endInit(){save.endless=save.endless&&typeof save.endless==='object'&&!A
  save.endless.best=endBestClean(save.endless.best);save.endless.runs=endInt(save.endless.runs);save.endless.lastAt=endInt(save.endless.lastAt);return save.endless}
 function refreshPlayLabel(){try{if(typeof document==='undefined')return;const b=document.getElementById('btnPlay');if(b)b.textContent=frontierLevel()>1?'Play level '+frontierLevel():'Play'}catch(e){}}
 // ---- keeping progress safe ----
-// Rules for every update: the save always lives under the key 'parkle2', fields are only ever added (never renamed
-// or removed), and saves from different places are merged, never replaced: the further level, the most coins,
-// every level beaten and every item owned all survive. tests/savecompat.js checks this.
 const SAVE_V=1,NATIVE=(()=>{try{return window.ParkleNative||null}catch(e){return null}})();
 function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
  const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
  const base=(b.max||1)>(a.max||1)?b:a,r=mg(base,base===b?a:b);
  // Momentum pause/resume is a sequence, not a max: the copy with the later
- // pauseSeq decides paused, while counts/claims/pending choices merge by max/union.
  if(a.mom&&b.mom&&typeof a.mom==='object'&&typeof b.mom==='object'){
   const newer=(+b.mom.pauseSeq||0)>(+a.mom.pauseSeq||0)?b.mom:a.mom;
   r.mom.paused=newer.paused?1:0;r.mom.pauseSeq=Math.max(+a.mom.pauseSeq||0,+b.mom.pauseSeq||0)}
@@ -30,7 +24,6 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const newer=(+b.bonus.seq||0)>(+a.bonus.seq||0)?b.bonus:a.bonus;
   r.bonus={lv:newer.lv,amt:newer.amt,seq:Math.max(+a.bonus.seq||0,+b.bonus.seq||0),
    doneSeq:Math.max(+a.bonus.doneSeq||0,+b.bonus.doneSeq||0)}}
- // Relief fail state is a sequence: the record with the later seq wins whole,
  // so an old copy cannot resurrect fails after a win reset them. Scenic and
  // relief clear marks still union through the generic merge above.
  if(a.rel&&b.rel&&a.rel.lv&&b.rel.lv&&typeof a.rel.lv==='object'&&typeof b.rel.lv==='object'){
@@ -85,7 +78,6 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  {const eff=s=>{const ch=s&&s.ch&&typeof s.ch==='object'?s.ch:{};return Math.max(0,+ch.pull||0)+((+s.pullSeq||0)>=1?0:Math.max(0,+ch.sort||0))};
   r.ch=r.ch&&typeof r.ch==='object'?r.ch:{};r.ch.pull=Math.max(eff(a),eff(b));r.ch.sort=0;r.pullSeq=1;
   if(r.deal&&r.deal.k==='sort')r.deal={...r.deal,k:'pull'}}
- // Route Fork is a sequence: choices/visited union, while pending/carry/queue
  // come from the copy that made the later choice. An old copy can never
  // un-choose a started block or erase visited destinations.
  if((a.fork&&typeof a.fork==='object')||(b.fork&&typeof b.fork==='object')){
@@ -102,6 +94,14 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ba=endBestClean(ea.best),bb=endBestClean(eb.best);
   const pick=bb.score>ba.score||(bb.score===ba.score&&(bb.cars>ba.cars||(bb.cars===ba.cars&&bb.lv>ba.lv)))?bb:ba;
   r.endless={best:pick,runs:Math.max(endInt(ea.runs),endInt(eb.runs)),lastAt:Math.max(endInt(ea.lastAt),endInt(eb.lastAt))}}
+ // Streak is a sitting, not a max: the copy that was active most recently
+ // (stkAt) decides the current streak, so a stale copy cannot resurrect a
+ // run that already ended. The best streak merged by max above stands.
+ if((+a.stkAt||0)!==(+b.stkAt||0)){const newerS=(+b.stkAt||0)>(+a.stkAt||0)?b:a;r.stkCur=Math.max(0,+newerS.stkCur||0)}
+ // The weekly pair travels together: the later week's record wins whole,
+ // so an old week's count can never land under a new week's key (or back).
+ if(typeof a.wkKey==='string'&&typeof b.wkKey==='string'&&a.wkKey&&b.wkKey&&a.wkKey!==b.wkKey){
+  const newerW=b.wkKey>a.wkKey?b:a;r.wkKey=newerW.wkKey;r.wkN=Math.max(0,+newerW.wkN||0)}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -109,8 +109,6 @@ function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);retur
  try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
 let loaded=null,saveLastJSON=null,saveLastNative=null,saveImportPending=false;
 try{saveLastJSON=localStorage.getItem('parkle2');loaded=readJSON(saveLastJSON,'main')}catch(e){}
-// the Android app keeps a second copy of the save and hands over older copies; take whatever went furthest
-// import is only consumed after a durable write (writeSave removes it), so a
 // crash/quota failure at boot cannot lose the imported progress
 try{const im=localStorage.getItem('parkle2.import');if(im){loaded=mergeSave(loaded,readJSON(im,'import'));saveImportPending=true}}catch(e){}
 try{if(NATIVE&&NATIVE.getSave){saveLastNative=NATIVE.getSave();loaded=mergeSave(loaded,readJSON(saveLastNative,'app'))}}catch(e){}
@@ -128,20 +126,35 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 save.v=Math.max(save.v||0,SAVE_V);
 // v3.9.1 hotfix: symbols were default-ON in v3.4, so existing ON cannot be
 // told apart from an explicit opt-in. Reset to OFF once (symSeq marker);
-// Settings > Color symbols turns them back on and that choice then persists.
 if(!(+save.symSeq>=1)){save.sym=false;save.symSeq=1}
-// v3.9.3 hotfix: weather was default-ON, so existing ON cannot be told apart
 // from an explicit opt-in. Reset to OFF once (wxSeq marker); Settings >
 // Weather turns it back on and that choice then persists.
 if(!(+save.wxSeq>=1)){save.wx=false;save.wxSeq=1}
-// Recovery telemetry (aggregate counts on this device only, no personal data).
 // Fields only added; mergeSave keeps the larger count from either copy.
 function recInit(){save.rec=save.rec&&typeof save.rec==='object'&&!Array.isArray(save.rec)?save.rec:{};
  for(const k of['crashes','staleReloads','recoveries','stuck','bootFails','saveRecovered'])save.rec[k]=Math.max(0,+save.rec[k]||0);
  return save.rec}
 recInit();
+// Streak + weekly boards (Dec 29, 2026; fields only added, key unchanged).
+// stkCur/stkBest: levels beaten in one sitting, current and best; stkAt:
+// the last moment the player was actively in a level, which the 10-minute
+// inactivity rule hangs off (see stkTick in p_mech.js). wkKey/wkN: levels
+// beaten in the week of wkKey, a Monday local date; the count belongs to
+// its key and a different key means a different week.
+function weekKey(d){d=d||new Date();const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()),day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);
+ return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function stkInit(){
+ const cap=v=>Math.max(0,Math.min(100000,Math.floor(+v||0)));
+ save.stkCur=cap(save.stkCur);save.stkBest=Math.max(cap(save.stkBest),save.stkCur);
+ save.stkAt=Math.max(0,Math.floor(+save.stkAt||0));if(save.stkAt>Date.now()+60000)save.stkAt=Date.now();
+ save.wkN=cap(save.wkN);
+ if(typeof save.wkKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(save.wkKey))save.wkKey='';
+ // a sitting ends after 10+ minutes away, including while the app was
+ // closed: if the last active moment is older than that, the run is over
+ if(save.stkAt&&Date.now()-save.stkAt>600000)save.stkCur=0;
+ return save}
+stkInit();
 // A readable-but-damaged save (NaN coins, level 0, wrong types) must never
-// wedge the game: clamp the load-bearing fields, keep everything else as-is.
 (function sanitizeSave(){
  const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
  save.max=int(save.max,1,100000,1);save.level=int(save.level,1,100000,save.max);
@@ -161,10 +174,13 @@ save.ch=save.ch||{};
 // a Pull deal. The sort field stays in the save, zeroed, never removed.
 if(!(+save.pullSeq>=1)){const srt=Math.max(0,+save.ch.sort||0);if(srt>0){save.ch.pull=Math.max(0,+save.ch.pull||0)+srt;save.ch.sort=0}save.pullSeq=1;
  if(save.deal&&save.deal.k==='sort')save.deal.k='pull'}
+// Dec 29, 2026 hotfix: the daily spin was retuned (a tap barely moved the
+// wheel and kept paying 2). Anyone who already used the Dec 29 spin under
+// the old tuning gets it back, once: clear that day's used mark and record
+// the grant in spinReset (fields only added; merges keep the max marker),
+// so a later load or a merged copy can never grant it a second time.
+if(save.spin==='2026-12-29'&&!(+save.spinReset>=1)){save.spin='2026-12-28';save.spinReset=1}
 save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
-// District Route + Forgiving Momentum (fields only added). Old Road Trip stops
-// migrate into momentum count and are marked paid, so no reward is paid twice
-// and no earned stop is lost. Route claims are a level->1 union across copies.
 function momInit(){
  const oldTrip=Math.max(0,Math.min(4,+save.trip||0));
  save.mom=save.mom&&typeof save.mom==='object'&&!Array.isArray(save.mom)?save.mom:{};
@@ -180,8 +196,6 @@ function momInit(){
 }
 momInit();
 // Transparent Relief + Personal Mastery (fields only added).
-// save.rel.lv[level] = {f: consecutive fails, seq, dseq: dismissed offer seq,
-// oseq: last offered seq}; save.rel.scenic/bay[level]=1 are honest clear marks.
 // save.mast.best[level]={taps,blocked}; mast.star/sets[level|setStart]=1.
 function relInit(){
  save.rel=save.rel&&typeof save.rel==='object'&&!Array.isArray(save.rel)?save.rel:{};
@@ -219,9 +233,6 @@ function persist(){save.updatedAt=Date.now();const r=writeSave();
  if(!r.main&&!r.native&&!saveFailToasted){saveFailToasted=true;
   try{if(typeof toast==='function')toast("⚠️ Couldn't save",2200)}catch(e){}}
  try{cloudPush()}catch(e){}return r}
-// write the save in three places: the main key, a spare copy, and (in the Android app) the app's own storage.
-// Each copy is attempted on its own: a spare-copy or app-storage failure must never skip the main
-// progress save. Returns per-copy status (true written, false failed, null not attempted).
 function writeSave(){
  // Merge-on-write (progress #1): if another tab/app copy saved since this
  // copy last wrote, merge that copy in first instead of overwriting it with
@@ -235,15 +246,11 @@ function writeSave(){
  const r={main:false,prev:null,native:null,recovered:false};let cur=null,curOk=false;
  try{cur=localStorage.getItem('parkle2')}catch(e){}
  try{const o=cur&&JSON.parse(cur);curOk=!!(o&&typeof o==='object')}catch(e){}
- // rotate only a readable main into the spare slot: an unreadable main must never
  // clobber the spare, which may be the only good copy left
  if(curOk&&cur!==j){try{localStorage.setItem('parkle2.prev',cur);r.prev=true}catch(e){r.prev=false}}
  try{localStorage.setItem('parkle2',j);r.main=true}catch(e){}
  try{if(NATIVE&&NATIVE.putSave){const ack=NATIVE.putSave(j);r.native=ack!==false}}catch(e){r.native=false}
  if(!r.main){
-  // Progress first: if the main write ran out of room, free the spare copy and retry once.
-  // Only when the current main value is a readable save, so the spare is truly redundant;
-  // if main is unreadable the spare may be the only good copy and is never deleted.
   if(curOk){try{localStorage.removeItem('parkle2.prev')}catch(e){}
    try{localStorage.setItem('parkle2',j);r.main=true;r.recovered=true}catch(e){}}}
  if(r.main)saveLastJSON=j;
@@ -262,14 +269,19 @@ try{window.addEventListener('storage',e=>{
  try{if(typeof updateNewsBadge==='function')updateNewsBadge()}catch(err){}
 })}catch(e){}
 
-// ===== difficulty analytics (local only, aggregate counts, no personal data) =====
-// save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
-// Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
+// ===== analytics queue (Dec 29, 2026: economy + identity build) =====
+// Every event carries the player id (save.pid via playerKey) — J's call,
+// Dec 29, 10:19 PM. The board name (save.lbName) attaches only to booster,
+// economy and session events (x.id). x.amt is a coin amount, summed by the
+// aggregator like moves/sec (session rows excepted: last balance wins).
+// Difficulty events keep no name. Fields only added under parkle2.
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
-function anaQueue(level,event,booster,moves,sec){if(typeof END!=='undefined'&&END.on)return;try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)};
+ try{const pid=typeof playerKey==='function'?playerKey():(save.pid||null);if(pid)e.pid=pid}catch(err){}
+ if(x){if(x.amt!==undefined&&x.amt!==null)e.amount=Math.round(+x.amt||0);if(x.id&&save.lbName)e.pname=save.lbName}
+ save.anaQ.push(e);if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end'||event==='session')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
+function anaEco(level,event,key,amt){anaQueue(level,event,key,0,0,{amt:amt||0,id:1})}
 
-// ===== local “one more level” telemetry (aggregate only; not sent to Supabase) =====
-// Sequence counts merge by max, so an old copy cannot resurrect a pending win after Next
 // was tapped or double-count a quit-after-win on a later boot.
 const LOOP_ROLES=['discover','play','twist','buildup','relief','finale','gate','other'];
 function loopRole(n){if(n<41)return'other';if(n%10===0)return'gate';if(n<=60)return['discover','play','twist','buildup','finale'][(n-41)%5];return['discover','play','twist','relief','finale'][(n-61)%5]}
@@ -284,7 +296,6 @@ function loopInit(){
  for(const r of LOOP_ROLES){L.roles[r]=L.roles[r]&&typeof L.roles[r]==='object'?L.roles[r]:{};
   for(const k of['starts','wins','fails','restarts'])L.roles[r][k]=Math.max(0,+L.roles[r][k]||0)}
  // Named Objectives aggregate only: family/role starts, wins, completions,
- // near misses and set rewards. Local device only; Supabase schema unchanged.
  L.objectives=L.objectives&&typeof L.objectives==='object'&&!Array.isArray(L.objectives)?L.objectives:{};
  const O=L.objectives;
  O.families=O.families&&typeof O.families==='object'?O.families:{};
@@ -366,16 +377,20 @@ function loopExport(){const L=loopInit(),roles={};
 
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
-function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};persist()}catch(e){}}
+function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};if(typeof sessCount==='function')sessCount('start');persist()}catch(e){}}
 function anaMove(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
-function anaBoost(k){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0);persist()}}catch(e){}}
-function anaRescue(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;persist()}}catch(e){}}
-function anaUnlock(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).unlocks++;persist()}}catch(e){}}
+function anaBoost(k){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0,{id:1});persist()}}catch(e){}}
+function anaRescue(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;anaQueue(anaRun.n,'rescue');persist()}}catch(e){}}
+function anaUnlock(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).unlocks++;anaQueue(anaRun.n,'unlock');persist()}}catch(e){}}
 function anaEnd(kind,sec){if(typeof END!=='undefined'&&END.on)return;try{if(!anaRun||anaRun.done)return;const L=anaL(anaRun.n),s=Math.max(0,Math.round(sec||0));L.sec+=s;
+ const firstClear=kind==='win'&&!L.wins&&!L.fails&&!L.restarts;
  if(kind==='win'){L.wins++;L.winSec+=s;L.winMoves+=anaRun.moves;const used=Object.keys(anaRun.boost).filter(k=>anaRun.boost[k]>0);
   if(used.length){L.winBoost++;for(const k of used)L.boostWin[k]=(L.boostWin[k]||0)+1}else L.winClean++}
  else{L.fails++;L.dead++}
- loopEnd(anaRun.n,kind);anaQueue(anaRun.n,kind==='win'?'win':'dead_end',Object.keys(anaRun.boost).join('+')||null,anaRun.moves,s);anaRun.done=true;persist()}catch(e){}}
+ loopEnd(anaRun.n,kind);const combo=Object.keys(anaRun.boost).join('+')||null;anaQueue(anaRun.n,kind==='win'?'win':'dead_end',combo,anaRun.moves,s);
+ if(firstClear)anaQueue(anaRun.n,'first_clear',combo,anaRun.moves,s);
+ if(kind==='win'&&typeof sessCount==='function')sessCount('win');
+ anaRun.done=true;persist()}catch(e){}}
 function anaExport(){const lv={};for(const n of Object.keys(save.ana.lv).sort((a,b)=>a-b)){const L=anaL(n);
  lv[n]={starts:L.starts,wins:L.wins,winRate:L.starts?+(L.wins/L.starts).toFixed(3):0,fails:L.fails,deadEnds:L.dead,restarts:L.restarts,rescues:L.rescues,unlocks:L.unlocks,
  avgSecPerStart:L.starts?+(L.sec/L.starts).toFixed(1):0,avgSecPerWin:L.wins?+(L.winSec/L.wins).toFixed(1):0,avgMovesPerWin:L.wins?+(L.winMoves/L.wins).toFixed(1):0,
