@@ -15,7 +15,7 @@ ctx.playerKey = () => 'a'.repeat(32);
 ctx.ownerKey = () => 'f'.repeat(32);
 vm.createContext(ctx);
 const a = sound.indexOf('let save='), b = sound.indexOf('// ===== sound');
-vm.runInContext(sound.slice(a, b) + ';this.save=save;this.anaQueue=anaQueue;this.anaEco=anaEco;this.anaStart=anaStart;this.anaMove=anaMove;this.anaBoost=anaBoost;this.anaEnd=anaEnd;this.anaRescue=anaRescue;this.anaUnlock=anaUnlock;', ctx);
+vm.runInContext(sound.slice(a, b) + ';this.save=save;this.anaQueue=anaQueue;this.anaEco=anaEco;this.anaStart=anaStart;this.anaMove=anaMove;this.anaBoost=anaBoost;this.anaEnd=anaEnd;this.anaRescue=anaRescue;this.anaUnlock=anaUnlock;this.anaError=anaError;this.envParseUA=envParseUA;this.envSrcOf=envSrcOf;this.envProbe=envProbe;', ctx);
 ctx.save.lbName = 'Tester'; ctx.save.coins = 500;
 // aggregation + flush, lifted verbatim from p_mech.js
 const aggSrc = mech.slice(mech.indexOf('let anaBusy'), mech.indexOf("if(SB)setTimeout(()=>{nameChecked=true"));
@@ -47,6 +47,47 @@ ok(Q().some(x => x.event === 'rescue' && x.level === 9) && Q().some(x => x.event
 ctx.anaQueue(2, 'session', '2026-12-29', 4, 600, {amt: 321, id: 1});
 const se = Q().find(x => x.event === 'session');
 ok(se && se.level === 2 && se.moves === 4 && se.sec === 600 && se.amount === 321 && se.pname === 'Tester', 'session event: wins/starts/duration/balance + identity');
+
+// ---------- error capture (Dec 30, 2026): shape, cap, dedupe, charset.
+// Labels are a client-side enum constrained to the live booster
+// charset; the raw message is never queued. Max 5 per sitting.
+const errQ = () => Q().filter(x => x.event === 'error');
+ctx.anaError('js:typeerror');
+let ee = errQ()[0];
+ok(ee && ee.booster === 'js:typeerror' && ee.level === 0 && !('pname' in ee) && !('amount' in ee), 'error event: label only, no pname, no amount');
+ctx.anaError('js:typeerror');
+ok(errQ().length === 1, 'error dedupe: the same label folds to one queued event per sitting');
+ctx.anaError('<script>alert(1)</script>');
+ok(errQ().some(x => x.booster === 'js:other') && !errQ().some(x => /</.test(x.booster || '')), 'error label: an unclassifiable label becomes js:other, never raw text');
+for (const l of ['js:rangeerror', 'js:referenceerror', 'js:syntaxerror']) ctx.anaError(l);
+ok(errQ().length === 5, 'error cap: five distinct labels queued');
+ctx.anaError('promise:unhandled');
+ok(errQ().length === 5 && !errQ().some(x => x.booster === 'promise:unhandled'), 'error cap: a sixth distinct label is dropped for the sitting');
+ok(errQ().every(x => /^[a-z0-9_+:-]{1,40}$/.test(x.booster)), 'error labels: every queued label matches the live booster charset');
+
+// ---------- env probe fixtures: classic UA parse + referrer class.
+// Samsung Internet on Android, iOS Safari, desktop Chrome (reduced
+// UA: no model token -> null, never a guess), Firefox on Android.
+const ua1 = ctx.envParseUA('Mozilla/5.0 (Linux; Android 15; SM-F966U Build/AP3A.240905.015) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/131.0.6778.260 Mobile Safari/537.36');
+ok(ua1.model === 'SM-F966U' && ua1.os === 'Android 15' && ua1.browser === 'Samsung Internet 27.0', 'ua fixture: Samsung Android model/os/browser extracted');
+const ua2 = ctx.envParseUA('Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1');
+ok(ua2.model === 'iPhone' && ua2.os === 'iOS 17.2' && ua2.browser === 'Safari 17.2', 'ua fixture: iOS Safari extracted');
+const ua3 = ctx.envParseUA('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
+ok(ua3.model === null && ua3.os === 'Linux' && ua3.browser === 'Chrome 131.0.0.0', 'ua fixture: reduced desktop UA degrades model to null');
+const ua4 = ctx.envParseUA('Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0');
+ok(ua4.model === null && ua4.os === 'Android 14' && ua4.browser === 'Firefox 133.0', 'ua fixture: Firefox Android, no model token -> null');
+const ua0 = ctx.envParseUA('');
+ok(ua0.model === null && ua0.os === null && ua0.browser === null, 'ua fixture: empty UA -> all null');
+const probe = ctx.envProbe();
+ok(probe && probe.src === 'direct' && probe.model === null && probe.app === false, 'env probe: bare harness environment degrades to nulls + direct, no throw');
+ok(ctx.envSrcOf('').src === 'direct' && ctx.envSrcOf(null).src === 'direct', 'referrer: empty -> direct');
+const rs1 = ctx.envSrcOf('https://www.google.com/search?q=bus+game');
+ok(rs1.src === 'search' && rs1.host === 'google.com', 'referrer: google -> search, host only');
+const rs2 = ctx.envSrcOf('https://www.instagram.com/p/abc/');
+ok(rs2.src === 'social' && rs2.host === 'instagram.com', 'referrer: instagram -> social');
+const rs3 = ctx.envSrcOf('https://news.example.com/story');
+ok(rs3.src === 'other' && rs3.host === 'news.example.com', 'referrer: unknown host -> other with host');
+ok(ctx.envSrcOf('not a url').src === 'other', 'referrer: unparseable -> other, no host');
 
 // aggregation rules
 const rows = ctx.anaAggregateQueue([
@@ -148,6 +189,46 @@ dAct('aview:device');
 ok(dHtml().includes('This device') && dHtml().includes('Owner key') && dHtml().includes('e'.repeat(32)), 'locked menu: This Device opens from the locked screen and shows the key');
 dAct('aback');
 ok(dHtml().includes('Owner sign-in required — this device is not on the owner list') && dHtml().includes('e'.repeat(32)), 'locked menu: back returns to the locked screen with the key row');
+
+// ---------- Part D4: player profile expansion (Dec 30, 2026).
+// Three fixture players against the real anaMenu: a full profile row,
+// a pre-expansion player (analytics history, no parkle2_players row),
+// and a profile-row player with no sittings and most env fields null.
+// Absent fields are OMITTED, never zero-filled; env strings are
+// device-controlled input and must render escaped.
+dctx.sessDay = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const todayK = dctx.sessDay(Date.now());
+const baseP = {boost: 0, spend: 0, earn: 0, spendBy: {}, earnBy: {}, starts: 0, wins: 0, last: 0, bal: null, balAt: '', err: {}, errN: 0, errLast: '', errAt: ''};
+const fullP = {...baseP, pid: 'p-full', name: 'Full', boost: 3, spend: 40, earn: 90, bal: 120, balAt: '2026-12-30T00:00:00Z', days: {[todayK]: 1}, sessN: 4, sessSec: 3600, sessDays: {[todayK]: 2}, err: {'js:typeerror': 2}, errN: 2, errLast: 'js:typeerror', errAt: '2026-12-30T01:00:00Z'};
+const preP = {...baseP, pid: 'p-pre', name: 'Pre', days: {'2026-12-29': 1}, sessN: 1, sessSec: 300, sessDays: {'2026-12-29': 1}};
+const nosP = {...baseP, pid: 'p-nos', name: 'Nos', days: {}, sessN: 0, sessSec: 0, sessDays: {}};
+dctx.__setShared({rows: 30, lv: {}, earn: {}, spend: {}, earnN: {}, spendN: {}, ecoDays: {},
+  players: [fullP, preP, nosP],
+  trails: [{pid: 'p-full', last: 42, starts: 10, wins: 6, dead: 2, lv: {41: {starts: 2, wins: 2, winSec: 100}, 42: {starts: 4, wins: 1, winSec: 120}}}],
+  quit: {}, sessDays: {}, spin: {n: 0, amt: 0, jack: 0, seg: {}, pow: {}, ord: {}}, bonus: {offers: 0, offerAmt: 0, claims: 0, granted: 0, tapMs: 0, pos: 0, byMult: {}}, relief: {offers: 0, takes: {}}, shop: {open: 0, views: {}},
+  prof: {'p-full': {pid: 'p-full', first_seen: '2026-12-28T10:00:00Z', last_active: '2026-12-30T18:00:00Z', model: XSS, os: 'Android 15', browser: 'Samsung Internet 27.0', app: true, lang: 'en-US', tz: 'America/Los_Angeles', src: 'other', ref_host: XPID, screen: '412x915@2.6 vp390x844'},
+         'p-nos': {pid: 'p-nos', first_seen: '2026-12-30T09:00:00Z', last_active: '2026-12-30T09:05:00Z', model: null, os: 'Android 14', browser: null, app: false, lang: null, tz: null, src: 'direct', ref_host: null, screen: null}}});
+dctx.__setView({kind: 'player', pid: 'p-full'}); dctx.anaMenu();
+xssClean('Player profile (full, env strings)');
+ok(dHtml().includes('svg onload=window.__xss=1'), 'profile full: forged model renders as inert text');
+ok(dHtml().includes('SITTINGS') && dHtml().includes('PLAY TIME') && dHtml().includes('2 this week'), 'profile full: Sittings + Play time tiles with the per-week sub-line');
+ok(dHtml().includes('Play pattern') && dHtml().includes('Stopped at 42') && dHtml().includes('Level detail'), 'profile full: Play pattern with quit level + Level detail drill-down');
+ok(dHtml().includes('About this player') && dHtml().includes('Android 15') && dHtml().includes('Samsung Internet 27.0') && dHtml().includes('America/Los_Angeles') && dHtml().includes('First seen') && dHtml().includes('Last active'), 'profile full: About rows render the reported fields');
+ok(dHtml().includes('How they arrived') && dHtml().includes('Another site'), 'profile full: arrival section renders');
+ok(dHtml().includes('Errors: 2'), 'profile full: Errors section shows the count');
+dAct('alvp:p-full');
+ok(dHtml().includes('Level 42') && dHtml().includes('avg win 120s') && dHtml().includes('Level 41'), 'level detail: per-level attempts/wins/avg win time');
+dAct('aback'); dAct('aerr:p-full');
+ok(dHtml().includes('js:typeerror') && dHtml().includes('<h2>Errors</h2>'), 'error detail: counts by label');
+dctx.__setView({kind: 'player', pid: 'p-pre'}); dctx.anaMenu();
+ok(dHtml().includes('Device details start collecting the next time this player opens the updated game.'), 'profile pre-expansion: the honest note card replaces About');
+ok(!dHtml().includes('About this player') && !dHtml().includes('How they arrived'), 'profile pre-expansion: no fabricated About/arrival sections');
+ok(dHtml().includes('Play pattern') && dHtml().includes('SITTINGS'), 'profile pre-expansion: play pattern + tiles still render from analytics');
+ok(!dHtml().includes('<h3>Errors</h3>'), 'profile pre-expansion: zero errors = no Errors section');
+dctx.__setView({kind: 'player', pid: 'p-nos'}); dctx.anaMenu();
+ok(dHtml().includes('About this player') && dHtml().includes('<b>System</b>') && dHtml().includes('Android 14'), 'profile sparse: reported fields render');
+ok(!dHtml().includes('<b>Device</b>') && !dHtml().includes('<b>Browser</b>') && !dHtml().includes('<b>Timezone</b>') && !dHtml().includes('<b>Screen</b>'), 'profile sparse: unreported fields are omitted, not zero-filled');
+ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed address'), 'profile sparse: web play + direct arrival render in plain words');
 
 // flush failure keeps the queue; success drains exactly what was sent
 (async () => {
@@ -321,6 +402,50 @@ ok(dHtml().includes('Owner sign-in required — this device is not on the owner 
   ctx2.adoptFound(f);
   ok(ctx2.save.pid === 'd'.repeat(32) && ctx2.save.coins === 77, 'old backup: restore still adopts the identity from the column pid');
   ok(ctx2.ownerKey() === k1 && store2['parkle2.own'] === k1, 'old backup: restore does not touch the owner key');
+
+  // ---------- Part G: crash marker lifecycle + player touch/read.
+  // Fresh context: the session block lifted from p_mech.js over the
+  // real sound slice. The marker is a side key ('parkle2.open'),
+  // never a save field; a boot over an open marker queues exactly
+  // one crash:reload, a clean close queues none.
+  const store3 = {};
+  const ctx3 = {console, localStorage: {getItem: k => store3[k] ?? null, setItem: (k, v) => { store3[k] = String(v); }, removeItem: k => { delete store3[k]; }}, window: {}, navigator: {}, setTimeout, fetch: null};
+  vm.createContext(ctx3);
+  vm.runInContext(sound.slice(a, b) + ';this.save=save;this.anaQueue=anaQueue;', ctx3);
+  vm.runInContext(mech.slice(mech.indexOf('// ===== sessions'), mech.indexOf('// sessBoot() is called')) + ';this.sessBoot=sessBoot;this.sessClose=sessClose;', ctx3);
+  ctx3.persistLocal = () => {};
+  ctx3.save.sess = null;
+  const err3 = () => ctx3.save.anaQ.filter(x => x.event === 'error');
+  ctx3.sessBoot();
+  ok(store3['parkle2.open'] === '1' && err3().length === 0, 'crash marker: first boot sets the marker, no crash event');
+  ctx3.sessBoot(); // the previous sitting never closed (kill/crash)
+  ok(err3().length === 1 && err3()[0].booster === 'crash:reload' && !('pname' in err3()[0]), 'crash marker: a boot over an open marker queues exactly one crash:reload');
+  ok(store3['parkle2.open'] === '1', 'crash marker: the new sitting is marked open');
+  ctx3.sessClose();
+  ok(store3['parkle2.open'] === undefined, 'crash marker: a clean session close clears it');
+  ctx3.sessBoot();
+  ok(err3().length === 1, 'crash marker: after a clean close the next boot queues no crash event');
+  ok(!('open' in ctx3.save), 'crash marker: the marker never enters the save object');
+  // touch + read doors, lifted with the playerKey..anaBusy range
+  vm.runInContext(mech.slice(mech.indexOf('function playerKey'), mech.indexOf('let anaBusy')) + ';this.playerTouch=playerTouch;this.anaPlayerRead=anaPlayerRead;this.ownerKey=ownerKey;', ctx3);
+  ctx3.SB = {url: 'https://example.invalid', key: 'k'};
+  ctx3.sbAuth = async () => ({token: 'tok-1', uid: 'u-1'});
+  ctx3.save.pid = 'c'.repeat(32);
+  const touchCalls = [];
+  ctx3.fetch = async (u, o) => { touchCalls.push({u, o}); return {ok: true, status: 200, json: async () => true}; };
+  await ctx3.playerTouch();
+  const tc = touchCalls.find(c => /parkle2_player_touch/.test(c.u));
+  ok(!!tc && tc.o.headers.Authorization === 'Bearer tok-1', 'player touch: one authed POST to parkle2_player_touch');
+  const tb = tc && JSON.parse(tc.o.body);
+  ok(tb && tb.p_pid === 'c'.repeat(32) && 'p_model' in tb && 'p_os' in tb && 'p_browser' in tb && 'p_app' in tb && 'p_lang' in tb && 'p_tz' in tb && tb.p_src === 'direct' && 'p_ref_host' in tb && 'p_screen' in tb, 'player touch: body carries the pid + all nine env fields');
+  const ownK = ctx3.ownerKey();
+  ok(/^[0-9a-f]{32}$/.test(ownK) && ownK !== 'c'.repeat(32), 'player read: the credential is the owner key, not the pid');
+  ctx3.fetch = async (u, o) => { const bd = JSON.parse(o.body); if (bd.p_pid !== ownK) return {ok: false, status: 403, json: async () => ({})};
+    return {ok: true, status: 200, json: async () => [{pid: 'c'.repeat(32), model: 'SM-F966U', first_seen: '2026-12-30T00:00:00Z', last_active: '2026-12-30T01:00:00Z'}]}; };
+  const prow = await ctx3.anaPlayerRead();
+  ok(Array.isArray(prow) && prow.length === 1 && prow[0].model === 'SM-F966U', 'player read: owner key pages the profile rows');
+  ctx3.fetch = async () => ({ok: false, status: 403, json: async () => ({})});
+  ok((await ctx3.anaPlayerRead()) === null, 'player read: a refusal returns null — the profile just has no About data');
 
   console.log(fail ? fail + ' failed' : 'analytics-eco all passed');
   process.exit(fail ? 1 : 0);
