@@ -1028,7 +1028,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.flatMap(b=>b.sc!==undefined?[b.color,b.sc]:[b.color]).filter(c=>c!==LIMO))],pm=endless?used.slice():shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
- arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
+ arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;parkSeq=0;
  buses=lv.buses.map(b=>({...b,color:rc(b.color),sc:b.sc===undefined?undefined:rc(b.sc),pc:b.pc===undefined?undefined:rc(b.pc),res2:0,load2:0,st:b.wt?'wave':b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
