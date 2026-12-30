@@ -925,6 +925,25 @@ button.pmrow:active{transform:translateY(2px)}
 .pmrank.r3{background:linear-gradient(180deg,#ffb03a,#f07b2e);color:#fff}
 .pmname{font:600 18px/1.15 var(--display);color:#173a5e;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pmlv{width:78px;text-align:right;font:700 18px var(--display);color:#173a5e;font-variant-numeric:tabular-nums;flex:none}
+.pmstreak{width:76px;flex:none;display:flex;align-items:center;justify-content:center;gap:4px;font:700 16px var(--display);color:#e86a17;background:#fff1de;border-radius:999px;padding:7px 0;font-variant-numeric:tabular-nums}
+.ldfl{width:17px;height:17px;flex:none}
+.pmrow.ldhead{background:transparent;box-shadow:none;min-height:32px}
+.pmrow.ldhead .pmrank{background:transparent;color:transparent}
+.pmrow.ldhead .pmname{font:800 13px var(--body);color:#68798f}
+.pmrow.ldhead .pmlv{font:800 13px var(--body);color:#68798f}
+.ldsortbar{display:flex;align-items:center;gap:12px;padding:0 16px;margin-top:14px}
+.ldsortbar[hidden]{display:none}
+.ldhsp{width:40px;flex:none}
+.ldhf{flex:1}
+.ldsort{width:78px;flex:none;border:0;background:transparent;font:800 12.5px var(--body);color:#8a97ab;text-transform:uppercase;letter-spacing:.4px;padding:7px 0;cursor:pointer;border-radius:999px;touch-action:manipulation}
+.ldsort.st{width:76px;text-transform:none;letter-spacing:0;font-size:13.5px}
+.ldsort.on{background:#173a5e;color:#fff}
+.ldguide{margin-top:14px;background:#fff;border-radius:18px;box-shadow:0 3px 0 #eadfc6;padding:12px 14px}
+.ldguide[hidden]{display:none}
+.ldglabel{font:800 11.5px var(--body);letter-spacing:.6px;text-transform:uppercase;color:#8a97ab;text-align:center}
+.ldgitems{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;margin-top:9px}
+.ldgitem{display:flex;align-items:center;gap:4px;font:700 12.5px var(--display);color:#173a5e}
+.ldgfl{width:17px;height:17px;flex:none}
 .pmrow.best{gap:8px;padding:0 12px}
 .pmlv.pmstats{width:auto;flex:none;display:flex;align-items:center;gap:7px;font-size:14.5px;white-space:nowrap;text-align:left}
 .pmlv.pmstats>span{white-space:nowrap}
@@ -1153,7 +1172,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='b8c61e';window.__p2build=__P2_BUILD;
+const __P2_BUILD='387d99';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1288,6 +1307,14 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ba=endBestClean(ea.best),bb=endBestClean(eb.best);
   const pick=bb.score>ba.score||(bb.score===ba.score&&(bb.cars>ba.cars||(bb.cars===ba.cars&&bb.lv>ba.lv)))?bb:ba;
   r.endless={best:pick,runs:Math.max(endInt(ea.runs),endInt(eb.runs)),lastAt:Math.max(endInt(ea.lastAt),endInt(eb.lastAt))}}
+ // Streak is a sitting, not a max: the copy that was active most recently
+ // (stkAt) decides the current streak, so a stale copy cannot resurrect a
+ // run that already ended. The best streak merged by max above stands.
+ if((+a.stkAt||0)!==(+b.stkAt||0)){const newerS=(+b.stkAt||0)>(+a.stkAt||0)?b:a;r.stkCur=Math.max(0,+newerS.stkCur||0)}
+ // The weekly pair travels together: the later week's record wins whole,
+ // so an old week's count can never land under a new week's key (or back).
+ if(typeof a.wkKey==='string'&&typeof b.wkKey==='string'&&a.wkKey&&b.wkKey&&a.wkKey!==b.wkKey){
+  const newerW=b.wkKey>a.wkKey?b:a;r.wkKey=newerW.wkKey;r.wkN=Math.max(0,+newerW.wkN||0)}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -1326,6 +1353,25 @@ function recInit(){save.rec=save.rec&&typeof save.rec==='object'&&!Array.isArray
  for(const k of['crashes','staleReloads','recoveries','stuck','bootFails','saveRecovered'])save.rec[k]=Math.max(0,+save.rec[k]||0);
  return save.rec}
 recInit();
+// Streak + weekly boards (Dec 29, 2026; fields only added, key unchanged).
+// stkCur/stkBest: levels beaten in one sitting, current and best; stkAt:
+// the last moment the player was actively in a level, which the 10-minute
+// inactivity rule hangs off (see stkTick in p_mech.js). wkKey/wkN: levels
+// beaten in the week of wkKey, a Monday local date; the count belongs to
+// its key and a different key means a different week.
+function weekKey(d){d=d||new Date();const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()),day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);
+ return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function stkInit(){
+ const cap=v=>Math.max(0,Math.min(100000,Math.floor(+v||0)));
+ save.stkCur=cap(save.stkCur);save.stkBest=Math.max(cap(save.stkBest),save.stkCur);
+ save.stkAt=Math.max(0,Math.floor(+save.stkAt||0));if(save.stkAt>Date.now()+60000)save.stkAt=Date.now();
+ save.wkN=cap(save.wkN);
+ if(typeof save.wkKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(save.wkKey))save.wkKey='';
+ // a sitting ends after 10+ minutes away, including while the app was
+ // closed: if the last active moment is older than that, the run is over
+ if(save.stkAt&&Date.now()-save.stkAt>600000)save.stkCur=0;
+ return save}
+stkInit();
 // A readable-but-damaged save (NaN coins, level 0, wrong types) must never
 // wedge the game: clamp the load-bearing fields, keep everything else as-is.
 (function sanitizeSave(){
@@ -6067,6 +6113,7 @@ function win(){resetHold();if(END.on)return;anaEnd('win',lvT);state='won';const 
  const base=frontier?(lv.super?15:lv.hard?10:5):0;save.coins+=base; // replay pays 0: no coin farming
  const mom=awardMomentum(frontier);
  save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
+ try{trackBoardWin(frontier)}catch(e){} // streak + weekly boards count first-time wins only
  let routeClaim=null;if(frontier&&n>=41&&(n%10===5||n%10===0))routeClaim=claimRouteReward(n);
  const objAward=n>=41?awardObjective(n,frontier):null;
  const mastAward=n>=41?awardMastery(n,frontier):null;
@@ -6865,7 +6912,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build b8c61e</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 387d99</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -7080,6 +7127,27 @@ var DB=null,USR=null,cloudT=0,cloudReady=false,nameChecked=false,namePrompted=fa
 const BOOT_AT=Date.now();
 const cleanName=v=>String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
 const myLevel=()=>Math.max(0,(save.max||1)-1);
+// ===== streak + weekly tracking (Dec 29, 2026) =====
+// A streak is levels beaten in one continuous sitting. Being in a level or
+// on its win screen is playing; the pause menu, other menus, a hidden tab
+// and a closed app all freeze the clock, and more than 10 frozen minutes
+// ends the run. A loss never ends a streak, only inactivity does. Only
+// first-time wins count, the same no-farming rule coins already use
+// (win() passes its frontier flag). Fields live in the save (stkInit in
+// p_sound.js); the board carries stkBest plus the weekly pair (below).
+let stkAwaySince=0;
+function stkActive(){if(typeof document!=='undefined'&&document.hidden)return false;const st=typeof state!=='undefined'?state:'';return st==='play'||st==='won'}
+function stkTick(){const now=Date.now();
+ if(stkActive()){stkAwaySince=0;if(now-(+save.stkAt||0)>20000){save.stkAt=now;try{persistLocal()}catch(e){}}return}
+ if(!stkAwaySince)stkAwaySince=+save.stkAt||now;
+ if(now-stkAwaySince>600000&&(+save.stkCur||0)>0){save.stkCur=0;stkAwaySince=now;try{persistLocal()}catch(e){}}}
+function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
+ save.stkCur=Math.min(100000,(+save.stkCur||0)+1);save.stkBest=Math.max(+save.stkBest||0,save.stkCur);
+ save.stkAt=Date.now();stkAwaySince=0;
+ const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1)}
+// the weekly count that counts right now: this week's key or nothing
+function wkNow(){const k=weekKey();return{key:k,n:save.wkKey===k?Math.max(0,+save.wkN||0):0}}
+function weekLabel(){const d=new Date(),day=(d.getDay()+6)%7,m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-day),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return 'Week of Mon '+mon[m.getMonth()]+' '+m.getDate()}
 async function cloudWrite(){try{const id=await USR.id();if(!id)return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
 // every persist (including every win) schedules a leaderboard submit, whichever backend this copy uses;
 // the cloud save below is claude.ai-only and must never gate the shared board
@@ -7108,13 +7176,36 @@ async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60
 // with the save, backup codes and app updates. The board function keeps one row per key at its highest level, so a new
 // sign-in or a second copy never adds a row. Falls back to the old per-sign-in row if the board function is missing.
 function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.pid))return save.pid;let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}save.pid=h;try{persistLocal()}catch(e){}return h}
-async function sbUpsert(name,level){const a=await sbAuth();if(!a.uid)throw new Error('no id');
- try{const pid=playerKey();const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_name:name,p_level:level})});
+async function sbUpsert(name,level,streak,wkLevels,wkKey){const a=await sbAuth();if(!a.uid)throw new Error('no id');
+ streak=Math.max(0,Math.floor(+streak||0));wkLevels=Math.max(0,Math.floor(+wkLevels||0));wkKey=typeof wkKey==='string'?wkKey:'';
+ // the board function has no overload for the new fields yet, so this takes
+ // its designed 404 path into the direct-upsert fallback below, which
+ // carries streak + the weekly pair (the dashboard SQL added the columns
+ // and the never-lower guard before this build shipped).
+ try{const pid=playerKey();const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_name:name,p_level:level,p_streak:streak,p_week_levels:wkLevels,p_week_key:wkKey})});
   if(rr.ok){const v=await rr.json();return Math.max(level,Math.floor(+v||0))}if(rr.status!==404)throw new Error('submit '+rr.status)}catch(e){if(!/404/.test(String(e&&e.message))&&!(e instanceof TypeError))throw e}
- // never lower a player's board level: a copy with less progress must not overwrite a higher row
- const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level&id=eq.'+encodeURIComponent(a.uid),{headers:{apikey:SB.key,Authorization:'Bearer '+a.token}});
- if(!cur.ok)throw new Error('read '+cur.status);const rows=await cur.json();const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
- const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()})});
+ // never lower a player's board numbers: a copy with less progress must not
+ // overwrite a higher row. The weekly pair only maxes within the same week;
+ // a different key means a new week and the new count replaces the old.
+ const H={apikey:SB.key,Authorization:'Bearer '+a.token};
+ const post=body=>fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
+ let wide=true,rows=null;
+ try{const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level,streak,week_levels,week_key&id=eq.'+encodeURIComponent(a.uid),{headers:H});
+  if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}catch(e){wide=false}
+ if(!wide){ // second line of defense: if the widened read failed (a table
+  // without the new columns 400s it), fall back to the exact pre-boards
+  // calls so the level still lands and the submit never spins.
+  const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level&id=eq.'+encodeURIComponent(a.uid),{headers:H});
+  if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}
+ const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
+ if(wide){const row=(rows&&rows[0])||{};
+  const stk=Math.max(streak,Math.floor(+row.streak||0));
+  const wkl=row.week_key===wkKey?Math.max(wkLevels,Math.floor(+row.week_levels||0)):wkLevels;
+  const r=await post({id:a.uid,name,level:lvl,streak:stk,week_levels:wkl,week_key:wkKey,updated_at:new Date().toISOString()});
+  if(r.ok)return lvl;
+  const r2=await post({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()});
+  if(!r2.ok)throw new Error('save '+r2.status);return lvl}
+ const r=await post({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()});
  if(!r.ok)throw new Error('save '+r.status);return lvl}
 // Dec 20 release 2: get your game back on another copy. Progress is kept online under the save's player key; the
 // online copy is only ever replaced by one at least as far along. A short player code (Settings) finds it on any copy,
@@ -7134,7 +7225,8 @@ async function playerCloudByDevice(){const d=await devHash();if(!d)return null;c
 // combine found progress with this copy: keeps the furthest level, most coins and everything owned in either, and this
 // copy takes the found player's key so both copies share one board row from now on
 function adoptFound(f){const keepName=save.lbName;save=mergeSave(save,f.save);if(/^[0-9a-f]{32}$/.test(f.pid))save.pid=f.pid;if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;persist();try{submitLeader(true)}catch(e){}}
-async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);
+async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok){r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status)}
  // safety net: each name shows once, at its highest level (rows come sorted, so the first of a name is its best)
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
 // anonymous difficulty analytics: level/event/booster/version only, no name, no device id, no account id.
@@ -7165,32 +7257,47 @@ function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
 async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return}
  if((!DB||!USR)&&!SB)return;ldBusy=true;
- try{const lvl=myLevel();
-  if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.n===save.lbName)return;
-   const sent=await sbUpsert(save.lbName,lvl);save.lbSent={l:sent,n:save.lbName,sb:1};persistLocal()}
+ try{const lvl=myLevel(),stk=Math.max(0,Math.floor(+save.stkBest||0)),wk=wkNow();
+  // the skip-guard compares every submitted value, so a streak-only or
+  // weekly-only gain still reaches the board before the level moves
+  if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
+   const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
   else{const id=await USR.id();if(!id)return;
-   if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.n===save.lbName)return;
+   if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
    const cur=await DB.doc('leaders/'+id).get();const old=cur&&cur.exists&&cur.data()?Math.floor(+cur.data().level||0):0;const sent=Math.max(lvl,old);
-   await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,at:Date.now()});save.lbSent={l:sent,n:save.lbName};persistLocal()}
+   await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,streak:stk,week_levels:wk.n,week_key:wk.key,at:Date.now()});save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName};persistLocal()}
   clearTimeout(ldRetry);ldRetry=0;
  }catch(e){leaderRetry()}finally{ldBusy=false}}
 // self-heal: re-check the board row every minute while the game is open and visible
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
-let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
-  a=>{if(a==='ldendless'){ldMode='endless';
-    document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldendless';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
-    const note=document.querySelector('.pmnote');if(note)note.textContent='Endless is coming soon';
-    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 Coming Soon';
-    const form=document.querySelector('.ldform');if(form)form.hidden=true;
-    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted"><span class="pmrank">\u221E</span><span class="pmname">Endless</span><span class="pmlv">Coming Soon</span></div>';return}
-   if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
-    document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
-    const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';
-    const me=document.querySelector('.ldme');if(me)me.textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
-    const form=document.querySelector('.ldform');if(form)form.hidden=false;
-    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders();return}
+// ===== Ranks panel: Levels board (with streak flames) + Week board =====
+// One switcher at the top (the design J approved in the week-view preview);
+// the old bottom tab row is gone. The Levels board sorts by level or by
+// best streak (tap the column headers); the Week board counts levels
+// beaten since Monday and resets every Monday.
+let ldMode='levels',ldSort='level';
+const STREAK_TIERS=[[1,'#ff8a1e'],[10,'#e83a2e'],[20,'#f5a623'],[30,'#ffd21f'],[40,'#2fbf4f'],[50,'#12b5a5'],[60,'#2f7de1'],[70,'#8b46c7'],[80,'#f06bb4'],[90,'#ffffff'],[100,'rainbow']];
+const FLAME_D='M12 2c-1 3.2-2.6 5-4.2 6.8C6.6 10 5 11.8 5 14.5A7 7 0 0 0 19 14.5c0-2.7-1.6-4.5-2.8-5.7C14.6 7 13 5.2 12 2z';
+const FLAME_DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ldgRB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e83a2e"/><stop offset=".2" stop-color="#ff8a1e"/><stop offset=".4" stop-color="#ffd21f"/><stop offset=".6" stop-color="#2fbf4f"/><stop offset=".8" stop-color="#2f7de1"/><stop offset="1" stop-color="#8b46c7"/></linearGradient></defs></svg>';
+function streakTier(s){let c='#c3cedb';for(const t of STREAK_TIERS){if(s>=t[0])c=t[1];else break}return c}
+function flameSvg(s,cls){const c=streakTier(s),fill=c==='rainbow'?'url(#ldgRB)':c,stroke=(c==='#ffffff'||c==='#c3cedb')?' stroke="#9fb0c3" stroke-width="1.4"':'';return '<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+FLAME_D+'" fill="'+fill+'"'+stroke+'/></svg>'}
+function streakChipHtml(s){s=Math.max(0,Math.floor(+s||0));return flameSvg(s,'ldfl')+'<span>'+(s?String(s):'\u2014')+'</span>'}
+function streakGuideHtml(){const items=STREAK_TIERS.map((t,i)=>{const lab=t[0]>=100?'100+':t[0]+'\u2013'+(STREAK_TIERS[i+1][0]-1);return '<span class="ldgitem">'+flameSvg(t[0],'ldgfl')+'<span>'+lab+'</span></span>'}).join('');
+ return '<div class="ldguide" id="ldGuide"><div class="ldglabel">Streak flame colors</div><div class="ldgitems">'+items+'</div></div>'}
+function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div>${FLAME_DEFS}<p class="pmsub ldme"></p><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldweek" aria-label="Levels this week">\u{1F4C5} Week</button></div><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="ldsortbar" id="ldSortBar"><span class="ldhsp"></span><span class="ldhf"></span><button class="ldsort on" data-a="ldsortlv">Level</button><button class="ldsort st" data-a="ldsortst">\u{1F525} Streak</button></div><div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div>${streakGuideHtml()}</div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
+  a=>{const setMode=(mode,sort)=>{ldMode=mode;if(sort)ldSort=sort;
+     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a===(mode==='week'?'ldweek':'ldlevels');t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
+     document.querySelectorAll('.ldsort').forEach(b=>b.classList.toggle('on',(b.dataset.a==='ldsortst')===(ldSort==='streak')));
+     const note=document.querySelector('.pmnote');if(note)note.textContent=mode==='week'?'Levels beaten this week \u00b7 Resets Mon':ldSort==='streak'?'Longest streak in one sitting':'Highest level reached \u00b7 never resets';
+     const me=document.querySelector('.ldme');if(me)me.textContent=mode==='week'?weekLabel():'You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
+     const sb=$('ldSortBar');if(sb)sb.hidden=mode!=='levels';
+     const gd=$('ldGuide');if(gd)gd.hidden=mode!=='levels';
+     const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders()};
+   if(a==='ldweek'){if(ldMode!=='week')setMode('week');return}
+   if(a==='ldlevels'){if(ldMode!=='levels'||ldSort!=='level')setMode('levels','level');return}
+   if(a==='ldsortlv'||a==='ldsortst'){const s=a==='ldsortst'?'streak':'level';if(ldMode==='levels'&&ldSort!==s)setMode('levels',s);return}
    if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
    clearInterval(ldRefresh);ldRefresh=0;closeModal();
    if(a==='ldplay'){if(back==='title'||state==='title'){$('title').hidden=true;begin()}else state='play';return}
@@ -7198,15 +7305,21 @@ let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRe
  const nm=$('ldName');if(nm)nm.value=save.lbName||'';
  $('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
-async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList');if(!list)return;
- const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">You \u00b7 '+save.lbName.replace(/</g,'&lt;')+'</span><span class="pmlv">Lv '+myLevel()+'</span></div>':'';
+async function loadLeaders(){const list=$('ldList');if(!list)return;
+ const wk=wkNow();
+ const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">You \u00b7 '+save.lbName.replace(/</g,'&lt;')+'</span>'+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">Lv '+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>'},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
-  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),at:+v.at||0}}).sort((a,b)=>b.level-a.level||a.at-b.at).slice(0,50);
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
+  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,at:+v.at||0}})
+   .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML=ownRow+'<div class="pmrow muted">Nobody is on the board yet. Save your name to be first!</div>';return}
-  L_.innerHTML='';rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.id===me?'You \u00b7 '+r.name:r.name;const l=document.createElement('span');l.className='pmlv';l.textContent='Lv '+r.level;row.append(a,n,l);L_.appendChild(row)})}
+  L_.innerHTML=ldMode==='week'?'<div class="pmrow ldhead"><span class="pmrank"></span><span class="pmname">Player</span><span class="pmlv">This week</span></div>':'';
+  rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.id===me?'You \u00b7 '+r.name:r.name;const l=document.createElement('span');l.className='pmlv';
+   if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';row.append(a,n,l)}
+   else{l.textContent='Lv '+r.level;const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);row.append(a,n,l,st)}
+   L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>'}}
 // players with no name get asked once a session, after their second win, only where the board works
 // ===== recovery first: stale version, crash, stuck =====
@@ -7215,7 +7328,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='b8c61e';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='387d99';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7368,7 +7481,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · b8c61e';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 387d99';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -17500,13 +17613,14 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false,bootFramed=false;
 function frame(now){window.__p2frame=now;if(!bootFramed){bootFramed=true;try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}requestAnimationFrame(frame); // ask for the next frame first, so one bad frame can never freeze the game
- const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg()}
+ const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;try{stkTick()}catch(e){} // streak inactivity clock (p_mech.js)
+ if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg()}
 addEventListener('resize',()=>{layout()}); // resize re-layouts only; parked poses never re-settle
 layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestAnimationFrame(frame);
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
