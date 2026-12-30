@@ -1,25 +1,18 @@
 // ===== ENDLESS: JAM OUT (J, Dec 24, 2026) =====
-// One lot that refills exactly one car per departure and tangles
-// until deadlock: all 4 bays hold cars that cannot fill and no lot
-// car can usefully move. Nothing arrives while you think; there is
-// no timer, ever. Headline score is Cars Out; points break ties.
-// The line is primary: rider groups are appended ahead of their
-// cars (every lot car plus the next 2 incoming), a car enters only
-// when 100% of its riders already exist in the line, and boarding
-// is one continuous FIFO line, front at the bays. Generation is
-// verified per incoming car with ONE bounded abstract solve (shared
-// 5,000-node budget) plus a blocking-depth score — no single-
-// solution boards, no drip spawns, no anti-stall spawns. Hard
-// budgets (tests enforce):
-// drawn+animated riders <= 120, drawn waiting <= 48, logical riders
-// alive <= 160, lot cars <= 16, generation sliced and precomputed
-// during play. Difficulty is the tangle ramp (colors, blocking
-// depth, coach/double share, split share, workable-move floor),
-// never speed. Pull does not exist in Endless v1. Campaign progress
-// is never touched: Jam Out bests live in a NEW side key
-// (parkle2.endv5); endv4/endv3/endv2 stay readable as Old rules;
-// save.endless only gains a run count, its best tuple is old rules
-// and is never overwritten by Jam Out.
+// One lot refills one car per departure and tangles until deadlock
+// (all 4 bays hold cars that cannot fill, no lot car can usefully
+// move). Nothing arrives while you think; no timer, ever. Score is
+// Cars Out, points break ties. The line is primary: rider groups
+// are appended ahead of their cars, a car enters only when 100% of
+// its riders exist in the line, boarding is one FIFO line, front at
+// the bays. Generation is verified per incoming car with ONE
+// bounded abstract solve (shared 5,000-node budget) plus a
+// blocking-depth score. Hard budgets (tests enforce): drawn+animated
+// riders <= 120, drawn waiting <= 48, logical riders <= 160, lot
+// cars <= 16. Difficulty is the tangle ramp, never speed. Pull does
+// not exist in Endless v1. Campaign progress is never touched: bests
+// live in a NEW side key (parkle2.endv5); endv4/3/2 stay readable as
+// Old rules; save.endless only gains a run count.
 const END={on:false,score:0,gone:0,lv:1,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,seed:0,rng:Math.random,opening:120,
  phase:'idle',qGroups:null,
  runT:0,walkMul:1,genMs:0,relaxed:false,drops:[],dropCapped:0,lastDrop:null,
@@ -93,16 +86,13 @@ function jamFi(){return END.fi>=0?END.fi:1}
 
 // ===== Jam Out: abstract solver =====
 // State mirrors the live boarding model: lot cars exit in peel
-// order geometry; a bayed car draws its colors FIFO from a ring
-// window (multiset of the first R line riders); a filled bay car
-// departs and frees its bay. Split cars need cap/2 of EACH color.
-// The solver answers: can play reach `goal` more departures, and
-// which first bayings survive? One shared node budget per call.
-// Workable moves are FULL-DRAIN survivors (see jamGenStep): the
-// search is affordable at early/mid boards, and on the biggest
-// late boards generation degrades to a 3-departure certification
-// instead of starving. Placement steering (the lot's exitable
-// count falls phase over phase) adds the geometric tangle.
+// order; a bayed car draws colors FIFO from a ring window; a filled
+// bay car departs and frees its bay. Split cars need cap/2 of EACH
+// color. The solver answers: can play reach `goal` more departures,
+// and which first bayings survive? One shared node budget per call.
+// Workable moves are FULL-DRAIN survivors (see jamGenStep); on the
+// biggest late boards generation degrades to a 3-departure
+// certification instead of starving.
 function jamOcc(cars,mask,cols,rows){const o=new Array(cols*rows).fill(-1);
  for(let i=0;i<cars.length;i++)if(mask&(1<<i))cellsOf(cars[i]).forEach(([x,y])=>{o[y*cols+x]=i});return o}
 function jamExitable(ctx,cars,mask,cols,rows){
@@ -553,7 +543,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  if(keepScene){scene=keepScene;bg=null;wxInit()}
  anaRun=null;objRun=null;reqRun=null;mastRun=null;
  if(keepEndlessLevel&&save.level<120)save.level=120;
- $('bar').style.display='none';$('hard').hidden=true;
+ $('bar').style.display='none';
  jamBuildInitial();
  // open formed, like a campaign level: fast-forward the march-in
  // off screen (the same presim startLevel runs for its queue), so
@@ -752,16 +742,20 @@ function endNoteBoard(q){if(!END.on||!END.jamOut||q.wg===undefined)return;
 // level RNG is consumed and nothing is saved. A long coach drives in
 // from the right along the south lane below the bays (its body never
 // crosses a bay, a parking spot, a parked car, the queue or the crowd),
-// stops at the painted BUS LANE marking, riders step off and walk to the very back of
 // their queue line, the coach exits left along the same lane, and only
 // then does the arrival car drive in and park on a route that avoids
-// every parked car / garage / barrier (campArrivalRoute). If a wave
-// spot is truly enclosed by parked cars so no avoiding route exists,
-// the car pops into its spot in place (never driving over anything)
-// and DROP_STATS.fallback counts it; riders/queue logic is identical.
-let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
+// every parked car / garage / barrier (campArrivalRoute). If no
+// avoiding route exists when the coach leaves, the car waits
+// off-board (dropWaitTick) and drives in once one opens; it never
+// pops into its spot during play. Only motion-off players get the
+// in-place pop (DROP_STATS.fallback): no drive-in exists for them.
+let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0,held:0};
+// Cars held off-board until a route opens. A held car keeps
+// dropWait=1: undrawn, untappable, spot cells reserved, checkEnd
+// busy — exactly as during the coach ride, only longer.
+let DROP_WAIT=[];let dropWaitBeat=0;
 const DROP_X=343;
-const LANE_X=175.5; // campaign bus stop: fixed BUS LANE anchor under the open bays, same spot on every level
+const LANE_X=175.5; 
 function dropRiderObjs(b,riders){
  // endless riders are minted here; campaign riders arrive pre-made with
  // their feeder (fi), group (g) and luggage tags intact
@@ -809,20 +803,58 @@ function endLateReady(b){
   const[bl,bw]=vehDrawSize(o,...boardSize(o));
   if(Math.abs(o.px-q.cx)<(q.x1-q.x0)/2+bl/2&&Math.abs(o.py-q.cy)<(q.y1-q.y0)/2+bw/2)return false}
  return true}
+function routeInCar(b,rt){b.dropWait=0;b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
+ const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
+function dropPopIn(b){ // motion-off placement only: no drive-in exists to wait for
+ b.dropWait=0;b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
+ const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
+ fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'});refreshLot()}
 function dropReleaseCar(d){
- const b=d.b;b.dropWait=0;d.carPark=1;
+ const b=d.b;d.carPark=1;
  if(b.endLate){b.endLate=0;
   if(buses.includes(b)){cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot()}}
- if(d.preRouted){b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
+ if(d.preRouted){b.dropWait=0;b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
  const rt=motionStill()?null:campArrivalRoute(b);
- if(rt){b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
-  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
- else{ // enclosed spot: pop in place, drive over nothing, logic intact
-  b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
-  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
-  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'})}
+ if(rt)routeInCar(b,rt);
+ else if(motionStill())dropPopIn(b);
+ else{ // no route yet: hold off-board and drive in when one opens
+  b.dropWait=1;b.drv=1;DROP_STATS.held++;
+  if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null})}
  refreshLot()}
+// Held cars retry on a slow beat, one per beat round-robin, with a
+// deeper A* sliced across beats so play never hitches. A search
+// snapshot is kept until it resolves or the board's obstacle count
+// changes (a departure/arrival), and any route found is
+// re-validated against the live board before release.
+const DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
+function dropWaitTick(dt){
+ if(!DROP_WAIT.length)return;
+ DROP_WAIT=DROP_WAIT.filter(w=>buses.includes(w.b)&&w.b.st==='lot'&&w.b.dropWait);
+ if(!DROP_WAIT.length)return;
+ dropWaitBeat-=dt;
+ if(dropWaitBeat>0)return;
+ dropWaitBeat=DROP_BEAT;
+ const w=DROP_WAIT[0],b=w.b,shift=()=>{DROP_WAIT.push(DROP_WAIT.shift())};
+ if(motionStill()){DROP_WAIT.shift();dropPopIn(b);return} // motion turned off mid-wait
+ if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; // board changed under the search
+ if(!w.st){
+  const ctx=campRouteCtx(b);
+  if(!ctx){shift();return} // spot pose blocked right now; cheap recheck next round
+  ctx.deep=1;
+  const rt=campDubinsTry(ctx,DROP_STARTS());
+  if(rt){DROP_WAIT.shift();routeInCar(b,rt);refreshLot();return}
+  w.st=campAstarInit(ctx,DROP_STARTS().concat([[110,LH+46,-Math.PI/2],[290,LH+46,-Math.PI/2]]),DEEP_CAP)}
+ const r=campAstarStep(w.st,DEEP_SLICE,DEEP_TRIES);
+ if(r){ // found against the snapshot: prove it against the live board
+  const c=w.st.ctx,obsNow=dropObstacles(b),ri=r.revFrom!==undefined?r.len.indexOf(r.revFrom):-1;
+  const ok=!dropPoseHit(c.cx,c.cy,c.endA,c.bl,c.bw,obsNow,-.5)&&dropPathClear(r.pts,c.bl,c.bw,obsNow,.5,ri>=0?ri:undefined,c.endA);
+  DROP_WAIT.shift();
+  if(ok){routeInCar(b,r);refreshLot()}
+  return}
+ if(r===null)w.st=null; // exhausted on that board; fresh retry next round
+ shift()}
 function dropTick(dt){
+ dropWaitTick(dt);
  if(!DROPS.length)return;
  for(const d of DROPS){
   if(d.phase===-1){d.wait+=dt;
@@ -845,7 +877,6 @@ function busLanePaint(cx,cy,w,h,bright){
  ctx.save();
  const a=bright?1:.55,x=cx-w/2,y=cy-h/2;
  ctx.lineWidth=2;
- // worn white border: short perimeter segments with deterministic per-segment alpha
  const seg=9,gap=1.5,step=seg+gap,edges=[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]];
  let d0=0;
  for(const[x0,y0,x1,y1]of edges){
@@ -911,40 +942,67 @@ function dropPathClear(pts,bl,bw,obs,pad,revIdx,revA){
   for(let k=0;k<=n;k++){const t=k/n;
    if(dropPoseHit(x0+(x1-x0)*t,y0+(y1-y0)*t,a,bl,bw,obs,pad))return false}}
  return true}
-function campArrivalRoute(b){
+const DROP_STARTS=()=>[[438,L.laneY+3,Math.PI],[28,LH+46,-Math.PI/2],[372,LH+46,-Math.PI/2],[200,LH+46,-Math.PI/2]];
+function campRouteCtx(b){
  if(motionStill())return null;
  const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
  const endA=hAng(b)+(b.jit||0),[bl,bw]=vehDrawSize(b,...boardSize(b));
  const obs=dropObstacles(b);
  if(dropPoseHit(cx,cy,endA,bl,bw,obs,-.5))return null; // spot itself enclosed/overlapped
- const fx=Math.cos(endA),fy=Math.sin(endA);
- const starts=[[438,L.laneY+3,Math.PI],[28,LH+46,-Math.PI/2],[372,LH+46,-Math.PI/2],[200,LH+46,-Math.PI/2]];
- const finish=(pts,revIdx)=>{
-  if(!pts||pts.length<2)return null;
-  if(!dropPathClear(pts,bl,bw,obs,.5,revIdx,endA))return null;
-  const rt=makeRoute(pts);
-  if(revIdx!==undefined&&revIdx>=0)rt.revFrom=rt.len[revIdx];
-  return rt};
- // cheap first: direct Dubins from each entry, and straight-in /
- // reverse-in staging along the car's own axis
+ return{b,cx,cy,endA,bl,bw,obs,fx:Math.cos(endA),fy:Math.sin(endA)}}
+function campFinish(ctx,pts,revIdx){
+ if(!pts||pts.length<2)return null;
+ if(!dropPathClear(pts,ctx.bl,ctx.bw,ctx.obs,.5,revIdx,ctx.endA))return null;
+ const rt=makeRoute(pts);
+ if(revIdx!==undefined&&revIdx>=0)rt.revFrom=rt.len[revIdx];
+ return rt}
+// cheap first: direct Dubins from each entry, and straight-in /
+// reverse-in staging along the car's own axis
+function campDubinsTry(ctx,starts){
+ const{cx,cy,endA,bl,bw,obs,fx,fy}=ctx;
  for(const[sx,sy,sa]of starts){
   if(dropPoseHit(sx,sy,sa,bl,bw,obs,.5))continue;
   for(const R of[28,40])for(const c of dubinsAll(sx,sy,sa,cx,cy,endA,R).slice(0,3)){
-   const rt=finish(c.pts);if(rt)return rt}
+   const rt=campFinish(ctx,c.pts);if(rt)return rt}
   for(const dist of[52,78,108])for(const sgn of[-1,1]){
    const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
    if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
    if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
    for(const R of[28,40])for(const c of dubinsAll(sx,sy,sa,gx,gy,endA,R).slice(0,2)){
     const pts=[...c.pts,[cx,cy]];
-    const rt=finish(pts,sgn>0?pts.length-2:-1);if(rt)return rt}}}
+    const rt=campFinish(ctx,pts,sgn>0?pts.length-2:-1);if(rt)return rt}}}
+ return null}
  // A* over (x,y,heading) with car-like arcs, multi-start from the south
- // lane and the bottom/side grass; weaves through genuinely empty lanes
- const open=[],seen=new Map();
- const key=n=>Math.round(n.x/6)+','+Math.round(n.y/6)+','+(((Math.round(n.a/(Math.PI/8))%16)+16)%16);
- const push=n=>{open.push(n);let i=open.length-1;
-  while(i>0){const p=(i-1)>>1;if(open[p].f<=open[i].f)break;
-   [open[p],open[i]]=[open[i],open[p]];i=p}};
+ // lane and the bottom/side grass; weaves through genuinely empty lanes.
+ // Stateful so dropWaitTick can slice it across beats: campAstarStep
+ // returns a route, null (exhausted) or undefined (more slices needed).
+ // campArrivalRoute runs it to the standard cap in one call, as before.
+function campAstarKey(n){return Math.round(n.x/6)+','+Math.round(n.y/6)+','+(((Math.round(n.a/(Math.PI/8))%16)+16)%16)}
+function campAstarInit(ctx,starts,cap){
+ const st={ctx,open:[],seen:new Map(),exp:0,cap};
+ st.push=n=>{st.open.push(n);let i=st.open.length-1;
+  while(i>0){const p=(i-1)>>1;if(st.open[p].f<=st.open[i].f)break;
+   [st.open[p],st.open[i]]=[st.open[i],st.open[p]];i=p}};
+ for(const[x,y,a]of starts){
+  if(dropPoseHit(x,y,a,ctx.bl,ctx.bw,ctx.obs,.5))continue;
+  const n={x,y,a,g:0,parent:null};
+  n.f=Math.hypot(ctx.cx-x,ctx.cy-y);st.push(n);st.seen.set(campAstarKey(n),0)}
+ return st}
+function campGoalTry(st,n){
+ const{ctx}=st,{cx,cy,endA,bl,bw,obs,fx,fy}=ctx;
+ const pts=[];for(let q=n;q;q=q.parent)pts.push([q.x,q.y]);pts.reverse();
+ for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,cx,cy,endA,R).slice(0,3)){
+  const rt=campFinish(ctx,[...pts,...c.pts.slice(1)]);if(rt)return rt}
+ for(const dist of(ctx.deep?[46,72,108]:[46,72]))for(const sgn of[-1,1]){
+  const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
+  if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
+  if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
+  for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,gx,gy,endA,R).slice(0,2)){
+   const full=[...pts,...c.pts.slice(1),[cx,cy]];
+   const rt=campFinish(ctx,full,sgn>0?full.length-2:-1);if(rt)return rt}}
+ return null}
+function campAstarStep(st,budget,tries){
+ const{ctx}=st,{cx,cy,endA,bl,bw,obs}=ctx,open=st.open;
  const pop=()=>{const top=open[0],last=open.pop();
   if(open.length){open[0]=last;let i=0;
    for(;;){let m=i;const l=2*i+1,r=l+1;
@@ -952,27 +1010,12 @@ function campArrivalRoute(b){
     if(r<open.length&&open[r].f<open[m].f)m=r;
     if(m===i)break;[open[m],open[i]]=[open[i],open[m]];i=m}}
   return top};
- for(const[x,y,a]of starts){
-  if(dropPoseHit(x,y,a,bl,bw,obs,.5))continue;
-  const n={x,y,a,g:0,parent:null};
-  n.f=Math.hypot(cx-x,cy-y);push(n);seen.set(key(n),0)}
- let exp=0;
- const goalTry=n=>{
-  const pts=[];for(let q=n;q;q=q.parent)pts.push([q.x,q.y]);pts.reverse();
-  for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,cx,cy,endA,R).slice(0,3)){
-   const rt=finish([...pts,...c.pts.slice(1)]);if(rt)return rt}
-  for(const dist of[46,72])for(const sgn of[-1,1]){
-   const gx=cx+sgn*fx*dist,gy=cy+sgn*fy*dist;
-   if(gx<14||gx>386||gy<L.laneY-2||gy>LH+40)continue;
-   if(dropPoseHit(gx,gy,endA,bl,bw,obs,.5))continue;
-   for(const R of[26,38])for(const c of dubinsAll(n.x,n.y,n.a,gx,gy,endA,R).slice(0,2)){
-    const full=[...pts,...c.pts.slice(1),[cx,cy]];
-    const rt=finish(full,sgn>0?full.length-2:-1);if(rt)return rt}}
-  return null};
- while(open.length&&exp<3600){
-  const n=pop();exp++;
+ let used=0,gt=0;
+ while(open.length&&st.exp<st.cap){
+  if(used>=budget||gt>=(tries||Infinity))return undefined;
+  const n=pop();st.exp++;used++;
   const dg=Math.hypot(cx-n.x,cy-n.y),da=Math.abs(wrapA(endA-n.a));
-  if(dg<88&&(da<1.25||dg<55)&&(exp%3===0||dg<40)){const rt=goalTry(n);if(rt)return rt}
+  if(dg<88&&(da<1.25||dg<55)&&(st.exp%(ctx.deep?2:3)===0||dg<40)){gt++;const rt=campGoalTry(st,n);if(rt)return rt}
   for(const k of[-1/26,-1/44,0,1/44,1/26]){
    const step=10,a2=n.a+k*step;
    const mx=n.x+Math.cos(n.a+k*step/2)*step/2,my=n.y+Math.sin(n.a+k*step/2)*step/2;
@@ -983,10 +1026,15 @@ function campArrivalRoute(b){
    if(dropPoseHit(x2,y2,a2,bl,bw,obs,.5))continue;
    const node={x:x2,y:y2,a:wrapA(a2),g:n.g+step+Math.abs(k)*step*20,parent:n};
    node.f=node.g+Math.hypot(cx-x2,cy-y2)+Math.abs(wrapA(endA-node.a))*12;
-   const kk=key(node);
-   if(seen.has(kk)&&seen.get(kk)<=node.g)continue;
-   seen.set(kk,node.g);push(node)}}
+   const kk=campAstarKey(node);
+   if(st.seen.has(kk)&&st.seen.get(kk)<=node.g)continue;
+   st.seen.set(kk,node.g);st.push(node)}}
  return null}
+function campArrivalRoute(b){
+ const ctx=campRouteCtx(b);if(!ctx)return null;
+ const starts=DROP_STARTS();
+ const rt=campDubinsTry(ctx,starts);if(rt)return rt;
+ return campAstarStep(campAstarInit(ctx,starts,3600),Infinity)||null}
 
 // ===== Jam Out bests: NEW side key parkle2.endv5 =====
 // Whole tuple from the best-Cars-Out run (never mixed across
@@ -1020,15 +1068,10 @@ function endOver(why){if(!END.on||END.over)return;END.over=true;END.rescueMode=f
   a=>{closeModal();if(a==='again')startEndless();else goHome()},'pmc')}
 
 // ===== Jam Out crowd draw plan =====
-// Waiting riders draw where they actually stand, exactly like
-// campaign: in the loop's ring spots, or on the feeder road at
-// their line position (the rest of the road runs off the top of
-// the screen, so the back of the line is simply not on screen
-// yet). Only the FRONT 48 waiting riders draw (line order is
-// boarding order, always); riders past 48 are off-board, never
-// repositioned onto a screen-edge path. Ring riders all draw
-// (the ring is capped), so drawn+animated stays <= 48 + 28 +
-// jumpers <= 120.
+// Waiting riders draw where they stand: ring spots, or the feeder
+// road at their line position (the back of the line is off-screen).
+// Only the FRONT 48 waiting riders draw; ring riders all draw (the
+// ring is capped), so drawn+animated stays <= 48 + 28 + jumpers.
 function endDrawPlan(){
  const plan=new Map();
  const F=feeders[jamFi()];if(!F)return plan;
