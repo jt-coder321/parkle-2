@@ -1,5 +1,5 @@
 // ===== the eight new ideas from the design doc =====
-let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1;
+let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1,parkSeq=0;
 function grpLeft(g){let n=0;for(const q of ring)if(q&&q.g===g)n++;for(const F of feeders)for(const q of F.q)if(q.g===g)n++;return n}
 const sideRoom=(b,c)=>b.sc===undefined?(c===b.color?b.cap-(b.res||0)-(b.hold||0):0)
  :c===b.color?b.cap/2-((b.res||0)-(b.res2||0)):c===b.sc?b.cap/2-(b.res2||0):0;
@@ -12,6 +12,16 @@ function canBoard(q,b){if(q.c!==b.color&&q.c!==b.sc)return false;if(q.lug&&fulls
   return sideRoom(b,q.c)>0&&!grpFits(q.c,n)}
  return sideRoom(b,q.c)>0}
 function wantsMore(b){return b.res+(b.hold||0)<b.cap||(b.hold||0)>0}
+// J's fill rule (Dec 30, 2026): when two parked cars share a color, that
+// color's queue fills the FIRST-parked car completely before anyone boards
+// the next one; a color never splits across same-color cars while the
+// earlier car can still take the rider. order = parked cars in park-arrival
+// order (the boarding pass's list). A rider is claimed for an earlier car
+// while canBoard says that car could take them right now. Two exemptions:
+// Pull is the player's explicit override for one car, and a tourist group
+// that already belongs to this car keeps boarding it (groups never split).
+function fillClaimed(q,b,order){if(q.pull===b.id)return false;if(q.g!==undefined&&grpOwner[q.g]===b.id)return false;
+ for(const a of order){if(a===b)break;if(a.st==='park'&&canBoard(q,a))return true}return false}
 function grpFits(c,n){for(const v of buses)if(v.st!=='gone'&&v.st!=='leave'&&sideRoom(v,c)>=n)return true;return false}
 function onBoard(q,b){if(q.g===undefined)return;if(grpOwner[q.g]===b.id){b.hold=Math.max(0,(b.hold||0)-1);return}
  const n=grpLeft(q.g);if(b.sc===undefined&&b.res+(b.hold||0)+1+n<=b.cap){grpOwner[q.g]=b.id;b.hold=(b.hold||0)+n}}  // the rider being released is already off the ring
