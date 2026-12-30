@@ -1,8 +1,10 @@
 // Flair badges (Dec 30, 2026): catalog integrity, buy/equip/insufficient
 // funds, the Prism Star completion unlock (derived, never purchasable),
-// the coin_spend keys against the live DB charset, the submit payload and
-// its pre-SQL degrade path, board rendering with badges, and the name
-// rule (letters/numbers/single spaces only) at entry and on board load.
+// the coin_spend keys against the live DB charset, the dedicated
+// parkle2_set_badge sync (the parkle2_submit payload stays the exact
+// live six-field shape, badge-free), board rendering with badges, and
+// the name rule (letters/numbers/single spaces only) at entry and on
+// board load.
 // Harness shape follows tests/boards.js + the press() pattern of shop.js.
 const {createCanvas}=require('@napi-rs/canvas');const fs=require('fs');
 const noop=()=>{};const handlers={},els={},created=[];
@@ -18,11 +20,12 @@ let raf=null,T=0;global.requestAnimationFrame=f=>{raf=f};global.performance={now
 global.navigator={};const timers=[];global.setTimeout=(f,ms)=>{timers.push([T+ms,f])};global.clearTimeout=noop;
 global.PARKLE2_SB={url:'https://x.supabase.co',key:'k'};
 const SRV={level:0,row:{level:12,streak:0,week_levels:0,week_key:''},upserts:[],lastRpc:null,list:[]};
-const MODE={rpc404:false,wide400:false,upsert400:false,rpcWide404:false,upsertFail:false,badge404:false};
-const rpcCalls=[];
+const MODE={rpc404:false,wide400:false,upsert400:false,rpcWide404:false,upsertFail:false,badgeFail:false};
+const rpcCalls=[],badgeCalls=[];
 global.fetch=async(u,o)=>{const b=o&&o.body?JSON.parse(o.body):null;
  if(/signup/.test(u))return{ok:true,json:async()=>({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u-1'}})};
- if(/rpc\/parkle2_submit/.test(u)){rpcCalls.push(b);if(MODE.badge404&&b&&'p_badge' in b)return{ok:false,status:404,json:async()=>({})};
+ if(/rpc\/parkle2_set_badge/.test(u)){badgeCalls.push(b);if(MODE.badgeFail)return{ok:false,status:500,json:async()=>({})};return{ok:true,json:async()=>true}}
+ if(/rpc\/parkle2_submit/.test(u)){rpcCalls.push(b);
   if(MODE.rpc404||(MODE.rpcWide404&&b.p_streak!==undefined))return{ok:false,status:404,json:async()=>({})};SRV.lastRpc=b;SRV.level=Math.max(SRV.level||0,b.p_level);return{ok:true,json:async()=>SRV.level}}
  if(/on_conflict/.test(u)){if(MODE.upsertFail)return{ok:false,status:403,json:async()=>({message:'permission denied for table'})};if(MODE.upsert400&&b.streak!==undefined)return{ok:false,status:400,json:async()=>({message:'column does not exist'})};SRV.upserts.push(b);return{ok:true}}
  if(/parkle2_leaders\?select=id/.test(u)){if(MODE.wide400&&/streak/.test(u))return{ok:false,status:400,json:async()=>({})};return{ok:true,json:async()=>SRV.list}}
@@ -100,20 +103,31 @@ const settle=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r)
  ok(spends.length===20&&spends.every(e=>/^flair:badge:[a-z]+$/.test(e.booster)),'one coin_spend per badge, all keyed flair:badge:<key>');
  ok(spends.reduce((a,e)=>a+(e.amount||0),0)===9100,'spend events total the 9,100 set price');
  ok(spends.every(e=>e.pname==='Jonathan'),'spend events carry the board name');
- // --- submit carries the badge -------------------------------------------
- sv.flair.badgeEq='crown';await S.submitLeader(true);
- ok(SRV.lastRpc&&SRV.lastRpc.p_badge==='crown','submit payload carries the equipped badge');
+ // --- badge sync: dedicated set_badge RPC, submit untouched --------------
+ await settle();
+ ok(badgeCalls.length>0&&badgeCalls.every(b=>Object.keys(b).length===2&&/^[0-9a-f]{32}$/.test(b.p_pid)),'set_badge payload is exactly {p_pid, p_badge} with a 32-hex pid');
+ ok(badgeCalls.some(b=>b.p_badge===''),'unequipping syncs a clear (empty badge)');
+ ok(badgeCalls[badgeCalls.length-1].p_badge==='prism','the Prism Star equip synced last, as prism');
+ // buying a badge syncs its auto-equip
+ sv.flair={badges:['bus'],badgeEq:'bus'};sv.coins=10000;const nb0=badgeCalls.length;
+ press('badge:crown');await settle();
+ ok(sv.flair.badgeEq==='crown'&&badgeCalls.length>nb0&&badgeCalls[badgeCalls.length-1].p_badge==='crown','buying a badge syncs the auto-equip');
+ // direct sync: equipped value, then a clear
+ sv.flair.badgeEq='gem';await S.flairBadgeSync();
+ ok(badgeCalls[badgeCalls.length-1].p_badge==='gem','flairBadgeSync sends the equipped badge');
+ sv.flair.badgeEq=null;await S.flairBadgeSync();
+ ok(badgeCalls[badgeCalls.length-1].p_badge==='','flairBadgeSync sends empty to clear the badge');
+ MODE.badgeFail=true;let syncThrew=false;try{await S.flairBadgeSync()}catch(e){syncThrew=true}
+ ok(!syncThrew,'a failed badge sync is silent (offline play unaffected)');
+ MODE.badgeFail=false;
+ // submit: the badge is not part of it, in either direction
+ await S.submitLeader(true);
+ ok(SRV.lastRpc&&!('p_badge' in SRV.lastRpc)&&Object.keys(SRV.lastRpc).length===6,'submit payload is the live six-field shape, no p_badge');
+ ok(rpcCalls.every(b=>!('p_badge' in b)),'no submit in the whole session ever carried a badge');
  const n0=rpcCalls.length;await S.submitLeader();
  ok(rpcCalls.length===n0,'skip-guard: nothing new to submit, no call');
  sv.flair.badgeEq='bus';await S.submitLeader();
- ok(rpcCalls.length===n0+1&&SRV.lastRpc.p_badge==='bus','a badge change alone re-submits');
- sv.flair.badgeEq=null;await S.submitLeader();
- ok(SRV.lastRpc.p_badge==='','no badge equipped submits as empty');
- // --- degrade: server without the badge parameter yet --------------------
- MODE.badge404=true;sv.flair.badgeEq='crown';SRV.upserts.length=0;
- await S.submitLeader(true);
- ok(SRV.upserts.length>0&&!('badge' in SRV.upserts[SRV.upserts.length-1]),'pre-SQL degrade: level still lands via the unchanged fallback, badge simply not carried');
- MODE.badge404=false;
+ ok(rpcCalls.length===n0,'a badge-only change does not resubmit (the sync carries it)');
  // --- board rendering ------------------------------------------------------
  const wk=S.weekKey();
  SRV.list=[
@@ -122,7 +136,9 @@ const settle=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r)
   {id:'u-1',name:'Jonathan',level:182,streak:0,week_levels:0,week_key:wk,badge:'bus',updated_at:'2026-12-30T08:00:00Z'},
   {id:'u-7',name:'Bad\u{1F600}Name',level:150,streak:0,week_levels:0,week_key:wk,badge:'x<svg>',updated_at:'2026-12-30T07:00:00Z'},
   {id:'u-6',name:'Crazy  Carl',level:68,streak:0,week_levels:0,week_key:wk,badge:null,updated_at:'2026-12-30T06:00:00Z'}];
+ sv.flair.badgeEq='crown'; // the own board row below still says 'bus': drift
  created.length=0;G.leaderMenu('title');await settle();
+ ok(badgeCalls[badgeCalls.length-1].p_badge==='crown','board load self-heals a drifted badge via set_badge');
  const rows=created.filter(e=>typeof e.className==='string'&&e.className.split(' ').includes('pmrow'));
  const badgeOfRow=r=>r.children.find(c=>typeof c.className==='string'&&c.className.includes('ldbdg'));
  const nameOfRow=r=>{const n=r.children.find(c=>c.className==='pmname');return n?n.textContent:''};
@@ -132,6 +148,8 @@ const settle=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r)
  ok(rows[2].className.includes('you')&&badgeOfRow(rows[2])&&badgeOfRow(rows[2]).innerHTML===S.BADGE_SVG.bus,'own row is marked and badged');
  ok(nameOfRow(rows[3])==='BadName'&&!badgeOfRow(rows[3]),'board load cleans an emoji name and drops a junk badge');
  ok(nameOfRow(rows[4])==='Crazy Carl'&&!badgeOfRow(rows[4]),'board load collapses double spaces, no badge shows as none');
+ const healN=badgeCalls.length;G.leaderMenu('title');await settle();
+ ok(badgeCalls.length===healN,'self-heal fires once per session, not on every board load');
  console.log(fail?fail+' FAILURES':'ALL PASS');
  process.exit(fail?1:0);
 })().catch(e=>{console.log('FAIL harness',e&&e.stack||e);process.exit(1)});
