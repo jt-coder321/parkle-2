@@ -553,7 +553,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  if(keepScene){scene=keepScene;bg=null;wxInit()}
  anaRun=null;objRun=null;reqRun=null;mastRun=null;
  if(keepEndlessLevel&&save.level<120)save.level=120;
- $('bar').style.display='none';$('hard').hidden=true;
+ $('bar').style.display='none';
  jamBuildInitial();
  // open formed, like a campaign level: fast-forward the march-in
  // off screen (the same presim startLevel runs for its queue), so
@@ -752,7 +752,6 @@ function endNoteBoard(q){if(!END.on||!END.jamOut||q.wg===undefined)return;
 // level RNG is consumed and nothing is saved. A long coach drives in
 // from the right along the south lane below the bays (its body never
 // crosses a bay, a parking spot, a parked car, the queue or the crowd),
-// stops at the painted BUS LANE marking, riders step off and walk to the very back of
 // their queue line, the coach exits left along the same lane, and only
 // then does the arrival car drive in and park on a route that avoids
 // every parked car / garage / barrier (campArrivalRoute). If a wave
@@ -761,7 +760,7 @@ function endNoteBoard(q){if(!END.on||!END.jamOut||q.wg===undefined)return;
 // and DROP_STATS.fallback counts it; riders/queue logic is identical.
 let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0};
 const DROP_X=343;
-const LANE_X=175.5; // campaign bus stop: fixed BUS LANE anchor under the open bays, same spot on every level
+const LANE_X=175.5; 
 function dropRiderObjs(b,riders){
  // endless riders are minted here; campaign riders arrive pre-made with
  // their feeder (fi), group (g) and luggage tags intact
@@ -845,7 +844,6 @@ function busLanePaint(cx,cy,w,h,bright){
  ctx.save();
  const a=bright?1:.55,x=cx-w/2,y=cy-h/2;
  ctx.lineWidth=2;
- // worn white border: short perimeter segments with deterministic per-segment alpha
  const seg=9,gap=1.5,step=seg+gap,edges=[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]];
  let d0=0;
  for(const[x0,y0,x1,y1]of edges){

@@ -1,7 +1,3 @@
-// ===== 3D view: real lit vehicles and riders over the flat painted ground (three.js, as in Parkle 1) =====
-// The ground, the roads and the lot markings stay on the bottom canvas. A WebGL layer above it draws the
-// vehicles and the crowd with light and shadows, and a top canvas carries the badges, arrows and effects.
-// The camera is set so the ground lines up exactly with the flat view, so taps hit the same places.
 let G3=null;const K3=.72,RS3=2.2; // how far height lifts things up the screen
 function want3d(){return save.g3!==false}
 function init3d(){
@@ -33,7 +29,6 @@ function set3d(on){save.g3=on;persist();if(on){if(!G3)init3d();else{G3.on=true;G
 function resize3d(){if(!G3)return;const pr=Math.min(dpr,2);G3.R.setPixelRatio(pr);G3.R.setSize(W,H,false);G3.ov.width=Math.round(W*dpr);G3.ov.height=Math.round(H*dpr);
  const sp=G3.shadowPlane;sp.scale.set(W/s+200,LH*3,1);sp.position.set(200,0,LH/2);
  const sh=G3.sun.shadow.camera;sh.left=-LH*.9;sh.right=LH*.9;sh.top=LH*.9;sh.bottom=-LH*.9;sh.near=1;sh.far=LH*4;sh.updateProjectionMatrix()}
-// the camera: ground (x,z) lands exactly where the flat view draws (x,y); height lifts things up the screen
 function camera3d(shx){const T=G3.T,c=G3.cam,el=Math.atan(1/K3),Rm=new T.Matrix4().makeRotationX(-el);
  const lo=-3*LH,R_=6*LH,P=new T.Matrix4().set(
   2*s/W,0,0,2*(ox+shx)/W-1,
@@ -50,8 +45,6 @@ function rbox3(wx,lz,h,r){const T=G3.T,bv=Math.min(.06*Math.max(wx,lz),h*.32,2.6
  const sh=new T.Shape();sh.moveTo(-W_+rr,-L_);sh.lineTo(W_-rr,-L_);sh.quadraticCurveTo(W_,-L_,W_,-L_+rr);sh.lineTo(W_,L_-rr);sh.quadraticCurveTo(W_,L_,W_-rr,L_);sh.lineTo(-W_+rr,L_);sh.quadraticCurveTo(-W_,L_,-W_,L_-rr);sh.lineTo(-W_,-L_+rr);sh.quadraticCurveTo(-W_,-L_,-W_+rr,-L_);
  const g=new T.ExtrudeGeometry(sh,{depth:Math.max(.01,h-2*bv),bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2,curveSegments:4});g.rotateX(-Math.PI/2);g.translate(0,bv,0);g.computeVertexNormals();return g}
 function geo3(k,f){return G3.geos[k]||(G3.geos[k]=f())}
-// a toy vehicle built along +x, one design per capacity (wagon 8, shuttle 16, coach 24,
-// double bus 40 with 12 black roof dots, limo 6 long and low); scaled to fit each call
 const vehKind=b=>b.dropBus?99:b.color===LIMO?6:(b.cap||(b.len>=7?40:b.len===6?24:b.len===5?16:8));
 function buildVeh3(kind){const T=G3.T,g=new T.Group(),body=new T.Group();g.add(body);
  const L_={8:32,16:40,24:48,40:58,6:52,99:64}[kind]||32,W_=kind===99?21:kind>=40?20:18,parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[],half:[],seam:[]};
@@ -148,14 +141,12 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  const m=_m4.m||(_m4.m=new T.Matrix4()),q=_m4.q||(_m4.q=new T.Quaternion()),sc=_m4.s||(_m4.s=new T.Vector3()),ps=_m4.p||(_m4.p=new T.Vector3()),col=_c3.c||(_c3.c=new T.Color());
  const rq=G3.rq,RQ=8,n=Math.min(G3.rN,rq.length/RQ),ax=_m4.a||(_m4.a=new T.Vector3());hats3d();
  for(let i=0;i<n;i++){const o=i*RQ,x=rq[o],y=rq[o+1],ci=rq[o+2],k=rq[o+3]*RS3,lift=rq[o+4],hx=rq[o+5],hy=rq[o+6],lean=rq[o+7];
-  // feet leave the ground on each step (height, not a slide along the ground), and walkers lean into their heading
   ps.set(x,lift,y+RIDER_R*.8);sc.set(k,k,k);if(lean>0&&(hx||hy)){ax.set(hy,0,-hx).normalize();q.setFromAxisAngle(ax,lean)}else q.set(0,0,0,1);m.compose(ps,q,sc);G3.rb.setMatrixAt(i,m);G3.rh.setMatrixAt(i,m);if(G3.hats)G3.hats.setMatrixAt(i,m);
   const hex=ci<COL.length?COL[ci].c:'#9aa0b4';G3.rb.setColorAt(i,col.set(hex));G3.rh.setColorAt(i,col.set(ci<COL.length?LIGHT[ci]:'#c4c8d4'))}
  G3.rb.count=G3.rh.count=n;if(G3.hats)G3.hats.count=n;
  G3.rb.instanceMatrix.needsUpdate=G3.rh.instanceMatrix.needsUpdate=true;if(G3.hats)G3.hats.instanceMatrix.needsUpdate=true;if(G3.rb.instanceColor)G3.rb.instanceColor.needsUpdate=true;if(G3.rh.instanceColor)G3.rh.instanceColor.needsUpdate=true;
  // vehicles
  const seen=new Set(),want=new Set(G3.vq.map(q=>q[0]));
- // vehicle models are kept and reused from level to level, so a new level doesn't build dozens of models in one frame
  const pool=G3.pool||(G3.pool={}),park=V=>{G3.scene.remove(V.g);const q=pool[V.kind]||(pool[V.kind]=[]);if(!V.dim&&q.length<60){V.hex=null;q.push(V)}};
  for(const[key,V]of G3.meshes)if(!want.has(key)){park(V);G3.meshes.delete(key)}
  for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const kind=vehKind(b),key=b;let V=G3.meshes.get(key);
@@ -163,8 +154,6 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
   seen.add(key);V.g.visible=true;
   const hid=b.hid&&b.st==='lot',lk=b.lock>dep&&b.st==='lot',ci=b.pc!==undefined?b.pc:b.color;
   paintVeh3(V,lk?'#f3f4f8':hid?'#a3a8ba':COL[ci].c,lk?'#e3e6ef':hid?'#c8ccd8':LIGHT[ci],lk?'#c3c7d6':hid?'#717790':COL[ci].d,!hid&&!lk&&b.sc!==undefined?COL[b.sc].c:null);
-  // lights (his pick #3): same brake/reverse/head state as the flat view, shared
-  // emissive materials swapped per car; dim (alpha-cloned) cars keep their clones
   if(!V.dim){const moving=!hid&&!lk&&!b.lift&&((b.st==='drive'||b.st==='leave'||b.st==='back'||b.dropBus)||b.drv>0||b.roll>0),brk=hid||lk?0:(b.brk||0);
    const hm=moving?matE('#fffbe0','#ffedb0',.85):mat3('#fffbe6',.3,0),tm=brk>.15?matE('#ff2222','#ff1a1a',1.1):mat3('#ff4a4a',.35,0);
    for(const m of V.parts.head)m.material=hm;for(const m of V.parts.tail)m.material=tm;
@@ -180,6 +169,5 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
   else if(alpha>=1&&V.dim){V.dim=0;V.hex=null;G3.scene.remove(V.g);G3.meshes.delete(key)}}
  for(const[key,V]of G3.meshes)if(!seen.has(key)){G3.scene.remove(V.g);G3.meshes.delete(key)}
  G3.R.render(G3.scene,G3.cam)}
-// speed watch: if the phone can't keep up, fall back to the flat look once and say so
 function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.frames<90)return;G3.slow=G3.slow*.97+(dt>.045?1:0)*.03;
  if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Flat look · 3D in Settings')}catch(e){}}}

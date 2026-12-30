@@ -1,13 +1,10 @@
-// ===== music: 30 destination songs, all made live in code (they replaced every older song) =====
-// One shuffled playlist: a random song when the game opens and on every new level, never the same
 // song twice in a row, and no song repeats until all 30 have played once.
 const MUSIC=(()=>{
 let musicG=null,musicBus=null,noiseBuf=null,nextT=0,timer=null;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function tone(type,freq,t,a,peak,dec,cut,dest){const o=AC.createOscillator();o.type=type;o.frequency.value=freq;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;const g=AC.createGain();env(g,t,a,peak,dec);o.connect(f);f.connect(g);g.connect(dest||musicG);o.start(t);o.stop(t+a+dec+0.05)}
-// ---------- destination music: 30 sunny place themes (pluck melody, bass, shaker), the whole playlist ----------
-// Each track: bpm, root, scale, chord loop, melody timbre, density, bass style, percussion, optional pad/arp/harmony/ambience.
+
 const DSCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],pent:[0,2,4,7,9],minpent:[0,3,5,7,10],lydian:[0,2,4,6,7,9,11],hijaz:[0,1,4,5,7,8,10]};
 const DPROG={pop:[[0,[0,4,7]],[7,[0,4,7]],[9,[0,3,7]],[5,[0,4,7]]],pop2:[[0,[0,4,7]],[9,[0,3,7]],[5,[0,4,7]],[7,[0,4,7]]],
  dream:[[0,[0,4,7,11]],[9,[0,3,7,10]],[5,[0,4,7,11]],[7,[0,5,7]]],minor:[[0,[0,3,7]],[8,[0,4,7]],[3,[0,4,7]],[10,[0,4,7]]],
@@ -61,7 +58,6 @@ function dnoise(t,dur,f,q,peak,type){if(!noiseBuf)return;const s=AC.createBuffer
 function dkick(t,peak){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(140,t);
  o.frequency.exponentialRampToValueAtTime(44,t+.14);const g=AC.createGain();env(g,t,.002,peak,.24);
  o.connect(g);g.connect(musicG);o.start(t);o.stop(t+.3)}
-// 2-bar motif per track, seeded by name so every place always sounds like itself
 function destMotif(T){if(T.motif)return T.motif;const r=mulberry32(hashStr('dest:'+T.n)),sc=DSCALES[T.sc],out=[];
  let deg=sc.length;for(let slot=0;slot<16;slot++){if(slot%4===0||r()<T.den){
   deg+= [-2,-1,-1,0,1,1,2,3][Math.floor(r()*8)];deg=Math.max(sc.length-3,Math.min(sc.length*2+2,deg));out.push([slot,deg])}}
@@ -71,7 +67,6 @@ function schedDest(){const T=DEST[destIdx],beat=60/T.bpm,e8=beat/2,sc=DSCALES[T.
  if(nextT<AC.currentTime-.5)nextT=AC.currentTime+.05;
  while(nextT<AC.currentTime+.3){const t=nextT,s=destStep%64,bar=Math.floor(s/8),b8=s%8,phrase=Math.floor(s/16),slot=s%16;
   const[chRoot,chIv]=prog[bar%4],base=T.root+chRoot;
-  // melody: motif over 4 phrases, third phrase lifts, last phrase resolves home
   for(const[ms,md]of motif){if(ms!==slot)continue;let deg=md;
    if(phrase===2&&((ms*7+destIdx)%10)<3)deg+=1;
    if(phrase===3&&slot>=12)deg=sc.length;
@@ -121,7 +116,6 @@ function init(){if(musicG||!AC)return;try{
  musicBus.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);const wet=AC.createGain();wet.gain.value=0.55;lp.connect(wet);wet.connect(musicG);
  noiseBuf=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
  if(cur<0)play(draw());nextT=AC.currentTime+0.15;timer=setInterval(sched,60)}catch(e){musicG=null}}
-// a new song for each new level; a restart of the same level keeps the song
 function level(n){if(n===lastLv)return;lastLv=n;next()}
 function setOn(on){save.music=on;persist();if(musicG){musicG.gain.cancelScheduledValues(AC.currentTime);musicG.gain.setTargetAtTime(vol(),AC.currentTime,0.2)}}
 return{init,next,level,setOn,name:()=>cur>=0?ALL[cur][1]:'',count:ALL.length,_draw:draw,_cur:()=>cur}
