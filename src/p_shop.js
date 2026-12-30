@@ -256,6 +256,30 @@ function giftMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${n
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+GIFT_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+GIFT_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('gback','Cancel','gconfirm','Confirm')}`,a=>{
   if(a==='gconfirm'){save.ch=save.ch&&typeof save.ch==='object'&&!Array.isArray(save.ch)?save.ch:{};for(const b of BOOST)save.ch[b.k]=(save.ch[b.k]||0)+GIFT_CH;save.coins=(+save.coins||0)+GIFT_COINS;anaEco(0,'coin_earn','redeem',GIFT_COINS);save.redeemed=Object.assign({},save.redeemed&&typeof save.redeemed==='object'&&!Array.isArray(save.redeemed)?save.redeemed:{});save.redeemed[GIFT_CODE]=1;persist();try{sfx('coin')}catch(e){}toast('+10 each booster, +1,000 coins',2200)}
   settingsMenu()},'pmc')}
+// ===== Tin compensation code (one player, one time) =====
+// J's order, Dec 30, 2026: the level-238 bug cost Tin his session, so a
+// one-player code pays him back: +300 coins and +3 charges of every
+// booster (boosters are inventory: save.ch, spent by pay0 before coins).
+// Only Tin's pid can redeem it; anyone else gets the plain invalid-code
+// answer, exactly like an unknown code. The spent flag lives in
+// localStorage (parkle2.tin10), outside the save, tinfix-style, so a save
+// merge can never resurrect it. Coins flow through anaEco 'redeem', the
+// same recording GLORIA10 uses.
+const TIN_CODE='TIN10',TIN_CH=3,TIN_COINS=300;
+function tinCodeState(){ // 'ok' | 'used' | 'no' (no = not this player)
+ if(typeof save.pid!=='string'||save.pid!==TIN_FIX_PID)return 'no';
+ try{if(localStorage.getItem('parkle2.tin10'))return 'used'}catch(e){}
+ return 'ok'}
+function tinCodeGrant(){if(tinCodeState()!=='ok')return false;
+ save.ch=save.ch&&typeof save.ch==='object'&&!Array.isArray(save.ch)?save.ch:{};
+ for(const b of BOOST)save.ch[b.k]=(save.ch[b.k]||0)+TIN_CH;
+ save.coins=(+save.coins||0)+TIN_COINS;anaEco(0,'coin_earn','redeem',TIN_COINS);
+ try{localStorage.setItem('parkle2.tin10','1')}catch(e){}
+ persist();return true}
+function tinCodeMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${name}</b><span class="giftamt">${amt}</span></div>`;
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+TIN_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+TIN_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('kback','Cancel','kconfirm','Confirm')}`,a=>{
+  if(a==='kconfirm'){if(tinCodeGrant()){try{sfx('coin')}catch(e){}toast('+3 each booster, +300 coins',2200)}}
+  settingsMenu()},'pmc')}
 function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
 function readCode(s){try{s=(s||'').replace(/\s+/g,'');if(!/^P2-/.test(s))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(3)))));return o&&typeof o==='object'&&o.max?o:null}catch(e){return null}}
 function backupPromptDue(){const won=save.won&&typeof save.won==='object'?Object.keys(save.won).length:0;
@@ -586,6 +610,7 @@ function setAct(a){
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sredeem'){const inp=$('setCode'),msg=$('codeMsg');const v=(inp&&inp.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const say=t=>{if(msg){msg.textContent=t;msg.hidden=false}};
   if(v===GIFT_CODE&&save.redeemed&&save.redeemed[GIFT_CODE]){say('This code was already redeemed.');return}
+  if(v===TIN_CODE){const tst=tinCodeState();if(tst==='used'){say('This code was already redeemed.');return}if(tst==='ok'){tinCodeMenu();return}say('Code not recognized. Check it and try again.');return}
   if(v!==GIFT_CODE){say(v?'Code not recognized. Check it and try again.':'Type a code first.');return}
   giftMenu();return}
  if(a==='spcode'){playerCodeMenu('settings');return}if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
