@@ -1,6 +1,5 @@
 // ===== Route Fork destinations (levels 11-1000) =====
 // Additive save data only: a choice dresses its 10-level block and biases
-// existing mechanics/objectives. It never changes progress, rewards, prices,
 // difficulty roles, or the save key. Music per destination is Phase 2.
 const FORK_TOWNS=[
  ['harbor-market','Harbor Market','#e8572a','#0e7c7b','market','Ana','🏠 Garages','🚩 Groups','Market stall'],

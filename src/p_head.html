@@ -5,12 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Parkle 2</title>
 <style id="bootCss">
-/* Critical first paint: Sunny Toy Town loading screen before any game art,
-   canvas, HUD or title markup can flash. Kept tiny and asset-free. */
+
 html,body{margin:0;height:100%;background:#8fd07a}
-/* Version label (J, Dec 24): tiny 7px faint white, bottom-left corner
-   (safe-area aware), topmost layer so it shows on EVERY screen including
-   panels; never blocks a tap. Text set from NOTES + build code. */
+
 #verlab{position:fixed;left:env(safe-area-inset-left,0px);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);z-index:60;font:600 7px/1.2 var(--display,system-ui,sans-serif);text-align:left;color:rgba(255,255,255,.4);text-shadow:0 0 2px rgba(20,24,40,.25);letter-spacing:.02em;pointer-events:none;user-select:none;-webkit-user-select:none}
 #bootLoad{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;box-sizing:border-box;
  background:radial-gradient(ellipse 220px 70px at 12% 10%,rgba(255,255,255,.95),transparent 70%),
@@ -76,7 +73,6 @@ html,body{margin:0;height:100%;background:#8fd07a}
 <meta name="msapplication-TileImage" content="icon-192.png">
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();addEventListener('pageshow',()=>r.update().catch(()=>{}))}).catch(()=>{});</script>
 <script>window.PARKLE2_SB={url:"https://gnlpbhihamjplrsmkrdt.supabase.co",key:"sb_publishable_RsVoUybBpfesMkmHQckhag_xaEkC5e9"};</script>
-<script src="./murals.js"></script>
 <script>/*@THREE@*/</script>
 <meta name="claude:search" content="Parkle 2 is a mobile-friendly color puzzle game. Tap arrowed buses and cars to drive them out of a crowded lot into a row of parking spots, while a crowd of colorful riders circles a looping road and hops onto the vehicle of its own color. A bus jam or parking jam puzzle with feeder roads, a VIP spot, boosters, extra spots to unlock with coins and endless generated levels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -249,8 +245,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .reward{display:flex;align-items:center;justify-content:center;gap:8px;font:700 26px var(--display);margin:6px 0 16px}
 @media (prefers-reduced-motion:reduce){.card,#banner{animation:none}#toast{transition:none}}
 
-#hard{display:inline-flex;align-items:center;height:30px;padding:0 8px;border-radius:9px;background:linear-gradient(#ff6b5a,#e0322a);color:#fff;font:700 12px/18px var(--display);letter-spacing:1px;box-shadow:0 2px 0 #9a1c16}
-#hard[hidden]{display:none}
+#stk{display:grid;place-items:center;width:44px;height:44px;flex:none;pointer-events:none}
+#stk[hidden]{display:none}
+#stk svg{width:44px;height:44px;filter:drop-shadow(0 1px 1px rgba(11,16,48,.55)) drop-shadow(0 3px 4px rgba(11,16,48,.35))}
+#stk svg text{font-family:var(--display)}
 .rb.gift{position:relative;width:40px;height:40px;border-radius:13px;background:linear-gradient(#ffb347,#ff8a1f 55%,#e86d00);box-shadow:0 4px 0 #b55300,0 6px 8px rgba(20,30,60,.25)}
 .rb.gift svg{width:24px;height:24px}
 .rb.gift .dot{position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#ff3b4f;border:2px solid #fff}
@@ -407,6 +405,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
 .lcard{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 6px;border-radius:14px;background:var(--chip);border:2px solid transparent}.lcard.on{border-color:#3fc94b;background:#ecfbe9}
 .lcard b{font:700 13.5px var(--display);color:var(--ink);text-align:center}.lcard button{width:100%}
+.bdgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bdcard{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 7px;border-radius:14px;background:var(--chip);border:2px solid transparent;height:100%;box-sizing:border-box}
+.bdcard.on{border-color:#3fc94b;background:#ecfbe9}
+.card.shopc .bdcard{background:linear-gradient(#fffdf4,#fff6df);border:2px solid rgba(255,255,255,.95);border-radius:22px;box-shadow:0 5px 0 rgba(23,54,93,.13),0 10px 20px rgba(23,54,93,.1)}
+.card.shopc .bdcard.on{border-color:#3fc94b;background:linear-gradient(#f2fff0,#e4f9df)}
+.bdcard .bicon{height:52px;flex:none;display:flex;align-items:center;justify-content:center;position:relative}
+.bdcard .bicon .bdgi svg{width:48px;height:48px;display:block}
+.bdcard.locked .bicon .bdgi{opacity:.5}
+.lockchip{position:absolute;right:-6px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:#22304f;color:#fff;font-size:11px;font-style:normal;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(20,24,40,.3)}
+.bdcard .bname{height:34px;flex:none;display:flex;align-items:center;justify-content:center;text-align:center;font:700 13.5px/16px var(--display);color:var(--ink);overflow:hidden}
+.bdcard button{width:100%;margin-top:auto;min-height:38px;padding:0 6px;border:0;border-radius:13px;font:700 14px var(--display);color:#4a3200;background:linear-gradient(#ffd25a,var(--gold));box-shadow:0 3px 0 #b98410;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px}
+.bdcard button .coin{width:15px;height:15px}
+.bdcard button[disabled]{background:#c9ccd8;color:#55596b;box-shadow:0 3px 0 #9a9eb0}
+.bdcard button.need{font-size:12px}.bdcard button.lockb{font-size:10.5px}
+.bdcard button.eq{background:var(--blue);color:#fff;box-shadow:0 3px 0 var(--blued)}
+.bdcard button.eqd{background:#1f7a33;color:#fff;box-shadow:0 3px 0 #14532a}
+.bdgi{display:inline-flex;flex:none}.bdgi svg{display:block}
+.ldbdg{width:20px;height:20px}.ldbdg svg{width:20px;height:20px}
 .pv{width:96px;height:48px;border-radius:10px;background:#e4e4f0}
 .tsw{position:relative;display:block;width:96px;height:48px;border-radius:10px;overflow:hidden}.tsw i{position:absolute;left:24px;top:12px;width:48px;height:24px;border-radius:50%;border:6px solid #c9cdda;box-sizing:border-box}
 .tsw b{position:absolute;width:14px;height:14px;border-radius:50%;left:6px;top:6px}.tsw b+b{left:auto;right:6px;top:28px}
@@ -420,7 +436,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.newsc .btns{flex:none}
 .card.newsc .newsl li{overflow-wrap:break-word}
 
-/* Sunny Cards What's new */
+
 #modal.page .card.newsc{background:linear-gradient(#55bfff 0,#aee6ff 34%,#dff6ff 72%,#b9ec9d 100%);position:relative}
 #modal.page .card.newsc:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 54px at 8% 7%,rgba(255,255,255,.95),transparent 70%),radial-gradient(ellipse 220px 64px at 92% 5%,rgba(255,255,255,.9),transparent 70%),linear-gradient(transparent 88%,rgba(63,180,74,.55) 88%)}
 .card.newsc>*{position:relative;z-index:1}
@@ -441,7 +457,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.newsc .btns .big{width:100%;min-height:64px;border-radius:20px;font-size:24px;background:linear-gradient(#e05236,#c93a24);box-shadow:0 6px 0 #9c2a16}
 @media(max-width:380px){.newscone{display:none}.newsrow{gap:10px}.newstext p,.newstext li{font-size:15.5px}}
 
-/* Sunny Cards shop + settings (same system as What's new: sky, grass, cream chunky cards) */
+
 #modal.page .card.shopc{background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%);position:relative}
 #modal.page .card.shopc:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 54px at 8% 6%,rgba(255,255,255,.95),transparent 70%),radial-gradient(ellipse 220px 64px at 92% 4%,rgba(255,255,255,.9),transparent 70%),linear-gradient(transparent 90%,rgba(63,180,74,.5) 90%)}
 .card.shopc>*{position:relative;z-index:1}
@@ -466,9 +482,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.shopc .have4>span{padding:12px 4px}
 .card.shopc .brow .buy2 button,.card.shopc .bcard button,.card.shopc .fcard button,.card.shopc .lcard button{min-height:38px;border-radius:13px}
 .card.shopc .fine{color:#33507e;font-weight:700}
-/* settings rows: icon in a category-color circle, chevron links */
-/* Settings/analytics list must scroll vertically: groups keep natural height
-   (flex:none) so content overflows into the scroll area instead of shrinking/clipping */
+
+
 #modal.page .card.setc{display:flex;flex-direction:column;height:100dvh;max-height:100dvh;overflow:hidden}
 #modal.page .card.setc .shead{flex:none}
 #modal.page .card.setc .shop.setl{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
@@ -485,7 +500,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.setc .sgrp.links button:after{content:"›";margin-left:auto;font-size:22px;color:#8aa0c2}
 .card.setc .ldform input{border:2px solid #f0dfbd;border-radius:15px;background:#fff;min-height:50px}
 .card.setc .ldform .big{border-radius:15px}
-/* Sunny Cards leaderboard */
+
 .card.leadc{background:linear-gradient(#fffdf4,#fff6df);border:3px solid rgba(255,255,255,.95);border-radius:30px;box-shadow:0 8px 0 rgba(23,54,93,.25),0 20px 40px rgba(20,24,40,.3);padding:0 16px 18px;overflow:hidden}
 .card.leadc .leadhead{margin:0 -16px 12px;padding:18px 16px 14px;background:linear-gradient(#55bfff,#aee6ff 75%,#b9ec9d);position:relative}
 .card.leadc .leadhead h2{margin:0;font-size:clamp(30px,9vw,38px);color:#17365d;text-shadow:0 2px 0 rgba(255,255,255,.75)}
@@ -502,8 +517,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .anac{padding-bottom:10px}.anabar{height:10px;margin:2px 12px 0;border-radius:999px;background:#eef0f5;overflow:hidden}.anabar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3fc94b,#ffd25a)}
 .verbtn{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:6px 10px}
 .anagrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.anasum{display:flex;align-items:center;gap:10px;background:#fffdf4;border-radius:18px;box-shadow:0 2px 0 rgba(34,40,58,.1);padding:12px}.anasum .si{width:44px;height:44px;border-radius:50%;background:var(--sc);display:grid;place-items:center;font-size:20px;flex:none}.anasum small{display:block;color:var(--muted);font:700 11px var(--display);letter-spacing:.4px}.anasum b{font:700 26px var(--display);color:#17365d}.anatabs{margin:0}.anarank{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 15px var(--display);flex:none;background:#3fc94b}.anarank.r1{background:#c93a24}.anarank.r2{background:#ff8a3c}.anarank.r3{background:#f5b82e}.anarank.r4{background:#7ac74f}.anabadge{font:700 11px var(--display);padding:2px 8px;border-radius:999px;vertical-align:2px}.anabadge.vh{background:#ffe0d6;color:#c23d2b}.anabadge.h{background:#fff0b3;color:#8a5a00}.anabadge.e{background:#dcf5dc;color:#1d7a3a}.anawr{font:700 15px var(--display);color:#17365d;white-space:nowrap}.anafun{display:flex;align-items:center;gap:8px;padding:0 12px 10px;font-size:11px;color:var(--muted)}.anafun .anabar{flex:1;margin:0}.anafail{color:#c23d2b;font-weight:700;white-space:nowrap}
+.pindots{display:flex;gap:12px;justify-content:center;margin:12px 0 16px}.anarow{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;background:#fffdf4;border:2px solid rgba(255,255,255,.95);border-radius:22px;box-shadow:0 5px 0 rgba(23,54,93,.13),0 10px 20px rgba(23,54,93,.1);padding:12px;margin:0 0 8px;cursor:pointer;font:inherit;color:inherit}.anarow .si{width:44px;height:44px;border-radius:50%;background:var(--sc);display:grid;place-items:center;font-size:20px;flex:none}.anarow .st{flex:1;min-width:0}.anarow .st b{display:block}.anarow .st small{display:block;color:var(--muted)}.anachev{font-size:22px;font-weight:700;color:#c9c2e8;flex:none}button.anatile{border:0;cursor:pointer;font:inherit;color:inherit}.pindots i{width:15px;height:15px;border-radius:50%;background:#e6e9f2;box-shadow:inset 0 1px 2px rgba(34,40,58,.18)}.pindots i.on{background:#17365d}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;max-width:280px;margin:0 auto}
+.pinpad button{font:700 24px var(--display);color:#17365d;padding:13px 0;border:0;border-radius:18px;background:#fffdf4;box-shadow:0 2px 0 rgba(34,40,58,.14)}
+.pinpad button:active{transform:translateY(2px);box-shadow:none}
+#mcard.pinshake{animation:pinshk .45s}
+@keyframes pinshk{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
 
-/* Readability: leaderboard is a full Sunny Cards page, cone clear of the title */
+
 #modal.page .card.leadc{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:flex;flex-direction:column;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%)}
 #modal.page .card.leadc>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
 .card.leadc .leadhead{margin:0 -14px 12px;padding:calc(env(safe-area-inset-top,0px) + 18px) 74px 14px 18px}
@@ -513,7 +534,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #modal.page .card.leadc .btns{flex:none;margin-top:10px}
 .card.setc .setr{cursor:pointer}
 
-/* Route Fork: destination choice on win/home only */
+
 .card.forkc{background:linear-gradient(#fffdf4,#fff0c9);border:4px solid #fff;border-radius:30px;padding:18px 14px 14px;max-height:94dvh;overflow-y:auto;overflow-x:hidden}
 .forkhead{text-align:center}.forkhead h2{margin:0;font-size:clamp(34px,10vw,44px);color:#17365d}.forkhead p{margin:2px 0 14px;font:800 18px var(--display);color:#68708c}
 .forkcards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -529,7 +550,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:360px){.forkcards{grid-template-columns:1fr}.forkart{height:130px}}
 @media(prefers-reduced-motion:reduce){.card.forkc{animation:none}}
 
-/* District Route + Forgiving Momentum */
+
 .routecard{position:relative;z-index:1;width:100%;margin:0 0 10px;padding:11px 14px;border:3px solid rgba(255,255,255,.95);border-radius:21px;background:linear-gradient(#fffdf4,#fff0c9);box-shadow:0 5px 0 rgba(23,54,93,.25),0 10px 18px rgba(20,30,60,.22);color:#21365d;text-align:left;cursor:pointer;touch-action:manipulation}
 .routecard b{display:flex;align-items:center;gap:7px;font:800 18px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .routecard span{display:block;margin-top:2px;font:700 13.5px/1.25 var(--display);color:#68708c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -540,9 +561,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .routecard .claimdot{position:absolute;top:-8px;right:10px;background:#ff3b4f;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 8px;font:800 11px var(--display)}
 @media(max-height:680px){.routecard{padding:8px 12px;margin-bottom:8px}.routecard b{font-size:16px}.routecard span{font-size:12.5px}}
 #modal.page .card.routec{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:block;padding:0;background:#20294d;position:relative;overflow:hidden;text-align:left}
-/* District Route A2: full-bleed victory art, header over art, one cream panel.
-   One screen, no scrolling: the panel is bottom-anchored and the landmark
-   scene is the only flexible-height piece (slice-crops when rewards crowd). */
+
 .routewrap{position:absolute;inset:0;background-size:cover;background-position:center top;background-repeat:no-repeat;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);overflow:hidden}
 .routedim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,35,55,.16),rgba(10,35,55,.05) 30%,rgba(10,35,55,.30) 78%,rgba(10,35,55,.44));pointer-events:none}
 .routewrap>*{position:relative;z-index:1;width:100%;max-width:520px;margin-left:auto;margin-right:auto}
@@ -620,9 +639,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .progressw b{display:block;font:800 15px/1.2 var(--display)}.progressw span{display:block;margin-top:2px;font:700 13px/1.25 var(--display);color:#68708c}
 .choiceRow{display:flex;gap:8px;width:min(330px,100%);margin:0 auto 9px}.choiceRow button{flex:1;min-height:46px;border:0;border-radius:15px;background:linear-gradient(#ffd25a,var(--gold));color:#4a3200;box-shadow:0 4px 0 #b98410;font:800 15px var(--display);cursor:pointer}.choiceRow button[disabled]{background:#d6d9e3;color:#68708c;box-shadow:0 3px 0 #a9adbd}
 
-/* Named Objectives: compact HUD pill + win-sheet stamp card */
-/* HUD words budget: one compact icon/number chip row during play. Full
-   objective/request/mastery text lives in pause/win, never stacked pills. */
+
+
 .chiprow{flex:1 1 100%;order:4;display:flex;justify-content:center;align-items:center;gap:4px;margin:0 auto;max-width:min(204px,54vw);max-height:34px;overflow:hidden}
 .chiprow #reliefBtn{order:-2}.chiprow #wave{order:-1}
 @media(max-width:400px){.hchip{padding:0 5px;font-size:11.5px;gap:2px}}
@@ -643,7 +661,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:380px){#obj{font-size:11.5px;padding:3px 8px}.objwin{padding:7px 10px}}
 @media(prefers-reduced-motion:reduce){.card.routec{animation:none}}
 
-/* Transparent Relief + Personal Mastery */
+
 #mast{background:rgba(255,248,234,.94);color:#39415f;border:2px solid #f5b82e;box-shadow:0 2px 0 rgba(20,24,40,.25)}
 #mast[hidden],#reliefBtn[hidden]{display:none}
 #req{background:rgba(255,243,214,.96);color:#5a3a10;border:2px solid #e8a13a;box-shadow:0 2px 0 rgba(20,24,40,.25)}
@@ -701,7 +719,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 .huddetail div{font:700 13px/1.35 var(--display);color:#39415f;margin:2px 0}
 .mechlist{max-height:30dvh;overflow:auto;overscroll-behavior:contain}
 
-/* Level Browser: Sunny Cards page, grouped districts, no sideways scroll */
+
 .tbtns .big.wide{grid-column:1/-1}
 #modal.page .card.levelsc{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:slidein .22s ease-out;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(#55bfff 0,#aee6ff 30%,#dff6ff 68%,#b9ec9d 100%);position:relative;overflow:hidden;text-align:left}
 #modal.page .card.levelsc:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 180px 54px at 8% 6%,rgba(255,255,255,.95),transparent 70%),radial-gradient(ellipse 220px 64px at 92% 4%,rgba(255,255,255,.9),transparent 70%),linear-gradient(transparent 90%,rgba(63,180,74,.5) 90%)}
@@ -745,9 +763,7 @@ button.nextprev{border:0;cursor:pointer;flex-direction:row;justify-content:cente
 @media(max-width:380px){.levelrow .marks{display:none}.levelgroup>button .gnum{min-width:54px}.levelsearch button{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){.card.levelsc{animation:none}}
 
-/* Menu button system: 28 buttons, 28 unique colors, no repeats (Dec 19).
-   One fixed color + one fixed icon per button, everywhere. Visual only:
-   save/progress/HUD/mechanics untouched. Buttons stay inside the screen. */
+
 [data-mb=play]{--mb:#22b84a;--mbl:#86efac;--mbd:#15803d;--mbt:#fff}
 [data-mb=levels]{--mb:#2f7df6;--mbl:#7db4fb;--mbd:#1d4ed8;--mbt:#fff}
 [data-mb=shop]{--mb:#f58220;--mbl:#fda84e;--mbd:#c2610a;--mbt:#fff}
@@ -795,9 +811,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 .bst.k-spot{background:linear-gradient(#fde047,#facc15 60%);box-shadow:0 5px 0 #ca8a04,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
 .bst.k-pull{background:linear-gradient(#5eead4,#2dd4bf 60%);box-shadow:0 5px 0 #0f766e,0 7px 10px rgba(20,30,60,.2);color:#2a2008;text-shadow:none}
 .bst.k-mix{background:linear-gradient(#e879f9,#d946ef 60%);box-shadow:0 5px 0 #a21caf,0 7px 10px rgba(20,30,60,.2)}
-/* Midnight Confetti HUD (v5.38): navy borderless pills in the center island
-   between the feeder roads; both queue corners stay fully clear. No coins,
-   mood face, goal or task chip during play (detail lives in Menu/win). */
+
 #hud{justify-content:center;align-content:flex-start;gap:5px 6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 4px}
 #hud .mid{flex:none;text-align:center}
 #lvl{display:grid;place-items:center;min-width:96px;height:40px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(#26336b,#141c42 60%);color:#fff;font:800 22px/1 var(--display);letter-spacing:.5px;text-shadow:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
@@ -805,8 +819,6 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 #hud #btnPause:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 1px 0 #0b1030}
 #hud #btnPause svg{width:20px;height:20px}
 #hud #btnPause .dot{border:0;top:-2px;right:-2px}
-#hard{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:linear-gradient(#26336b,#141c42 60%);font-size:19px;line-height:1;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
-#hard[hidden]{display:none}
 #hud .hchip{border:0;background:linear-gradient(#26336b,#141c42 60%);color:#fff;font:800 13px/1 var(--display);padding:0 11px;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 5px 10px rgba(11,16,48,.3)}
 #hud .hchip:after{content:none}
 #hud.endless .chiprow{max-width:min(264px,70vw)}
@@ -831,9 +843,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 .card.shopc .brow[data-k=pull]{border-left-color:#2dd4bf}.card.shopc .brow[data-k=mix]{border-left-color:#d946ef}
 @media(max-width:380px){.mbtns .big.mb{font-size:15px}.tbtns .big.mb{font-size:15px}}
 
-/* VP home redesign (v5.49): one primary Play, Endless live (v5.56),
-   slim Market chip, cream dock, Settings gear top-left (What's new inside
-   Settings). Visual only: IDs/handlers/badges preserved, save untouched. */
+
 .gearbtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:18px;z-index:2;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:linear-gradient(#26336b,#141c42 60%);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 4px 0 #0b1030,0 8px 16px rgba(11,16,48,.35);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
 .gearbtn svg{width:28px;height:28px}
 .gearbtn:active{transform:translateY(2px)}
@@ -864,10 +874,7 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 @media (max-width:380px){.gearbtn{width:44px;height:44px;left:12px}.gearbtn svg{width:24px;height:24px}.logo{font-size:15vw}.routechip{gap:8px;padding:7px 10px}.routechip .ric{width:28px;height:28px}#routeHomeTitle{font-size:16px}#routeHomeSub{font-size:15px}}
 @media (max-height:500px){.tspacer{min-height:2vh}.routechip{min-height:42px}.routechip .ric{width:28px;height:28px}#routeHomeTitle{font-size:16px}#btnPlay{min-height:54px}.endlessbtn{min-height:46px;font-size:20px}.dockbtn{min-height:56px;font-size:14px;gap:3px}.dockbtn svg{width:32px;height:32px}}
 
-/* Polished menus (v5.51): one sheet system for Rewards, Ranks, Levels,
-   District Route, How to Play and Pause. Cream sheet, white cards, one
-   green primary, gold = reward, uniform type/alignment (VP audit round 2).
-   Visual only: handlers, IDs, save and HUD untouched. */
+
 .card.pmc{width:min(380px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#fff9ec,#fff3da);border:3px solid #fff;border-radius:28px;box-shadow:0 16px 36px rgba(10,30,20,.38);padding:18px 16px 16px;text-align:left;color:#173a5e}
 .pmhead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:44px}
 .pmhead h2{font:600 min(27px,6.4vw)/1.05 var(--display);color:#173a5e;text-align:center;white-space:nowrap;margin:0;display:flex;align-items:center;justify-content:center;gap:8px}
@@ -919,6 +926,50 @@ button.pmrow:active{transform:translateY(2px)}
 .pmrank.r3{background:linear-gradient(180deg,#ffb03a,#f07b2e);color:#fff}
 .pmname{font:600 18px/1.15 var(--display);color:#173a5e;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pmlv{width:78px;text-align:right;font:700 18px var(--display);color:#173a5e;font-variant-numeric:tabular-nums;flex:none}
+.pmstreak{width:76px;flex:none;display:flex;align-items:center;justify-content:center;gap:4px;font:700 16px var(--display);color:#e86a17;background:#fff1de;border-radius:999px;padding:7px 0;font-variant-numeric:tabular-nums}
+.ldfl{width:17px;height:17px;flex:none}
+.pmrow.ldhead{background:transparent;box-shadow:none;min-height:32px}
+.pmrow.ldhead .pmrank{background:transparent;color:transparent}
+.pmrow.ldhead .pmname{font:800 13px var(--body);color:#68798f}
+.pmrow.ldhead .pmlv{font:800 13px var(--body);color:#68798f}
+.ldsortbar{display:flex;align-items:center;gap:12px;padding:0 16px;margin-top:14px}
+.ldsortbar[hidden]{display:none}
+.ldhsp{width:40px;flex:none}
+.ldhf{flex:1}
+.ldsort{width:78px;flex:none;border:0;background:transparent;font:800 12.5px var(--body);color:#8a97ab;text-transform:uppercase;letter-spacing:.4px;padding:7px 0;cursor:pointer;border-radius:999px;touch-action:manipulation}
+.ldsort.st{width:76px;text-transform:none;letter-spacing:0;font-size:13.5px}
+.ldsort.on{background:#173a5e;color:#fff}
+.ldguide{margin-top:14px;background:#fff;border-radius:18px;box-shadow:0 3px 0 #eadfc6;padding:12px 14px}
+.ldguide[hidden]{display:none}
+.ldglabel{font:800 11.5px var(--body);letter-spacing:.6px;text-transform:uppercase;color:#8a97ab;text-align:center}
+.ldgitems{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;margin-top:9px}
+.ldgitem{display:flex;align-items:center;gap:4px;font:700 12.5px var(--display);color:#173a5e}
+.ldgfl{width:17px;height:17px;flex:none}
+
+#modal.bb .card.pmc.ranks{padding-top:12px;padding-left:16px;padding-right:16px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+.card.pmc.ranks .pmhead{min-height:38px}
+.card.pmc.ranks .pmsub{margin-top:2px}
+.card.pmc.ranks .pmtabs{margin-top:10px;height:40px}
+.card.pmc.ranks .pmnote{margin-top:8px}
+.card.pmc.ranks .ldsortbar{margin-top:6px}
+.card.pmc.ranks .ldsort{width:48px;padding-top:3px;padding-bottom:3px}
+.card.pmc.ranks .ldsort.st{width:58px}
+.card.pmc.ranks .pmrows{gap:5px;margin-top:8px}
+.card.pmc.ranks .pmrow{min-height:44px;max-height:44px;overflow:hidden;padding:0 10px;gap:8px}
+.card.pmc.ranks .pmrow.ldhead{min-height:32px}
+.card.pmc.ranks .pmname{font-size:17px;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.pmc.ranks .pmrow .bdgi,.card.pmc.ranks .pmrow .pmrank,.card.pmc.ranks .pmrow .pmlv,.card.pmc.ranks .pmrow .pmstreak{flex:none}
+.card.pmc.ranks .pmrow.muted{max-height:none;overflow:visible}
+.card.pmc.ranks .pmlv{width:48px}
+.card.pmc.ranks .pmrow.ldhead .pmlv{width:auto}
+.card.pmc.ranks .pmstreak{width:58px;font-size:15px}
+.card.pmc.ranks .ldfl{width:15px;height:15px}
+.card.pmc.ranks .pmfoot{margin-top:6px}
+.card.pmc.ranks .pmfoot .bbexit,.card.pmc.ranks .pmfoot .bbprim{height:54px}
+.card.pmc.ranks .ldguide{margin-top:10px;padding:7px 12px}
+.card.pmc.ranks .ldgitems{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px;justify-items:center}
+.card.pmc.ranks .ldgitem{font-size:11px;gap:3px}
+.card.pmc.ranks .ldgfl{width:14px;height:14px}
 .pmrow.best{gap:8px;padding:0 12px}
 .pmlv.pmstats{width:auto;flex:none;display:flex;align-items:center;gap:7px;font-size:14.5px;white-space:nowrap;text-align:left}
 .pmlv.pmstats>span{white-space:nowrap}
@@ -959,10 +1010,7 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc .ldform input{border-radius:16px;border:2px solid #e6d8ba;background:#fff;font:600 17px var(--display);color:#173a5e}
 .card.pmc .ldform .pmbtn{padding:0 18px;height:48px}
 .card.pmc .huddetail{background:#fff;border-radius:18px;box-shadow:0 3px 0 #eadfc6;padding:12px 16px;margin-top:12px;text-align:left}
-/* Goals package (Dec 27): one row design for the pre-level splash and
-   Pause. Icon tile + 1-2 word title + one short line + a status pill.
-   Splash rows are white cards on the cream sheet; in Pause the same
-   rows sit cream-inset inside the white huddetail box. */
+
 .goalrows{display:grid;gap:8px}
 .grow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 3px 0 #eadfc6;text-align:left}
 .grow.clean{background:linear-gradient(180deg,#ffeaa6,#ffd968);box-shadow:inset 0 0 0 2.5px #ffb52e,0 3px 0 #d98d12}
@@ -988,7 +1036,7 @@ button.pmrow:active{transform:translateY(2px)}
 @media (max-width:380px){.pmhead h2{font-size:24px}.pmt{font-size:17px}.pmbtn.sm{width:92px}.pmtile{font-size:17px;height:60px}.pmic{width:48px;height:48px;font-size:24px}}
 @media (max-height:680px){.card.pmc{padding:14px 14px 12px}.pmstack{gap:10px;margin-top:12px}.pmcard{min-height:72px}.pmbtn.big{height:54px}}
 
-/* Polished menus: existing route/level cards adopt the sheet system */
+
 .card.pmc .routescroll{padding:12px 0 4px}
 .card.pmc .routescene{background:#fff;border:0;border-radius:20px;box-shadow:0 3px 0 #eadfc6;padding:14px 16px}
 .card.pmc .routescene h3{font:600 19px/1.15 var(--display);color:#173a5e;text-align:center}
@@ -1013,12 +1061,7 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc .levelrow{background:#fff;border:0;box-shadow:0 3px 0 #eadfc6;border-radius:18px}
 .card.pmc .choiceRow button{min-height:48px;border:0;border-radius:16px;padding:0 18px;background:linear-gradient(180deg,#63e374,#22b84b);color:#fff;box-shadow:0 4px 0 #128a35;font:600 16px var(--display);cursor:pointer}
 
-/* Bottom-bar menus (v5.51, J-approved): one-handed placement system.
-   Every menu sheet anchors to the bottom; exit bottom-left and primary
-   bottom-right in the exact same spot/size on every screen (390x844:
-   exit x33 y752 104x60, primary x149 y752 208x60, 12px gap, 32px
-   bottom margin incl. safe area). Secondary/tabs sit directly above.
-   No top back, X, or Close anywhere. Content scrolls; bar never moves. */
+
 #modal.bb{padding:0;place-items:end center;background:linear-gradient(180deg,rgba(10,35,55,.18),rgba(10,35,55,.42) 64px,rgba(10,35,55,.18))}
 #modal.bb .card.pmc,#modal.bb .card.shopc,#modal.bb .card.newsc{width:min(430px,100%);height:calc(100dvh - 64px);max-height:none;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#fff8e8,#fff1d6);border:0;border-radius:28px 28px 0 0;box-shadow:0 -8px 28px rgba(20,45,70,.28),inset 0 2px 0 #fff;padding:22px clamp(16px,8.5vw,33px) calc(env(safe-area-inset-bottom,0px) + 32px);animation:slideup .22s ease-out}
 @keyframes slideup{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
@@ -1036,6 +1079,8 @@ button.pmrow:active{transform:translateY(2px)}
 .pmfoot .bbprim[disabled]{background:#eef1f6;color:#a7b2c2;box-shadow:0 4px 0 #dde3ec;cursor:default}
 .pmfoot button:active{transform:translateY(2px)}
 .pmsecond{flex:none;display:flex;gap:12px;margin-top:12px}
+.pmsecond .pmbtn{position:relative}
+.pmsecond .pmbtn .dot{position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#ff3b4f;border:2px solid #fff}
 .pmsecond>*{flex:1;height:48px}
 .pmsecond .pmbtn{margin-top:0;font-size:15px;padding:0 6px;white-space:nowrap}
 .pmsecond.pause2 .pmbtn:nth-child(1){flex:.82}.pmsecond.pause2 .pmbtn:nth-child(2){flex:.95}.pmsecond.pause2 .pmbtn:nth-child(3){flex:1.23}
@@ -1056,12 +1101,7 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc .pmtabs{border-radius:16px}
 .card.pmc .pmtab.on{background:linear-gradient(180deg,#ffd34d,#ffb52e);color:#173a5e;box-shadow:0 2px 0 #d98a00}
 @media (max-height:680px){#modal.bb .card.pmc,#modal.bb .card.shopc,#modal.bb .card.newsc{height:calc(100dvh - 24px);padding-top:14px}}
-/* Victory: full-bleed art window, crop shifted lower so characters and
-   cars stay in frame (less sky); cream sheet below the art with zero
-   overlap. One screen, never scrolls (J, Dec 22): heading + coins share
-   one row, chips wrap 1-2 rows, Next preview + Replay share one row,
-   tap detail overlays above that row instead of pushing height, and
-   Home + Next keep the exact bottom-bar spot/size. */
+
 #modal.winbb{padding:0;place-items:stretch;background:rgba(8,10,22,.72)}
 #modal.winbb .card.win{width:min(430px,100%);margin:0 auto;padding:0}
 .winwrap{height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;background-size:115% auto;background-position:center calc(-25vw)}
@@ -1106,7 +1146,7 @@ button.pmrow:active{transform:translateY(2px)}
  <div id="hud">
   <span class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
   <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
-  <div class="mid"><div id="lvl">1</div></div><span id="hard" hidden aria-label="Hard level">🔥</span><div class="chiprow"><span class="hchip" id="wave" role="status" hidden></span><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
+  <div class="mid"><div id="lvl">1</div></div><span id="stk" hidden role="status" aria-label="Streak"></span><div class="chiprow"><span class="hchip" id="wave" role="status" hidden></span><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   
  </div>
  <div id="toast" role="status" aria-live="polite"></div>

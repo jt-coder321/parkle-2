@@ -121,6 +121,16 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  // so an old week's count can never land under a new week's key (or back).
  if(typeof a.wkKey==='string'&&typeof b.wkKey==='string'&&a.wkKey&&b.wkKey&&a.wkKey!==b.wkKey){
   const newerW=b.wkKey>a.wkKey?b:a;r.wkKey=newerW.wkKey;r.wkN=Math.max(0,+newerW.wkN||0)}
+ // Flair badges (Dec 30, 2026): the owned set unions through the generic
+ // merge above, so it can only grow. The equipped badge is a choice, not
+ // a max: keep the further-progress copy's pick when it is owned in the
+ // merged set (or is Prism Star), else the other copy's pick, else none.
+ // A merge can never equip a badge neither copy owned.
+ if(r.flair&&typeof r.flair==='object'){
+  const owned=new Set(Array.isArray(r.flair.badges)?r.flair.badges:[]);
+  const okEq=v=>typeof v==='string'&&(owned.has(v)||v==='prism');
+  const altF=base===b?a.flair:b.flair,altEq=altF&&typeof altF==='object'?altF.badgeEq:null;
+  r.flair.badgeEq=okEq(r.flair.badgeEq)?r.flair.badgeEq:okEq(altEq)?altEq:null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -173,6 +183,19 @@ function stkInit(){
  if(save.stkAt&&Date.now()-save.stkAt>600000)save.stkCur=0;
  return save}
 stkInit();
+// Flair badges (Dec 30, 2026): save.flair = {badges:[owned keys],
+// badgeEq:<equipped key or null>}. Fields only added, key unchanged.
+// Structural clean only: catalog validity is enforced where badges are
+// used (badgeOf/flairOwns in p_shop.js), and Prism Star ownership is
+// derived from the owned set there, never stored as bought.
+function flairInit(){
+ const f=save.flair&&typeof save.flair==='object'&&!Array.isArray(save.flair)?save.flair:{};
+ const seen=new Set(),bd=[];
+ if(Array.isArray(f.badges))for(const k of f.badges){if(typeof k==='string'&&k.length<=24&&!seen.has(k)){seen.add(k);bd.push(k)}if(bd.length>=32)break}
+ let eq=typeof f.badgeEq==='string'&&f.badgeEq.length<=24?f.badgeEq:null;
+ if(eq&&eq!=='prism'&&!seen.has(eq))eq=null;
+ save.flair={badges:bd,badgeEq:eq};return save.flair}
+flairInit();
 // A readable-but-damaged save (NaN coins, level 0, wrong types) must never
 (function sanitizeSave(){
  const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
@@ -5532,6 +5555,50 @@ function previewRiders(k){const R=6,c=document.createElement('canvas'),S=2;c.wid
 function themeSwatch(k){const t=THEMES[k];return `<span class="tsw" style="background:${t.base}"><i style="background:${t.isl}"></i><b style="background:${t.tr[1]}"></b><b style="background:${t.sh[0]}"></b></span>`}
 const prevCache={};function prevImg(cat,k){if(cat==='theme')return themeSwatch(k);const key=cat+k;if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):previewRiders(k)}catch(e){prevCache[key]=''}
  return prevCache[key]?`<img class="pv" src="${prevCache[key]}" alt="">`:''}
+// ===== Flair shop: badges (Dec 30, 2026) =====
+// J approved the set from ~/workspace/parkle-preview/flair-badges/catalog.md:
+// 20 buyable badges (12 at 400, 5 at 500, 3 elite at 600; full set 9,100)
+// plus Prism Star, which is NEVER sold: it unlocks on owning all 20 and is
+// equippable only while the set stays complete. One badge equipped at a
+// time, shown beside the player's name on Ranks. Ownership lives in
+// save.flair (additive; see flairInit in p_sound.js). Art is the approved
+// sticker set, inlined as SVG strings (xmlns dropped: inline SVG in HTML
+// does not need it; geometry untouched).
+const BADGES=[{k:'bus',n:'Bus Buddy',p:400},{k:'wheel',n:'Wheel Pro',p:400},{k:'flag',n:'Finish Flag',p:500},{k:'light',n:'Go Light',p:400},{k:'sign',n:'Route Sign',p:400},{k:'key',n:'Golden Key',p:500},{k:'pin',n:'Map Pin',p:400},{k:'crown',n:'Crown',p:600},{k:'gem',n:'Prism Gem',p:600},{k:'cup',n:'Champion Cup',p:600},{k:'star',n:'Lucky Star',p:400},{k:'flame',n:'Hot Flame',p:400},{k:'comet',n:'Comet',p:500},{k:'shield',n:'Shield',p:400},{k:'wing',n:'Swift Wing',p:500},{k:'medal',n:'Medal',p:500},{k:'bolt',n:'Bolt',p:400},{k:'heart',n:'Heart',p:400},{k:'clover',n:'Clover',p:400},{k:'paw',n:'Paw Pal',p:400}];
+const BADGE_KEYS=BADGES.map(b=>b.k);
+const BADGE_SVG={bus:'<svg viewBox="0 0 48 48"><rect x="19" y="5.5" width="10" height="5" rx="2.4" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="10" width="31" height="27" rx="6.5" fill="#ff6b4a" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="13" y="14.5" width="22" height="9.5" rx="3" fill="#bfeaff" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="15.5" cy="29.5" r="2.7" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32.5" cy="29.5" r="2.7" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="20" y="27.5" width="8" height="4.6" rx="2.3" fill="#fff" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="12" y="37" width="6.5" height="4" rx="2" fill="#22304f"/><rect x="29.5" y="37" width="6.5" height="4" rx="2" fill="#22304f"/></svg>',
+wheel:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15.5" fill="#54a8ff" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="24" r="9.8" fill="#eaf6ff" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M14.2 24 H19.8 M28.2 24 H33.8 M24 28.2 V33.8" stroke="#22304f" stroke-width="3.6" stroke-linecap="round" fill="none"/><circle cx="24" cy="24" r="4.4" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+flag:'<svg viewBox="0 0 48 48"><path d="M13 8 V42" stroke="#8a5a2b" stroke-width="3.4" stroke-linecap="round"/><circle cx="13" cy="6.8" r="2.6" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><defs><clipPath id="clipFlag"><path d="M14.5 9.5 C21 7,28 11.5,38 9 L38 21.5 C28 24,21 19.5,14.5 22 Z"/></clipPath></defs><path d="M14.5 9.5 C21 7,28 11.5,38 9 L38 21.5 C28 24,21 19.5,14.5 22 Z" fill="#fff" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><g clip-path="url(#clipFlag)" fill="#22304f"><rect x="19.5" y="7" width="6" height="5.6"/><rect x="31" y="6.4" width="6" height="5.6"/><rect x="14" y="12.8" width="6" height="5.6"/><rect x="25.5" y="12.4" width="6" height="5.6"/><rect x="36.5" y="11.8" width="6" height="5.6"/><rect x="19.5" y="18.6" width="6" height="5.6"/><rect x="31" y="18.2" width="6" height="5.6"/></g></svg>',
+light:'<svg viewBox="0 0 48 48"><rect x="16.5" y="5.5" width="15" height="37" rx="6.5" fill="#3b4a6b" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="13.5" r="4.3" fill="#ff5a5a"/><circle cx="24" cy="24" r="4.3" fill="#ffd94d"/><circle cx="24" cy="34.5" r="4.3" fill="#3fd95f"/><circle cx="22.6" cy="12.1" r="1.25" fill="#fff" opacity=".75"/><circle cx="22.6" cy="22.6" r="1.25" fill="#fff" opacity=".75"/><circle cx="22.6" cy="33.1" r="1.25" fill="#fff" opacity=".75"/></svg>',
+sign:'<svg viewBox="0 0 48 48"><rect x="22.4" y="31" width="3.2" height="11" fill="#9aa7ba" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="7.5" y="11" width="33" height="21" rx="4.5" fill="#1d9a46" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M13.5 21.5 H29.5 M23.5 14.8 L30.5 21.5 L23.5 28.2" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+key:'<svg viewBox="0 0 48 48"><path d="M22.5 22.5 L36 36" stroke="#22304f" stroke-width="8" stroke-linecap="round"/><path d="M22.5 22.5 L36 36" stroke="#f5b82e" stroke-width="4.4" stroke-linecap="round"/><path d="M29.8 35.8 H35.4 M33.4 39.4 H39" stroke="#22304f" stroke-width="6.4" stroke-linecap="round"/><path d="M29.8 35.8 H35.4 M33.4 39.4 H39" stroke="#f5b82e" stroke-width="3.2" stroke-linecap="round"/><circle cx="16.5" cy="16.5" r="8" fill="#ffd94d" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16.5" cy="16.5" r="3.1" fill="#fff" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+pin:'<svg viewBox="0 0 48 48"><ellipse cx="24" cy="43.6" rx="7.5" ry="1.9" fill="#22304f" opacity=".16"/><path d="M24 4.5 C15.2 4.5 9.5 11.8 9.5 19.8 C9.5 29.8 24 42.5 24 42.5 C24 42.5 38.5 29.8 38.5 19.8 C38.5 11.8 32.8 4.5 24 4.5 Z" fill="#ff5a6e" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="19.3" r="6.1" fill="#fff" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+crown:'<svg viewBox="0 0 48 48"><circle cx="7.6" cy="12.8" r="2.5" fill="#ff5a6e" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="8.6" r="2.7" fill="#54a8ff" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40.4" cy="12.8" r="2.5" fill="#3fd95f" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M9.5 33.5 L7.2 15.5 L16.8 23.5 L24 11.8 L31.2 23.5 L40.8 15.5 L38.5 33.5 Z" fill="#ffd94d" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="9.5" y="33.5" width="29" height="5.6" rx="2.6" fill="#f5b82e" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="36.3" r="1.9" fill="#ff5a6e"/></svg>',
+gem:'<svg viewBox="0 0 48 48"><path d="M38.5 3.5 L39.9 7.4 L43.5 8.8 L39.9 10.2 L38.5 14 L37.1 10.2 L33.5 8.8 L37.1 7.4 Z" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 14 H36 L41.5 22 L24 40 L6.5 22 Z" fill="#7cd4ff" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M6.5 22 H41.5 M12 14 L17.8 22 L24 40 M36 14 L30.2 22 L24 40 M17.8 22 H30.2" stroke="#fff" stroke-width="1.7" opacity=".75" fill="none"/><path d="M12 14 H36" stroke="#fff" stroke-width="2.2" opacity=".8"/></svg>',
+cup:'<svg viewBox="0 0 48 48"><path d="M13 11.5 C6.8 11.5 6.2 19.5 13 20.5 M35 11.5 C41.2 11.5 41.8 19.5 35 20.5" stroke="#22304f" stroke-width="6.6" fill="none" stroke-linecap="round"/><path d="M13 11.5 C6.8 11.5 6.2 19.5 13 20.5 M35 11.5 C41.2 11.5 41.8 19.5 35 20.5" stroke="#f5b82e" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M12.5 7.5 H35.5 V15.5 C35.5 22.8 30.4 27 24 27 C17.6 27 12.5 22.8 12.5 15.5 Z" fill="#ffd94d" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 12 L25.4 15.6 L29.2 15.8 L26.3 18.1 L27.2 21.8 L24 19.9 L20.8 21.8 L21.7 18.1 L18.8 15.8 L22.6 15.6 Z" fill="#fff"/><rect x="21.3" y="27" width="5.4" height="5" fill="#f5b82e" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="14.5" y="32" width="19" height="5.4" rx="2.4" fill="#f5b82e" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+star:'<svg viewBox="0 0 48 48"><path d="M24 7.5 L28.1 18.3 L39.4 18.8 L30.6 25.9 L33.6 37 L24 30.9 L14.4 37 L17.4 25.9 L8.6 18.8 L19.9 18.3 Z" fill="#ffd94d" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="18.6" cy="16.4" rx="3" ry="1.9" fill="#fff" opacity=".55" transform="rotate(-28 18.6 16.4)"/></svg>',
+flame:'<svg viewBox="0 0 48 48"><path d="M24 4 C22 10.4 18.8 14 15.6 17.6 C12.8 20.8 10 24.4 10 29.4 A14 14 0 0 0 38 29.4 C38 24.4 35.2 20.8 32.4 17.6 C29.2 14 26 10.4 24 4 Z" fill="#ff7a1a" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 23.5 C23.2 26.4 21.6 28.2 20.2 29.8 C18.9 31.3 17.8 32.9 17.8 35 A6.2 6.2 0 0 0 30.2 35 C30.2 32.9 29.1 31.3 27.8 29.8 C26.4 28.2 24.8 26.4 24 23.5 Z" fill="#ffd21f"/></svg>',
+comet:'<svg viewBox="0 0 48 48"><path d="M25.5 23.5 C18 27 11.5 33 7.5 41.5 C15 40 23 34.8 28.5 28.2 Z" fill="#ff9f43" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M21.5 18 C14.8 19.6 8.8 23.6 4.2 30 C11.2 30.2 18.4 27.2 23.8 22.6 Z" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="31.5" cy="16.5" r="9" fill="#54c8ff" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="31.5" cy="16.5" r="4.4" fill="#bfeaff"/><path d="M10.5 5.5 L11.4 8.1 L14 9 L11.4 9.9 L10.5 12.5 L9.6 9.9 L7 9 L9.6 8.1 Z" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+shield:'<svg viewBox="0 0 48 48"><path d="M24 4.5 C29.2 8.2 35.2 9.2 40.2 9.2 C40.2 24 36.6 35 24 43.5 C11.4 35 7.8 24 7.8 9.2 C12.8 9.2 18.8 8.2 24 4.5 Z" fill="#12b5a5" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M16.3 23.6 L21.9 29.2 L32.2 18.4" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+wing:'<svg viewBox="0 0 48 48"><path d="M42.5 7.5 C30 9.5 16.5 17.5 10.2 29.5 C9.3 31.2 8.7 33.2 8.4 35.2 C13.8 33.4 17.9 31.2 21.2 28.2 C19.6 32.3 17.6 35.7 14.8 38.6 C21.2 38.2 27 35.4 31.2 31 C30.2 34.6 28.1 37.7 25 40.3 C33.4 39.9 39.8 33.8 41.8 24.6 C42.9 19 43.2 13 42.5 7.5 Z" fill="#7cc0ff" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M36.5 14.5 C28 17 19.5 22.5 14.5 29.5" stroke="#fff" stroke-width="2" opacity=".6" fill="none" stroke-linecap="round"/></svg>',
+medal:'<svg viewBox="0 0 48 48"><path d="M15.5 3.5 L24 15.5 L20 19.5 L12 6.5 Z" fill="#ff5a6e" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M32.5 3.5 L24 15.5 L28 19.5 L36 6.5 Z" fill="#3a84f0" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="29.5" r="12" fill="#ffd94d" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="29.5" r="8.4" fill="#f5b82e"/><path d="M24 24.6 L25.3 27.7 L28.6 27.9 L26.3 29.9 L27 33.1 L24 31.4 L21 33.1 L21.7 29.9 L19.4 27.9 L22.7 27.7 Z" fill="#fff"/></svg>',
+bolt:'<svg viewBox="0 0 48 48"><path d="M27.5 3.5 L11.5 27.5 H20.8 L18.2 44.5 L36.5 18.5 H26.8 Z" fill="#ffd21f" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+heart:'<svg viewBox="0 0 48 48"><path d="M24 41.5 C10.5 30.5 6.3 21.4 9.3 14.6 C11.9 8.6 20.2 7.4 24 13.2 C27.8 7.4 36.1 8.6 38.7 14.6 C41.7 21.4 37.5 30.5 24 41.5 Z" fill="#ff5a7a" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="16.3" cy="15.8" rx="3.4" ry="2.1" fill="#fff" opacity=".55" transform="rotate(-26 16.3 15.8)"/></svg>',
+clover:'<svg viewBox="0 0 48 48"><path d="M24.5 25 C25.5 32.5 28.5 38 34 42" stroke="#1d9a46" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="17.3" cy="17.3" r="7.6" fill="#2fbf4f"/><circle cx="30.7" cy="17.3" r="7.6" fill="#2fbf4f"/><circle cx="17.3" cy="30.7" r="7.6" fill="#2fbf4f"/><circle cx="30.7" cy="30.7" r="7.6" fill="#2fbf4f"/><circle cx="17.3" cy="17.3" r="7.6" fill="none" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30.7" cy="17.3" r="7.6" fill="none" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="17.3" cy="30.7" r="7.6" fill="none" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="30.7" cy="30.7" r="7.6" fill="none" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="24" r="4.6" fill="#2fbf4f"/></svg>',
+paw:'<svg viewBox="0 0 48 48"><ellipse cx="24" cy="32" rx="9.2" ry="7.6" fill="#ff9f43" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="11.3" cy="20.5" rx="3.7" ry="4.8" fill="#ff9f43" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-16 11.3 20.5)"/><ellipse cx="18.8" cy="14.8" rx="3.7" ry="4.8" fill="#ff9f43" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-6 18.8 14.8)"/><ellipse cx="29.2" cy="14.8" rx="3.7" ry="4.8" fill="#ff9f43" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="rotate(6 29.2 14.8)"/><ellipse cx="36.7" cy="20.5" rx="3.7" ry="4.8" fill="#ff9f43" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" transform="rotate(16 36.7 20.5)"/></svg>',
+prism:'<svg viewBox="0 0 48 48"><defs><radialGradient id="prismGlow"><stop offset="0" stop-color="#fff7d6" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd9ec" stop-opacity=".45"/><stop offset=".75" stop-color="#bfe3ff" stop-opacity=".18"/><stop offset="1" stop-color="#bfe3ff" stop-opacity="0"/></radialGradient><linearGradient id="goldMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b3"/><stop offset=".35" stop-color="#f5b82e"/><stop offset=".62" stop-color="#c07f10"/><stop offset=".85" stop-color="#ffd94d"/><stop offset="1" stop-color="#e8a20c"/></linearGradient><linearGradient id="prismRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4763"/><stop offset=".2" stop-color="#ff8a2a"/><stop offset=".4" stop-color="#ffd21f"/><stop offset=".58" stop-color="#2fd35f"/><stop offset=".76" stop-color="#2ea8ff"/><stop offset="1" stop-color="#a55eea"/></linearGradient><linearGradient id="prismRing2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a55eea"/><stop offset=".3" stop-color="#2ea8ff"/><stop offset=".55" stop-color="#4dffb8"/><stop offset=".8" stop-color="#ffd21f"/><stop offset="1" stop-color="#ff4763"/></linearGradient></defs><circle cx="24" cy="24" r="23.8" fill="url(#prismGlow)"/><polygon points="22.3,11.3 24.0,0.4 25.7,11.3 28.9,12.2 34.3,6.2 31.8,13.8 34.2,16.2 44.4,12.2 35.8,19.1 36.7,22.3 44.6,24.0 36.7,25.7 35.8,28.9 44.4,35.8 34.2,31.8 31.8,34.2 34.3,41.8 28.9,35.8 25.7,36.7 24.0,47.6 22.3,36.7 19.1,35.8 13.7,41.8 16.2,34.2 13.8,31.8 3.6,35.8 12.2,28.9 11.3,25.7 3.4,24.0 11.3,22.3 12.2,19.1 3.6,12.2 13.8,16.2 16.2,13.8 13.7,6.2 19.1,12.2" fill="url(#goldMetal)"/><circle cx="24" cy="24" r="15.4" fill="url(#prismRing)"/><circle cx="24" cy="24" r="15.4" fill="url(#prismRing2)" opacity=".38"/><circle cx="24" cy="24" r="15.4" fill="none" stroke="url(#goldMetal)" stroke-width="1.7"/><path d="M13.2 17.5 A11.6 11.6 0 0 1 20 13.4" stroke="#fff" stroke-width="1.6" opacity=".65" fill="none" stroke-linecap="round"/><g><path d="M24 24 L24 13.4 L31.5 16.5 Z" fill="#ffffff"/><path d="M24 24 L31.5 16.5 L34.6 24 Z" fill="#ffc7e3"/><path d="M24 24 L34.6 24 L31.5 31.5 Z" fill="#bdeaff"/><path d="M24 24 L31.5 31.5 L24 34.6 Z" fill="#ffe98a"/><path d="M24 24 L24 34.6 L16.5 31.5 Z" fill="#cfc4ff"/><path d="M24 24 L16.5 31.5 L13.4 24 Z" fill="#b8ffd2"/><path d="M24 24 L13.4 24 L16.5 16.5 Z" fill="#ffd9b8"/><path d="M24 24 L16.5 16.5 L24 13.4 Z" fill="#c4e2ff"/></g><polygon points="24,18.6 27.8,20.2 29.4,24 27.8,27.8 24,29.4 20.2,27.8 18.6,24 20.2,20.2" fill="#ffffff" opacity=".92"/><circle cx="24" cy="24" r="2.1" fill="#fff"/><path d="M40.5 2.8 L41.4 5.6 L44.2 6.5 L41.4 7.4 L40.5 10.2 L39.6 7.4 L36.8 6.5 L39.6 5.6 Z" fill="#fff"/><path d="M6.8 33.5 L7.5 35.6 L9.6 36.3 L7.5 37 L6.8 39.1 L6.1 37 L4 36.3 L6.1 35.6 Z" fill="#fff" opacity=".92"/><path d="M38.8 38.2 L39.4 40 L41.2 40.6 L39.4 41.2 L38.8 43 L38.2 41.2 L36.4 40.6 L38.2 40 Z" fill="#fff" opacity=".85"/></svg>'};
+function badgeOf(k){if(k==='prism')return{k:'prism',n:'Prism Star',p:0};return BADGES.find(b=>b.k===k)||null}
+function badgeOk(k){return typeof k==='string'&&!!BADGE_SVG[k]}
+function flairComplete(){return BADGE_KEYS.every(k=>save.flair.badges.includes(k))}
+function flairOwns(k){return k==='prism'?flairComplete():save.flair.badges.includes(k)}
+function flairEqKey(){const k=save.flair&&save.flair.badgeEq;return k&&badgeOk(k)&&flairOwns(k)?k:null}
+function badgeImg(k,cls){return badgeOk(k)?`<span class="bdgi ${cls||''}" aria-hidden="true">${BADGE_SVG[k]}</span>`:''}
+function badgeCard(k){const b=badgeOf(k),eq=flairEqKey()===k,own=flairOwns(k),locked=k==='prism'&&!own;
+ const btn=locked?`<button disabled class="need lockb">Own all 20 badges</button>`
+  :eq?`<button data-a="beq:${k}" class="eqd">Using</button>`
+  :own?`<button data-a="beq:${k}" class="eq">Use</button>`
+  :priceBtn('badge:'+k,b.p);
+ return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${badgeImg(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${b.n}</b>${btn}</div>`}
 // today's deal: one item at 40% off, picked by the date, bought once
 function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day){
   const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!owns(cat,it.k))pool.push({t:'look',cat,k:it.k});
@@ -5556,11 +5623,14 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
    body+=`<div class="lcard${on?' on':''}">${prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`}
   body+='</div>'}
+ else if(shopTab==='flair'){const n=save.flair.badges.length;
+  body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
+  const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
- const tabs=[['boost','Boosters'],['looks','Looks'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
+ const tabs=[['boost','Boosters'],['looks','Looks'],['flair','Flair'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
  modal(`<div class="shead"><h2>Shop</h2><span class="bal"><span class="coin"></span><span class="baln">${save.coins}</span></span></div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div><div class="tabs">${tabs}</div>${bbFoot('close','\u2039 Back','splay',shopFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,shopAct,'shopc');
  const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep}
 function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title').hidden=true;begin()}else state='play';return}
@@ -5568,18 +5638,23 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a.startsWith('tab:')){anaQueue(0,'shop_view',a.slice(4),0,0,{id:1});const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
  if(a.startsWith('cat:')){lookCat=a.slice(4);anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
+ if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
+  else if(flairOwns(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
+  persist();leaderSoon();try{flairBadgeSync()}catch(e){}shopMenu();return}
  const it=buyItem(a);if(!it)return;doBuy(it)} // no confirm prompt: a tap buys (J, Dec 22)
 function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;const di=dealInfo(d);return{a,name:di.name,cost:di.price}}
  if(a==='starter')return save.starter?null:{a,name:'the starter bundle',cost:STARTER.price};
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
- if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}return null}
+ if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}
+ if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}return null}
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';const balBefore=save.coins;save.coins-=it.cost;
- const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):'shop:'+a;
+ const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):'shop:'+a;
  anaEco(0,'coin_spend',spendKey,it.cost);
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
  else if(a==='starter'){save.starter=1;for(const k of['lift','spot','pull','mix'])save.ch[k]=(save.ch[k]||0)+1;msg='Starter bundle added to your boosters'}
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
+  else if(t==='badge'){save.flair.badges.push(x);save.flair.badgeEq=x;leaderSoon();try{flairBadgeSync()}catch(e){}msg=badgeOf(x).n+' is yours, and it is on';if(flairComplete())msg+=' · Prism Star unlocked!'}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu();coinSpendFx(balBefore,it.cost)}
 
@@ -5620,7 +5695,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build fbd82a</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 127821</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -5691,7 +5766,8 @@ function anaPinMenu(shake){
   if(anaPinBuf===ANA_PIN){anaPinBuf='';anaPinOk=true;anaView={kind:'home'};anaStack=[];anaMenu();return}
   anaPinBuf='';anaPinMenu(1);setTimeout(()=>{if(!anaPinOk)settingsMenu()},520)},'pmc'+(shake?' pinshake':''))}
 const ANA_EARN_L={win_base:'Level wins',spin:'Daily spin',supply:'Free supply',route:'District Route',objective:'Goal sets',mastery:'Mastery sets',request:'Requests',momentum:'Momentum',bonus_mult:'Bonus multiplier',redeem:'Code redemption'};
-function anaSpendLabel(k){if(k.startsWith('boost:'))return 'Booster · '+k.slice(6)+' (coins)';
+function anaSpendLabel(k){if(k.startsWith('flair:badge:')){const b=badgeOf(k.slice(12));return 'Flair · Badge '+(b?b.n:k.slice(12))}
+ if(k.startsWith('boost:'))return 'Booster · '+k.slice(6)+' (coins)';
  if(k==='spot_unlock')return 'Extra spots';if(k==='spot_continue')return 'Continue spots';if(k==='rescue')return 'Rescues';
  if(k.startsWith('shop:')){const p=k.slice(5);if(p==='deal')return 'Shop · Daily deal';if(p==='starter')return 'Shop · Starter bundle';
   if(p.startsWith('one:'))return 'Shop · 1 '+p.slice(4);if(p.startsWith('pack:'))return 'Shop · 3-pack '+p.slice(5);
@@ -6022,7 +6098,11 @@ function lugReveal(){if(lugShown||fulls<1)return;const any=ring.some(q=>q&&q.lug
  sfx('lift');toast('🧳 Tickets found!',1400)}
 var DB=null,USR=null,cloudT=0,cloudReady=false,nameChecked=false,namePrompted=false,ldT=0,ldRetry=0,ldRefresh=0,ldBusy=false;
 const BOOT_AT=Date.now();
-const cleanName=v=>String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+// Name rule (J, Dec 30, 2026): board names are A-Z, a-z, 0-9 and single
+// spaces between words only — no emojis, symbols, or accented/fancy
+// letters. cleanName is the single choke point: the entry paths and the
+// board display path (loadLeaders maps every row through it) all obey.
+const cleanName=v=>String(v||'').replace(/\s+/g,' ').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,16).replace(/ +$/,'');
 const myLevel=()=>Math.max(0,(save.max||1)-1);
 // ===== streak + weekly tracking (Dec 29, 2026) =====
 // A streak is levels beaten in one continuous sitting. Being in a level or
@@ -6178,6 +6258,15 @@ let pcT=0,pcBusy=false;
 async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDeviceId();if(!id||typeof id!=='string'||id.length<4||!crypto.subtle)return null;
  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('parkle2-device:'+id));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
 async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status);return r.json()}
+// Badge sync (Dec 30, 2026): the equipped badge reaches the board through
+// its own tiny RPC, parkle2_set_badge, never through parkle2_submit, whose
+// payload stays byte-for-byte the live shape. Fire-and-forget: failures
+// are silent, and the board-load self-heal in loadLeaders retries on a
+// later session, so offline play is never affected.
+async function flairBadgeSync(){if(!SB)return;const bd=(save.flair&&save.flair.badgeEq)||''; // captured at call time: the auth await below must not let a later equip change what this call sends
+ try{const a=await sbAuth();if(!a||!a.token)return;
+ await fetch(SB.url+'/rest/v1/rpc/parkle2_set_badge',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_badge:bd})})}catch(e){}}
+let badgeHealDone=false;
 function playerCloudSoon(){if(!SB||(save.max||1)<2)return;clearTimeout(pcT);pcT=setTimeout(()=>{pcT=0;playerCloudPut()},4000)}
 async function playerCloudPut(){if(!SB||pcBusy||(save.max||1)<2)return;pcBusy=true;
  try{const pid=playerKey(),up=Object.assign({},save);delete up.pid; // the pid travels as the p_pid parameter and comes back as the row's pid column on restore; it no longer rides inside the backup JSON, where anyone holding the code could read it
@@ -6188,7 +6277,8 @@ async function playerCloudFind(code){const c=String(code||'').toUpperCase().repl
  const rows=await sbRpc('parkle2_cloud_get',{p_code:c});const r=rows&&rows[0];if(!r)return{none:1};let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:{none:1}}
 async function playerCloudByDevice(){const d=await devHash();if(!d)return null;const rows=await sbRpc('parkle2_cloud_device',{p_device:d});const r=rows&&rows[0];if(!r)return null;let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:null}
 function adoptFound(f){const keepName=save.lbName;save=mergeSave(save,f.save);if(/^[0-9a-f]{32}$/.test(f.pid))save.pid=f.pid;if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;persist();try{submitLeader(true)}catch(e){}}
-async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok){r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status)}
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
 // Analytics (Dec 29, 2026): every event carries the player id (pid);
@@ -6315,25 +6405,29 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
 async function loadLeaders(){const list=$('ldList');if(!list)return;
  const wk=wkNow();
- const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">'+save.lbName.replace(/</g,'&lt;')+'</span>'+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
+ const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">'+save.lbName.replace(/</g,'&lt;')+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>'},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
-  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,at:+v.at||0}})
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
+  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,at:+v.at||0}})
    .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
+  // badge self-heal: once per session, if our own board row disagrees
+  // with the equipped badge (an earlier sync was missed), send it again
+  if(!badgeHealDone){badgeHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.badge||'')!==((save.flair&&save.flair.badgeEq)||'')))flairBadgeSync()}catch(e){}}
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML=ownRow+'<div class="pmrow muted">Nobody is on the board yet. Save your name to be first!</div>';return}
   L_.innerHTML=ldMode==='week'?'<div class="pmrow ldhead"><span class="pmrank"></span><span class="pmname">Player</span><span class="pmlv">This week</span></div>':'';
   rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.name;const l=document.createElement('span');l.className='pmlv';
-   if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';row.append(a,n,l)}
-   else{l.textContent=String(r.level);const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);row.append(a,n,l,st)}
+   const bg=r.badge?document.createElement('span'):null;if(bg){bg.className='bdgi ldbdg';bg.setAttribute('aria-hidden','true');bg.innerHTML=BADGE_SVG[r.badge]}
+   if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';if(bg)row.append(a,n,bg,l);else row.append(a,n,l)}
+   else{l.textContent=String(r.level);const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);if(bg)row.append(a,n,bg,l,st);else row.append(a,n,l,st)}
    L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>'}}
 // ===== recovery first: stale version, crash, stuck =====
 // into the newest build with progress intact. Progress is persisted before
 // every restart, restarts are loop-guarded, and offline play is never
 // or the game itself is broken.
-const BUILD='fbd82a';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='127821';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6473,7 +6567,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · fbd82a';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 127821';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -6910,7 +7004,7 @@ function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.fra
 // Render-only pixels in the cached background canvas; deterministic from
 // the level number; no save writes, no solver/difficulty interaction.
 
-// ---------- shared path helpers (canonical subjects module) ----------
+
 function floorPolar(cx,cy,r,a){return[cx+r*Math.cos(a),cy+r*Math.sin(a)]}
 function floorSmoothClosed(pts){
  const n=pts.length;let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
@@ -6923,15 +7017,15 @@ function floorSmoothClosed(pts){
  return d+'Z';
 }
 function floorGearOutline(){
- // sample a gear radius function (flat tip plateau, smoothstep flanks, flat
- // root) every 0.5 degrees, so the silhouette is a real gear with slightly
- // rounded tooth corners (a spline through the corners melts into a flower)
+ 
+ 
+ 
  const cx=120,cy=122,rTip=106,rRoot=84,teeth=8,pitch=Math.PI*2/teeth;
  const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
  let d='';
  for(let deg=0;deg<360;deg+=0.5){
   const th=deg*Math.PI/180,ph=(((th%pitch)+pitch)%pitch)/pitch;
-  const dist=Math.abs(ph-0.5)*2; // 0 at tooth centre, 1 at valley centre
+  const dist=Math.abs(ph-0.5)*2; 
   const r=rRoot+(rTip-rRoot)*(1-sstep(0.34,0.58,dist));
   const p=floorPolar(cx,cy,r,th-Math.PI/2);
   d+=(deg===0?'M':'L')+p[0].toFixed(1)+' '+p[1].toFixed(1);
@@ -6947,11 +7041,11 @@ function floorRR(x,y,w,h,r){
 function floorCirc(cx,cy,r){
  return 'M'+(cx-r)+' '+cy+' a'+r+' '+r+' 0 1 0 '+(2*r)+' 0 a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0 Z';
 }
-// standard layered-illustration builder: o = { d silhouette path, c0/c1/c2
-// base gradient stops, outline, shadeC/shadeAt/shadeOp, gx gradient tilt,
-// sw stroke width, hl highlight [cx,cy,rx,ry,rot,opacity], defs, behind,
-// inside (clipped, under the shade), shadeExtra (clipped, over the shade),
-// clipExtra, extra (unclipped detail on top) }
+
+
+
+
+
 function floorStd(o){
  const hl=o.hl||[86,78,38,17,-24,0.20];
  return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">'+
@@ -6975,7 +7069,7 @@ function floorStd(o){
 }
 function floorPart(outline,sw){return 'fill="url(#base)" stroke="'+outline+'" stroke-width="'+(sw||5)+'" stroke-linejoin="round"'}
 
-// ---------- the subjects ----------
+
 const FLOOR_SUBJECTS=(function(){
  const SVG={};
  const GEAR_D=floorGearOutline();
@@ -7055,7 +7149,7 @@ const FLOOR_SUBJECTS=(function(){
  '</g>'+
  '</svg>';
 
- // anchor — Ferry Pier
+ 
  SVG.anchor=floorStd({
   d:'M112 56 L128 56 L128 158 C146 154 160 144 168 128 L192 140 C186 168 168 190 146 200 '+
     'C138 204 129 206 120 206 C111 206 102 204 94 200 C72 190 54 168 48 140 L72 128 '+
@@ -7070,7 +7164,7 @@ const FLOOR_SUBJECTS=(function(){
    '<circle cx="120" cy="40" r="16" fill="none" stroke="#4a86c2" stroke-width="8"/>'
  });
 
- // lighthouse — Ferry Pier
+ 
  SVG.lighthouse=floorStd({
   d:'M100 202 L107 86 L97 86 L97 66 L105 66 L105 46 L109 46 L120 28 L131 46 L135 46 '+
     'L135 66 L143 66 L143 86 L133 86 L140 202 Z',
@@ -7092,7 +7186,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M90 224 q10 -9 20 0 t20 0 t20 0" fill="none" stroke="#4a86c2" stroke-width="5" stroke-linecap="round" opacity="0.55"/>'
  });
 
- // fishpair — Ferry Pier (Tandem Pier): a tandem pair, one each way
+ 
  SVG.fishpair=(function(){
   const BODY='M-80 0 C-44 -30 28 -38 64 -14 C82 -2 90 3 94 8 C90 13 82 19 64 30 C28 48 -44 36 -80 0 Z';
   const TAIL='M-74 0 L-104 -25 C-97 -9 -97 9 -104 25 Z';
@@ -7116,7 +7210,7 @@ const FLOOR_SUBJECTS=(function(){
   '</svg>';
  })();
 
- // ferry — Ferry Pier (Pier Finale)
+ 
  SVG.ferry=floorStd({
   d:'M34 148 L206 148 L190 186 C187 194 180 198 170 198 L70 198 C60 198 53 194 50 186 Z',
   c0:'#fdfdff',c1:'#e8eff5',c2:'#c3d2de',outline:'#1d4468',shadeC:'#1d4468',shadeOp:0.20,
@@ -7138,7 +7232,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M52 214 q10 -9 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#4a86c2" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
  });
 
- // key — Old Town (Lost & Found): a lost key, drawn diagonal
+ 
  SVG.key=
   '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">'+
   '<defs>'+
@@ -7155,7 +7249,7 @@ const FLOOR_SUBJECTS=(function(){
    '<ellipse cx="64" cy="54" rx="15" ry="7" transform="rotate(-24 64 54)" fill="#ffffff" opacity="0.35"/>'+
   '</g></svg>';
 
- // pretzel — Old Town (Smooth Turns): all twists and turns
+ 
  SVG.pretzel=(function(){
   const P='M120 196 C70 160 52 128 60 96 C66 70 92 60 108 76 C118 86 120 100 120 108 '+
           'C120 100 122 86 132 76 C148 60 174 70 180 96 C188 128 170 160 120 196 Z';
@@ -7174,7 +7268,7 @@ const FLOOR_SUBJECTS=(function(){
   '</svg>';
  })();
 
- // bicycle — Old Town (Scattered Streets)
+ 
  SVG.bicycle=(function(){
   const FRAME='M62 166 L100 102 L158 108 L116 160 Z M100 102 L116 160 M158 108 L178 166';
   return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">'+
@@ -7189,7 +7283,7 @@ const FLOOR_SUBJECTS=(function(){
   '</svg>';
  })();
 
- // moviecamera — Old Town (Bonus Breather): a movie break
+ 
  SVG.moviecamera=floorStd({
   d:floorRR(52,94,124,68,10),
   c0:'#a89cc4',c1:'#77689c',c2:'#554a73',outline:'#3d3650',shadeC:'#241d38',shadeOp:0.32,
@@ -7208,7 +7302,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M88 162 L70 208 M142 162 L160 208" stroke="#3d3650" stroke-width="10" stroke-linecap="round"/>'
  });
 
- // ================= market pool (Harbor Market) =================
+ 
  SVG.apple = floorStd({
    d: 'M120 74 C110 58 88 52 72 64 C52 79 48 108 56 140 C64 176 84 198 104 194 C112 192 128 192 136 194 ' +
       'C156 198 176 176 184 140 C192 108 188 79 168 64 C152 52 130 58 120 74 Z',
@@ -7673,7 +7767,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // kite — L2 Warm-up
+ 
  SVG.kite = floorStd({
    d: 'M120 26 L182 104 L120 208 L58 104 Z',
    c0: '#ff9a7a', c1: '#f2543a', c2: '#cf2f1d', outline: '#8f1f16', shadeC: '#7c1408',
@@ -7688,7 +7782,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M113 218 l10 -3 -2 9 Z" fill="#f5b82e" stroke="#9a6a06" stroke-width="2.5" stroke-linejoin="round"/>'
  });
 
- // pinwheel — L4 Warm-up: four curved blades on a stick
+ 
  SVG.pinwheel = (function () {
    const cols = [['#f2543a', '#8f1f16'], ['#ffd21f', '#9a6a06'], ['#27b3cf', '#0b6a85'], ['#3ddc74', '#1d7a3a']];
    let blades = '';
@@ -7703,7 +7797,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // magnifier — L5 Mystery Vehicles
+ 
  SVG.magnifier =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="glass" x1="0" y1="0" x2="0.4" y2="1">' +
@@ -7715,7 +7809,7 @@ const FLOOR_SUBJECTS=(function(){
    '<circle cx="128" cy="128" r="66" fill="none" stroke="#33475c" stroke-width="3" opacity="0.35"/>' +
    '</svg>';
 
- // house — L6 Garages: a home with a garage door
+ 
  SVG.house = floorStd({
    d: 'M44 206 L44 108 L120 44 L196 108 L196 206 Z',
    c0: '#fdf3df', c1: '#f0dcba', c2: '#dcc294', outline: '#8a6a3e', shadeC: '#7c5a1e',
@@ -7731,7 +7825,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="175" cy="191" r="3" fill="#ffd21f"/>'
  });
 
- // ghost — L7 Mystery Vehicles: who is that vehicle?
+ 
  SVG.ghost = floorStd({
    d: floorSmoothClosed([[120, 34], [168, 52], [186, 104], [184, 168], [186, 200], [164, 186], [146, 202], [128, 186], [112, 202], [94, 186], [76, 202], [54, 200], [56, 168], [54, 104], [72, 52]]),
    c0: '#ffffff', c1: '#eef3f7', c2: '#ccd8e2', outline: '#7c8a99', shadeC: '#5a6b7d', shadeOp: 0.22,
@@ -7743,7 +7837,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="72" cy="134" r="8" fill="#ffb3cd" opacity="0.7"/><circle cx="168" cy="134" r="8" fill="#ffb3cd" opacity="0.7"/>'
  });
 
- // steeringwheel — L8 Turning Vehicles
+ 
  SVG.steeringwheel = (function () {
    const D = floorCirc(120, 120, 84) + ' ' + floorCirc(120, 120, 58);
    return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
@@ -7757,7 +7851,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // trafficcone — L9 Barriers
+ 
  SVG.trafficcone = floorStd({
    d: 'M96 66 L144 66 L158 168 L82 168 Z',
    c0: '#ffab5e', c1: '#f2762e', c2: '#d95d14', outline: '#9a4a10', shadeC: '#8a3a08',
@@ -7768,7 +7862,7 @@ const FLOOR_SUBJECTS=(function(){
      '<ellipse cx="120" cy="63" rx="25" ry="8" fill="#b34a0e"/>'
  });
 
- // toolbox — L10 Garages
+ 
  SVG.toolbox = floorStd({
    d: floorRR(38, 92, 164, 96, 12),
    c0: '#ff7a5c', c1: '#e23b3b', c2: '#c22e2e', outline: '#8f1f16', shadeC: '#701209',
@@ -7780,7 +7874,7 @@ const FLOOR_SUBJECTS=(function(){
      '<rect x="114" y="128" width="12" height="8" rx="2" fill="#5a6b7d"/>'
  });
 
- // scissors — L11 Split Cars: the split itself
+ 
  SVG.scissors =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.3" y2="1">' +
@@ -7793,7 +7887,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="118" cy="120" r="9" fill="#5a6b7d" stroke="#33475c" stroke-width="3.5"/><circle cx="118" cy="120" r="3" fill="#d7dee6"/>' +
    '</g></svg>';
 
- // limo — L12 Limo Parade: a long side-profile limousine
+ 
  SVG.limo =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.2" y2="1">' +
@@ -7809,7 +7903,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M60 96 C84 90 108 89 128 90" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.3"/>' +
    '</svg>';
 
- // ufo — L13 Mystery Vehicles
+ 
  SVG.ufo = floorStd({
    d: 'M20 148 C20 124 96 108 120 108 C144 108 220 124 220 148 C220 168 172 182 120 182 C68 182 20 168 20 148 Z',
    c0: '#c3d2de', c1: '#93a9bc', c2: '#6d869c', outline: '#42566b', shadeC: '#2b3d4f',
@@ -7821,7 +7915,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M92 184 L84 208 M120 186 L120 212 M148 184 L156 208" stroke="#7fd4e8" stroke-width="6" stroke-linecap="round" opacity="0.55"/>'
  });
 
- // puzzle — L14 Split Lot: one piece that has to fit
+ 
  SVG.puzzle = floorStd({
    d: 'M64 52 L108 52 C108 40 114 34 122 34 C132 34 136 42 136 50 C136 58 140 52 152 52 L180 52 ' +
       'C188 52 192 58 192 66 L192 106 C180 106 174 112 174 120 C174 128 180 134 192 134 L192 172 ' +
@@ -7832,7 +7926,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<circle cx="122" cy="112" r="15" fill="#ffffff" opacity="0.18"/>'
  });
 
- // oilcan — L15 Garages
+ 
  SVG.oilcan =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.3" y2="1">' +
@@ -7846,7 +7940,7 @@ const FLOOR_SUBJECTS=(function(){
    '<ellipse cx="84" cy="112" rx="12" ry="6" transform="rotate(-14 84 112)" fill="#ffffff" opacity="0.3"/>' +
    '</svg>';
 
- // padlock — L17 Locked Vans
+ 
  SVG.padlock = floorStd({
    d: floorRR(58, 104, 124, 100, 14),
    c0: '#ffe066', c1: '#f5b82e', c2: '#e09e12', outline: '#9a6a06', shadeC: '#925c00',
@@ -7858,7 +7952,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M120 150 L120 170" stroke="#7c5410" stroke-width="9" stroke-linecap="round"/>'
  });
 
- // zipper — L18 Split Cars: two halves, one pull
+ 
  SVG.zipper =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<rect x="88" y="18" width="26" height="118" rx="6" fill="#4a86c2"/>' +
@@ -7873,7 +7967,7 @@ const FLOOR_SUBJECTS=(function(){
    '<circle cx="120" cy="192" r="4.5" fill="#4c5f73"/>' +
    '</svg>';
 
- // camera — L19 Tour Groups: the tourist's camera
+ 
  SVG.camera = floorStd({
    d: floorRR(36, 84, 168, 108, 14),
    c0: '#7d8ca0', c1: '#5a6b7d', c2: '#42566b', outline: '#2b3d4f', shadeC: '#1d2c3d',
@@ -7888,7 +7982,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="178" cy="106" r="7" fill="#ffd21f" stroke="#2b3d4f" stroke-width="3"/>'
  });
 
- // tire — L20 Garages (Super)
+ 
  SVG.tire = (function () {
    const D = floorCirc(120, 120, 86) + ' ' + floorCirc(120, 120, 40);
    let spokes = '';
@@ -7910,9 +8004,9 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // moon — L21 Mystery Vehicles: the night shift
- // attempt 2: a real crescent via mask (attempt 1's evenodd pair of circles
- // stroked both rings and read as an eclipse, not a moon)
+ 
+ 
+ 
  SVG.moon =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.35" y2="1">' +
@@ -7930,7 +8024,7 @@ const FLOOR_SUBJECTS=(function(){
    '<g fill="#ffd21f"><path d="M196 44 l3.5 8.5 8.5 3.5 -8.5 3.5 -3.5 8.5 -3.5 -8.5 -8.5 -3.5 8.5 -3.5 Z"/><path d="M210 100 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5 Z" opacity="0.85"/></g>' +
    '</svg>';
 
- // compass — L22 Lost & Found: find your way back
+ 
  SVG.compass = floorStd({
    d: floorCirc(120, 122, 84),
    c0: '#fdfdff', c1: '#e8eff5', c2: '#c3d2de', outline: '#8a5f06', shadeC: '#7c5410', shadeOp: 0.18,
@@ -7944,7 +8038,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="120" cy="122" r="9" fill="#f5b82e" stroke="#9a6a06" stroke-width="3.5"/>'
  });
 
- // footprints — L23 Mystery Vehicles: someone was here
+ 
  SVG.footprints = (function () {
    function print(g, fill, outline) {
      return '<g transform="' + g + '">' +
@@ -7961,7 +8055,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // peapod — L24 Split Cars: split open, peas in a row
+ 
  SVG.peapod = floorStd({
    d: 'M36 148 C36 108 92 74 140 82 C178 88 204 112 206 128 C180 160 128 178 88 168 C58 161 36 158 36 148 Z',
    c0: '#a8e063', c1: '#6ab04c', c2: '#4e8a38', outline: '#2f6624', shadeC: '#1e4d18',
@@ -7972,7 +8066,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M196 96 C204 84 214 78 224 76 C222 90 214 100 202 106 Z" fill="#57a85a" stroke="#2f6624" stroke-width="3.5" stroke-linejoin="round"/>'
  });
 
- // fuelpump — L25 Garages
+ 
  SVG.fuelpump = floorStd({
    d: floorRR(66, 44, 108, 164, 12),
    c0: '#ff7a5c', c1: '#e23b3b', c2: '#c22e2e', outline: '#8f1f16', shadeC: '#701209',
@@ -7987,7 +8081,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M96 176 L100 160 L108 172 L116 158 L124 176 L132 162 L140 174 L146 164" fill="none" stroke="#e8572a" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // paintpalette — L26 Paint Party
+ 
  SVG.paintpalette = floorStd({
    d: floorSmoothClosed([[120, 40], [176, 52], [202, 96], [190, 148], [156, 162], [138, 188], [96, 196], [56, 172], [42, 122], [58, 72], [88, 46]]),
    c0: '#e8c07a', c1: '#d9a958', c2: '#bd8c3e', outline: '#7c5410', shadeC: '#6b4210',
@@ -7997,7 +8091,7 @@ const FLOOR_SUBJECTS=(function(){
      '<ellipse cx="118" cy="146" rx="14" ry="18" fill="#a87c34" stroke="#7c5410" stroke-width="3.5"/>'
  });
 
- // spiral — L27 Turning Vehicles: round and round
+ 
  SVG.spiral = (function () {
    function sp(cx, cy, turns, rMax, w0) {
      let d = '';
@@ -8016,7 +8110,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // mittens — L28 Tandem Pairs: a pair, side by side
+ 
  SVG.mittens = (function () {
    function mitten(g) {
      return '<g transform="' + g + '">' +
@@ -8037,7 +8131,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // bat — L29 Mystery Vehicles: out at night
+ 
  SVG.bat = floorStd({
    d: 'M120 96 C128 78 142 68 154 72 C168 60 196 62 210 74 C202 84 200 92 202 100 C192 96 184 98 178 104 ' +
       'C180 112 180 118 182 124 C168 118 156 122 148 132 C138 144 130 150 120 150 C110 150 102 144 92 132 ' +
@@ -8052,7 +8146,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M114 116 L118 124 L122 116 L126 124" fill="none" stroke="#e8e2f2" stroke-width="3" stroke-linecap="round"/>'
  });
 
- // car — L30 Garages (Super): the toy car, front view
+ 
  SVG.car = floorStd({
    d: 'M36 196 L36 146 C36 134 42 128 54 124 L66 96 C70 84 80 78 94 78 L146 78 C160 78 170 84 174 96 ' +
       'L186 124 C198 128 204 134 204 146 L204 196 C204 204 198 208 190 208 L50 208 C42 208 36 204 36 196 Z',
@@ -8068,7 +8162,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M44 116 L30 108 M196 116 L210 108" stroke="#8f2f14" stroke-width="7" stroke-linecap="round"/>'
  });
 
- // telescope — L34 Mystery Vehicles: look closer
+ 
  SVG.telescope =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.3" y2="1">' +
@@ -8085,7 +8179,7 @@ const FLOOR_SUBJECTS=(function(){
    '<g fill="#ffd21f"><path d="M196 36 l3 7.5 7.5 3 -7.5 3 -3 7.5 -3 -7.5 -7.5 -3 7.5 -3 Z"/><path d="M52 44 l2.4 6 6 2.4 -6 2.4 -2.4 6 -2.4 -6 -6 -2.4 6 -2.4 Z" opacity="0.8"/></g>' +
    '</svg>';
 
- // van — L35 Garages: the boxy one
+ 
  SVG.van =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.2" y2="1">' +
@@ -8102,7 +8196,7 @@ const FLOOR_SUBJECTS=(function(){
    '<circle cx="166" cy="176" r="16" fill="#1d242e"/><circle cx="166" cy="176" r="7.5" fill="#9fb0c0"/>' +
    '</svg>';
 
- // barrier — L36 Barriers: the striped board
+ 
  SVG.barrier =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><clipPath id="bd"><rect x="26" y="86" width="188" height="42" rx="9"/></clipPath></defs>' +
@@ -8118,7 +8212,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M120 79 L120 86" stroke="#39434f" stroke-width="6"/>' +
    '</svg>';
 
- // truck — L33 Heavy Haul
+ 
  SVG.truck =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.2" y2="1">' +
@@ -8136,7 +8230,7 @@ const FLOOR_SUBJECTS=(function(){
    '<rect x="30" y="80" width="86" height="12" rx="5" fill="#ffd21f" opacity="0.9"/>' +
    '</svg>';
 
- // seagull — L37 Ferry Dock: first hint of the sea
+ 
  SVG.seagull =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<path d="M120 128 C90 92 52 78 22 92 C46 100 62 116 76 136 C60 130 46 134 34 144 C62 152 96 146 120 128 Z" fill="#eef3f7" stroke="#7c8a99" stroke-width="4.5" stroke-linejoin="round"/>' +
@@ -8149,7 +8243,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M52 200 q10 -9 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#4a86c2" stroke-width="5" stroke-linecap="round" opacity="0.75"/>' +
    '</svg>';
 
- // cherries — L38 Split Cars: two on one stem
+ 
  SVG.cherries =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><radialGradient id="ch1" cx="0.35" cy="0.3" r="0.9">' +
@@ -8165,7 +8259,7 @@ const FLOOR_SUBJECTS=(function(){
    '<ellipse cx="138" cy="152" rx="13" ry="9" transform="rotate(-28 138 152)" fill="#ffffff" opacity="0.5"/>' +
    '</svg>';
 
- // gate — L39 Second Gate: an arched garden gate
+ 
  SVG.gate =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.3" y2="1">' +
@@ -8183,7 +8277,7 @@ const FLOOR_SUBJECTS=(function(){
    '<circle cx="128" cy="148" r="5" fill="#ffd21f" stroke="#3d2a10" stroke-width="2.5"/>' +
    '</svg>';
 
- // bus — L40 Garages (Super): the game's own bus, front view
+ 
  SVG.bus = floorStd({
    d: floorRR(44, 40, 152, 168, 20),
    c0: '#ffe873', c1: '#ffd21f', c2: '#f0a818', outline: '#9a6a06', shadeC: '#8a5f06',
@@ -8200,8 +8294,8 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="74" cy="122" r="4" fill="#e23b3b"/><circle cx="166" cy="122" r="4" fill="#e23b3b"/>'
  });
 
- // ================= Signal Yards / Splitworks (new) =================
- // lightbulb — L47 Tandem Lights
+ 
+ 
  SVG.lightbulb = floorStd({
    d: 'M120 30 C158 30 182 58 182 92 C182 114 170 128 160 142 C152 152 148 160 148 170 L92 170 ' +
       'C92 160 88 152 80 142 C70 128 58 114 58 92 C58 58 82 30 120 30 Z',
@@ -8214,7 +8308,7 @@ const FLOOR_SUBJECTS=(function(){
      '<g stroke="#f5b82e" stroke-width="6" stroke-linecap="round"><path d="M34 62 L46 74 M206 62 L194 74 M120 8 L120 20" opacity="0.9"/></g>'
  });
 
- // gantry — L50 Locked Garage Gate: the Signal Yards sign itself
+ 
  SVG.gantry =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<rect x="34" y="66" width="14" height="140" fill="#5a6b7d"/>' +
@@ -8230,7 +8324,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M71 76 L71 68 M120 76 L120 68 M169 76 L169 68" stroke="#1d242e" stroke-width="5"/>' +
    '</svg>';
 
- // chain — L67 Locked Split
+ 
  SVG.chain = (function () {
    function link(g, fill, outline) {
      return '<g transform="' + g + '"><rect x="-52" y="-24" width="104" height="48" rx="24" fill="none" stroke="' + outline + '" stroke-width="17"/>' +
@@ -8244,7 +8338,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // spring — L68 Split Shift
+ 
  SVG.spring = (function () {
    let d = '';
    const x0 = 62, x1 = 178, y0 = 52, coils = 6, step = 150 / (coils * 2);
@@ -8261,7 +8355,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // crane — L69 Limo Parade: the works crane
+ 
  SVG.crane =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<g stroke="#b26a00" stroke-width="9"><path d="M66 214 L66 44 M66 44 L196 44 M66 44 L40 66"/></g>' +
@@ -8275,7 +8369,7 @@ const FLOOR_SUBJECTS=(function(){
    '<rect x="46" y="210" width="176" height="11" rx="5" fill="#5a6b7d"/>' +
    '</svg>';
 
- // clamp — L87 Locked Split
+ 
  SVG.clamp =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.3" y2="1">' +
@@ -8289,7 +8383,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M88 66 A78 78 0 0 1 128 48" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.4"/>' +
    '</svg>';
 
- // piston — L88 Split Shift
+ 
  SVG.piston =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><linearGradient id="base" x1="0" y1="0" x2="0.3" y2="1">' +
@@ -8304,7 +8398,7 @@ const FLOOR_SUBJECTS=(function(){
      '<ellipse cx="96" cy="42" rx="18" ry="7" transform="rotate(-16 96 42)" fill="#ffffff" opacity="0.35"/>' +
    '</g></svg>';
 
- // anvil — L89 Limo Parade: heavy industry on parade
+ 
  SVG.anvil = floorStd({
    d: 'M28 84 L128 84 C158 84 188 76 208 58 C212 54 218 58 216 66 C210 92 186 108 152 112 L138 114 ' +
       'L138 138 C138 148 144 154 154 158 L168 164 L168 184 L72 184 L72 164 L86 158 C96 154 102 148 102 138 ' +
@@ -8314,7 +8408,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<rect x="60" y="184" width="120" height="13" rx="5" fill="#33475c"/>'
  });
 
- // beacon — L90 Splitworks Gate: the gate light
+ 
  SVG.beacon = floorStd({
    d: 'M74 150 C74 104 92 66 120 66 C148 66 166 104 166 150 Z',
    c0: '#ffb066', c1: '#f2762e', c2: '#d95d14', outline: '#9a4a10', shadeC: '#8a3a08',
@@ -8327,8 +8421,8 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="120" cy="184" r="7" fill="#3ddc74" stroke="#1d242e" stroke-width="3"/>'
  });
 
- // ================= Ferry Pier / Ferry Yards (new) =================
- // crab — L52 Locked Scatter
+ 
+ 
  SVG.crab = floorStd({
    d: floorSmoothClosed([[120, 84], [168, 92], [188, 122], [180, 158], [148, 176], [92, 176], [60, 158], [52, 122], [72, 92]]),
    c0: '#ff8a6a', c1: '#e8572a', c2: '#cf3f1a', outline: '#8f2f14', shadeC: '#701c08',
@@ -8343,7 +8437,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M104 148 Q120 158 136 148" fill="none" stroke="#701c08" stroke-width="4.5" stroke-linecap="round" opacity="0.6"/>'
  });
 
- // starfish — L53 Split Lights
+ 
  SVG.starfish = (function () {
    const pts = [];
    for (let i = 0; i < 10; i++) {
@@ -8360,7 +8454,7 @@ const FLOOR_SUBJECTS=(function(){
    });
  })();
 
- // seahorse — L72 Mystery Pier
+ 
  SVG.seahorse = floorStd({
    d: 'M150 36 C162 36 170 44 172 54 L186 48 C188 58 184 68 174 72 C178 88 176 106 166 120 ' +
       'C180 128 188 142 186 158 C184 182 164 198 140 196 C118 194 104 180 106 162 C107 148 118 140 128 142 ' +
@@ -8375,7 +8469,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M138 96 C148 100 154 108 156 118 M134 122 C144 126 150 134 152 144 M132 148 C140 152 146 158 148 166" fill="none" stroke="#9a5a10" stroke-width="4" stroke-linecap="round" opacity="0.55"/>'
  });
 
- // pelican — L73 Tandem Pier
+ 
  SVG.pelican = floorStd({
    d: floorSmoothClosed([[96, 108], [76, 140], [88, 178], [126, 192], [168, 178], [182, 140], [168, 112], [138, 100], [116, 100]]),
    c0: '#ffffff', c1: '#eef3f7', c2: '#ccd8e2', outline: '#7c8a99', shadeC: '#5a6b7d', shadeOp: 0.20,
@@ -8387,7 +8481,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="102" cy="60" r="4" fill="#2b3a4a"/>'
  });
 
- // turtle — L74 Heavy Haul: heavy shell, slow and steady
+ 
  SVG.turtle = floorStd({
    d: 'M44 138 C44 92 78 60 120 60 C162 60 196 92 196 138 C196 150 188 156 176 156 L64 156 C52 156 44 150 44 138 Z',
    c0: '#8fd45e', c1: '#57a83c', c2: '#3f8a2a', outline: '#256b1a', shadeC: '#1a5210',
@@ -8402,7 +8496,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M84 176 L96 160 L110 176 M130 176 L144 160 L156 176" fill="none" stroke="#256b1a" stroke-width="5" stroke-linecap="round"/>'
  });
 
- // shipwheel — L75 Pier Finale: the captain's wheel
+ 
  SVG.shipwheel = (function () {
    let spokes = '';
    for (let i = 0; i < 8; i++) {
@@ -8423,7 +8517,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // buoy — L91 Ferry Dock: the channel marker
+ 
  SVG.buoy = floorStd({
    d: 'M84 196 L96 92 L144 92 L156 196 Z',
    c0: '#ff7a5c', c1: '#e23b3b', c2: '#c22e2e', outline: '#8f1f16', shadeC: '#701209',
@@ -8437,7 +8531,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M52 214 q10 -9 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#4a86c2" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
  });
 
- // jellyfish — L92 Mystery Pier
+ 
  SVG.jellyfish = floorStd({
    d: 'M48 116 C48 66 80 36 120 36 C160 36 192 66 192 116 C192 126 184 130 174 126 C164 122 158 124 150 130 ' +
       'C142 124 134 122 126 128 C118 122 110 122 102 128 C94 122 86 124 78 129 C68 124 58 128 52 126 C48 124 48 121 48 116 Z',
@@ -8449,7 +8543,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="96" cy="86" r="7" fill="#ffffff" opacity="0.4"/><circle cx="140" cy="76" r="9" fill="#ffffff" opacity="0.35"/><circle cx="122" cy="100" r="5.5" fill="#ffffff" opacity="0.4"/>'
  });
 
- // seal — L93 Tandem Pier
+ 
  SVG.seal = floorStd({
    d: floorSmoothClosed([[52, 150], [64, 108], [104, 82], [150, 84], [178, 108], [186, 140], [204, 128], [212, 138], [200, 162], [176, 168], [140, 178], [92, 176], [62, 166]]),
    c0: '#b8c9d9', c1: '#8fa8bd', c2: '#6d8aa3', outline: '#42566b', shadeC: '#2b3d4f',
@@ -8462,7 +8556,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="150" cy="96" r="6" fill="#ffffff" opacity="0.3"/>'
  });
 
- // submarine — L94 Heavy Haul: the heavy one, underwater
+ 
  SVG.submarine = floorStd({
    d: 'M28 124 C28 100 52 84 92 84 L156 84 C188 84 212 102 212 124 C212 146 188 164 156 164 L92 164 C52 164 28 148 28 124 Z',
    c0: '#ffe873', c1: '#ffd21f', c2: '#f0a818', outline: '#9a6a06', shadeC: '#8a5f06',
@@ -8477,7 +8571,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="188" cy="66" r="5" fill="#bfe6f2" opacity="0.8"/><circle cx="202" cy="50" r="3.6" fill="#bfe6f2" opacity="0.7"/>'
  });
 
- // wave — L95 Pier Finale: the big one
+ 
  SVG.wave = floorStd({
    d: 'M28 196 C24 140 44 92 84 66 C118 44 158 46 182 70 C196 84 200 100 194 112 C188 100 178 92 166 90 ' +
       'C176 104 178 118 172 130 C162 112 146 102 128 104 C146 116 154 132 152 148 C138 132 118 126 100 132 ' +
@@ -8490,8 +8584,8 @@ const FLOOR_SUBJECTS=(function(){
      '<g fill="#ffffff" opacity="0.85"><circle cx="66" cy="188" r="5"/><circle cx="96" cy="192" r="4"/><circle cx="150" cy="190" r="5"/><circle cx="180" cy="186" r="4"/></g>'
  });
 
- // ================= Harbor Market / Market (new) =================
- // croissant — L61 Market Morning
+ 
+ 
  SVG.croissant = floorStd({
    d: floorSmoothClosed([[120, 66], [158, 74], [188, 100], [196, 134], [180, 158], [166, 138], [150, 160], [120, 170], [90, 160], [74, 138], [60, 158], [44, 134], [52, 100], [82, 74]]),
    c0: '#f2cd8a', c1: '#e0aa5e', c2: '#c98f3f', outline: '#8a5a1e', shadeC: '#7c4f1a',
@@ -8500,7 +8594,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M84 84 C78 108 80 132 90 152 M120 72 C114 102 114 134 122 160 M156 84 C162 108 160 132 150 152" fill="none" stroke="#a87408" stroke-width="5" stroke-linecap="round" opacity="0.55"/>'
  });
 
- // shoppingbag — L62 Tour Group
+ 
  SVG.shoppingbag = floorStd({
    d: 'M58 84 L182 84 L190 196 C190 204 184 208 176 208 L64 208 C56 208 50 204 50 196 Z',
    c0: '#7fd4a8', c1: '#3db87c', c2: '#2a9463', outline: '#17603d', shadeC: '#0d4530',
@@ -8511,7 +8605,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M120 126 L129 144 L148 148 L133 160 L137 178 L120 168 L103 178 L107 160 L92 148 L111 144 Z" fill="#ffd21f" stroke="#9a6a06" stroke-width="3" stroke-linejoin="round"/>'
  });
 
- // strawberry — L63 Paint Party
+ 
  SVG.strawberry = floorStd({
    d: 'M120 84 C150 66 186 84 188 116 C190 152 156 190 120 206 C84 190 50 152 52 116 C54 84 90 66 120 84 Z',
    c0: '#ff7a7a', c1: '#e83a3a', c2: '#c22424', outline: '#8f1616', shadeC: '#701010',
@@ -8522,7 +8616,7 @@ const FLOOR_SUBJECTS=(function(){
      '<g fill="#ffe9c9" opacity="0.9"><ellipse cx="88" cy="116" rx="3.4" ry="5.4"/><ellipse cx="120" cy="108" rx="3.4" ry="5.4"/><ellipse cx="152" cy="116" rx="3.4" ry="5.4"/><ellipse cx="102" cy="146" rx="3.4" ry="5.4"/><ellipse cx="138" cy="146" rx="3.4" ry="5.4"/><ellipse cx="120" cy="172" rx="3.4" ry="5.4"/></g>'
  });
 
- // sausages — L64 Chain Lane: a chain of links, literally
+ 
  SVG.sausages = (function () {
    function link(g) {
      return '<g transform="' + g + '"><rect x="-46" y="-21" width="92" height="42" rx="21" fill="url(#base)" stroke="#8f2f14" stroke-width="4.5"/>' +
@@ -8541,7 +8635,7 @@ const FLOOR_SUBJECTS=(function(){
    '</svg>';
  })();
 
- // cart — L65 Market Rush: full speed
+ 
  SVG.cart =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<path d="M18 62 L44 62 L58 148 L188 148 L202 84 L52 84" fill="none" stroke="#4c5f73" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>' +
@@ -8554,7 +8648,7 @@ const FLOOR_SUBJECTS=(function(){
    '<path d="M206 108 L226 104 M202 128 L220 128" stroke="#f5b82e" stroke-width="6" stroke-linecap="round"/>' +
    '</svg>';
 
- // lemon — L81 Market Morning
+ 
  SVG.lemon = floorStd({
    d: floorSmoothClosed([[52, 120], [66, 84], [104, 56], [148, 54], [178, 78], [190, 112], [178, 152], [144, 180], [100, 184], [66, 162], [52, 132]]),
    c0: '#fff3b0', c1: '#ffe14d', c2: '#f5c81e', outline: '#a8842e', shadeC: '#8a6a1e', shadeOp: 0.20,
@@ -8565,7 +8659,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M84 84 C96 72 116 66 134 70" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.5"/>'
  });
 
- // watermelon — L82 Tour Group: one big slice for the group
+ 
  SVG.watermelon = floorStd({
    d: 'M32 84 L208 84 C208 146 170 196 120 196 C70 196 32 146 32 84 Z',
    c0: '#57b84e', c1: '#3d9e3a', c2: '#2a7d28', outline: '#1d5c1a', shadeC: '#14400f',
@@ -8578,7 +8672,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M32 84 L208 84" stroke="#1d5c1a" stroke-width="5" stroke-linecap="round"/>'
  });
 
- // peach — L83 Paint Party
+ 
  SVG.peach = floorStd({
    d: 'M120 62 C136 50 168 58 182 84 C196 110 192 148 172 172 C156 192 136 200 120 194 C104 200 84 192 68 172 ' +
       'C48 148 44 110 58 84 C72 58 104 50 120 62 Z',
@@ -8591,7 +8685,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="82" cy="120" r="16" fill="#ff8a7a" opacity="0.45"/>'
  });
 
- // corn — L84 Chain Lane
+ 
  SVG.corn = floorStd({
    d: floorRR(88, 34, 64, 150, 30),
    c0: '#ffe873', c1: '#ffd21f', c2: '#f0a818', outline: '#9a6a06', shadeC: '#8a5f06',
@@ -8603,7 +8697,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M148 150 C170 168 178 192 172 214 C152 206 142 184 144 162 Z" fill="#57a85a" stroke="#35704a" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // stall — L85 Market Rush (Finale): the market stall itself
+ 
  SVG.stall =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<defs><clipPath id="aw"><path d="M28 58 L212 58 L196 104 C186 94 174 94 164 104 C154 94 142 94 132 104 C122 94 110 94 100 104 C90 94 78 94 68 104 C58 94 46 94 36 104 Z"/></clipPath></defs>' +
@@ -8617,8 +8711,8 @@ const FLOOR_SUBJECTS=(function(){
    '<g><circle cx="70" cy="140" r="13" fill="#f2543a" stroke="#8f1f16" stroke-width="3.5"/><circle cx="98" cy="142" r="12" fill="#f59a3c" stroke="#9a5a10" stroke-width="3.5"/><circle cx="124" cy="140" r="13" fill="#e23b3b" stroke="#8f1f16" stroke-width="3.5"/><circle cx="152" cy="142" r="12" fill="#a8cc4e" stroke="#4e7a2e" stroke-width="3.5"/><circle cx="178" cy="140" r="12" fill="#f5b82e" stroke="#9a6a06" stroke-width="3.5"/></g>' +
    '</svg>';
 
- // ================= Grand Terminus / Old Town (new) =================
- // suitcase — L59 Heavy Split Barriers: terminus luggage
+ 
+ 
  SVG.suitcase = floorStd({
    d: floorRR(44, 66, 152, 138, 14),
    c0: '#d98a4e', c1: '#b56a35', c2: '#96621f', outline: '#66400f', shadeC: '#54330a',
@@ -8633,7 +8727,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="112" cy="94" r="4" fill="#66400f"/><circle cx="128" cy="94" r="4" fill="#66400f"/>'
  });
 
- // map — L78 Scattered Streets: the street map, unfolded
+ 
  SVG.map =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<path d="M36 56 L84 40 L120 56 L156 40 L204 56 L204 184 L156 168 L120 184 L84 168 L36 184 Z" fill="#f7f0d8" stroke="#8a7a4a" stroke-width="5" stroke-linejoin="round"/>' +
@@ -8646,7 +8740,7 @@ const FLOOR_SUBJECTS=(function(){
    '<circle cx="56" cy="156" r="7" fill="#4a86c2" stroke="#1e4a73" stroke-width="3.5"/>' +
    '</svg>';
 
- // fountain — L80 Old Town Gate: the town square fountain
+ 
  SVG.fountain =
    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">' +
    '<path d="M120 22 C126 34 126 44 120 54 C114 44 114 34 120 22 Z" fill="#7fd4e8" stroke="#2a7d9c" stroke-width="3.5" stroke-linejoin="round"/>' +
@@ -8660,9 +8754,9 @@ const FLOOR_SUBJECTS=(function(){
    '<g fill="#bfe6f2"><circle cx="96" cy="86" r="4"/><circle cx="144" cy="86" r="4"/><circle cx="78" cy="112" r="3.6"/><circle cx="162" cy="112" r="3.6"/></g>' +
    '</svg>';
 
- // scarf — L96 Lost & Found: someone lost it
- // attempt 2: a flat wavy band with two hanging tails and fringe
- // (attempt 1's stroked blob read as a mask, not a scarf)
+ 
+ 
+ 
  SVG.scarf = floorStd({
    d: 'M30 92 C58 70 94 68 122 84 C148 99 178 100 210 82 L215 112 C184 132 150 130 120 114 ' +
       'C94 100 64 100 36 120 Z',
@@ -8675,9 +8769,9 @@ const FLOOR_SUBJECTS=(function(){
      '<g stroke="#f5b82e" stroke-width="5" stroke-linecap="round"><path d="M184 168 L182 186 M196 170 L196 188 M206 172 L208 188 M42 162 L40 180 M52 164 L52 184"/></g>'
  });
 
- // boomerang — L97 Smooth Turns: it always comes back
- // attempt 2: two tapered arms with a real elbow kink (attempt 1's
- // over-smoothed blob read as a heart)
+ 
+ 
+ 
  SVG.boomerang = floorStd({
    d: 'M28 62 L106 100 Q120 107 134 100 L212 62 Q222 58 218 74 L208 106 Q205 118 192 122 ' +
       'L138 142 Q120 148 102 142 L48 122 Q35 118 32 106 L22 74 Q18 58 28 62 Z',
@@ -8689,7 +8783,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="120" cy="122" r="5.5" fill="#8a5a1e" opacity="0.6"/>'
  });
 
- // postbox — L98 Scattered Streets
+ 
  SVG.postbox = floorStd({
    d: 'M62 206 L62 96 C62 62 86 40 120 40 C154 40 178 62 178 96 L178 206 Z',
    c0: '#ff7a5c', c1: '#e23b3b', c2: '#c22e2e', outline: '#8f1f16', shadeC: '#701209',
@@ -8703,12 +8797,12 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M52 206 L188 206" stroke="#701209" stroke-width="7" stroke-linecap="round"/>'
  });
 
- // Scripted transform of unique/subjects-batch2.js (helper names renamed
- // to the game's floor-prefixed ones); evaluated strings byte-identical
- // to the canonical art module (equivalence harness in the PR).
- // ================= BATCH 2 SUBJECTS =================
- // ---- Market 3: bakery & breakfast ----
- // milkbottle — L101 Market Morning
+ 
+ 
+ 
+ 
+ 
+ 
  SVG.milkbottle = floorStd({
    d: 'M92 206 L92 112 Q92 88 106 76 L108 54 L132 54 L134 76 Q148 88 148 112 L148 206 Q148 212 142 212 L98 212 Q92 212 92 206 Z',
    c0: '#ffffff', c1: '#f4ecd8', c2: '#d9cdb2', outline: '#8a7a52', shadeC: '#8a7a52',
@@ -8718,7 +8812,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M106 43 L134 43" stroke="#ffb3a3" stroke-width="4" stroke-linecap="round"/>'
  });
 
- // jamjar — L103 Paint Party
+ 
  SVG.jamjar = floorStd({
    d: floorRR(76, 84, 88, 122, 20),
    c0: '#f06a8a', c1: '#c21847', c2: '#8e0f33', outline: '#5f0a22', shadeC: '#4a0819',
@@ -8728,7 +8822,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M84 58 L84 82 M104 58 L104 82 M124 58 L124 82 M144 58 L144 82" stroke="#fff3d6" stroke-width="5" opacity="0.65"/>'
  });
 
- // eggcarton — L104 Chain Lane
+ 
  SVG.eggcarton = floorStd({
    d: 'M50 110 L190 110 L178 188 Q176 204 160 204 L80 204 Q64 204 62 188 Z',
    c0: '#e8c48e', c1: '#c99a58', c2: '#a97a3e', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -8741,7 +8835,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M62 176 L178 176" stroke="#6e4c1e" stroke-width="4" opacity="0.3"/>'
  });
 
- // cupcake — L105 Market Rush (finale)
+ 
  SVG.cupcake = floorStd({
    d: 'M64 134 C54 102 78 82 96 74 C96 50 110 34 120 34 C130 34 144 50 144 74 C162 82 186 102 176 134 C160 146 140 138 120 143 C100 138 80 146 64 134 Z',
    c0: '#ffd7e8', c1: '#ff8fb8', c2: '#e2578a', outline: '#93355c', shadeC: '#93355c',
@@ -8753,8 +8847,8 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="114" cy="25" r="4" fill="#ffb3a3"/>'
  });
 
- // ---- Splitworks 3: hand tools ----
- // screwdriver — L106 Split Cars
+ 
+ 
  SVG.screwdriver = floorStd({
    d: floorRR(94, 112, 52, 100, 22),
    c0: '#ff9a7a', c1: '#e84b32', c2: '#b92c17', outline: '#6e1508', shadeC: '#6e1508',
@@ -8763,7 +8857,7 @@ const FLOOR_SUBJECTS=(function(){
    inside: '<path d="M108 128 L108 196 M132 128 L132 196" stroke="#6e1508" stroke-width="5" opacity="0.4" stroke-linecap="round"/>'
  });
 
- // pliers — L107 Locked Split
+ 
  SVG.pliers = floorStd({
    d: floorSmoothClosed([[108, 26], [128, 28], [132, 82], [144, 96], [174, 186], [164, 206], [140, 198], [121, 134], [103, 198], [86, 206], [70, 190], [96, 98], [99, 80], [95, 42]]),
    c0: '#d7e0e6', c1: '#9fb0bc', c2: '#71808d', outline: '#3d4a54', shadeC: '#2c3944',
@@ -8772,7 +8866,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<circle cx="120" cy="102" r="11" fill="#5d6e7a" stroke="#2c3944" stroke-width="4"/><circle cx="120" cy="102" r="4" fill="#2c3944"/>'
  });
 
- // saw — L108 Split Shift
+ 
  SVG.saw = floorStd({
    d: 'M26 74 L166 74 L166 148 L40 156 Q26 156 26 142 Z',
    c0: '#eef3f6', c1: '#b9c6cf', c2: '#8fa1ad', outline: '#4c5c66', shadeC: '#4c5c66',
@@ -8782,7 +8876,7 @@ const FLOOR_SUBJECTS=(function(){
      '<ellipse cx="188" cy="112" rx="13" ry="24" fill="#8a5a20" opacity="0.55"/>'
  });
 
- // drill — L109 Limo Parade
+ 
  SVG.drill = floorStd({
    d: 'M40 86 Q40 64 60 64 L148 64 Q168 64 170 84 L172 96 L196 100 L196 118 L170 121 Q168 134 154 135 L133 137 L137 194 Q138 210 122 210 L93 210 Q78 210 79 194 L84 141 L59 139 Q40 137 40 117 Z',
    c0: '#57e6c9', c1: '#17b898', c2: '#0d8567', outline: '#06503d', shadeC: '#06503d',
@@ -8792,8 +8886,8 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="' + floorRR(74, 206, 68, 18, 6) + '" fill="#37424a" stroke="#1d262d" stroke-width="4"/>'
  });
 
- // ---- Ferry Pier 3: sea creatures & shore ----
- // dolphin — L111 Ferry Dock
+ 
+ 
  SVG.dolphin = floorStd({
    d: floorSmoothClosed([[16, 127], [46, 97], [72, 72], [100, 58], [115, 35], [131, 56], [168, 72], [201, 65], [207, 84], [197, 95], [211, 112], [178, 107], [150, 125], [140, 153], [152, 173], [128, 158], [108, 139], [66, 145], [36, 139]]),
    c0: '#bfe0f7', c1: '#5b9bd5', c2: '#3574ad', outline: '#1d4e79', shadeC: '#1d4e79',
@@ -8802,7 +8896,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M20 130 Q34 134 48 130" fill="none" stroke="#1d4e79" stroke-width="3.5" opacity="0.6"/>'
  });
 
- // treasurechest — L112 Mystery Pier
+ 
  SVG.treasurechest = floorStd({
    d: 'M56 202 L56 124 Q56 58 120 58 Q184 58 184 124 L184 202 Q184 212 174 212 L66 212 Q56 212 56 202 Z',
    c0: '#d99e57', c1: '#a5662c', c2: '#7d4a1a', outline: '#4c2c0c', shadeC: '#4c2c0c',
@@ -8813,7 +8907,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="120" cy="126" r="6" fill="#4c2c0c"/><path d="M117 130 L123 130 L125 142 L115 142 Z" fill="#4c2c0c"/>'
  });
 
- // flippers — L113 Tandem Pier
+ 
  SVG.flippers = floorStd({
    d: 'M62 62 Q62 42 82 42 Q102 42 102 62 L109 148 Q112 198 82 202 Q52 198 55 148 Z',
    c0: '#ffe873', c1: '#ffd21f', c2: '#f0a818', outline: '#9a6a06', shadeC: '#9a6a06',
@@ -8823,7 +8917,7 @@ const FLOOR_SUBJECTS=(function(){
      '<ellipse cx="82" cy="64" rx="13" ry="9" fill="#9a6a06" opacity="0.5"/><ellipse cx="154" cy="72" rx="13" ry="9" fill="#14706a" opacity="0.5"/>'
  });
 
- // tugboat — L114 Heavy Haul
+ 
  SVG.tugboat = floorStd({
    d: 'M34 146 L206 146 L190 194 Q187 206 174 206 L66 206 Q53 206 50 194 Z',
    c0: '#ff9a7a', c1: '#e84b32', c2: '#b92c17', outline: '#6e1508', shadeC: '#6e1508',
@@ -8835,7 +8929,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M30 218 Q52 208 74 218 Q96 228 118 218 Q140 208 162 218 Q184 228 206 218" fill="none" stroke="#4a86c2" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
  });
 
- // tallship — L115 Pier Finale
+ 
  SVG.tallship = floorStd({
    d: 'M42 166 L198 166 L182 202 Q178 212 166 212 L74 212 Q62 212 58 202 Z',
    c0: '#c98a6a', c1: '#a56644', c2: '#7d4a2a', outline: '#4c2c12', shadeC: '#4c2c12',
@@ -8850,8 +8944,8 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="88" cy="194" r="5" fill="#ffd94d"/><circle cx="120" cy="194" r="5" fill="#ffd94d"/><circle cx="152" cy="194" r="5" fill="#ffd94d"/>'
  });
 
- // ---- Old Town 3: lost property ----
- // envelope — L116 Lost & Found
+ 
+ 
  SVG.envelope = floorStd({
    d: floorRR(42, 64, 156, 110, 10),
    c0: '#fffdf4', c1: '#f7efdb', c2: '#e3d3ac', outline: '#8a7a52', shadeC: '#8a7a52',
@@ -8860,7 +8954,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="' + floorRR(158, 76, 28, 34, 3) + '" fill="#7ab8f5" stroke="#3a629e" stroke-width="4" stroke-dasharray="5 4"/>'
  });
 
- // hourglass — L117 Smooth Turns
+ 
  SVG.hourglass = floorStd({
    d: 'M58 38 L182 38 L182 56 L141 107 Q134 118 141 129 L182 180 L182 202 L58 202 L58 180 L99 129 Q106 118 99 107 L58 56 Z',
    c0: '#e0aa5e', c1: '#b97a2e', c2: '#8f5a1c', outline: '#5d3a0e', shadeC: '#5d3a0e',
@@ -8869,7 +8963,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M120 112 L120 158" stroke="#ffe9a8" stroke-width="4" stroke-linecap="round"/>'
  });
 
- // phonebooth — L118 Scattered Streets
+ 
  SVG.phonebooth = floorStd({
    d: floorRR(70, 28, 100, 184, 9),
    c0: '#ff8a75', c1: '#e23b2a', c2: '#b02113', outline: '#5f0f08', shadeC: '#5f0f08',
@@ -8880,7 +8974,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<circle cx="148" cy="172" r="4.5" fill="#ffd94d"/>'
  });
 
- // gramophone — L119 Bonus Breather
+ 
  SVG.gramophone = floorStd({
    d: floorRR(64, 156, 112, 54, 8),
    c0: '#d99e57', c1: '#a5662c', c2: '#7d4a1a', outline: '#4c2c0c', shadeC: '#4c2c0c',
@@ -8894,8 +8988,8 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M182 172 L196 172 M196 165 L196 179" stroke="#4c2c0c" stroke-width="5" stroke-linecap="round"/>'
  });
 
- // ---- Market 4: drinks & deli ----
- // coffee — L121 Market Morning
+ 
+ 
  SVG.coffee = floorStd({
    d: 'M62 90 L178 90 L170 166 Q168 184 150 184 L90 184 Q72 184 70 166 Z',
    c0: '#ffffff', c1: '#f4ecd8', c2: '#d9cdb2', outline: '#8a7a52', shadeC: '#8a7a52',
@@ -8906,7 +9000,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M100 66 Q92 50 100 36 M128 66 Q120 50 128 36" fill="none" stroke="#b9c6cf" stroke-width="5" stroke-linecap="round" opacity="0.75"/>'
  });
 
- // teapot — L122 Tour Group
+ 
  SVG.teapot = floorStd({
    d: 'M120 64 C160 64 190 94 190 130 C190 166 158 190 120 190 C82 190 50 166 50 130 C50 94 80 64 120 64 Z',
    c0: '#ffc48e', c1: '#f07f2e', c2: '#c25a12', outline: '#6e3408', shadeC: '#6e3408',
@@ -8917,7 +9011,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="120" cy="52" r="9" fill="#c25a12" stroke="#6e3408" stroke-width="4"/>'
  });
 
- // blueberries — L123 Paint Party
+ 
  SVG.blueberries = floorStd({
    d: floorSmoothClosed([[120, 50], [160, 62], [184, 94], [180, 136], [152, 170], [114, 184], [76, 168], [54, 130], [62, 88], [90, 58]]),
    c0: '#a9c2f5', c1: '#5b7fd9', c2: '#3a5cb8', outline: '#22386e', shadeC: '#22386e',
@@ -8931,7 +9025,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M118 52 Q128 24 158 20 Q160 46 132 56 Q122 58 118 52 Z" fill="#3fae5a" stroke="#1d6a34" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // butter — L124 Chain Lane
+ 
  SVG.butter = floorStd({
    d: 'M68 142 L68 96 L148 76 Q162 73 162 88 L162 142 Z',
    c0: '#fff6c0', c1: '#ffe873', c2: '#f7cf3f', outline: '#9a7a10', shadeC: '#c99700',
@@ -8940,7 +9034,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M162 94 L188 102 Q192 104 192 110 L192 140 Q192 148 184 147 L162 142 Z" fill="#ffec8a" stroke="#9a7a10" stroke-width="5" stroke-linejoin="round"/>'
  });
 
- // cake — L125 Market Rush (finale)
+ 
  SVG.cake = floorStd({
    d: floorRR(56, 94, 128, 98, 10),
    c0: '#ffd7e8', c1: '#ff9ec4', c2: '#e26a9c', outline: '#8e2f56', shadeC: '#8e2f56',
@@ -8952,8 +9046,8 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="76" cy="106" r="7" fill="#e23b3b"/><circle cx="120" cy="110" r="7" fill="#e23b3b"/><circle cx="164" cy="106" r="7" fill="#e23b3b"/>'
  });
 
- // ---- Splitworks 4: heavy machines ----
- // forklift — L126 Split Cars
+ 
+ 
  SVG.forklift = floorStd({
    d: 'M34 168 L34 106 Q34 94 46 94 L116 94 Q128 94 130 106 L134 126 L168 126 L168 168 Z',
    c0: '#ffc48e', c1: '#f07f2e', c2: '#c25a12', outline: '#6e3408', shadeC: '#6e3408',
@@ -8966,7 +9060,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M128 96 L188 52" stroke="#6e3408" stroke-width="6" stroke-linecap="round" opacity="0.8"/>'
  });
 
- // mixer — L127 Locked Split (cement mixer)
+ 
  SVG.mixer = floorStd({
    d: 'M72 62 Q120 38 168 62 L152 148 Q120 170 88 148 Z',
    c0: '#ffe873', c1: '#ffd21f', c2: '#f0a818', outline: '#9a6a06', shadeC: '#9a6a06',
@@ -8977,7 +9071,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M64 96 L38 118 L52 128 L72 112 Z" fill="#9fb0bc" stroke="#5d6e7a" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // excavator — L128 Split Shift
+ 
  SVG.excavator = floorStd({
    d: floorRR(48, 116, 88, 44, 9),
    c0: '#ffe873', c1: '#ffd21f', c2: '#e8a90c', outline: '#8a6204', shadeC: '#8a6204',
@@ -8989,7 +9083,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="62" cy="170" r="6" fill="#9fb0bc"/><circle cx="88" cy="170" r="6" fill="#9fb0bc"/><circle cx="114" cy="170" r="6" fill="#9fb0bc"/><circle cx="140" cy="170" r="6" fill="#9fb0bc"/>'
  });
 
- // roller — L129 Limo Parade (road roller)
+ 
  SVG.roller = floorStd({
    d: floorCirc(82, 142, 54),
    c0: '#e8eef2', c1: '#aebcc6', c2: '#8296a3', outline: '#46545f', shadeC: '#46545f',
@@ -9001,7 +9095,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="182" cy="168" r="23" fill="#2b2b30" stroke="#101014" stroke-width="4"/><circle cx="182" cy="168" r="9" fill="#9fb0bc"/>'
  });
 
- // semaphore — L130 Splitworks Gate
+ 
  SVG.semaphore = floorStd({
    d: floorRR(111, 58, 18, 156, 7),
    c0: '#aebcc6', c1: '#5d6e7a', c2: '#3d4a54', outline: '#232e35', shadeC: '#141c22',
@@ -9014,8 +9108,8 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="' + floorRR(90, 206, 60, 13, 6) + '" fill="#37424a"/>'
  });
 
- // ---- Ferry Pier 4: boats & beach kit ----
- // kayak — L131 Ferry Dock
+ 
+ 
  SVG.kayak = floorStd({
    d: 'M26 150 Q108 106 212 90 Q220 89 216 99 Q164 158 62 170 Q26 170 26 150 Z',
    c0: '#ffb08a', c1: '#f2543a', c2: '#cf2f1d', outline: '#8f1f16', shadeC: '#8f1f16',
@@ -9026,7 +9120,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M172 148 C188 156 194 170 188 180 C174 176 164 164 162 150 Z" fill="#ffd21f" stroke="#9a6a06" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // bottle — L132 Mystery Pier (message in a bottle)
+ 
  SVG.bottle = floorStd({
    d: 'M56 92 L164 92 Q180 92 186 103 L204 107 Q212 109 212 118 Q212 127 204 129 L186 133 Q180 144 164 144 L56 144 Q36 144 36 118 Q36 92 56 92 Z',
    c0: '#c9eedd', c1: '#6fc7a5', c2: '#3f9a76', outline: '#1d5c40', shadeC: '#1d5c40',
@@ -9036,7 +9130,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M28 196 Q50 186 72 196 Q94 206 116 196 Q138 186 160 196 Q182 206 204 196" fill="none" stroke="#4a86c2" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
  });
 
- // surfboard — L133 Tandem Pier
+ 
  SVG.surfboard = floorStd({
    d: 'M120 20 C147 58 157 118 149 176 C143 207 132 220 120 220 C108 220 97 207 91 176 C83 118 93 58 120 20 Z',
    c0: '#8fe8dc', c1: '#2ec4b6', c2: '#149a8c', outline: '#0b5a52', shadeC: '#0b5a52',
@@ -9044,7 +9138,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M120 58 C127 88 129 124 125 162" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.5"/>'
  });
 
- // cargoship — L134 Heavy Haul
+ 
  SVG.cargoship = floorStd({
    d: 'M26 154 L214 154 L200 194 Q196 206 184 206 L56 206 Q44 206 40 194 Z',
    c0: '#7ba2ec', c1: '#35549e', c2: '#22386e', outline: '#16264d', shadeC: '#101c38',
@@ -9059,7 +9153,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M26 220 Q48 210 70 220 Q92 230 114 220 Q136 210 158 220 Q180 230 202 220" fill="none" stroke="#4a86c2" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
  });
 
- // cruiseship — L135 Pier Finale
+ 
  SVG.cruiseship = floorStd({
    d: 'M30 160 L210 160 L196 196 Q192 208 180 208 L60 208 Q48 208 44 196 Z',
    c0: '#6f97e8', c1: '#2c4a8a', c2: '#1a3263', outline: '#0f2145', shadeC: '#0a1730',
@@ -9073,8 +9167,8 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M30 222 Q52 212 74 222 Q96 232 118 222 Q140 212 162 222 Q184 232 206 222" fill="none" stroke="#4a86c2" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
  });
 
- // ---- Old Town 4: keepsakes & music ----
- // ring — L136 Lost & Found
+ 
+ 
  SVG.ring = floorStd({
    d: floorCirc(120, 142, 56),
    c0: '#ffe873', c1: '#ffd21f', c2: '#e8a90c', outline: '#9a6a06', shadeC: '#9a6a06',
@@ -9084,7 +9178,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M99 84 L92 66 M141 84 L148 66" stroke="#9a6a06" stroke-width="7" stroke-linecap="round"/>'
  });
 
- // yoyo — L137 Smooth Turns
+ 
  SVG.yoyo = floorStd({
    d: floorCirc(120, 140, 48),
    c0: '#ff9a7a', c1: '#f2543a', c2: '#cf2f1d', outline: '#8f1f16', shadeC: '#8f1f16',
@@ -9096,7 +9190,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="120" cy="140" r="8" fill="#ffd21f" stroke="#8f1f16" stroke-width="3.5"/>'
  });
 
- // newspaper — L138 Scattered Streets
+ 
  SVG.newspaper = floorStd({
    d: floorRR(50, 56, 140, 128, 7),
    c0: '#ffffff', c1: '#f2ede0', c2: '#ddd2b8', outline: '#6e6250', shadeC: '#6e6250',
@@ -9108,7 +9202,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M120 56 L120 184" stroke="#6e6250" stroke-width="3" opacity="0.4"/>'
  });
 
- // violin — L139 Bonus Breather
+ 
  SVG.violin = floorStd({
    d: 'M120 94 C139 94 149 107 149 121 C149 133 143 140 137 146 C151 152 159 164 159 179 C159 199 141 213 120 213 C99 213 81 199 81 179 C81 164 89 152 103 146 C97 140 91 133 91 121 C91 107 101 94 120 94 Z',
    c0: '#f2bc66', c1: '#c97a24', c2: '#9a5510', outline: '#5d3206', shadeC: '#5d3206',
@@ -9121,7 +9215,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M174 54 L190 204" stroke="#f7efdb" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>'
  });
 
- // carousel — L140 Old Town Gate
+ 
  SVG.carousel = floorStd({
    d: 'M46 98 Q120 34 194 98 L180 112 Q120 90 60 112 Z',
    c0: '#ffb8d2', c1: '#e84b7d', c2: '#b92c58', outline: '#6e1430', shadeC: '#6e1430',
@@ -9135,8 +9229,8 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M120 30 L120 12 L138 17 L120 23" fill="#e23b2a"/>'
  });
 
- // ---- Market 5: orchard ----
- // banana — L142 Tour Group
+ 
+ 
  SVG.banana = floorStd({
    d: 'M62 48 C68 128 118 180 198 190 C205 191 206 199 199 202 C148 218 56 158 44 64 C42 48 56 38 62 48 Z',
    c0: '#fff3b0', c1: '#ffe873', c2: '#f7cf3f', outline: '#9a7a10', shadeC: '#c99700',
@@ -9145,7 +9239,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="196" cy="196" r="5" fill="#6e4c1e"/>'
  });
 
- // orange — L143 Paint Party
+ 
  SVG.orange = floorStd({
    d: floorCirc(120, 130, 73),
    c0: '#ffcf87', c1: '#ff9417', c2: '#e06f00', outline: '#8a4a00', shadeC: '#8a4a00',
@@ -9156,7 +9250,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M124 52 Q152 24 176 40 Q166 68 130 64 Q120 60 124 52 Z" fill="#3fae5a" stroke="#1d6a34" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // avocado — L144 Chain Lane
+ 
  SVG.avocado = floorStd({
    d: 'M120 42 C147 42 159 71 163 100 C167 130 173 145 173 162 C173 193 149 210 120 210 C91 210 67 193 67 162 C67 145 73 130 77 100 C81 71 93 42 120 42 Z',
    c0: '#5da244', c1: '#3f7d2c', c2: '#2c5c1e', outline: '#1d4013', shadeC: '#1d4013',
@@ -9165,7 +9259,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="112" cy="148" r="6" fill="#c98a4b"/>'
  });
 
- // pineapple — L145 Market Rush (finale)
+ 
  SVG.pineapple = floorStd({
    d: 'M120 82 C153 82 169 115 169 152 C169 191 147 212 120 212 C93 212 71 191 71 152 C71 115 87 82 120 82 Z',
    c0: '#ffdf6b', c1: '#f7b81f', c2: '#dd8f06', outline: '#8a5f10', shadeC: '#8a5f10',
@@ -9173,8 +9267,8 @@ const FLOOR_SUBJECTS=(function(){
    inside: '<path d="M78 116 L162 176 M78 152 L150 206 M162 116 L78 176 M162 152 L90 206" stroke="#b57f10" stroke-width="4" opacity="0.5"/>'
  });
 
- // ---- Splitworks 5: electrical ----
- // battery — L146 Split Cars
+ 
+ 
  SVG.battery = floorStd({
    d: floorRR(54, 82, 122, 88, 15),
    c0: '#e8eef2', c1: '#aebcc6', c2: '#8296a3', outline: '#46545f', shadeC: '#46545f',
@@ -9183,7 +9277,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="' + floorRR(176, 106, 18, 40, 5) + '" fill="#8296a3" stroke="#46545f" stroke-width="5"/>'
  });
 
- // plug — L147 Locked Split
+ 
  SVG.plug = floorStd({
    d: floorRR(82, 94, 76, 68, 17),
    c0: '#ffffff', c1: '#f4ecd8', c2: '#d9cdb2', outline: '#8a7a52', shadeC: '#8a7a52',
@@ -9194,7 +9288,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M120 162 C120 188 148 184 156 208" fill="none" stroke="#5d6e7a" stroke-width="9" stroke-linecap="round"/>'
  });
 
- // chip — L148 Split Shift (microchip)
+ 
  SVG.chip = floorStd({
    d: floorRR(74, 74, 92, 92, 11),
    c0: '#5a6d7d', c1: '#2e3d49', c2: '#1a2833', outline: '#0c141b', shadeC: '#060b0f',
@@ -9204,7 +9298,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M120 92 L120 109 M120 131 L120 148 M92 120 L109 120 M131 120 L148 120" stroke="#57e6c9" stroke-width="3.5" opacity="0.8"/>'
  });
 
- // robot — L149 Limo Parade
+ 
  SVG.robot = floorStd({
    d: floorRR(74, 126, 92, 70, 13),
    c0: '#bfe0f7', c1: '#5b9bd5', c2: '#3574ad', outline: '#1d4e79', shadeC: '#1d4e79',
@@ -9221,7 +9315,7 @@ const FLOOR_SUBJECTS=(function(){
      '<rect x="162" y="76" width="12" height="22" rx="4" fill="#3574ad" stroke="#1d4e79" stroke-width="4"/>'
  });
 
- // radiotower — L150 Splitworks Gate
+ 
  SVG.radiotower = floorStd({
    d: 'M94 212 L111 58 L129 58 L146 212 Z',
    c0: '#ff9a7a', c1: '#e84b32', c2: '#b92c17', outline: '#6e1508', shadeC: '#6e1508',
@@ -9231,8 +9325,8 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M88 44 Q64 74 88 104 M152 44 Q176 74 152 104 M72 30 Q36 74 72 118 M168 30 Q204 74 168 118" fill="none" stroke="#e84b32" stroke-width="5" stroke-linecap="round" opacity="0.75"/>'
  });
 
- // ---- Ferry Pier 5: deep water ----
- // divinghelmet — L152 Mystery Pier
+ 
+ 
  SVG.divinghelmet = floorStd({
    d: 'M50 150 C50 74 84 42 120 42 C156 42 190 74 190 150 L190 152 L50 152 Z',
    c0: '#ffdf6b', c1: '#d99a26', c2: '#a86e12', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -9245,7 +9339,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="76" cy="178" r="6" fill="#6e4c1e"/><circle cx="164" cy="178" r="6" fill="#6e4c1e"/>'
  });
 
- // snorkel — L153 Tandem Pier
+ 
  SVG.snorkel = floorStd({
    d: 'M54 94 Q54 70 84 70 L156 70 Q186 70 186 94 L178 138 Q174 162 148 161 L92 161 Q66 162 62 138 Z',
    c0: '#8fe8dc', c1: '#2ec4b6', c2: '#149a8c', outline: '#0b5a52', shadeC: '#0b5a52',
@@ -9256,7 +9350,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M190 30 L208 30" stroke="#b92c17" stroke-width="9" stroke-linecap="round"/>'
  });
 
- // lobster — L154 Heavy Haul
+ 
  SVG.lobster = floorStd({
    d: 'M120 58 C141 58 151 83 151 115 L151 166 C151 191 138 205 120 205 C102 205 89 191 89 166 L89 115 C89 83 99 58 120 58 Z',
    c0: '#ffb08a', c1: '#f2543a', c2: '#cf2f1d', outline: '#8f1f16', shadeC: '#8f1f16',
@@ -9267,7 +9361,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M89 150 L64 162 M89 172 L66 186 M151 150 L176 162 M151 172 L174 186" stroke="#8f1f16" stroke-width="5" stroke-linecap="round"/>'
  });
 
- // narwhal — L155 Pier Finale
+ 
  SVG.narwhal = floorStd({
    d: floorSmoothClosed([[40, 142], [68, 104], [112, 84], [158, 88], [194, 108], [204, 124], [188, 133], [198, 151], [179, 153], [159, 139], [147, 161], [151, 179], [129, 165], [111, 147], [73, 153], [47, 151]]),
    c0: '#dcecf9', c1: '#8fb8dd', c2: '#5b8ac2', outline: '#2c5a8a', shadeC: '#2c5a8a',
@@ -9278,8 +9372,8 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<circle cx="62" cy="124" r="5" fill="#173c5e"/>'
  });
 
- // ---- Old Town 5: parlour & street ----
- // handbag — L156 Lost & Found
+ 
+ 
  SVG.handbag = floorStd({
    d: 'M62 102 L178 102 L188 194 Q189 208 175 208 L65 208 Q51 208 52 194 Z',
    c0: '#f0b8d6', c1: '#c25b96', c2: '#96386e', outline: '#571f3e', shadeC: '#571f3e',
@@ -9288,7 +9382,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="' + floorRR(106, 96, 28, 15, 5) + '" fill="#f2b234" stroke="#8a5f10" stroke-width="4"/>'
  });
 
- // dominoes — L157 Smooth Turns
+ 
  SVG.dominoes = floorStd({
    d: floorRR(58, 48, 58, 124, 11),
    c0: '#ffffff', c1: '#f2ede0', c2: '#ddd2b8', outline: '#37424a', shadeC: '#6e6250',
@@ -9301,7 +9395,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="140" cy="162" r="7" fill="#37424a"/><circle cx="166" cy="144" r="7" fill="#37424a"/></g>'
  });
 
- // trumpet — L159 Bonus Breather
+ 
  SVG.trumpet = floorStd({
    d: 'M30 78 L86 100 L198 100 L198 110 L208 110 L208 130 L198 130 L198 140 L86 140 L30 162 Q19 164 19 120 Q19 76 30 78 Z',
    c0: '#ffe873', c1: '#ffd21f', c2: '#e8a90c', outline: '#9a6a06', shadeC: '#9a6a06',
@@ -9312,7 +9406,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M96 140 Q124 172 156 140" fill="none" stroke="#c99700" stroke-width="8" stroke-linecap="round"/>'
  });
 
- // ferriswheel — L160 Old Town Gate
+ 
  SVG.ferriswheel = floorStd({
    d: floorCirc(120, 110, 85),
    c0: '#fdf3e3', c1: '#f7e3c2', c2: '#ecd3a0', outline: '#8a5a20', shadeC: '#c9a86a', shadeOp: 0.18,
@@ -9330,8 +9424,8 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="' + floorRR(50, 44, 22, 19, 6) + '" fill="#f07f2e" stroke="#6e3408" stroke-width="3.5"/>'
  });
 
- // ---- Market 6: garden vegetables ----
- // tomato — L161 Market Morning
+ 
+ 
  SVG.tomato = floorStd({
    d: floorCirc(120, 132, 74),
    c0: '#ffab91', c1: '#f2543a', c2: '#d42e1a', outline: '#8f1f16', shadeC: '#8f1f16',
@@ -9340,7 +9434,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M120 58 L120 44" stroke="#2c7a3d" stroke-width="6" stroke-linecap="round"/>'
  });
 
- // chili — L163 Paint Party
+ 
  SVG.chili = floorStd({
    d: 'M68 42 C122 38 170 84 178 142 C182 174 168 200 146 208 C156 168 138 118 100 92 C74 75 58 60 68 42 Z',
    c0: '#ff8a75', c1: '#e8321e', c2: '#b01c0c', outline: '#6e0f04', shadeC: '#6e0f04',
@@ -9348,7 +9442,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M70 44 Q50 28 66 14 Q86 24 84 44 Q78 52 70 44 Z" fill="#3fae5a" stroke="#1d6a34" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // pumpkin — L164 Chain Lane
+ 
  SVG.pumpkin = floorStd({
    d: 'M120 64 C159 64 186 95 186 134 C186 173 159 202 120 202 C81 202 54 173 54 134 C54 95 81 64 120 64 Z',
    c0: '#ffc48e', c1: '#f07f2e', c2: '#d96208', outline: '#8a4206', shadeC: '#8a4206',
@@ -9356,7 +9450,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M111 66 Q114 42 138 36 Q148 50 131 61 Q120 69 111 66 Z" fill="#7a9a3d" stroke="#476314" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // wheat — L165 Market Rush (finale)
+ 
  SVG.wheat = floorStd({
    d: 'M120 28 C135 58 137 96 129 128 L139 190 Q120 201 101 190 L111 128 C103 96 105 58 120 28 Z',
    c0: '#ffedb5', c1: '#ffd94d', c2: '#e8b01f', outline: '#9a7a10', shadeC: '#9a7a10',
@@ -9369,8 +9463,8 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="' + floorRR(92, 182, 56, 17, 6) + '" fill="#e2574c" stroke="#8e2f26" stroke-width="4"/>'
  });
 
- // ---- Splitworks 6: measure & workshop ----
- // tapemeasure — L166 Split Cars
+ 
+ 
  SVG.tapemeasure = floorStd({
    d: floorRR(48, 82, 100, 88, 18),
    c0: '#ff9a7a', c1: '#e84b32', c2: '#b92c17', outline: '#6e1508', shadeC: '#6e1508',
@@ -9381,7 +9475,7 @@ const FLOOR_SUBJECTS=(function(){
      '<rect x="140" y="90" width="12" height="35" fill="#5d6e7a" stroke="#37424a" stroke-width="3.5"/>'
  });
 
- // spiritlevel — L167 Locked Split
+ 
  SVG.spiritlevel = floorStd({
    d: floorRR(30, 94, 180, 50, 13),
    c0: '#ffe873', c1: '#ffd21f', c2: '#f0a818', outline: '#9a6a06', shadeC: '#9a6a06',
@@ -9393,7 +9487,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="' + floorRR(190, 94, 20, 50, 10) + '" fill="#37424a"/>'
  });
 
- // blueprint — L168 Split Shift
+ 
  SVG.blueprint = floorStd({
    d: 'M60 176 L148 58 Q157 48 168 57 L179 69 Q188 79 179 90 L94 198 Q85 206 74 199 L64 189 Q56 183 60 176 Z',
    c0: '#8fb8ec', c1: '#3a74c9', c2: '#26539c', outline: '#16355f', shadeC: '#16355f',
@@ -9404,7 +9498,7 @@ const FLOOR_SUBJECTS=(function(){
      '<ellipse cx="169" cy="64" rx="7" ry="4.5" transform="rotate(50 169 64)" fill="#3a74c9"/>'
  });
 
- // blowtorch — L169 Limo Parade
+ 
  SVG.blowtorch = floorStd({
    d: floorRR(86, 108, 54, 90, 15),
    c0: '#8fb8ec', c1: '#3a86e8', c2: '#1f5fc4', outline: '#123f7c', shadeC: '#123f7c',
@@ -9416,7 +9510,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M113 108 L113 96" stroke="#1d262d" stroke-width="4"/>'
  });
 
- // gauge — L170 Splitworks Gate (generated ticks)
+ 
  SVG.gauge = (function () {
    let ticks = '';
    for (let i = 0; i <= 10; i++) {
@@ -9438,8 +9532,8 @@ const FLOOR_SUBJECTS=(function(){
    });
  })();
 
- // ---- Ferry Pier 6: shoreline finds ----
- // stingray — L171 Ferry Dock
+ 
+ 
  SVG.stingray = floorStd({
    d: floorSmoothClosed([[120, 48], [170, 76], [210, 126], [162, 164], [133, 172], [107, 172], [78, 164], [30, 126], [70, 76]]),
    c0: '#cdd9e2', c1: '#8499ab', c2: '#5d7285', outline: '#33424f', shadeC: '#33424f',
@@ -9448,7 +9542,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="102" cy="86" r="4.5" fill="#1d262d"/><circle cx="138" cy="86" r="4.5" fill="#1d262d"/>'
  });
 
- // pearl — L172 Mystery Pier (clam with pearl)
+ 
  SVG.pearl = floorStd({
    d: 'M42 148 C42 106 79 86 120 86 C161 86 198 106 198 148 C198 179 161 198 120 198 C79 198 42 179 42 148 Z',
    c0: '#ffd7e8', c1: '#f2a0c4', c2: '#d973a6', outline: '#8e2f56', shadeC: '#8e2f56',
@@ -9459,7 +9553,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="112" cy="132" r="6" fill="#ffffff"/>'
  });
 
- // flipflops — L173 Tandem Pier
+ 
  SVG.flipflops = floorStd({
    d: 'M84 40 C103 40 111 63 109 95 C107 127 113 159 105 187 C99 209 69 209 63 185 C57 159 61 127 61 95 C61 63 65 40 84 40 Z',
    c0: '#8fe8dc', c1: '#2ec4b6', c2: '#149a8c', outline: '#0b5a52', shadeC: '#0b5a52',
@@ -9469,7 +9563,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="85" cy="62" r="5.5" fill="#0b5a52"/><circle cx="157" cy="62" r="5.5" fill="#8f1f16"/>'
  });
 
- // squid — L174 Heavy Haul
+ 
  SVG.squid = floorStd({
    d: 'M120 26 C147 26 159 61 157 101 L153 140 C131 128 109 128 87 140 L83 101 C81 61 93 26 120 26 Z',
    c0: '#f2b8e6', c1: '#c25bc0', c2: '#8e2f96', outline: '#571f5c', shadeC: '#571f5c',
@@ -9483,7 +9577,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M140 138 C148 160 134 174 144 198 C130 196 120 172 128 148 Z" fill="#c25bc0" stroke="#571f5c" stroke-width="4" stroke-linejoin="round"/>'
  });
 
- // palmtree — L175 Pier Finale
+ 
  SVG.palmtree = floorStd({
    d: 'M102 212 C106 162 116 118 136 80 L152 88 C134 126 126 168 124 212 Z',
    c0: '#e0aa5e', c1: '#b97a2e', c2: '#8f5a1c', outline: '#5d3a0e', shadeC: '#5d3a0e',
@@ -9496,8 +9590,8 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="148" cy="98" r="10" fill="#a5662c" stroke="#5d3a0e" stroke-width="4"/>'
  });
 
- // ---- Old Town 6: curios ----
- // wallet — L176 Lost & Found
+ 
+ 
  SVG.wallet = floorStd({
    d: floorRR(46, 76, 148, 94, 15),
    c0: '#d99e7a', c1: '#a56644', c2: '#7d4a2a', outline: '#4c2c12', shadeC: '#4c2c12',
@@ -9508,7 +9602,7 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<circle cx="161" cy="138" r="7" fill="#f2b234" stroke="#8a5f10" stroke-width="3.5"/>'
  });
 
- // weathervane — L177 Smooth Turns
+ 
  SVG.weathervane = floorStd({
    d: floorSmoothClosed([[56, 28], [72, 42], [64, 56], [82, 63], [102, 57], [110, 33], [119, 45], [128, 29], [135, 43], [147, 38], [166, 48], [154, 58], [151, 72], [147, 87], [118, 92], [94, 84], [80, 76]]),
    c0: '#ffdf6b', c1: '#d99a26', c2: '#a86e12', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -9523,7 +9617,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="' + floorRR(88, 196, 64, 13, 6) + '" fill="#8a6a20" stroke="#6e4c1e" stroke-width="3.5"/>'
  });
 
- // book — L179 Bonus Breather (open book)
+ 
  SVG.book = floorStd({
    d: 'M120 82 C100 64 72 58 46 64 L46 176 C72 170 100 176 120 192 C140 176 168 170 194 176 L194 64 C168 58 140 64 120 82 Z',
    c0: '#fffdf4', c1: '#f7efdb', c2: '#e3d3ac', outline: '#8a7a52', shadeC: '#8a7a52',
@@ -9532,8 +9626,8 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M60 84 L104 78 M60 104 L104 98 M60 124 L104 118 M60 144 L104 138 M136 78 L180 84 M136 98 L180 104 M136 118 L180 124 M136 138 L180 144" stroke="#b3a888" stroke-width="5" stroke-linecap="round" opacity="0.8"/>'
  });
 
- // ---- Market 7: sweets ----
- // candy — L181 Market Morning
+ 
+ 
  SVG.candy = floorStd({
    d: floorCirc(120, 120, 53),
    c0: '#ffb8d2', c1: '#f2548a', c2: '#cf2f66', outline: '#8f1f42', shadeC: '#8f1f42',
@@ -9542,7 +9636,7 @@ const FLOOR_SUBJECTS=(function(){
    inside: '<path d="M92 92 Q120 108 148 92 M84 124 Q112 142 152 122" fill="none" stroke="#ffffff" stroke-width="7" opacity="0.5" stroke-linecap="round"/>'
  });
 
- // lollipop — L182 Tour Group
+ 
  SVG.lollipop = floorStd({
    d: floorCirc(104, 98, 67),
    c0: '#ffb8d2', c1: '#e84b7d', c2: '#b92c58', outline: '#6e1430', shadeC: '#6e1430',
@@ -9554,7 +9648,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="104" cy="98" r="13" fill="#ffffff" opacity="0.5"/>'
  });
 
- // popcorn — L184 Chain Lane
+ 
  SVG.popcorn = floorStd({
    d: 'M70 106 L170 106 L159 200 Q158 211 147 211 L93 211 Q82 211 81 200 Z',
    c0: '#ffffff', c1: '#f2ede0', c2: '#ddd2b8', outline: '#7c2a22', shadeC: '#8a7a52',
@@ -9567,8 +9661,8 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<circle cx="112" cy="94" r="4" fill="#ffd21f"/><circle cx="140" cy="98" r="4" fill="#ffd21f"/>'
  });
 
- // ---- Splitworks 7: rigging ----
- // pulley — L186 Split Cars
+ 
+ 
  SVG.pulley = floorStd({
    d: floorCirc(120, 98, 55),
    c0: '#bfe0f7', c1: '#5b9bd5', c2: '#3574ad', outline: '#1d4e79', shadeC: '#1d4e79',
@@ -9580,7 +9674,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M120 153 L120 170 C120 188 103 192 95 181" fill="none" stroke="#1d4e79" stroke-width="8" stroke-linecap="round"/>'
  });
 
- // bolt — L187 Locked Split
+ 
  SVG.bolt = floorStd({
    d: 'M136 148 L114 186 L70 186 L48 148 L70 110 L114 110 Z',
    c0: '#e8eef2', c1: '#aebcc6', c2: '#8296a3', outline: '#46545f', shadeC: '#46545f',
@@ -9590,7 +9684,7 @@ const FLOOR_SUBJECTS=(function(){
      '<circle cx="92" cy="148" r="13" fill="#8296a3" opacity="0.7"/>'
  });
 
- // valve — L188 Split Shift (handwheel valve)
+ 
  SVG.valve = floorStd({
    d: floorCirc(120, 82, 57),
    c0: '#ff9a7a', c1: '#e84b32', c2: '#b92c17', outline: '#6e1508', shadeC: '#6e1508',
@@ -9604,7 +9698,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M74 188 L166 188" stroke="#46545f" stroke-width="4" opacity="0.6"/>'
  });
 
- // weldingmask — L189 Limo Parade
+ 
  SVG.weldingmask = floorStd({
    d: 'M70 38 L170 38 Q180 38 180 50 L180 148 Q180 198 120 210 Q60 198 60 148 L60 50 Q60 38 70 38 Z',
    c0: '#8499ab', c1: '#3d4f61', c2: '#28394a', outline: '#141f29', shadeC: '#0a1118',
@@ -9613,9 +9707,9 @@ const FLOOR_SUBJECTS=(function(){
    extra: '<path d="M188 168 L193 182 L207 184 L195 193 L199 207 L188 198 L177 207 L181 184 L167 184 L179 175 Z" fill="#ffd21f" stroke="#c99700" stroke-width="3" stroke-linejoin="round"/>'
  });
  // 24 subjects drawn only for the district pools, never claimed by any
- // level (unique/subjects-filler.js + filler-notes.md). Scripted transform,
- // same as the batches; evaluated strings byte-identical to the art module.
- // ================= MARKET =================
+ 
+ 
+ 
  SVG.sack = floorStd({
    d: 'M104 54 Q120 44 136 54 L142 76 C168 94 178 122 174 156 C170 192 148 208 120 208 C92 208 70 192 66 156 C62 122 72 94 98 76 Z',
    c0: '#e3c48c', c1: '#c49a58', c2: '#9c7434', outline: '#6b4a1c', shadeC: '#54380e',
@@ -9626,7 +9720,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [96, 108, 30, 14, -24, 0.16]
  });
 
- // woodcrates — stack of slatted wooden crates (one behind, one in front)
+ 
  SVG.woodcrates = floorStd({
    d: floorRR(46, 96, 148, 108, 6),
    c0: '#dcb078', c1: '#bd8a44', c2: '#96682a', outline: '#66431a', shadeC: '#4a2f0c',
@@ -9637,7 +9731,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [88, 116, 34, 13, -24, 0.16]
  });
 
- // barrel — wooden barrel with two steel hoops
+ 
  SVG.barrel = floorStd({
    d: 'M78 44 C64 84 64 156 78 196 Q120 208 162 196 C176 156 176 84 162 44 Q120 34 78 44 Z',
    c0: '#cf9a52', c1: '#a8742f', c2: '#7d531d', outline: '#4f3410', shadeC: '#3d280a',
@@ -9648,7 +9742,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [98, 104, 26, 13, -24, 0.15]
  });
 
- // milkcan — steel milk churn with domed lid and side handles
+ 
  SVG.milkcan = floorStd({
    d: 'M94 68 L94 56 Q94 44 106 44 L134 44 Q146 44 146 56 L146 68 C160 86 168 106 168 134 L168 186 Q168 202 152 202 L88 202 Q72 202 72 186 L72 134 C72 106 80 86 94 68 Z',
    c0: '#d7dee2', c1: '#a7bcc4', c2: '#7d99a4', outline: '#3d545e', shadeC: '#26333a',
@@ -9658,7 +9752,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [98, 96, 26, 13, -24, 0.22]
  });
 
- // cabbage — round cabbage with curling leaf veins
+ 
  (function () {
    const pts = [];
    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const r = 78 + (i % 2 ? -5 : 5); pts.push([120 + r * Math.cos(a), 124 + r * Math.sin(a)]); }
@@ -9673,7 +9767,7 @@ const FLOOR_SUBJECTS=(function(){
    });
  })();
 
- // beetroot — round beet with a root tail and leafy top
+ 
  SVG.beetroot = floorStd({
    d: 'M120 92 C152 92 174 114 174 144 C174 172 152 192 132 202 C126 210 122 220 120 226 C118 220 114 210 108 202 C88 192 66 172 66 144 C66 114 88 92 120 92 Z',
    c0: '#e0527e', c1: '#bc2a58', c2: '#8c1740', outline: '#5c0d29', shadeC: '#470a20',
@@ -9685,8 +9779,8 @@ const FLOOR_SUBJECTS=(function(){
    hl: [96, 116, 28, 13, -24, 0.18]
  });
 
- // ================= SIGNAL =================
- // signalflag — yard signal flag on a pole
+ 
+ 
  SVG.signalflag = floorStd({
    d: 'M86 38 C112 27 134 42 164 33 L164 86 C134 95 112 80 86 90 Z',
    c0: '#ffb066', c1: '#f5821f', c2: '#d96a08', outline: '#8f4a08', shadeC: '#6e3804',
@@ -9696,7 +9790,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [108, 52, 24, 10, -18, 0.2]
  });
 
- // pallet — bare wooden pallet (deck boards over three blocks)
+ 
  SVG.pallet = floorStd({
    d: floorRR(42, 116, 156, 70, 4),
    c0: '#e0b87e', c1: '#c29452', c2: '#9c7434', outline: '#66431a', shadeC: '#4a2f0c',
@@ -9708,7 +9802,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [84, 130, 34, 11, -24, 0.15]
  });
 
- // sawhorse — work sawhorse with hazard-striped beam
+ 
  SVG.sawhorse = floorStd({
    d: 'M50 82 L190 82 L190 108 L166 108 L180 202 L157 202 L143 118 L97 118 L83 202 L60 202 L74 108 L50 108 Z',
    c0: '#f7cd55', c1: '#eab54a', c2: '#cf9527', outline: '#7d5a10', shadeC: '#5f430a',
@@ -9716,7 +9810,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [86, 128, 26, 12, -24, 0.14]
  });
 
- // paintcan — open paint can, teal paint inside, one drip down the front
+ 
  SVG.paintcan = floorStd({
    d: floorRR(74, 84, 92, 120, 9),
    c0: '#d7dee2', c1: '#a7bcc4', c2: '#7d99a4', outline: '#3d545e', shadeC: '#26333a',
@@ -9727,7 +9821,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [96, 150, 24, 12, -24, 0.18]
  });
 
- // safetyvest — hi-vis vest with reflective bands
+ 
  SVG.safetyvest = floorStd({
    d: 'M86 38 L110 30 Q120 44 130 30 L154 38 L174 84 L159 97 L159 206 L81 206 L81 97 L66 84 Z',
    c0: '#e6ee7a', c1: '#ccd64a', c2: '#a8b82e', outline: '#5f6b12', shadeC: '#47510c',
@@ -9738,7 +9832,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [98, 76, 24, 11, -24, 0.16]
  });
 
- // generator — portable generator with panel, outlets and carry handle
+ 
  SVG.generator = floorStd({
    d: floorRR(54, 74, 132, 108, 10),
    c0: '#f2705f', c1: '#d63c2e', c2: '#ab2418', outline: '#5f130c', shadeC: '#4a0e08',
@@ -9751,8 +9845,8 @@ const FLOOR_SUBJECTS=(function(){
    hl: [84, 92, 26, 11, -24, 0.15]
  });
 
- // ================= FERRY =================
- // fishnet — draped fishing net with cork floats along the top rope
+ 
+ 
  SVG.fishnet = floorStd({
    d: floorRR(50, 62, 140, 126, 12),
    c0: '#e2d0a4', c1: '#c8ad74', c2: '#a5854e', outline: '#6e5830', shadeC: '#54421f',
@@ -9769,7 +9863,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [88, 84, 30, 12, -24, 0.13]
  });
 
- // glassfloat — round glass fishing float in a rope net
+ 
  SVG.glassfloat = floorStd({
    d: floorCirc(120, 124, 78),
    c0: '#8fe0c8', c1: '#45b394', c2: '#26856a', outline: '#14523e', shadeC: '#0d3d2d',
@@ -9778,7 +9872,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [92, 88, 32, 15, -24, 0.22]
  });
 
- // sailbundle — furled sail lashed to its boom
+ 
  SVG.sailbundle = floorStd({
    d: 'M40 104 C72 88 168 88 200 104 C205 121 200 138 187 147 C148 161 92 161 53 147 C40 138 35 121 40 104 Z',
    c0: '#f6ecd8', c1: '#e0cda6', c2: '#c2a678', outline: '#7d6540', shadeC: '#5f4c2a',
@@ -9788,7 +9882,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [88, 106, 32, 11, -16, 0.16]
  });
 
- // pilings — three pier pilings with a rope swag, waterline at the base
+ 
  SVG.pilings = floorStd({
    d: 'M56 54 L88 54 L88 172 L108 172 L108 42 L140 42 L140 172 L160 172 L160 54 L192 54 L192 198 L56 198 Z',
    c0: '#bb9264', c1: '#96703f', c2: '#75552a', outline: '#453114', shadeC: '#33240d',
@@ -9799,10 +9893,10 @@ const FLOOR_SUBJECTS=(function(){
    hl: [76, 70, 20, 10, -24, 0.13]
  });
 
- // pennant — a string of triangular pennant flags (scaffolding bunting)
+ 
  (function () {
    const cols = ['#e2574c', '#f2a03d', '#2aa198', '#7d5fc0', '#57a657'];
-   const top = function (t) { return 58 + 30 * (1 - Math.pow(2 * t - 1, 2)); }; // catenary y at t
+   const top = function (t) { return 58 + 30 * (1 - Math.pow(2 * t - 1, 2)); }; 
    let d = '', extras = '';
    for (let i = 0; i < 5; i++) {
      const t0 = 0.06 + i * 0.176, t1 = t0 + 0.15, tm = (t0 + t1) / 2;
@@ -9822,7 +9916,7 @@ const FLOOR_SUBJECTS=(function(){
    });
  })();
 
- // kelp — kelp fronds rising from a holdfast, one float bulb
+ 
  SVG.kelp = floorStd({
    d: 'M103 212 C91 172 117 150 105 112 C97 85 109 58 120 32 C133 58 145 85 137 112 C125 150 151 172 139 212 Q121 220 103 212 Z',
    c0: '#63cc96', c1: '#37a96c', c2: '#1f7a49', outline: '#0f4d2c', shadeC: '#0a3820',
@@ -9833,9 +9927,9 @@ const FLOOR_SUBJECTS=(function(){
    hl: [108, 84, 20, 11, -24, 0.16]
  });
 
- // ================= TERMINUS =================
- // bench — green park bench: two backrest slats with a real gap, seat slat,
- // read as a torii gate, which is a claimed subject — redrawn slatted)
+ 
+ 
+ 
  SVG.bench = floorStd({
    d: floorRR(58, 50, 124, 17, 7) + ' ' + floorRR(58, 79, 124, 15, 7) + ' ' +
       floorRR(48, 128, 144, 17, 8) + ' ' + floorRR(50, 102, 13, 30, 6) + ' ' + floorRR(177, 102, 13, 30, 6) + ' ' +
@@ -9844,7 +9938,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [84, 56, 30, 9, -24, 0.14]
  });
 
- // hydrant — fire hydrant with side caps and top nut
+ 
  SVG.hydrant = floorStd({
    d: 'M97 86 L97 72 Q97 57 109 55 L109 45 Q109 35 120 35 Q131 35 131 45 L131 55 Q143 57 143 72 L143 86 C155 98 162 113 162 133 L162 187 Q162 201 148 201 L92 201 Q78 201 78 187 L78 133 C78 113 85 98 97 86 Z',
    c0: '#f2705f', c1: '#d63c2e', c2: '#ab2418', outline: '#5f130c', shadeC: '#4a0e08',
@@ -9856,7 +9950,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [102, 92, 22, 11, -24, 0.16]
  });
 
- // awning — striped shop awning with a scalloped edge
+ 
  SVG.awning = floorStd({
    d: 'M46 82 Q120 28 194 82 L194 110 C182 97 170 97 160 110 C148 97 136 97 128 110 C116 97 104 97 96 110 C84 97 72 97 64 110 C54 97 46 97 46 110 Z',
    c0: '#f28b7d', c1: '#e2574c', c2: '#c53a30', outline: '#7d1f16', shadeC: '#5f130c',
@@ -9865,7 +9959,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [88, 58, 30, 10, -24, 0.14]
  });
 
- // signpost — post with two blank direction boards (no words, arrows only)
+ 
  SVG.signpost = floorStd({
    d: 'M114 30 L126 30 L126 50 L184 50 L201 64 L184 78 L126 78 L126 100 L64 100 L47 114 L64 128 L114 128 Z',
    c0: '#66bb6a', c1: '#43a047', c2: '#2e7d32', outline: '#1b4d1e', shadeC: '#123615',
@@ -9875,7 +9969,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [140, 56, 22, 9, -24, 0.15]
  });
 
- // manhole — round iron manhole cover with ring and dot pattern
+ 
  SVG.manhole = floorStd({
    d: floorCirc(120, 120, 84),
    c0: '#aebec6', c1: '#7d99a4', c2: '#546e7a', outline: '#26333a', shadeC: '#1a242a',
@@ -9889,7 +9983,7 @@ const FLOOR_SUBJECTS=(function(){
    hl: [92, 84, 32, 14, -24, 0.16]
  });
 
- // litterbin — slatted street litter bin with a dark top opening
+ 
  SVG.litterbin = floorStd({
    d: 'M76 68 L164 68 L157 194 Q156 208 142 208 L98 208 Q84 208 83 194 Z',
    c0: '#7cc47f', c1: '#4caf50', c2: '#35823a', outline: '#1d5621', shadeC: '#143d17',
@@ -9899,11 +9993,11 @@ const FLOOR_SUBJECTS=(function(){
    hl: [96, 130, 24, 12, -24, 0.14]
  });
 
- // Scripted transform of unique/subjects-batch3.js (helper names renamed
- // to the game's floor-prefixed ones); evaluated strings byte-identical
- // to the canonical art module (equivalence harness in the PR).
-   // ================= BATCH 3 SUBJECTS =================
-   // ---- Market 8-12: orchard & grove ----
+ 
+ 
+ 
+   
+   
    (function () {
      let petals = '';
      for (let i = 0; i < 12; i++) {
@@ -9921,7 +10015,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // wateringcan — L203 Tour Group
+   
    SVG.wateringcan = floorStd({
      d: 'M84 106 L156 106 L150 198 Q149 208 139 208 L101 208 Q91 208 90 198 Z',
      c0: '#7cc47f', c1: '#58b368', c2: '#3c8a4c', outline: '#256b2c', shadeC: '#1d4d24',
@@ -9932,7 +10026,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="30" cy="134" r="3" fill="#7fc4de"/><circle cx="22" cy="148" r="2.6" fill="#7fc4de"/><circle cx="38" cy="150" r="2.6" fill="#7fc4de"/>'
    });
 
-   // flowerpot — L204 Paint Party
+   
    SVG.flowerpot = floorStd({
      d: 'M84 126 L156 126 L148 202 Q147 212 137 212 L103 212 Q93 212 92 202 Z',
      c0: '#e8895a', c1: '#d96c3a', c2: '#b34d20', outline: '#6e2a10', shadeC: '#571f0a',
@@ -9944,7 +10038,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M84 117 L156 117" stroke="#ffb98a" stroke-width="4" opacity="0.6"/>'
    });
 
-   // basket — L205 Chain Lane
+   
    SVG.basket = floorStd({
      d: 'M60 114 L180 114 L168 196 Q166 210 152 210 L88 210 Q74 210 72 196 Z',
      c0: '#e3b96e', c1: '#c99a58', c2: '#a97a3e', outline: '#5f3d12', shadeC: '#5f3d12',
@@ -9957,7 +10051,7 @@ const FLOOR_SUBJECTS=(function(){
      extra: '<path d="M68 114 Q120 52 172 114" stroke="#8a5c22" stroke-width="9" fill="none" stroke-linecap="round"/>'
    });
 
-   // ciderpress — L206 Market Rush (finale)
+   
    SVG.ciderpress = floorStd({
      d: 'M92 146 L148 146 L144 206 Q143 214 135 214 L105 214 Q97 214 96 206 Z',
      c0: '#c99a58', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -9972,7 +10066,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="66" cy="204" r="9" fill="#e23b2a"/><circle cx="176" cy="204" r="9" fill="#f28c28"/>'
    });
 
-   // beehive — L222 Market Morning
+   
    SVG.beehive = floorStd({
      d: 'M62 206 Q56 118 84 82 Q104 56 120 54 Q136 56 156 82 Q184 118 178 206 Z',
      c0: '#f7cd63', c1: '#f2b234', c2: '#d99a1e', outline: '#7a5410', shadeC: '#7a5410',
@@ -9982,7 +10076,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="176" cy="84" r="6" fill="#3a3a42"/><ellipse cx="184" cy="77" rx="6" ry="4" fill="#ffffff" opacity="0.75" transform="rotate(-24 184 77)"/>'
    });
 
-   // scarecrow — L223 Tour Group
+   
    SVG.scarecrow = floorStd({
      d: 'M95 106 L145 106 L153 210 L87 210 Z',
      c0: '#7ea6dd', c1: '#5b84c4', c2: '#3f66a3', outline: '#2c4a78', shadeC: '#223a5e',
@@ -9998,7 +10092,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M94 204 L88 218 M146 204 L152 218" stroke="#f2c14e" stroke-width="5" stroke-linecap="round"/>'
    });
 
-   // gardenfork — L224 Paint Party
+   
    SVG.gardenfork = floorStd({
      d: 'M100 82 Q100 42 120 42 Q140 42 140 82 L127 82 Q127 58 120 58 Q113 58 113 82 Z M113 82 L127 82 L127 176 Q127 184 120 184 Q113 184 113 176 Z',
      c0: '#d9b57e', c1: '#c99a58', c2: '#a97a3e', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -10009,7 +10103,7 @@ const FLOOR_SUBJECTS=(function(){
        '<rect x="136" y="187" width="8" height="36" fill="#b9c6cf" stroke="#46545f" stroke-width="3.5"/>'
    });
 
-   // hoe — L225 Chain Lane
+   
    SVG.hoe = floorStd({
      d: 'M140 26 L156 36 L98 148 L84 140 Z',
      c0: '#d9b57e', c1: '#c99a58', c2: '#a97a3e', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -10017,7 +10111,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="' + floorRR(76, 128, 26, 15, 5) + '" fill="#8296a3" stroke="#46545f" stroke-width="4" stroke-linejoin="round" transform="rotate(48 89 135)"/>'
    });
 
-   // greenhouse — L226 Market Rush (finale)
+   
    SVG.greenhouse = floorStd({
      d: 'M52 210 L52 116 L120 64 L188 116 L188 210 Z',
      c0: '#dff4f7', c1: '#a8d8e8', c2: '#7fb8cc', outline: '#3e6b7a', shadeC: '#3e6b7a', shadeOp: 0.18,
@@ -10038,7 +10132,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M128 44 Q146 30 160 38" stroke="#5f3d12" stroke-width="4" fill="none" stroke-linecap="round"/>'
    });
 
-   // seedpacket — L243 Tour Group
+   
    SVG.seedpacket = floorStd({
      d: floorRR(74, 54, 92, 138, 10),
      c0: '#f2715c', c1: '#e2574c', c2: '#c23b2e', outline: '#8f241a', shadeC: '#701a12',
@@ -10050,8 +10144,8 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="176" cy="196" r="4" fill="#8a5a28"/><circle cx="188" cy="206" r="3.4" fill="#8a5a28"/><circle cx="164" cy="208" r="3.4" fill="#8a5a28"/>'
    });
 
-   // herbs — L244 Paint Party (attempt 2: individual sprigs fanning from
-   // a twine tie, so it reads as a bundle, not a topiary ball)
+   
+   
    SVG.herbs = floorStd({
      d: 'M120 16 Q139 58 129 106 Q120 122 111 106 Q101 58 120 16 Z',
      c0: '#8fd18b', c1: '#69b96a', c2: '#43914a', outline: '#256b2c', shadeC: '#1d4d24',
@@ -10066,7 +10160,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M108 186 Q112 198 106 206 M124 188 Q128 200 122 208" stroke="#b8a67e" stroke-width="4" fill="none" stroke-linecap="round"/>'
    });
 
-   // garlic — L245 Chain Lane
+   
    SVG.garlic = floorStd({
      d: 'M120 58 Q129 82 147 98 Q168 117 161 152 Q154 191 120 197 Q86 191 79 152 Q72 117 93 98 Q111 82 120 58 Z',
      c0: '#fbf7ea', c1: '#f1e8d2', c2: '#d8c9a6', outline: '#9a8a68', shadeC: '#9a8a68', shadeOp: 0.22,
@@ -10084,7 +10178,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 44, 34, 15, -24, 0.16]
    });
 
-   // olivebranch — L262 Market Morning
+   
    SVG.olivebranch = floorStd({
      d: 'M66 176 Q78 82 172 48 Q188 43 186 58 Q178 146 94 186 Q72 194 66 176 Z',
      c0: '#bcd2ae', c1: '#93b57f', c2: '#6d9159', outline: '#476b35', shadeC: '#38542a',
@@ -10095,7 +10189,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="112" cy="140" r="9" fill="#6d9159" stroke="#476b35" stroke-width="4"/>'
    });
 
-   // birdhouse — L263 Tour Group
+   
    SVG.birdhouse = floorStd({
      d: 'M78 94 L162 94 L162 176 Q162 186 152 186 L88 186 Q78 186 78 176 Z',
      c0: '#8fc1ee', c1: '#6db3e8', c2: '#4a8fc9', outline: '#2c5a85', shadeC: '#22486b',
@@ -10107,7 +10201,7 @@ const FLOOR_SUBJECTS=(function(){
        '<rect x="112" y="146" width="16" height="6" rx="3" fill="#5f3d12"/>'
    });
 
-   // plum — L264 Paint Party
+   
    SVG.plum = floorStd({
      d: 'M118 74 Q158 74 163 116 Q167 158 132 176 Q98 192 74 162 Q54 136 68 102 Q82 74 118 74 Z',
      c0: '#9a6bc0', c1: '#74419e', c2: '#4f256e', outline: '#331647', shadeC: '#24103a',
@@ -10118,7 +10212,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [94, 96, 26, 12, -24, 0.22]
    });
 
-   // chestnut — L265 Chain Lane
+   
    SVG.chestnut = floorStd({
      d: floorSmoothClosed([[120, 62], [140, 70], [162, 66], [166, 88], [182, 100], [172, 118], [182, 138], [160, 148], [156, 170], [134, 164], [118, 180], [102, 162], [80, 168], [76, 146], [58, 134], [70, 116], [58, 96], [78, 86], [82, 64], [102, 72]]),
      c0: '#93b57f', c1: '#7ba05b', c2: '#5d8147', outline: '#476b35', shadeC: '#38542a',
@@ -10127,7 +10221,7 @@ const FLOOR_SUBJECTS=(function(){
      extra: '<path d="M120 66 Q124 52 136 46" stroke="#5f3d12" stroke-width="5" fill="none" stroke-linecap="round"/>'
    });
 
-   // wheelbarrow — L266 Market Rush (finale)
+   
    SVG.wheelbarrow = floorStd({
      d: 'M50 116 L190 116 L173 166 Q170 178 158 178 L82 178 Q70 178 67 166 Z',
      c0: '#f2715c', c1: '#e2574c', c2: '#c23b2e', outline: '#8f241a', shadeC: '#701a12',
@@ -10141,7 +10235,7 @@ const FLOOR_SUBJECTS=(function(){
        '<rect x="70" y="178" width="9" height="18" fill="#5f3d12"/><rect x="161" y="178" width="9" height="18" fill="#5f3d12"/>'
    });
 
-   // fig — L282 Market Morning
+   
    SVG.fig = floorStd({
      d: 'M84 92 Q106 74 117 94 Q128 114 118 148 Q108 178 84 178 Q60 178 50 148 Q40 114 50 94 Q62 74 84 92 Z',
      c0: '#8a6bc0', c1: '#64419e', c2: '#422463', outline: '#2a1745', shadeC: '#1d0f33',
@@ -10154,7 +10248,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [70, 108, 18, 10, -24, 0.18]
    });
 
-   // almond — L283 Tour Group
+   
    SVG.almond = floorStd({
      d: 'M120 54 Q148 94 148 138 Q148 180 120 192 Q92 180 92 138 Q92 94 120 54 Z',
      c0: '#e8c48e', c1: '#d9b57e', c2: '#bd9250', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -10176,7 +10270,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M132 198 Q129 208 134 212 Q140 208 137 197 Z" fill="#f5a623" opacity="0.75"/>'
    });
 
-   // ladder — L285 Chain Lane
+   
    SVG.ladder = floorStd({
      d: floorRR(82, 34, 15, 182, 6),
      c0: '#e0b273', c1: '#c98d4b', c2: '#a5713d', outline: '#7a4d1c', shadeC: '#7a4d1c',
@@ -10188,7 +10282,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="' + floorRR(89, 190, 62, 11, 5) + '" fill="#d9b57e" stroke="#7a4d1c" stroke-width="4" stroke-linejoin="round"/>'
    });
 
-   // gnome — L286 Market Rush (finale)
+   
    SVG.gnome = floorStd({
      d: 'M83 130 L157 130 L167 210 L73 210 Z',
      c0: '#7ea6dd', c1: '#4a7ec2', c2: '#35619e', outline: '#274a7a', shadeC: '#1d3a61',
@@ -10202,8 +10296,8 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M84 210 L80 222 L104 222 L102 210 Z M136 210 L138 222 L160 222 L156 210 Z" fill="#5f3d12"/>'
    });
 
-   // ---- Splitworks 8-12: rail & road freight ----
-   // gondola — L207 Split Cars (open freight wagon)
+   
+   
    SVG.gondola = floorStd({
      d: 'M46 114 L194 114 L186 174 Q184 186 172 186 L68 186 Q56 186 54 174 Z',
      c0: '#c96f4a', c1: '#b0502f', c2: '#8a3a20', outline: '#57230f', shadeC: '#401a0a',
@@ -10213,7 +10307,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M30 210 L210 210" stroke="#46545f" stroke-width="6" stroke-linecap="round"/>'
    });
 
-   // switchstand — L208 Locked Split
+   
    SVG.switchstand = floorStd({
      d: floorRR(86, 34, 68, 54, 9),
      c0: '#f2715c', c1: '#e23b2a', c2: '#b02a1c', outline: '#701a12', shadeC: '#571209',
@@ -10247,7 +10341,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="168" cy="156" r="17" fill="#2f3e46" stroke="#121c22" stroke-width="4"/><circle cx="168" cy="156" r="7" fill="#b9c6cf"/>'
    });
 
-   // boxcar — L211 Splitworks Gate (GATE)
+   
    SVG.boxcar = floorStd({
      d: floorRR(36, 64, 168, 106, 6),
      c0: '#bd6a44', c1: '#a34a2e', c2: '#7e3520', outline: '#4d1f10', shadeC: '#3a170b',
@@ -10260,7 +10354,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M196 84 L196 160 M189 92 L203 92 M189 152 L203 152" stroke="#4d1f10" stroke-width="4" opacity="0.6"/>'
    });
 
-   // container — L227 Split Cars
+   
    (function () {
      let ribs = '';
      for (let x = 48; x <= 186; x += 13) ribs += '<path d="M' + x + ' 82 L' + x + ' 170" stroke="#1d4258" stroke-width="4" opacity="0.4"/>';
@@ -10273,7 +10367,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // palletjack — L228 Locked Split
+   
    SVG.palletjack = floorStd({
      d: floorRR(98, 60, 80, 56, 5),
      c0: '#e3b96e', c1: '#c99a58', c2: '#a97a3e', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -10285,7 +10379,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="42" cy="168" r="8" fill="#2f3e46"/><circle cx="94" cy="146" r="9" fill="#2f3e46"/>'
    });
 
-   // cablereel — L229 Split Shift
+   
    SVG.cablereel = floorStd({
      d: floorCirc(120, 120, 76),
      c0: '#e0b273', c1: '#c98d4b', c2: '#a5713d', outline: '#7a4d1c', shadeC: '#7a4d1c',
@@ -10295,7 +10389,7 @@ const FLOOR_SUBJECTS=(function(){
      extra: '<path d="M160 176 Q196 190 204 214" stroke="#3d4f61" stroke-width="9" fill="none" stroke-linecap="round"/>'
    });
 
-   // towtruck — L230 Limo Parade
+   
    SVG.towtruck = floorStd({
      d: 'M32 148 L32 110 Q32 100 42 98 L76 94 L90 70 Q94 62 104 62 L130 62 Q140 62 144 70 L154 94 L196 98 Q206 100 206 110 L206 148 Q206 156 198 156 L40 156 Q32 156 32 148 Z',
      c0: '#f5a85c', c1: '#e8823a', c2: '#c9641f', outline: '#8f4a16', shadeC: '#6e3710',
@@ -10307,7 +10401,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="168" cy="158" r="17" fill="#2f3e46" stroke="#121c22" stroke-width="4"/><circle cx="168" cy="158" r="7" fill="#b9c6cf"/>'
    });
 
-   // turntable — L231 Splitworks Gate (GATE)
+   
    SVG.turntable = floorStd({
      d: floorCirc(120, 122, 80),
      c0: '#9fb2ba', c1: '#8296a3', c2: '#64798a', outline: '#46545f', shadeC: '#37434d',
@@ -10319,7 +10413,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="120" cy="122" r="9" fill="#2f3e46"/>'
    });
 
-   // tanker — L247 Split Cars
+   
    SVG.tanker = floorStd({
      d: floorRR(48, 82, 144, 56, 28),
      c0: '#eef2f4', c1: '#cfd8dc', c2: '#9fb2ba', outline: '#5f7280', shadeC: '#5f7280', shadeOp: 0.25,
@@ -10332,7 +10426,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="78" cy="160" r="15" fill="#2f3e46" stroke="#121c22" stroke-width="4"/><circle cx="124" cy="160" r="15" fill="#2f3e46" stroke="#121c22" stroke-width="4"/><circle cx="202" cy="160" r="15" fill="#2f3e46" stroke="#121c22" stroke-width="4"/>'
    });
 
-   // fueldrum — L248 Locked Split
+   
    SVG.fueldrum = floorStd({
      d: floorRR(82, 50, 76, 144, 11),
      c0: '#5b97bd', c1: '#2c5f9e', c2: '#1f4a7d', outline: '#14304f', shadeC: '#0f2440',
@@ -10343,7 +10437,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M138 158 Q150 172 138 182 Q126 172 138 158 Z" fill="#f5a623" opacity="0.9"/>'
    });
 
-   // steelbeam — L249 Split Shift
+   
    SVG.steelbeam = floorStd({
      d: 'M46 82 L194 82 L194 101 L139 101 L139 139 L194 139 L194 158 L46 158 L46 139 L101 139 L101 101 L46 101 Z',
      c0: '#cf8a52', c1: '#b06a3a', c2: '#8a4f28', outline: '#572f12', shadeC: '#40220c',
@@ -10352,7 +10446,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [80, 92, 30, 10, 0, 0.15]
    });
 
-   // cementpipe — L250 Limo Parade
+   
    SVG.cementpipe = floorStd({
      d: floorCirc(120, 118, 78),
      c0: '#dde1e5', c1: '#c9cdd2', c2: '#a8adb5', outline: '#6e747c', shadeC: '#6e747c', shadeOp: 0.2,
@@ -10363,7 +10457,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 66, 30, 13, -24, 0.16]
    });
 
-   // bufferstop — L251 Splitworks Gate (GATE)
+   
    SVG.bufferstop = floorStd({
      d: 'M62 198 L107 90 L133 90 L178 198 L149 198 L120 126 L91 198 Z',
      c0: '#c9503a', c1: '#b03a2a', c2: '#8a2a1e', outline: '#5f1d12', shadeC: '#47150c',
@@ -10374,7 +10468,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M66 204 L174 204" stroke="#5f3d12" stroke-width="6" opacity="0.8"/>'
    });
 
-   // snowplow — L267 Split Cars
+   
    SVG.snowplow = floorStd({
      d: 'M120 92 L198 172 Q204 188 188 188 L52 188 Q36 188 42 172 Z',
      c0: '#f5a85c', c1: '#e8823a', c2: '#c9641f', outline: '#8f4a16', shadeC: '#6e3710',
@@ -10386,7 +10480,7 @@ const FLOOR_SUBJECTS=(function(){
      extra: '<circle cx="40" cy="196" r="13" fill="#ffffff" opacity="0.9"/><circle cx="66" cy="204" r="10" fill="#ffffff" opacity="0.8"/><circle cx="200" cy="196" r="13" fill="#ffffff" opacity="0.9"/><circle cx="174" cy="204" r="10" fill="#ffffff" opacity="0.8"/>'
    });
 
-   // milestone — L268 Locked Split (blank plaque, no numerals)
+   
    SVG.milestone = floorStd({
      d: 'M86 208 L86 98 Q86 50 120 50 Q154 50 154 98 L154 208 Z',
      c0: '#e8eaec', c1: '#c9cdd2', c2: '#a8adb5', outline: '#6e747c', shadeC: '#6e747c', shadeOp: 0.22,
@@ -10409,7 +10503,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M90 96 L84 168 M150 96 L156 168" stroke="#571209" stroke-width="4" opacity="0.6"/>'
    });
 
-   // streetsweeper — L270 Limo Parade
+   
    SVG.streetsweeper = floorStd({
      d: 'M38 146 L38 102 Q38 92 48 90 L90 86 L106 64 Q110 56 120 56 L146 56 Q156 56 162 64 L176 86 L192 90 Q200 92 200 102 L200 146 Q200 154 192 154 L46 154 Q38 154 38 146 Z',
      c0: '#f7cd63', c1: '#f2b234', c2: '#d99a1e', outline: '#8a5f10', shadeC: '#7a5410',
@@ -10421,7 +10515,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="70" cy="158" r="15" fill="#2f3e46" stroke="#121c22" stroke-width="4"/><circle cx="162" cy="158" r="15" fill="#2f3e46" stroke="#121c22" stroke-width="4"/>'
    });
 
-   // signalbox — L271 Splitworks Gate (GATE)
+   
    SVG.signalbox = floorStd({
      d: floorRR(62, 56, 116, 66, 8),
      c0: '#f4ead2', c1: '#e8dcc0', c2: '#d3c096', outline: '#7a6742', shadeC: '#7a6742', shadeOp: 0.2,
@@ -10433,7 +10527,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M184 122 L214 184 M184 140 L200 140 M190 158 L206 158" stroke="#46545f" stroke-width="5" fill="none"/>'
    });
 
-   // garbagetruck — L287 Split Cars
+   
    SVG.garbagetruck = floorStd({
      d: 'M94 60 L198 60 Q208 60 208 70 L208 154 Q208 164 198 164 L102 164 Q94 164 94 154 Z',
      c0: '#7cc47f', c1: '#4f9e57', c2: '#357a3e', outline: '#2c5f34', shadeC: '#1d4224',
@@ -10445,7 +10539,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="62" cy="168" r="15" fill="#2f3e46" stroke="#121c22" stroke-width="4"/><circle cx="124" cy="168" r="15" fill="#2f3e46" stroke="#121c22" stroke-width="4"/><circle cx="180" cy="168" r="15" fill="#2f3e46" stroke="#121c22" stroke-width="4"/>'
    });
 
-   // barrierarm — L288 Locked Split
+   
    (function () {
      let stripes = '';
      for (let i = 0; i < 4; i++) {
@@ -10465,7 +10559,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // crossbuck — L289 Split Shift
+   
    SVG.crossbuck = floorStd({
      d: 'M62 50 L82 38 L178 130 L158 142 Z',
      c0: '#ffffff', c1: '#f4f4f4', c2: '#d9d9d9', outline: '#5f7280', shadeC: '#5f7280', shadeOp: 0.15,
@@ -10476,7 +10570,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [90, 60, 22, 8, -32, 0.12]
    });
 
-   // loadingdock — L290 Limo Parade
+   
    SVG.loadingdock = floorStd({
      d: floorRR(42, 46, 156, 124, 4),
      c0: '#9fb2ba', c1: '#8296a3', c2: '#64798a', outline: '#46545f', shadeC: '#37434d',
@@ -10490,7 +10584,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="58" cy="60" r="6" fill="#ffd21f" stroke="#8a5f10" stroke-width="3"/>'
    });
 
-   // paver — L291 Splitworks Gate (GATE)
+   
    SVG.paver = floorStd({
      d: 'M50 82 L170 82 L190 108 L190 146 L50 146 Z',
      c0: '#f5a85c', c1: '#e8823a', c2: '#c9641f', outline: '#8f4a16', shadeC: '#6e3710',
@@ -10505,8 +10599,8 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="85" cy="171" r="7" fill="#8296a3"/><circle cx="155" cy="171" r="7" fill="#8296a3"/>'
    });
 
-   // ---- Ferry Pier 8-12: harbor work ----
-   // bollard — L212 Ferry Dock
+   
+   
    SVG.bollard = floorStd({
      d: 'M93 208 L93 130 Q93 113 79 105 Q66 97 70 82 Q74 67 92 65 L148 65 Q166 67 170 82 Q174 97 161 105 Q147 113 147 130 L147 208 Z',
      c0: '#5d7285', c1: '#3d4f61', c2: '#2a3947', outline: '#141f29', shadeC: '#0a1118',
@@ -10515,7 +10609,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M84 108 Q120 92 156 108 M86 124 Q120 110 154 124" stroke="#c99a58" stroke-width="7" fill="none" stroke-linecap="round"/>'
    });
 
-   // foghorn — L213 Mystery Pier
+   
    SVG.foghorn = floorStd({
      d: 'M50 82 L100 102 L100 138 L50 158 Q41 120 50 82 Z',
      c0: '#f2715c', c1: '#d94f3d', c2: '#b02a1c', outline: '#701a12', shadeC: '#571209',
@@ -10525,7 +10619,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M168 84 Q182 102 168 120 M184 72 Q206 102 184 132" stroke="#7fc4de" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.8"/>'
    });
 
-   // ropecoil — L214 Tandem Pier
+   
    SVG.ropecoil = floorStd({
      d: floorCirc(120, 122, 72),
      c0: '#e3b96e', c1: '#c99a58', c2: '#a97a3e', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -10536,7 +10630,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M186 200 L200 214 M200 200 L186 214" stroke="#8a5c22" stroke-width="4" stroke-linecap="round"/>'
    });
 
-   // trawler — L215 Heavy Haul
+   
    SVG.trawler = floorStd({
      d: 'M42 136 L198 136 L184 176 Q181 188 169 188 L71 188 Q59 188 56 176 Z',
      c0: '#4db3a8', c1: '#2e8f86', c2: '#1f6b64', outline: '#17524c', shadeC: '#113d39',
@@ -10548,8 +10642,8 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M52 204 Q72 194 92 204 Q112 214 132 204 Q152 194 172 204 Q186 210 198 204" stroke="#4a90c2" stroke-width="6" fill="none" stroke-linecap="round"/>'
    });
 
-   // lifeboat — L216 Pier Finale (finale) (attempt 3: shallow-keel side
-   // profile, outward-leaning gravity davits, no top bar)
+   
+   
    SVG.lifeboat = floorStd({
      d: 'M42 124 L198 124 Q193 150 170 161 L70 161 Q47 150 42 124 Z',
      c0: '#f5a85c', c1: '#e8823a', c2: '#c9641f', outline: '#8f4a16', shadeC: '#6e3710',
@@ -10561,7 +10655,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M56 196 Q76 186 96 196 Q116 206 136 196 Q156 186 176 196 Q188 201 198 196" stroke="#4a90c2" stroke-width="6" fill="none" stroke-linecap="round"/>'
    });
 
-   // capstan — L232 Ferry Dock
+   
    SVG.capstan = floorStd({
      d: 'M87 68 L153 68 L147 118 Q145 133 153 145 L157 208 L83 208 L87 145 Q95 133 93 118 Z',
      c0: '#bd6a44', c1: '#a34a2e', c2: '#7e3520', outline: '#4d1f10', shadeC: '#3a170b',
@@ -10587,7 +10681,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // oars — L234 Tandem Pier
+   
    SVG.oars = floorStd({
      d: 'M148 24 L163 32 L127 126 L137 180 Q140 199 127 203 Q114 206 110 189 L99 130 Z',
      c0: '#e0b273', c1: '#c98d4b', c2: '#a5713d', outline: '#7a4d1c', shadeC: '#7a4d1c',
@@ -10595,7 +10689,7 @@ const FLOOR_SUBJECTS=(function(){
      extra: '<path d="M104 118 L136 118" stroke="#e23b2a" stroke-width="9" stroke-linecap="round" opacity="0.85"/>'
    });
 
-   // pilotboat — L235 Heavy Haul
+   
    SVG.pilotboat = floorStd({
      d: 'M44 138 L196 138 L182 174 Q179 186 167 186 L73 186 Q61 186 58 174 Z',
      c0: '#5b97bd', c1: '#2c5f9e', c2: '#1f4a7d', outline: '#14304f', shadeC: '#0f2440',
@@ -10607,7 +10701,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M52 202 Q72 192 92 202 Q112 212 132 202 Q152 192 172 202 Q186 208 198 202" stroke="#4a90c2" stroke-width="6" fill="none" stroke-linecap="round"/>'
    });
 
-   // drydock — L236 Pier Finale (finale)
+   
    SVG.drydock = floorStd({
      d: 'M38 58 L82 58 L82 148 L158 148 L158 58 L202 58 L202 210 L38 210 Z',
      c0: '#b9bfc5', c1: '#a8adb5', c2: '#8a9096', outline: '#596066', shadeC: '#596066', shadeOp: 0.22,
@@ -10618,7 +10712,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M38 178 L202 178" stroke="#596066" stroke-width="5" opacity="0.6"/>'
    });
 
-   // propeller — L252 Ferry Dock
+   
    (function () {
      const blade = 'M120 116 Q154 84 148 46 Q146 30 130 37 Q103 50 111 94 Q113 108 120 116 Z';
      let blades = '';
@@ -10631,7 +10725,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // windsock — L253 Mystery Pier
+   
    SVG.windsock = floorStd({
      d: 'M98 64 Q142 54 178 72 Q190 78 185 90 Q180 101 162 103 L102 97 Q91 80 98 64 Z',
      c0: '#f5a85c', c1: '#f28c28', c2: '#dd7506', outline: '#9a5410', shadeC: '#7a4704',
@@ -10641,7 +10735,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M90 66 L64 44 M90 96 L64 116" stroke="#46545f" stroke-width="3.5"/>'
    });
 
-   // gangway — L254 Tandem Pier
+   
    (function () {
      let cleats = '';
      for (let i = 0; i < 5; i++) {
@@ -10659,7 +10753,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // crabtrap — L255 Heavy Haul (a trap cage; distinct from batch 1's `crab`)
+   
    (function () {
      let mesh = '';
      for (let x = 76; x <= 152; x += 19) mesh += '<path d="M' + x + ' 96 L' + x + ' 176" stroke="#2c4638" stroke-width="3.5" opacity="0.7"/>';
@@ -10696,7 +10790,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // winch — L272 Ferry Dock
+   
    SVG.winch = floorStd({
      d: floorRR(74, 94, 92, 58, 11),
      c0: '#c9503a', c1: '#b03a2a', c2: '#8a2a1e', outline: '#5f1d12', shadeC: '#47150c',
@@ -10708,7 +10802,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M178 86 L178 100 M178 86 L192 74" stroke="#46545f" stroke-width="6" stroke-linecap="round"/>'
    });
 
-   // portholes — L273 Mystery Pier
+   
    (function () {
      let bolts = '';
      for (let i = 0; i < 8; i++) {
@@ -10728,7 +10822,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // slipway — L274 Tandem Pier
+   
    SVG.slipway = floorStd({
      d: 'M62 56 L148 56 L198 170 L112 170 Z',
      c0: '#b9bfc5', c1: '#a8adb5', c2: '#8a9096', outline: '#596066', shadeC: '#596066', shadeOp: 0.22,
@@ -10739,7 +10833,7 @@ const FLOOR_SUBJECTS=(function(){
      extra: '<path d="' + floorRR(84, 38, 52, 16, 4) + '" fill="#8a5a28" stroke="#5f3d12" stroke-width="4" stroke-linejoin="round"/>'
    });
 
-   // icecrate — L275 Heavy Haul
+   
    SVG.icecrate = floorStd({
      d: 'M56 120 L184 120 L173 196 Q171 208 159 208 L81 208 Q69 208 67 196 Z',
      c0: '#c99a58', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -10750,7 +10844,7 @@ const FLOOR_SUBJECTS=(function(){
      extra: '<path d="M56 132 Q38 140 46 154 M184 132 Q202 140 194 154" stroke="#5f3d12" stroke-width="6" fill="none" stroke-linecap="round"/>'
    });
 
-   // harborbell — L276 Pier Finale (finale) (the program's only loose bell)
+   
    SVG.harborbell = floorStd({
      d: 'M120 58 Q152 58 156 94 Q158 120 170 138 Q175 147 164 147 L76 147 Q65 147 70 138 Q82 120 84 94 Q88 58 120 58 Z',
      c0: '#f2cd6b', c1: '#d9a441', c2: '#b57f36', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -10772,7 +10866,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [112, 130, 20, 10, -24, 0.16]
    });
 
-   // dryingrack — L293 Mystery Pier
+   
    (function () {
      function fish(x, y, s) {
        return '<path d="M' + x + ' ' + y + ' Q' + (x + 24 * s) + ' ' + (y - 9 * s) + ' ' + (x + 42 * s) + ' ' + y + ' Q' + (x + 24 * s) + ' ' + (y + 10 * s) + ' ' + x + ' ' + y + ' Z" fill="#7fc4de" stroke="#3e6b7a" stroke-width="3.5" stroke-linejoin="round"/>' +
@@ -10792,7 +10886,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // ferryramp — L294 Tandem Pier
+   
    SVG.ferryramp = floorStd({
      d: 'M46 94 L178 94 L194 148 L62 148 Z',
      c0: '#7ea0b8', c1: '#5b84a3', c2: '#42657f', outline: '#2c4a63', shadeC: '#1f3648',
@@ -10806,7 +10900,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="58" cy="96" r="6" fill="#2f3e46"/><circle cx="166" cy="96" r="6" fill="#2f3e46"/>'
    });
 
-   // rowboat — L295 Heavy Haul
+   
    SVG.rowboat = floorStd({
      d: 'M42 114 L198 114 Q192 154 159 165 L81 165 Q48 154 42 114 Z',
      c0: '#5da583', c1: '#2f6b4f', c2: '#1f4d38', outline: '#143527', shadeC: '#0f2a1e',
@@ -10830,8 +10924,8 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="' + floorRR(158, 104, 14, 14, 2) + '" fill="#dff4f7" stroke="#23424c" stroke-width="3"/>'
    });
 
-   // ---- Old Town 7-12: crafts & trades ----
-   // printingpress — L201 Old Town Gate (GATE)
+   
+   
    SVG.printingpress = floorStd({
      d: 'M74 58 L166 58 L166 198 Q166 210 154 210 L86 210 Q74 210 74 198 Z',
      c0: '#4a5a66', c1: '#2f3e46', c2: '#1d2930', outline: '#0d151a', shadeC: '#060b0e',
@@ -10846,8 +10940,8 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M74 176 L44 200 L52 210 L82 190 Z" fill="#5a4632" stroke="#33261a" stroke-width="4" stroke-linejoin="round"/>'
    });
 
-   // shoelast — L217 Lost & Found (attempt 4: the read lives in the
-   // concave waist between the ankle dome and the toe box)
+   
+   
    SVG.shoelast = floorStd({
      d: 'M44 180 L44 130 Q44 108 62 102 Q84 95 94 82 Q102 68 120 70 Q136 72 142 86 Q146 96 138 104 Q132 112 142 118 Q160 128 176 140 Q194 154 192 168 Q190 180 172 180 Z',
      c0: '#e0b273', c1: '#c98d4b', c2: '#a5713d', outline: '#7a4d1c', shadeC: '#7a4d1c',
@@ -10877,7 +10971,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // easel — L219 Scattered Streets
+   
    SVG.easel = floorStd({
      d: floorRR(74, 42, 92, 106, 4),
      c0: '#fbf7ea', c1: '#f7f1de', c2: '#e8dcc0', outline: '#8a6a30', shadeC: '#8a6a30', shadeOp: 0.15,
@@ -10889,7 +10983,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="' + floorRR(106, 30, 28, 13, 4) + '" fill="#8a5a28" stroke="#5f3d12" stroke-width="3.5" stroke-linejoin="round"/>'
    });
 
-   // quill — L220 Bonus Breather
+   
    SVG.quill = floorStd({
      d: 'M86 202 Q72 92 138 40 Q172 14 202 22 Q204 66 172 106 Q136 152 98 174 Q90 190 86 202 Z',
      c0: '#ffffff', c1: '#f7f1de', c2: '#e0d5b8', outline: '#9a8a68', shadeC: '#9a8a68', shadeOp: 0.2,
@@ -10900,7 +10994,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M86 202 L72 182" stroke="#9a8a68" stroke-width="5" stroke-linecap="round"/>'
    });
 
-   // loom — L221 Old Town Gate (GATE)
+   
    (function () {
      let warp = '';
      for (let x = 84; x <= 152; x += 9) warp += '<path d="M' + x + ' 66 L' + x + ' 128" stroke="#f7f1de" stroke-width="3" opacity="0.75"/>';
@@ -10916,7 +11010,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // mannequin — L237 Lost & Found
+   
    SVG.mannequin = floorStd({
      d: 'M120 42 Q147 42 151 68 Q153 87 143 99 Q151 115 149 139 Q147 168 129 179 L111 179 Q93 168 91 139 Q89 115 97 99 Q87 87 89 68 Q93 42 120 42 Z',
      c0: '#efdfba', c1: '#e3d3ae', c2: '#c9b183', outline: '#8a6f3e', shadeC: '#8a6f3e', shadeOp: 0.22,
@@ -10939,7 +11033,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="186" cy="162" r="15" fill="none" stroke="#2f3e46" stroke-width="6"/>'
    });
 
-   // scales — L239 Scattered Streets
+   
    SVG.scales = floorStd({
      d: 'M113 74 L127 74 L131 196 L109 196 Z',
      c0: '#e8c48e', c1: '#d9a441', c2: '#b57f36', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -10952,7 +11046,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M176 178 L190 178 L186 194 L180 194 Z M160 184 L172 184 L169 194 L163 194 Z" fill="#8296a3" stroke="#46545f" stroke-width="3"/>'
    });
 
-   // abacus — L240 Bonus Breather
+   
    (function () {
      let beads = '';
      const rows = [82, 110, 138], cols = [78, 102, 126, 150, 174];
@@ -10971,7 +11065,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // kiln — L241 Old Town Gate (GATE)
+   
    SVG.kiln = floorStd({
      d: 'M82 208 L82 152 Q82 96 102 78 Q110 42 120 38 Q130 42 138 78 Q158 96 158 152 L158 208 Z',
      c0: '#cf7a52', c1: '#b0502f', c2: '#8a3a20', outline: '#57230f', shadeC: '#401a0a',
@@ -10982,7 +11076,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M112 30 Q100 16 112 6 M130 32 Q142 18 130 6" stroke="#c9cdd2" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.75"/>'
    });
 
-   // bellows — L257 Lost & Found
+   
    SVG.bellows = floorStd({
      d: 'M120 34 Q159 82 153 138 Q149 182 120 197 Q91 182 87 138 Q81 82 120 34 Z',
      c0: '#c98d5f', c1: '#a5713d', c2: '#845726', outline: '#5f3a14', shadeC: '#452a0e',
@@ -10993,7 +11087,7 @@ const FLOOR_SUBJECTS=(function(){
        '<circle cx="120" cy="30" r="7" fill="none" stroke="#5f3a14" stroke-width="4.5"/>'
    });
 
-   // potterswheel — L258 Smooth Turns
+   
    SVG.potterswheel = floorStd({
      d: 'M60 146 a60 17 0 1 0 120 0 a60 17 0 1 0 -120 0 Z',
      c0: '#9fb2ba', c1: '#8296a3', c2: '#64798a', outline: '#46545f', shadeC: '#37434d',
@@ -11006,7 +11100,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 140, 26, 8, 0, 0.15]
    });
 
-   // bucket — L259 Scattered Streets
+   
    SVG.bucket = floorStd({
      d: 'M74 82 L166 82 L157 194 Q156 206 144 206 L96 206 Q84 206 83 194 Z',
      c0: '#d9b57e', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -11016,7 +11110,7 @@ const FLOOR_SUBJECTS=(function(){
      extra: '<path d="M76 84 Q120 30 164 84" stroke="#3d4f61" stroke-width="7" fill="none" stroke-linecap="round"/>'
    });
 
-   // soap — L260 Bonus Breather
+   
    SVG.soap = floorStd({
      d: floorRR(62, 148, 116, 42, 11),
      c0: '#a8d8b9', c1: '#7fb98f', c2: '#5da573', outline: '#356b47', shadeC: '#2a5539',
@@ -11040,7 +11134,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M64 208 L176 208" stroke="#3d332a" stroke-width="6" stroke-linecap="round"/>'
    });
 
-   // hideframe — L277 Lost & Found
+   
    (function () {
      let lacing = '';
      for (let i = 0; i < 4; i++) {
@@ -11059,7 +11153,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // trowel — L278 Smooth Turns
+   
    SVG.trowel = floorStd({
      d: 'M62 148 L148 90 Q159 83 167 92 Q175 101 165 111 L92 169 Q79 179 67 168 Q58 159 62 148 Z',
      c0: '#d5dde2', c1: '#b9c6cf', c2: '#93a7b3', outline: '#5f7280', shadeC: '#5f7280', shadeOp: 0.22,
@@ -11071,7 +11165,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M96 158 Q110 146 124 152 Q112 162 98 162 Z" fill="#c9cdd2"/>'
    });
 
-   // chimneys — L279 Scattered Streets
+   
    SVG.chimneys = floorStd({
      d: 'M70 208 L70 106 L170 106 L170 208 Z',
      c0: '#bd6a44', c1: '#a34a2e', c2: '#7e3520', outline: '#4d1f10', shadeC: '#3a170b',
@@ -11083,7 +11177,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M126 44 Q114 28 126 16 Q136 26 128 40" stroke="#c9cdd2" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.7"/>'
    });
 
-   // candledip — L280 Bonus Breather
+   
    (function () {
      let tapers = '';
      for (let i = 0; i < 4; i++) {
@@ -11114,7 +11208,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="' + floorRR(108, 112, 24, 18, 4) + '" fill="#b57f36" stroke="#5f3d12" stroke-width="3.5" stroke-linejoin="round"/>'
    });
 
-   // sundial — L297 Lost & Found (distinct from batch 2's `hourglass`)
+   
    (function () {
      let ticks = '';
      for (let i = 0; i < 7; i++) {
@@ -11132,7 +11226,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // typewriter — L298 Smooth Turns
+   
    (function () {
      let keys = '';
      for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) {
@@ -11151,7 +11245,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // brooms — L299 Scattered Streets
+   
    SVG.brooms = floorStd({
      d: 'M95 118 L145 118 L163 208 L77 208 Z',
      c0: '#f2d492', c1: '#e8c48e', c2: '#c99a58', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -11164,7 +11258,7 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="' + floorRR(92, 112, 56, 13, 5) + '" fill="#b03a2a" stroke="#5f1d12" stroke-width="4" stroke-linejoin="round"/>'
    });
 
-   // bootsign — L300 Bonus Breather (gilded guild sign)
+   
    SVG.bootsign = floorStd({
      d: 'M90 82 L130 82 L130 138 L174 156 Q189 162 185 177 Q182 190 165 190 L90 190 Z',
      c0: '#f2cd6b', c1: '#d9a441', c2: '#b57f36', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -11175,14 +11269,14 @@ const FLOOR_SUBJECTS=(function(){
        '<path d="M66 51 L92 78 M138 51 L132 78" stroke="#2f3e46" stroke-width="4" stroke-dasharray="6 5"/>',
      hl: [104, 100, 24, 11, -24, 0.18]
    });
- // Scripted transform of unique/subjects-batch4.js (helper names renamed
- // to the game's floor-prefixed ones); evaluated strings byte-identical
- // to the canonical art module (equivalence harness in the PR).
- // Batch 4's art module changed two builder defaults for the cuter pass
- // (highlight [92,80,48,24,-24,0.26], shade opacity 0.26) and added a
- // ring helper, so its subjects build through the batch-local floorStd4
- // and floorRingD below, which reproduce those defaults exactly on top
- // of floorStd.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
    function floorStd4(o){
      const q=Object.assign({},o);
      if(q.hl==null)q.hl=[92,80,48,24,-24,0.26];
@@ -11194,8 +11288,8 @@ const FLOOR_SUBJECTS=(function(){
        'M'+(cx-ri)+' '+cy+' a'+ri+' '+ri+' 0 1 1 '+(2*ri)+' 0 a'+ri+' '+ri+' 0 1 1 '+(-2*ri)+' 0 Z';
    }
 
-   // ================= BATCH 4 SUBJECTS (cuter pass) =================
-   // ---- Market 13-17: flower stall ----
+   
+   
    (function () {
      const bloom = (cx, cy, r, fill, out) =>
        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + out + '" stroke-width="4"/>' +
@@ -11214,7 +11308,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // rose — L302 Tour Group (one plump rose, spiral heart)
+   
    SVG.rose = floorStd4({
      d: floorSmoothClosed([[120, 34], [152, 46], [164, 76], [152, 106], [120, 114], [88, 106], [76, 76], [88, 46]]),
      c0: '#fb8fa8', c1: '#f26d8d', c2: '#d14e6e', outline: '#8e2440', shadeC: '#7c1d36',
@@ -11225,7 +11319,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [102, 62, 26, 13, -24, 0.3]
    });
 
-   // tulips — L303 Paint Party (three chubby tulip cups)
+   
    (function () {
      const tulip = (cx, cy, s, fill, out) =>
        '<path d="M' + (cx - 20 * s) + ' ' + cy + ' Q' + (cx - 20 * s) + ' ' + (cy + 34 * s) + ' ' + cx + ' ' + (cy + 36 * s) +
@@ -11242,7 +11336,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // daisy — L304 Chain Lane (round friendly daisy)
+   
    (function () {
      let petals = '';
      for (let i = 0; i < 10; i++) {
@@ -11259,7 +11353,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // flowercart — L305 Market Rush finale (tiered cart heaped with blooms)
+   
    (function () {
      const bloom = (cx, cy, r, fill, out) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + out + '" stroke-width="3.5"/>';
      SVG.flowercart = floorStd4({
@@ -11278,7 +11372,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // wreath — L321 Market Morning (plump leafy ring with bow)
+   
    (function () {
      let leaves = '';
      for (let i = 0; i < 12; i++) {
@@ -11296,7 +11390,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // lavender — L322 Tour Group (tied bunch of purple spikes)
+   
    (function () {
      let spikes = '';
      const xs = [84, 102, 120, 138, 156];
@@ -11319,7 +11413,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // daffodil — L323 Paint Party (plump trumpet bloom)
+   
    (function () {
      let petals = '';
      for (let i = 0; i < 6; i++) {
@@ -11338,7 +11432,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // violetpot — L324 Chain Lane (small pot, round violet blooms)
+   
    (function () {
      const bloom = (cx, cy, r) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#8a68c8" stroke="#5f3d96" stroke-width="3.5"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.32) + '" fill="#ffd166"/>';
      const leaf = (cx, cy, a) => '<ellipse cx="' + cx + '" cy="' + cy + '" rx="15" ry="10" transform="rotate(' + a + ' ' + cx + ' ' + cy + ')" fill="#4f9e57" stroke="#256b2c" stroke-width="3.5"/>';
@@ -11368,7 +11462,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // lily — L341 Market Morning (soft six-tepal lily)
+   
    (function () {
      let tepals = '';
      for (let i = 0; i < 6; i++) {
@@ -11387,7 +11481,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // iris — L342 Tour Group (plump purple iris)
+   
    (function () {
      const std3 = (cx, cy, s, fill, out) =>
        '<path d="M' + cx + ' ' + (cy - 34 * s) + ' Q' + (cx + 16 * s) + ' ' + (cy - 6 * s) + ' ' + cx + ' ' + (cy + 14 * s) +
@@ -11404,7 +11498,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // poppy — L343 Paint Party (plump red petals, dark heart)
+   
    SVG.poppy = floorStd4({
      d: floorSmoothClosed([[120, 48], [156, 60], [168, 92], [152, 122], [120, 130], [88, 122], [72, 92], [84, 60]]),
      c0: '#ff7a66', c1: '#f4533f', c2: '#d63a28', outline: '#8f1f16', shadeC: '#701812',
@@ -11416,7 +11510,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [98, 68, 24, 12, -24, 0.28]
    });
 
-   // fern — L344 Chain Lane (arching plump fronds)
+   
    (function () {
      const frond = (rot, len, fill) => {
        let leaflets = '';
@@ -11435,7 +11529,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // orchidpot — L345 Market Rush finale (pot with arching orchid stem)
+   
    (function () {
      const bloom = (cx, cy, r, fill, out) =>
        '<g><ellipse cx="' + cx + '" cy="' + (cy - r) + '" rx="' + (r * 0.62) + '" ry="' + r + '" fill="' + fill + '" stroke="' + out + '" stroke-width="3.2"/>' +
@@ -11457,7 +11551,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // garland — L361 Market Morning (plump swag with blooms)
+   
    (function () {
      const bloom = (cx, cy, r, fill, out) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + out + '" stroke-width="3.2"/>';
      SVG.garland = floorStd4({
@@ -11473,7 +11567,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // ribbonspool — L362 Tour Group (chubby spool with a curl of ribbon)
+   
    SVG.ribbonspool = floorStd4({
      d: 'M84 78 L156 78 L156 162 L84 162 Z',
      c0: '#fb8fa8', c1: '#f26d8d', c2: '#d14e6e', outline: '#8e2440', shadeC: '#7c1d36',
@@ -11485,7 +11579,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [102, 96, 22, 12, -24, 0.3]
    });
 
-   // seedlingtray — L363 Paint Party (tray of six sprouts)
+   
    (function () {
      let sprouts = '';
      [86, 120, 154].forEach(x => {
@@ -11518,7 +11612,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [102, 140, 20, 13, -24, 0.3]
    });
 
-   // vase — L365 Market Rush finale (tall plump vase, three blooms)
+   
    (function () {
      const bloom = (cx, cy, r, fill, out) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + out + '" stroke-width="3.5"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.4) + '" fill="' + out + '" opacity="0.35"/>';
      SVG.vase = floorStd4({
@@ -11532,7 +11626,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // blossom — L381 Market Morning (cherry branch, one big bloom)
+   
    (function () {
      const bloom = (cx, cy, r, fill, out) => {
        let p = '';
@@ -11553,7 +11647,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // wateringjug — L382 Tour Group (open pitcher jug, no spout-and-rose)
+   
    SVG.wateringjug = floorStd4({
      d: floorSmoothClosed([[84, 92], [148, 92], [160, 130], [154, 192], [138, 208], [94, 208], [78, 192], [74, 130]]),
      c0: '#f2b8c6', c1: '#e88ca4', c2: '#d16a88', outline: '#96405e', shadeC: '#701f3d',
@@ -11563,7 +11657,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [96, 130, 20, 14, -24, 0.3]
    });
 
-   // corsage — L383 Paint Party (little pinned cluster with ribbon tails)
+   
    (function () {
      const bloom = (cx, cy, r, fill, out) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + out + '" stroke-width="3.5"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.4) + '" fill="' + out + '" opacity="0.35"/>';
      SVG.corsage = floorStd4({
@@ -11577,8 +11671,8 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // driedflowers — L384 Chain Lane (hanging bunch, heads down; attempt 3:
-   // fan stems drawn from the tie band straight to each head)
+   
+   
    (function () {
      const head = (cx, cy, r, fill, out) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + out + '" stroke-width="3.2"/>' +
        '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.38) + '" fill="' + out + '" opacity="0.35"/>';
@@ -11597,7 +11691,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // petalbasket — L385 Market Rush finale (shallow wide basket of petals)
+   
    (function () {
      let petals = '';
      const cols = [['#f78fb0', 78, 108], ['#ffb3c8', 106, 98], ['#f26d8d', 134, 100], ['#ffd3e2', 160, 108], ['#f5c6e0', 94, 116], ['#fb8fa8', 122, 112], ['#ffb3c8', 148, 118]];
@@ -11612,8 +11706,8 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // ---- Splitworks 13-17: vehicle parts ----
-   // engineblock — L306 Split Cars (chunky plump block, four cylinder bumps)
+   
+   
    (function () {
      let bumps = '';
      [78, 109, 140, 171].forEach(x => { bumps += '<circle cx="' + x + '" cy="66" r="15" fill="#96a9b5" stroke="#46545f" stroke-width="4"/><circle cx="' + x + '" cy="66" r="6.5" fill="#5a6d7a"/>'; });
@@ -11630,7 +11724,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // sparkplug — L307 Locked Split (plump ribbed plug)
+   
    SVG.sparkplug = floorStd4({
      d: 'M104 84 L136 84 L140 140 L100 140 Z',
      c0: '#fdfdff', c1: '#eef1f4', c2: '#ccd4da', outline: '#7d8891', shadeC: '#7d8891',
@@ -11643,7 +11737,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [110, 96, 12, 16, -24, 0.3]
    });
 
-   // fanbelt — L308 Split Shift (plump rubber belt loop with a pulley)
+   
    SVG.fanbelt = floorStd4({
      d: floorRingD(120, 116, 76, 52),
      c0: '#5a5a64', c1: '#43434c', c2: '#2e2e35', outline: '#17171c', shadeC: '#0c0c10',
@@ -11654,7 +11748,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [88, 66, 30, 12, -30, 0.22]
    });
 
-   // carhorn — L309 Limo Parade (round red trumpet horn)
+   
    SVG.carhorn = floorStd4({
      d: 'M96 84 L96 156 L176 196 Q196 204 196 184 L196 56 Q196 36 176 44 Z',
      c0: '#ff8a75', c1: '#f26d5c', c2: '#d14a38', outline: '#8f2718', shadeC: '#701c10',
@@ -11665,7 +11759,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [130, 76, 30, 16, -24, 0.26]
    });
 
-   // differential — L310 Splitworks Gate (plump pumpkin housing, axle stubs)
+   
    SVG.differential = floorStd4({
      d: floorCirc(120, 122, 52),
      c0: '#aebfcc', c1: '#8296a3', c2: '#5f7684', outline: '#37474f', shadeC: '#26343c',
@@ -11677,7 +11771,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [98, 92, 24, 13, -24, 0.28]
    });
 
-   // radiator — L326 Split Cars (rounded core, friendly cap)
+   
    SVG.radiator = floorStd4({
      d: floorRR(56, 66, 128, 128, 20),
      c0: '#c3d3dd', c1: '#a8bcc9', c2: '#8296a3', outline: '#46545f', shadeC: '#37474f',
@@ -11689,7 +11783,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [84, 88, 30, 14, -24, 0.28]
    });
 
-   // sidemirror — L327 Locked Split (plump mirror on a friendly arm)
+   
    SVG.sidemirror = floorStd4({
      d: floorRR(78, 62, 118, 96, 30),
      c0: '#7fc4de', c1: '#57a8c4', c2: '#3d84a3', outline: '#1d4d63', shadeC: '#14384a',
@@ -11700,7 +11794,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [106, 84, 30, 13, -24, 0.3]
    });
 
-   // wiperblade — L328 Split Shift (curved blade, diagonal)
+   
    SVG.wiperblade = floorStd4({
      d: 'M44 178 Q110 96 196 66 Q206 62 208 72 Q209 81 200 86 Q122 122 62 192 Q54 200 47 193 Q41 187 44 178 Z',
      c0: '#5a5a64', c1: '#43434c', c2: '#2e2e35', outline: '#17171c', shadeC: '#0c0c10',
@@ -11712,7 +11806,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [120, 96, 34, 10, -38, 0.2]
    });
 
-   // muffler — L329 Limo Parade (plump oval canister)
+   
    SVG.muffler = floorStd4({
      d: floorSmoothClosed([[72, 88], [168, 88], [188, 120], [168, 152], [72, 152], [52, 120]]),
      c0: '#c3d3dd', c1: '#a8bcc9', c2: '#7d97a8', outline: '#46545f', shadeC: '#37474f',
@@ -11723,7 +11817,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [96, 102, 34, 13, -24, 0.28]
    });
 
-   // axle — L330 Splitworks Gate (bar with two hub discs)
+   
    SVG.axle = floorStd4({
      d: floorRR(30, 104, 180, 30, 15),
      c0: '#aebfcc', c1: '#8296a3', c2: '#5f7684', outline: '#37474f', shadeC: '#26343c',
@@ -11734,7 +11828,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [84, 110, 30, 8, 0, 0.24]
    });
 
-   // headlight — L346 Split Cars (big round friendly lamp)
+   
    SVG.headlight = floorStd4({
      d: floorCirc(120, 120, 74),
      c0: '#d9dee3', c1: '#b9c2c9', c2: '#96a0a8', outline: '#5f6a72', shadeC: '#4a545c',
@@ -11747,7 +11841,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 84, 30, 15, -24, 0.3]
    });
 
-   // oilfilter — L347 Locked Split (squat ribbed canister)
+   
    SVG.oilfilter = floorStd4({
      d: floorRR(76, 84, 88, 108, 20),
      c0: '#7ea6dd', c1: '#5b84c4', c2: '#3f66a3', outline: '#2c4a78', shadeC: '#223a5e',
@@ -11758,7 +11852,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [96, 100, 20, 14, -24, 0.28]
    });
 
-   // airfilter — L348 Split Shift (round chrome air cleaner)
+   
    SVG.airfilter = floorStd4({
      d: floorCirc(120, 122, 72),
      c0: '#d9dee3', c1: '#b9c2c9', c2: '#8f9aa3', outline: '#5f6a72', shadeC: '#4a545c',
@@ -11769,7 +11863,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [90, 84, 32, 15, -24, 0.3]
    });
 
-   // fuelcan — L349 Limo Parade (flat jerry can, X-stamped face)
+   
    SVG.fuelcan = floorStd4({
      d: floorRR(66, 62, 108, 132, 18),
      c0: '#e8736a', c1: '#d9534a', c2: '#b03a32', outline: '#701f1a', shadeC: '#571712',
@@ -11781,7 +11875,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 88, 24, 14, -24, 0.26]
    });
 
-   // alloywheel — L350 Splitworks Gate (bare five-spoke rim in a plump tire)
+   
    (function () {
      let spokes = '';
      for (let i = 0; i < 5; i++) {
@@ -11801,7 +11895,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // carseat — L366 Split Cars (plump bucket seat)
+   
    SVG.carseat = floorStd4({
      d: 'M84 40 Q84 30 96 30 L136 30 Q150 30 150 44 L150 118 Q150 128 158 134 L176 148 Q186 156 180 168 L174 182 Q170 192 158 192 L92 192 Q78 192 78 178 L78 128 Q78 118 80 108 Z',
      c0: '#c39bd3', c1: '#a678bd', c2: '#855a9e', outline: '#54386b', shadeC: '#3e2850',
@@ -11812,7 +11906,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [98, 56, 22, 13, -24, 0.26]
    });
 
-   // jackstand — L367 Locked Split (static A-frame stand)
+   
    SVG.jackstand = floorStd4({
      d: 'M92 96 L148 96 L168 200 L72 200 Z',
      c0: '#f28c28', c1: '#e8762a', c2: '#c85a14', outline: '#7a3c08', shadeC: '#5f2d05',
@@ -11825,7 +11919,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [102, 116, 18, 13, -24, 0.26]
    });
 
-   // creeper — L368 Split Shift (long plump board on casters)
+   
    SVG.creeper = floorStd4({
      d: floorRR(46, 84, 148, 66, 32),
      c0: '#e8736a', c1: '#d9534a', c2: '#b03a32', outline: '#701f1a', shadeC: '#571712',
@@ -11836,7 +11930,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [80, 98, 34, 12, -10, 0.24]
    });
 
-   // towstrap — L369 Limo Parade (coiled flat webbing, two hooks)
+   
    SVG.towstrap = floorStd4({
      d: floorRingD(108, 112, 60, 33),
      c0: '#ffb03a', c1: '#f59c1e', c2: '#d97f0a', outline: '#8f5410', shadeC: '#7a4508',
@@ -11846,7 +11940,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [80, 72, 26, 12, -30, 0.26]
    });
 
-   // brakedisc — L370 Splitworks Gate (big drilled disc, red caliper)
+   
    (function () {
      let holes = '';
      for (let i = 0; i < 8; i++) {
@@ -11864,7 +11958,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // grille — L386 Split Cars (chrome-bar grille, round badge)
+   
    SVG.grille = floorStd4({
      d: floorRR(48, 70, 144, 100, 34),
      c0: '#d9dee3', c1: '#b9c2c9', c2: '#8f9aa3', outline: '#5f6a72', shadeC: '#4a545c',
@@ -11874,7 +11968,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [80, 86, 34, 12, -24, 0.28]
    });
 
-   // jumpercables — L387 Locked Split (two tidy coils, clamp on each)
+   
    (function () {
      const clamp = (x, y, rot, fill, out) =>
        '<g transform="rotate(' + rot + ' ' + x + ' ' + y + ')"><path d="M' + x + ' ' + y + ' L' + (x + 36) + ' ' + (y - 9) + ' L' + (x + 40) + ' ' + (y + 3) + ' L' + (x + 6) + ' ' + (y + 11) + ' Z" fill="' + fill + '" stroke="' + out + '" stroke-width="3.5" stroke-linejoin="round"/>' +
@@ -11900,7 +11994,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [108, 100, 12, 18, -24, 0.28]
    });
 
-   // exhaustpipe — L389 Limo Parade (plump bent pipe, flared tip)
+   
    SVG.exhaustpipe = floorStd4({
      d: 'M36 84 Q34 62 56 60 L120 60 Q146 60 152 84 L162 128 Q166 148 184 146 L196 145 Q210 144 209 158 L208 172 Q207 184 193 183 L172 182 Q138 180 132 148 L124 104 Q122 92 110 92 L58 92 Q38 92 36 84 Z',
      c0: '#c3d3dd', c1: '#a8bcc9', c2: '#7d97a8', outline: '#46545f', shadeC: '#37474f',
@@ -11910,7 +12004,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [70, 68, 26, 9, -10, 0.28]
    });
 
-   // driveshaft — L390 Splitworks Gate (long shaft, two yoke crosses)
+   
    (function () {
      const yoke = (cx, cy) =>
        '<circle cx="' + cx + '" cy="' + cy + '" r="17" fill="#96a9b5" stroke="#46545f" stroke-width="4.5"/>' +
@@ -11925,8 +12019,8 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // ---- Ferry Pier 13-17: sailing & navigation ----
-   // sextant — L311 Ferry Dock (brass sector, plump arc)
+   
+   
    (function () {
      let ticks = '';
      for (let i = 0; i <= 6; i++) {
@@ -11946,7 +12040,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // barometer — L312 Mystery Pier (round dial on a shaped wall plate)
+   
    SVG.barometer = floorStd4({
      d: floorSmoothClosed([[120, 26], [158, 40], [172, 78], [160, 122], [136, 152], [128, 196], [112, 196], [104, 152], [80, 122], [68, 78], [82, 40]]),
      c0: '#a5713d', c1: '#8a5a28', c2: '#6e4520', outline: '#4a2f0c', shadeC: '#33200c',
@@ -11960,7 +12054,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [96, 60, 24, 13, -24, 0.24]
    });
 
-   // cleat — L313 Tandem Pier (horned cleat with a rope wrap)
+   
    SVG.cleat = floorStd4({
      d: 'M52 92 Q46 76 62 74 L104 74 L104 62 L136 62 L136 74 L178 74 Q194 76 188 92 Q184 104 168 102 L138 98 L138 118 L102 118 L102 98 L72 102 Q56 104 52 92 Z',
      c0: '#c3d3dd', c1: '#a8bcc9', c2: '#7d97a8', outline: '#46545f', shadeC: '#37474f',
@@ -11969,7 +12063,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [88, 80, 30, 10, -24, 0.28]
    });
 
-   // shackle — L314 Heavy Haul (plump D-shackle with pin)
+   
    SVG.shackle = floorStd4({
      d: 'M78 66 L162 66 L162 128 Q162 176 120 176 Q78 176 78 128 Z',
      c0: '#aebfcc', c1: '#8296a3', c2: '#5f7684', outline: '#37474f', shadeC: '#26343c',
@@ -11980,7 +12074,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [94, 96, 18, 14, -24, 0.26]
    });
 
-   // spinnaker — L315 Pier Finale (plump balloon sail)
+   
    SVG.spinnaker = floorStd4({
      d: floorSmoothClosed([[120, 34], [168, 58], [184, 108], [158, 138], [120, 128], [82, 138], [56, 108], [72, 58]]),
      c0: '#ff9d5c', c1: '#f28c28', c2: '#d96f14', outline: '#8f4a0c', shadeC: '#7a3c08',
@@ -11991,7 +12085,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [94, 62, 30, 15, -24, 0.3]
    });
 
-   // mainsail — L331 Ferry Dock (bellied triangle on mast and boom)
+   
    SVG.mainsail = floorStd4({
      d: 'M96 34 Q150 84 148 168 L96 168 Z',
      c0: '#fdfdff', c1: '#eef3f6', c2: '#d3dde3', outline: '#7d97a8', shadeC: '#7d97a8',
@@ -12003,7 +12097,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [106, 70, 16, 22, -18, 0.24]
    });
 
-   // boathook — L332 Mystery Pier (long pole, brass hook)
+   
    SVG.boathook = floorStd4({
      d: 'M96 210 L128 66 Q131 54 142 56 L148 57 Q158 59 155 69 L128 208 Q126 218 116 219 L108 219 Q98 219 96 210 Z',
      c0: '#c99a58', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -12011,7 +12105,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [110, 120, 10, 34, -12, 0.24]
    });
 
-   // tiller — L333 Tandem Pier (sweeping wooden arm, rudder head)
+   
    SVG.tiller = floorStd4({
      d: 'M30 148 Q100 92 168 84 L186 82 Q198 81 197 93 L196 102 Q195 112 184 113 L172 114 Q110 122 52 172 Q42 180 34 171 L29 164 Q24 156 30 148 Z',
      c0: '#c98d5f', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -12020,7 +12114,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [80, 118, 30, 9, -18, 0.26]
    });
 
-   // sailbag — L334 Heavy Haul (plump drawstring duffel)
+   
    SVG.sailbag = floorStd4({
      d: floorSmoothClosed([[88, 84], [152, 84], [168, 128], [160, 188], [136, 206], [104, 206], [80, 188], [72, 128]]),
      c0: '#fdf3d8', c1: '#f2e3c2', c2: '#ddc491', outline: '#a8895a', shadeC: '#a8895a',
@@ -12032,7 +12126,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [100, 110, 26, 14, -24, 0.26]
    });
 
-   // rudder — L335 Pier Finale (plump blade under a transom block)
+   
    SVG.rudder = floorStd4({
      d: 'M92 84 L140 84 L148 168 Q150 196 124 202 L112 202 Q88 200 88 172 Z',
      c0: '#e8736a', c1: '#d9534a', c2: '#b03a32', outline: '#701f1a', shadeC: '#571712',
@@ -12044,7 +12138,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [102, 108, 18, 14, -24, 0.26]
    });
 
-   // jibsail — L351 Ferry Dock (small fore triangle, curved foot)
+   
    SVG.jibsail = floorStd4({
      d: 'M84 36 Q140 110 152 176 L84 176 Z',
      c0: '#ffe3ee', c1: '#ffd3e2', c2: '#f7a8c4', outline: '#c25e7e', shadeC: '#c25e7e',
@@ -12056,7 +12150,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [98, 80, 13, 24, -20, 0.26]
    });
 
-   // bosunchair — L352 Mystery Pier (seat board on a rope bridle)
+   
    SVG.bosunchair = floorStd4({
      d: floorRR(66, 150, 108, 22, 10),
      c0: '#c99a58', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -12067,7 +12161,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 156, 26, 7, 0, 0.22]
    });
 
-   // marlinspike — L353 Tandem Pier (tapered spike with a rope knot)
+   
    SVG.marlinspike = floorStd4({
      d: 'M84 196 Q78 204 88 206 Q104 208 112 196 L168 84 Q176 66 162 58 Q148 50 138 66 L84 196 Z',
      c0: '#c3d3dd', c1: '#a8bcc9', c2: '#7d97a8', outline: '#46545f', shadeC: '#37474f',
@@ -12077,7 +12171,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [120, 110, 10, 30, -38, 0.26]
    });
 
-   // sailcloth — L354 Heavy Haul (rolled bolt standing, loose flap)
+   
    SVG.sailcloth = floorStd4({
      d: 'M82 60 Q82 34 120 34 Q158 34 158 60 L158 196 Q158 212 142 212 L98 212 Q82 212 82 196 Z',
      c0: '#fdf3d8', c1: '#f2e3c2', c2: '#ddc491', outline: '#a8895a', shadeC: '#a8895a',
@@ -12088,8 +12182,8 @@ const FLOOR_SUBJECTS=(function(){
      hl: [100, 96, 18, 22, -24, 0.26]
    });
 
-   // keel — L355 Pier Finale (attempt 3: curved hull crescent over the
-   // fin and bulb — the hull curve is what makes it read as a keel)
+   
+   
    SVG.keel = floorStd4({
      d: 'M84 108 L108 108 L114 172 L76 172 Z',
      c0: '#e8736a', c1: '#d9534a', c2: '#b03a32', outline: '#701f1a', shadeC: '#571712',
@@ -12099,7 +12193,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [88, 122, 9, 22, -6, 0.22]
    });
 
-   // mast — L371 Ferry Dock (tall spar, boom and spreaders)
+   
    SVG.mast = floorStd4({
      d: 'M112 22 L128 22 L126 196 L114 196 Z',
      c0: '#c98d5f', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -12110,7 +12204,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [116, 60, 5, 26, 0, 0.24]
    });
 
-   // charttube — L372 Mystery Pier (leather tube, chart peeking out)
+   
    SVG.charttube = floorStd4({
      d: 'M84 208 L140 52 Q144 40 156 44 L168 48 Q180 52 176 64 L124 210 Q120 220 110 218 L96 216 Q84 218 84 208 Z',
      c0: '#b07a45', c1: '#96622f', c2: '#754a1e', outline: '#4a2f0c', shadeC: '#33200c',
@@ -12122,7 +12216,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [110, 100, 12, 30, -18, 0.24]
    });
 
-   // dividers — L373 Tandem Pier (hinged pair of legs)
+   
    SVG.dividers = floorStd4({
      d: 'M112 58 L126 58 L132 196 Q133 206 126 206 Q120 206 118 198 Z',
      c0: '#f2cd6b', c1: '#d9a441', c2: '#b57f36', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -12133,8 +12227,8 @@ const FLOOR_SUBJECTS=(function(){
      hl: [116, 100, 7, 26, -8, 0.26]
    });
 
-   // logline — L374 Heavy Haul (attempt 2: open double-bend knotted line,
-   // wooden chip hanging from the lower end)
+   
+   
    (function () {
      let knots = '';
      [[52, 66], [88, 52], [126, 54], [156, 74], [150, 104], [118, 122], [88, 124]].forEach(p => {
@@ -12150,7 +12244,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // binnacle — L375 Pier Finale (plump pedestal, compass glass on top)
+   
    SVG.binnacle = floorStd4({
      d: 'M86 108 L154 108 L162 200 Q163 212 150 212 L90 212 Q77 212 78 200 Z',
      c0: '#b07a45', c1: '#96622f', c2: '#754a1e', outline: '#4a2f0c', shadeC: '#33200c',
@@ -12163,7 +12257,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [100, 130, 22, 14, -24, 0.26]
    });
 
-   // binoculars — L391 Ferry Dock (two plump barrels)
+   
    (function () {
      const barrel = (x) =>
        '<path d="M' + x + ' 84 L' + (x + 44) + ' 84 L' + (x + 40) + ' 168 Q' + (x + 38) + ' 182 ' + (x + 22) + ' 182 Q' + (x + 4) + ' 182 ' + (x + 2) + ' 168 Z" fill="url(#base)" stroke="#37474f" stroke-width="5" stroke-linejoin="round"/>' +
@@ -12190,7 +12284,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [110, 90, 10, 20, -24, 0.26]
    });
 
-   // telltales — L393 Tandem Pier (shroud line with fluttering ribbons)
+   
    (function () {
      const ribbon = (x, y, rot, fill) =>
        '<path d="M0 0 Q16 -7 30 0 Q16 9 0 4 Z" transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')" fill="' + fill + '" stroke="#8e2440" stroke-width="0"/>';
@@ -12202,7 +12296,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // burgee — L394 Heavy Haul (one triangular burgee on a staff)
+   
    SVG.burgee = floorStd4({
      d: 'M84 44 L188 76 L84 112 Z',
      c0: '#ff8a75', c1: '#f26d5c', c2: '#d14a38', outline: '#8f2718', shadeC: '#701c10',
@@ -12213,7 +12307,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [104, 60, 22, 10, -14, 0.26]
    });
 
-   // racingmark — L395 Pier Finale (conical mark with a topmark ball)
+   
    SVG.racingmark = floorStd4({
      d: 'M84 108 L156 108 L138 196 Q120 208 102 196 Z',
      c0: '#ffb03a', c1: '#f59c1e', c2: '#d97f0a', outline: '#8f5410', shadeC: '#7a4508',
@@ -12225,8 +12319,8 @@ const FLOOR_SUBJECTS=(function(){
    });
 
 
-   // ---- Old Town 13-17: kitchen & hearth ----
-   // kettle — L316 Lost & Found (squat stovetop kettle, whistle cap)
+   
+   
    SVG.kettle = floorStd4({
      d: floorSmoothClosed([[76, 116], [92, 92], [148, 92], [164, 116], [160, 176], [140, 196], [100, 196], [80, 176]]),
      c0: '#c3d3dd', c1: '#a8bcc9', c2: '#7d97a8', outline: '#46545f', shadeC: '#37474f',
@@ -12240,7 +12334,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [96, 116, 24, 14, -24, 0.3]
    });
 
-   // clothesiron — L317 Smooth Turns (plump vintage iron)
+   
    SVG.clothesiron = floorStd4({
      d: 'M52 168 Q50 140 78 128 L150 104 Q178 96 186 122 Q192 142 178 156 Q160 172 120 174 L72 176 Q54 176 52 168 Z',
      c0: '#aebfcc', c1: '#8296a3', c2: '#5f7684', outline: '#37474f', shadeC: '#26343c',
@@ -12252,7 +12346,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [88, 128, 28, 11, -18, 0.28]
    });
 
-   // washboard — L318 Scattered Streets (ribbed board in a frame)
+   
    (function () {
      let ribs = '';
      for (let i = 0; i < 6; i++) {
@@ -12269,7 +12363,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // mortar — L319 Bonus Breather (thick bowl, leaning pestle)
+   
    SVG.mortar = floorStd4({
      d: 'M62 108 L178 108 Q176 168 146 188 Q120 202 94 188 Q64 168 62 108 Z',
      c0: '#b9c2c9', c1: '#96a0a8', c2: '#78838c', outline: '#4a545c', shadeC: '#394147',
@@ -12280,7 +12374,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 128, 26, 13, -24, 0.28]
    });
 
-   // dutchoven — L320 Old Town Gate (black iron pot on little feet)
+   
    SVG.dutchoven = floorStd4({
      d: 'M64 116 L176 116 L170 182 Q168 198 152 198 L88 198 Q72 198 70 182 Z',
      c0: '#5a5a64', c1: '#43434c', c2: '#2e2e35', outline: '#141418', shadeC: '#0a0a0d',
@@ -12293,7 +12387,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [90, 126, 28, 13, -24, 0.24]
    });
 
-   // butterchurn — L336 Lost & Found (staved churn, dasher pole)
+   
    SVG.butterchurn = floorStd4({
      d: 'M84 96 L156 96 L166 196 Q167 208 154 208 L86 208 Q73 208 74 196 Z',
      c0: '#c98d5f', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -12305,7 +12399,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [98, 116, 20, 16, -24, 0.24]
    });
 
-   // ladle — L337 Smooth Turns (round cup, long handle)
+   
    SVG.ladle = floorStd4({
      d: floorCirc(88, 156, 40),
      c0: '#c3d3dd', c1: '#a8bcc9', c2: '#7d97a8', outline: '#46545f', shadeC: '#37474f',
@@ -12315,7 +12409,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [74, 138, 18, 12, -30, 0.3]
    });
 
-   // colander — L338 Scattered Streets (holey bowl, two handles)
+   
    (function () {
      let holes = '';
      [[92, 128], [120, 122], [148, 128], [104, 150], [134, 150], [120, 168], [88, 162], [152, 162]].forEach(p => {
@@ -12332,7 +12426,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // grater — L339 Bonus Breather (plump box grater)
+   
    (function () {
      let holes = '';
      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
@@ -12348,7 +12442,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // icebox — L340 Old Town Gate (tall two-door cabinet)
+   
    SVG.icebox = floorStd4({
      d: floorRR(66, 36, 108, 160, 14),
      c0: '#cfe3d2', c1: '#a9c8ae', c2: '#83a889', outline: '#48634d', shadeC: '#374d3b',
@@ -12362,7 +12456,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [86, 62, 26, 13, -24, 0.26]
    });
 
-   // rollingpin — L356 Lost & Found (plump pin, flour dust)
+   
    SVG.rollingpin = floorStd4({
      d: floorRR(62, 96, 116, 48, 24),
      c0: '#e8c48e', c1: '#d9a441', c2: '#b57f36', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -12373,7 +12467,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 106, 30, 10, -10, 0.28]
    });
 
-   // whisk — L357 Smooth Turns (balloon of friendly wires)
+   
    (function () {
      let wires = '';
      [-26, -13, 0, 13, 26].forEach(dx => {
@@ -12389,7 +12483,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // eggbeater — L358 Scattered Streets (crank, gear, twin loops)
+   
    SVG.eggbeater = floorStd4({
      d: 'M104 66 L136 66 L136 108 L104 108 Z',
      c0: '#96a9b5', c1: '#8296a3', c2: '#5f7684', outline: '#37474f', shadeC: '#26343c',
@@ -12402,7 +12496,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [112, 78, 12, 10, -24, 0.26]
    });
 
-   // coffeegrinder — L359 Bonus Breather (box machine, crank and drawer)
+   
    SVG.coffeegrinder = floorStd4({
      d: floorRR(74, 108, 92, 88, 10),
      c0: '#b07a45', c1: '#96622f', c2: '#754a1e', outline: '#4a2f0c', shadeC: '#33200c',
@@ -12414,7 +12508,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [94, 122, 22, 13, -24, 0.26]
    });
 
-   // copperpot — L360 Old Town Gate (lidded saucepan, long handle)
+   
    SVG.copperpot = floorStd4({
      d: 'M56 118 L150 118 L146 182 Q144 198 128 198 L78 198 Q62 198 60 182 Z',
      c0: '#f2a56b', c1: '#e8762a', c2: '#c85a14', outline: '#7a3c08', shadeC: '#5f2d05',
@@ -12426,7 +12520,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [80, 130, 22, 13, -24, 0.3]
    });
 
-   // toaster — L376 Lost & Found (plump retro toaster, toast peeking)
+   
    SVG.toaster = floorStd4({
      d: 'M64 108 Q64 76 100 72 L140 72 Q176 76 176 108 L176 176 Q176 192 160 192 L80 192 Q64 192 64 176 Z',
      c0: '#ffd3e2', c1: '#ffb3c8', c2: '#f78fb0', outline: '#b84a72', shadeC: '#96405e',
@@ -12440,7 +12534,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [90, 104, 28, 14, -24, 0.3]
    });
 
-   // coalscuttle — L377 Smooth Turns (flared scuttle, coal lumps, shovel)
+   
    (function () {
      const lump = (cx, cy, r) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#43434c" stroke="#17171c" stroke-width="3.5"/>';
      SVG.coalscuttle = floorStd4({
@@ -12455,7 +12549,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // dishrack — L378 Scattered Streets (rack with three plates and a cup)
+   
    (function () {
      const plate = (cx) => '<circle cx="' + cx + '" cy="96" r="27" fill="#f7f1de" stroke="#b8a67e" stroke-width="4"/><circle cx="' + cx + '" cy="96" r="16" fill="none" stroke="#d9cba6" stroke-width="3.5"/>';
      SVG.dishrack = floorStd4({
@@ -12483,7 +12577,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // breadbin — L380 Old Town Gate (roll-top bin)
+   
    SVG.breadbin = floorStd4({
      d: floorRR(58, 84, 124, 112, 16),
      c0: '#c98d5f', c1: '#b57f36', c2: '#8a5c22', outline: '#5f3d12', shadeC: '#4a2f0c',
@@ -12495,7 +12589,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [86, 96, 28, 12, -24, 0.24]
    });
 
-   // waffleiron — L396 Lost & Found (round iron, golden grid)
+   
    (function () {
      let grid = '';
      [88, 112, 136, 160].forEach(p => {
@@ -12514,7 +12608,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // cuttingboard — L397 Smooth Turns (round board, juice groove)
+   
    SVG.cuttingboard = floorStd4({
      d: 'M120 34 Q136 34 138 50 L140 62 Q176 76 176 124 Q176 186 120 186 Q64 186 64 124 Q64 76 100 62 L102 50 Q104 34 120 34 Z',
      c0: '#e3b96e', c1: '#c99a58', c2: '#a97a3e', outline: '#5f3d12', shadeC: '#5f3d12',
@@ -12523,7 +12617,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [92, 96, 26, 14, -24, 0.26]
    });
 
-   // apron — L398 Scattered Streets (bib apron, pocket and ties)
+   
    SVG.apron = floorStd4({
      d: 'M92 62 L148 62 L156 108 L168 196 Q169 208 156 208 L84 208 Q71 208 72 196 L84 108 Z',
      c0: '#7ea6dd', c1: '#5b84c4', c2: '#3f66a3', outline: '#2c4a78', shadeC: '#223a5e',
@@ -12534,7 +12628,7 @@ const FLOOR_SUBJECTS=(function(){
      hl: [100, 84, 20, 13, -24, 0.26]
    });
 
-   // butterdish — L399 Bonus Breather (butter block under a glass dome)
+   
    SVG.butterdish = floorStd4({
      d: 'M52 168 L188 168 L188 188 Q188 198 176 198 L64 198 Q52 198 52 188 Z',
      c0: '#fdf3d8', c1: '#f2e3c2', c2: '#ddc491', outline: '#a8895a', shadeC: '#a8895a',
@@ -12566,15 +12660,15 @@ const FLOOR_SUBJECTS=(function(){
  return SVG;
 })();
 
-// Subject pools by district family (districtStyleFor(n).k), keyed to the
-// game's real district families: market = Harbor Market, signal = Signal
-// Yards + Splitworks, ferry = Ferry Pier + Ferry Yards, terminus = Grand
+
+
+
 // Terminus + Old Town; general = no strong district theme (J's categories:
-// planned ~48-60 library; the picker filters to subjects present in
-// FLOOR_SUBJECTS, so unlanded art is skipped automatically.
-// Batch 2 retires the last 22 unclaimed library subjects (the 11 it claims
-// now fully claimed and the pools hold only transitional filler stock
-// (unclaimed, drawn for pool use only; see filler-notes).
+
+
+
+
+
 const FLOOR_POOLS={
  market:['sack','woodcrates','barrel','milkcan','cabbage','beetroot'],
  signal:['signalflag','pallet','sawhorse','paintcan','safetyvest','generator'],
@@ -12589,21 +12683,21 @@ function floorPoolFor(n){
  const pool=(k&&FLOOR_POOLS[k])||FLOOR_POOLS.general;
  let avail=pool.filter(x=>FLOOR_SUBJECTS[x]);
  if(!avail.length&&pool!==FLOOR_POOLS.general)avail=FLOOR_POOLS.general.filter(x=>FLOOR_SUBJECTS[x]);
- // until a pool's own art lands, fall back to every landed subject so no
- // level is left bare; district theming takes over as the library fills in
+ 
+ 
  if(!avail.length)avail=Object.keys(FLOOR_SUBJECTS);
  return avail;
 }
-// The level's final (post-bump) subject key: the raw hash pick, bumped one
+
 // step inside the pool whenever it would repeat the previous level's final
-// value is a pure function of the level number, nothing is stored.
+
 const FLOOR_FINAL={};
 
 // Per-level UNIQUE overrides (unique-per-level program, J, Dec 28, 2026):
-// batch 1 claims levels 1-100, batch 2 claims levels 101-200, batch 3
-// claims levels 201-300, batch 4 claims levels 301-400. A claimed
-// subject belongs to exactly one
-// level game-wide, so every claimed key is retired from FLOOR_POOLS above
+
+
+
+
 // and pool-drawn levels can never show it. Later batches append here.
 const FLOOR_UNIQUE={1:'sun',2:'kite',3:'balloon',4:'pinwheel',5:'magnifier',6:'house',7:'ghost',8:'steeringwheel',9:'trafficcone',10:'toolbox',11:'scissors',12:'limo',13:'ufo',14:'puzzle',15:'oilcan',16:'owl',17:'padlock',18:'zipper',19:'camera',20:'tire',21:'moon',22:'compass',23:'footprints',24:'peapod',25:'fuelpump',26:'paintpalette',27:'spiral',28:'mittens',29:'bat',30:'car',31:'trafficlight',32:'cat',33:'truck',34:'telescope',35:'van',36:'barrier',37:'seagull',38:'cherries',39:'gate',40:'bus',41:'apple',42:'cheese',43:'carrot',44:'grapes',45:'honeypot',46:'train',47:'lightbulb',48:'magnet',49:'hammer',50:'gantry',51:'sailboat',52:'crab',53:'starfish',54:'octopus',55:'shell',56:'teacup',57:'tophat',58:'lamppost',59:'suitcase',60:'clock',61:'croissant',62:'shoppingbag',63:'strawberry',64:'sausages',65:'cart',66:'wrench',67:'chain',68:'spring',69:'crane',70:'lightning',71:'lifebuoy',72:'seahorse',73:'pelican',74:'turtle',75:'shipwheel',76:'umbrella',77:'icecream',78:'map',79:'clapperboard',80:'fountain',81:'lemon',82:'watermelon',83:'peach',84:'corn',85:'stall',86:'hardhat',87:'clamp',88:'piston',89:'anvil',90:'beacon',91:'buoy',92:'jellyfish',93:'seal',94:'submarine',95:'wave',96:'scarf',97:'boomerang',98:'postbox',99:'guitar',100:'torii',101:'milkbottle',102:'bread',103:'jamjar',104:'eggcarton',105:'cupcake',106:'screwdriver',107:'pliers',108:'saw',109:'drill',110:'rocket',111:'dolphin',112:'treasurechest',113:'flippers',114:'tugboat',115:'tallship',116:'envelope',117:'hourglass',118:'phonebooth',119:'gramophone',120:'eiffeltower',121:'coffee',122:'teapot',123:'blueberries',124:'butter',125:'cake',126:'forklift',127:'mixer',128:'excavator',129:'roller',130:'semaphore',131:'kayak',132:'bottle',133:'surfboard',134:'cargoship',135:'cruiseship',136:'ring',137:'yoyo',138:'newspaper',139:'violin',140:'carousel',141:'pear',142:'banana',143:'orange',144:'avocado',145:'pineapple',146:'battery',147:'plug',148:'chip',149:'robot',150:'radiotower',151:'penguin',152:'divinghelmet',153:'snorkel',154:'lobster',155:'narwhal',156:'handbag',157:'dominoes',158:'windmill',159:'trumpet',160:'ferriswheel',161:'tomato',162:'mushroom',163:'chili',164:'pumpkin',165:'wheat',166:'tapemeasure',167:'spiritlevel',168:'blueprint',169:'blowtorch',170:'gauge',171:'stingray',172:'pearl',173:'flipflops',174:'squid',175:'palmtree',176:'wallet',177:'weathervane',178:'elephant',179:'book',180:'pyramid',181:'candy',182:'lollipop',183:'donut',184:'popcorn',185:'star',186:'pulley',187:'bolt',188:'valve',189:'weldingmask',190:'gear',191:'anchor',192:'lighthouse',193:'fishpair',194:'whale',195:'ferry',196:'key',197:'pretzel',198:'bicycle',199:'moviecamera',200:'crown',201:'printingpress',202:'sunflower',203:'wateringcan',204:'flowerpot',205:'basket',206:'ciderpress',207:'gondola',208:'switchstand',209:'handtruck',210:'pickup',211:'boxcar',212:'bollard',213:'foghorn',214:'ropecoil',215:'trawler',216:'lifeboat',217:'shoelast',218:'spinningwheel',219:'easel',220:'quill',221:'loom',222:'beehive',223:'scarecrow',224:'gardenfork',225:'hoe',226:'greenhouse',227:'container',228:'palletjack',229:'cablereel',230:'towtruck',231:'turntable',232:'capstan',233:'tideboard',234:'oars',235:'pilotboat',236:'drydock',237:'mannequin',238:'sewingmachine',239:'scales',240:'abacus',241:'kiln',242:'grapevine',243:'seedpacket',244:'herbs',245:'garlic',246:'appletree',247:'tanker',248:'fueldrum',249:'steelbeam',250:'cementpipe',251:'bufferstop',252:'propeller',253:'windsock',254:'gangway',255:'crabtrap',256:'telegraph',257:'bellows',258:'potterswheel',259:'bucket',260:'soap',261:'forge',262:'olivebranch',263:'birdhouse',264:'plum',265:'chestnut',266:'wheelbarrow',267:'snowplow',268:'milestone',269:'lantern',270:'streetsweeper',271:'signalbox',272:'winch',273:'portholes',274:'slipway',275:'icecrate',276:'harborbell',277:'hideframe',278:'trowel',279:'chimneys',280:'candledip',281:'well',282:'fig',283:'almond',284:'honeydipper',285:'ladder',286:'gnome',287:'garbagetruck',288:'barrierarm',289:'crossbuck',290:'loadingdock',291:'paver',292:'cranehook',293:'dryingrack',294:'ferryramp',295:'rowboat',296:'boathouse',297:'sundial',298:'typewriter',299:'brooms',300:'bootsign',301:'bouquet',302:'rose',303:'tulips',304:'daisy',305:'flowercart',306:'engineblock',307:'sparkplug',308:'fanbelt',309:'carhorn',310:'differential',311:'sextant',312:'barometer',313:'cleat',314:'shackle',315:'spinnaker',316:'kettle',317:'clothesiron',318:'washboard',319:'mortar',320:'dutchoven',321:'wreath',322:'lavender',323:'daffodil',324:'violetpot',325:'trellisheart',326:'radiator',327:'sidemirror',328:'wiperblade',329:'muffler',330:'axle',331:'mainsail',332:'boathook',333:'tiller',334:'sailbag',335:'rudder',336:'butterchurn',337:'ladle',338:'colander',339:'grater',340:'icebox',341:'lily',342:'iris',343:'poppy',344:'fern',345:'orchidpot',346:'headlight',347:'oilfilter',348:'airfilter',349:'fuelcan',350:'alloywheel',351:'jibsail',352:'bosunchair',353:'marlinspike',354:'sailcloth',355:'keel',356:'rollingpin',357:'whisk',358:'eggbeater',359:'coffeegrinder',360:'copperpot',361:'garland',362:'ribbonspool',363:'seedlingtray',364:'sprayer',365:'vase',366:'carseat',367:'jackstand',368:'creeper',369:'towstrap',370:'brakedisc',371:'mast',372:'charttube',373:'dividers',374:'logline',375:'binnacle',376:'toaster',377:'coalscuttle',378:'dishrack',379:'spoonjar',380:'breadbin',381:'blossom',382:'wateringjug',383:'corsage',384:'driedflowers',385:'petalbasket',386:'grille',387:'jumpercables',388:'shockabsorber',389:'exhaustpipe',390:'driveshaft',391:'binoculars',392:'paddle',393:'telltales',394:'burgee',395:'racingmark',396:'waffleiron',397:'cuttingboard',398:'apron',399:'butterdish',400:'samovar'};
 function floorFinalKey(n){
@@ -12614,9 +12708,9 @@ function floorFinalKey(n){
  if(n>1&&p.length>1){const prev=floorFinalKey(n-1);if(prev&&prev===key){idx=(idx+1)%p.length;key=p[idx]}}
  FLOOR_FINAL[n]=key;return key;
 }
-// The level's floor design (Parkle 1's styleOf chassis): theme first (the
-// district pool), then the seeded pick above; the same hash family gives a
-// identically.
+
+
+
 function floorFor(n){
  if(!n||n<1)return null;
  const key=floorFinalKey(n);if(!key)return null;
@@ -12624,34 +12718,34 @@ function floorFor(n){
 }
 
 // ---------- block murals (direction change, J, Dec 28, 2026) ----------
-// One mural per 10-level block (block b = levels 10b+1 .. 10b+10, the
-// Gate level is the block's 10th), themed on the block's route. A
-// muralled block paints its scene on all 10 of its levels: the scene
-// fills the lot rect (a scene needs the whole floor, not the centred
-// square the icons use) with NO rotation or scale jitter (a scene sits
-// still), under the same worn-paint treatment (66% alpha, speckle and
-// scratch wear, cached background, drawn once at level load). The scene
-// is painted COVER-FIT: scaled to fill the lot rect with the overflow
+
+
+
+
+
+
+
+
 // cropped symmetrically, never stretched, so a wide, short gate lot
 // cannot squash a portrait scene into a frieze (wave A note, Dec 28,
-// 2026); on portrait lots this matches the approved L90 preview. Blocks
-// without a mural keep the icon system exactly as before. Adding a
-// mural is a data-only append: one builder entry in FLOOR_MURALS plus
-// one line in FLOOR_MURAL_BLOCKS. Assignment is a pure function of the
-// level number; no save fields, no mechanics interaction.
-// The Splitworks mural (block 8, levels 81-90) is the piece J approved
+
+
+
+
+
+
 // from the preview on Dec 28, 2026: a 1,467-element rail-yard scene,
-// ported byte-identically from the approved preview module.
-// Waves A-C (this PR) add the other 29 murals of levels 1-300, ported
-// byte-identically from murals-wave-a/b/c.js. The same PR also fixes
+
+
+
 // the mural clip in floorPaintBg to J's three rules of Dec 28, 2026:
-// full fill of the whole lot rect (no inset band), cover-fit with no
-// distortion, and no mural paint under the booster bar (bottom
-// clamped to the visible board bottom, re-measured at paint time).
+
+
+
 const FLOOR_MURALS=(function(){
  const M={};
  M.splitworks=(function(){
- //----------helpers----------
+ 
  function rng(seed){let t=seed>>>0;return()=>{t=(t*1664525+1013904223)>>>0;return t/4294967296;};}
  function polar(cx,cy,r,a){return[cx+r*Math.cos(a),cy+r*Math.sin(a)];}
  function gearD(cx,cy,rTip,rRoot,teeth,rot){
@@ -12670,8 +12764,8 @@ const FLOOR_MURALS=(function(){
  const R=rng(90210);
  const rr=(a,b)=>a+R()*(b-a);
 
- //----------palette(signal family:accent#d98a00,accent2#14666b)----------
- const INK= '#4a3418';//warm dark outline for yard objects
+ 
+ const INK= '#4a3418';
  const TEAL_D= '#0d4a50',TEAL= '#14666b',TEAL_L= '#1b7f86';
  const BRASS_0= '#f6cd7d',BRASS_1= '#e79a3c',BRASS_2= '#c06f1d',BRASS_INK= '#8f4f16';
  const RUST_0= '#d9754a',RUST_1= '#c65a35',RUST_2= '#a03e22',RUST_INK= '#6e2a14';
@@ -12680,14 +12774,14 @@ const FLOOR_MURALS=(function(){
  let S= '';
  const add=s=>{S+=s;};
 
- //=================SKY=================
+ 
  add('<rect x="0" y="0" width="800" height="490" fill="url(#sky)"/>');
- //sun+halo
+ 
  add('<circle cx="392" cy="238" r="150" fill="url(#sunGlow)"/>');
  add('<circle cx="392" cy="238" r="98" fill="#ffedb8"/>');
  add('<circle cx="392" cy="238" r="98" fill="none" stroke="#f6b352" stroke-width="7" opacity="0.55"/>');
  add('<circle cx="392" cy="238" r="80" fill="#fff6d8" opacity="0.7"/>');
- //clouds(flat-bottom puffs)
+ 
  function cloud(cx,cy,sc,op){
  let g= '<g fill="#fff3d0" opacity="' +op+ '">';
  const puffs=[[-70,6,42],[-34,-12,52],[14,-16,58],[58,-2,44],[88,10,30],[-2,10,62]];
@@ -12699,25 +12793,25 @@ const FLOOR_MURALS=(function(){
  add(cloud(648,92,0.66,0.8));
  add(cloud(700,205,0.5,0.65));
  add(cloud(96,262,0.55,0.6));
- //birds(simple double-arc silhouettes,no letters)
+ 
  function bird(x,y,sc,op){
  return '<path d="M' +(x-13*sc)+ ' ' +y+ ' Q' +(x-5*sc)+ ' ' +(y-9*sc)+ ' ' +x+ ' ' +y+
  ' Q' +(x+5*sc)+ ' ' +(y-9*sc)+ ' ' +(x+13*sc)+ ' ' +y+ '" fill="none" stroke="#7a4d16" stroke-width="' +(3*sc)+ '" stroke-linecap="round" opacity="' +op+ '"/>';
  }
  add(bird(150,168,1,0.55)+bird(196,140,0.7,0.45)+bird(628,150,0.85,0.5)+bird(676,122,0.6,0.4));
 
- //=================SKYLINE(silhouette band)=================
+ 
  const SIL= '#8a6238',SIL_D= '#75512c';
- //engine shed,left
+ 
  add('<g fill="' +SIL+ '">'
  + '<path d="M28 470 L28 372 L150 322 L272 372 L272 470 Z"/>'
  + '<path d="M14 378 L150 318 L286 378 L272 396 L150 344 L28 396 Z" fill="' +SIL_D+ '"/>'
  + '</g>');
- //shed arch doorway+windows
+ 
  add('<path d="M104 470 L104 408 A46 40 0 0 1 196 408 L196 470 Z" fill="#5d3f1f"/>');
  add('<path d="M116 470 L116 412 A34 30 0 0 1 184 412 L184 470 Z" fill="#46300f" opacity="0.85"/>');
  for(const wx of[52,226])add('<rect x="' +wx+ '" y="402" width="20" height="26" rx="3" fill="#ffe9ae" opacity="0.85"/>');
- //chimneys+smoke
+ 
  function chimney(x,top,w){
  let g= '<rect x="' +x+ '" y="' +top+ '" width="' +w+ '" height="' +(470-top)+ '" fill="' +SIL+ '"/>' +
  '<rect x="' +(x-4)+ '" y="' +(top-10)+ '" width="' +(w+8)+ '" height="14" rx="3" fill="' +SIL_D+ '"/>';
@@ -12727,7 +12821,7 @@ const FLOOR_MURALS=(function(){
  }
  add(chimney(306,318,26));
  add(chimney(508,288,30));
- //water tower,right
+ 
  add('<g stroke="' +SIL_D+ '" stroke-width="7" stroke-linecap="round">'
  + '<path d="M600 470 L622 372"/><path d="M724 470 L702 372"/><path d="M628 470 L646 372"/><path d="M696 470 L678 372"/>'
  + '<path d="M606 428 L718 428" stroke-width="5"/><path d="M612 452 L712 380" stroke-width="4"/><path d="M712 452 L612 380" stroke-width="4"/></g>');
@@ -12736,7 +12830,7 @@ const FLOOR_MURALS=(function(){
  add('<rect x="654" y="372" width="16" height="66" fill="' +SIL_D+ '"/>');
  add('<circle cx="662" cy="330" r="11" fill="#ffe9ae" opacity="0.9"/>');
 
- //=================GROUND=================
+ 
  add('<rect x="0" y="462" width="800" height="738" fill="url(#ground)"/>');
  //soft ground shading patches
  for(let i=0;i<26;i++){
@@ -16509,7 +16603,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));

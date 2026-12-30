@@ -50,7 +50,9 @@ ok(/cost:25/.test(g1) && /cost:15/.test(g1) && /cost:10/.test(g1), 'in-level boo
 ok(/unlockCost\(\)\{return 20\+unlockCount\*10\}/.test(g2), 'extra spot 20, then +10 each');
 ok(/lift:\{one:25,pack:60/.test(shop) && /spot:\{one:20,pack:50/.test(shop) && /pull:\{one:15,pack:35/.test(shop) && /mix:\{one:10,pack:25/.test(shop), 'shop booster prices scaled');
 ok(/STARTER=\{price:50,worth:70\}/.test(shop), 'starter bundle 50');
-ok(!/p:(200|260|340|400|480|560|600)\}/.test(shop), 'look prices scaled down');
+// scoped to the LOOKS block: badge prices (400-600) are J's Dec 30, 2026
+// flair-shop decision, not part of the v3.9.7 look-price cut
+ok(!/p:(200|260|340|400|480|560|600)\}/.test(shop.slice(shop.indexOf('const LOOKS='), shop.indexOf('const THEMES='))), 'look prices scaled down');
 
 // Existing balance/inventory untouched by the cut: merge keeps both.
 const merged = G.mergeSave({max: 59, level: 59, coins: 4000, ch: {lift: 12, spot: 12, sort: 12, mix: 12}}, {max: 41, level: 41, coins: 20, ch: {}});
