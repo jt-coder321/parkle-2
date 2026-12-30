@@ -1153,7 +1153,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='c01dae';window.__p2build=__P2_BUILD;
+const __P2_BUILD='24735c';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -6028,6 +6028,11 @@ function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);i
  const d=pick(WIN_DESIGNS.length,lastWinDesign),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
  try{sessionStorage.setItem('parkle2.lastWin',JSON.stringify({d,p}))}catch(e){}
  return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
+// Houston backdrop (Dec 29, 2026): base64 in a sibling file (win-houston.b64, the same
+// encoding as the embedded win art), fetched at boot instead of embedded so the one-file
+// build stays small. It joins the rotation only after the image really loads; if the file
+// is missing or fails, the rotation stays exactly the original ten and nothing changes.
+try{if(typeof fetch!=='undefined'&&typeof Image!=='undefined'){fetch('win-houston.b64').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const u='data:image/webp;base64,'+t.replace(/\s+/g,'');const hi=new Image();hi.onload=()=>{WIN_DESIGNS.push({k:'houston',hero:'❤️',scene:'🚌 ❤️ 🚌',label:'Houston heart'});WIN_BG.push(u)};hi.src=u}).catch(()=>{})}}catch(e){}
 let winShownAt=0;
 function arcDots(cur,next){if(!next||!next.pos)return'';let h='<span class="arcdotsw" aria-label="Arc stop '+next.pos+' of 5">';for(let i=1;i<=5;i++)h+='<i class="'+(i<next.pos?'done':i===next.pos?'next':'')+'"></i>';return h+'</span>'}
 // Coin bonus multiplier mini-game (v5.8): frontier wins on levels 5, 15,
@@ -6865,7 +6870,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build c01dae</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 24735c</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -7215,7 +7220,7 @@ async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList')
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='c01dae';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='24735c';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7368,7 +7373,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · c01dae';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 24735c';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
