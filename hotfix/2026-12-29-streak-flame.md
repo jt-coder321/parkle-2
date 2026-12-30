@@ -1,0 +1,12 @@
+# Hotfix record — streak flame + pause Ranks + Hard badge removal (Dec 29, 2026)
+
+- **Purpose:** J's streak-flame package, shipped straight to main as app v5.56, build **f0525a** (index commit 0b7296e, version commit 67d8c54). Src for this build lives in ~/workspace/parkle-2-hud-streak, per the established per-task worktree pattern.
+- **What shipped:**
+  - In-game streak flame beside the level pill: boards' flame glyph via hudFlameSvg(), tier colors by CURRENT streak (stkCur), number inside the flame, +15% scale, layered drop shadow plus dark edge (white/yellow tiers verified readable), hidden at 0, render-only.
+  - The ⭐ taps/par mastery chip no longer renders in the top bar; the mastery system and its pause/win detail are untouched.
+  - Pause menu: Ranks entry directly above Shop, opening leaderMenu('pause'); Rewards entry and badge untouched.
+  - The 🔥 Hard badge button is removed from the top bar (J's call, 9:46 PM PT: two flames read as duplicates). Markup, both CSS rules, and the two visibility writes are gone; the HARD banner at level start and all difficulty logic are unchanged.
+  - Comment-only size trim: the untrimmed build was 5,164,200 bytes and its index pushes failed HTTP 413 (largest landed file is 5,161,414). An acorn-based trim removed 52 comments / 8,117 bytes across 8 src JS files; every touched file's AST is byte-identical before/after and the diff shows comments only. Final index.html: 5,155,352 bytes (6,062 under the proven ceiling).
+- **Repair context:** the first ship attempt landed version.json (2892b2) while both index pushes failed 413, leaving a version mismatch. Pass 1 of this repair restored main's version.json to 8c1bd2 (commit 716fe7f) to match the live game; pass 2 then shipped index.html FIRST (verified blob sha d98940c9 on main) and version.json second.
+- **Suites on f0525a:** savecompat, save-fuzz, hud-budget (one assertion updated: id="hard" dropped from the kept-HUD list), build-drift, boards, hotfix-smoke A/C2/C1 — all pass, 0 failures.
+- **Live verification:** Pages serves version.json {"build":"f0525a"}; live index.html byte-identical to the shipped build (cmp clean); boot probe on the live-downloaded bytes: build marker f0525a, zero page errors, #hard absent, streak flame present. Hard-level screenshot (seeded local save, nothing submitted): streak flame is the only flame in the top bar; the HARD banner still shows at level start.
