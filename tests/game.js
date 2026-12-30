@@ -5620,7 +5620,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 052ea0</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build fbd82a</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -5716,12 +5716,18 @@ function anaMenu(){
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
  const failed=arow('🌍','#fee2e2','All players','Shared table unreachable. Events stay queued on each device.');
  const locked=arow('🔒','#fee2e2','Owner sign-in required — this device is not on the owner list',[]);
+ // The locked screen must still show this device's Owner key and a
+ // way into This Device: the key shown is always the viewing device's
+ // own (behind the PIN, and an unlisted key grants nothing), and
+ // without the row the owner can never read the key the list needs.
+ const keyRow=arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. It lives only on this device: never uploaded, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')]);
+ const devRow=arowT('📱','#e0e7ff','This device',['Local difficulty detail and the JSON export'],'','aview:device');
  const byAmt=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
  const nm=p=>esc(p.name)||('Unnamed '+String(p.pid||'').slice(0,6));
  const V=anaView;
  const eT=g?Object.values(g.earn).reduce((a,b)=>a+b,0):0,sT=g?Object.values(g.spend).reduce((a,b)=>a+b,0):0;
  let title='Data',body='';
- if(!g&&(V.kind!=='device')){body=anaShared===undefined?loading:(anaShared&&anaShared.locked?locked:failed)}
+ if(!g&&(V.kind!=='device')){body=anaShared===undefined?loading:(anaShared&&anaShared.locked?locked+keyRow+devRow:failed)}
  else if(V.kind==='device'){
   title='This device';
   const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
@@ -5746,7 +5752,7 @@ function anaMenu(){
    +`<div class="tabs anatabs">${tab2('all','All')}${tab2('hard','Hardest')}${tab2('boost','⚡ Booster-heavy')}</div>`
    +`<h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>`+rows
    +arow('🌍','#dbeafe','All players (anonymous)',[`<span id="anaAgg">${aggLine}</span>`])
-   +arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. It lives only on this device: never uploaded, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')])
+   +keyRow
    +`<div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea></div></div>`
    +'<p class="fine">PIN-gated: Settings version line, 7 taps</p>';
  }
@@ -6327,7 +6333,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // into the newest build with progress intact. Progress is persisted before
 // every restart, restarts are loop-guarded, and offline play is never
 // or the game itself is broken.
-const BUILD='052ea0';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='fbd82a';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6467,7 +6473,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 052ea0';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · fbd82a';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

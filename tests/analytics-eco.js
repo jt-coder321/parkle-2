@@ -132,6 +132,23 @@ dctx.__setView({kind: 'device'}); dctx.anaMenu();
 ok(dHtml().includes('Owner key') && dHtml().includes('e'.repeat(32)), 'owner key: This Device view shows this device owner key');
 ok(!JSON.stringify(dctx.save).includes('e'.repeat(32)), 'owner key: the key never enters the save object');
 
+// ---------- Part D3: the LOCKED menu itself (the Dec 30 setup flaw).
+// On a locked device the home view used to render ONLY the locked
+// note, so This Device — and the Owner key on it — was unreachable
+// and the owner could never read the key the server list needs.
+// Drive anaMenu at the home view with a locked shared state and
+// navigate through the menu's own action callback, never __setView.
+dctx.__setShared({locked: 1});
+dctx.__setView({kind: 'home'}); dctx.anaMenu();
+ok(dHtml().includes('Owner sign-in required — this device is not on the owner list'), 'locked menu: locked note renders on the home view');
+ok(dHtml().includes('Owner key') && dHtml().includes('e'.repeat(32)), 'locked menu: owner key row renders on the locked screen with this device key');
+ok(!dHtml().includes('Data · Overview') && !dHtml().includes('PLAYERS'), 'locked menu: no chart data renders behind the locked note');
+ok(dHtml().includes('aview:device'), 'locked menu: a This Device row is offered on the locked screen');
+dAct('aview:device');
+ok(dHtml().includes('This device') && dHtml().includes('Owner key') && dHtml().includes('e'.repeat(32)), 'locked menu: This Device opens from the locked screen and shows the key');
+dAct('aback');
+ok(dHtml().includes('Owner sign-in required — this device is not on the owner list') && dHtml().includes('e'.repeat(32)), 'locked menu: back returns to the locked screen with the key row');
+
 // flush failure keeps the queue; success drains exactly what was sent
 (async () => {
   ctx.save.anaQ = [{level: 1, event: 'win', booster: null, version: '5.56', moves: 3, sec: 9, pid: 'p1'}];
@@ -261,6 +278,9 @@ ok(!JSON.stringify(dctx.save).includes('e'.repeat(32)), 'owner key: the key neve
   const htmlD = GD.mcard;
   ok(htmlD.includes('Owner sign-in required — this device is not on the owner list'), 'owner gate: refused device sees the locked note');
   ok(!htmlD.includes('Data · Overview') && !htmlD.includes('PLAYERS'), 'owner gate: no charts render behind the locked note');
+  const ownD = global.localStorage.getItem('parkle2.own');
+  ok(/^[0-9a-f]{32}$/.test(ownD || '') && htmlD.includes('Owner key') && htmlD.includes(ownD), 'locked menu: the locked screen itself shows this device owner key row');
+  ok(htmlD.includes('aview:device'), 'locked menu: This Device is reachable from the locked screen');
   ok(GD.save && GD.save.lbName === 'Tester' && typeof GD.startLevel === 'function', 'owner gate: the rest of the game is untouched');
 
   // ---------- Part E: owner key separation + pid-free cloud backups.
