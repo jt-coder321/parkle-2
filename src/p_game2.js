@@ -1,6 +1,4 @@
 // ===== input =====
-// tap and hold anywhere on the board: fast-forward ramps 2x -> 4x the longer
-// you hold; release (or win/fail/level change) returns to normal instantly.
 let hold3=false,holdTm=0,holdStart=0;const PPL_K=1.2,BOARD_K=1.25,CAR_K=1.15; // boarding +25%; cars drive in calmly (Dec 21: coming in was way too fast)
 let rush=false;
 function holdSpeedFor(ms,reducedMotion){if(!(ms>=0))return 1;const cap=reducedMotion?2:4;return Math.min(cap,2+2*Math.min(1,ms/1600))}
@@ -13,16 +11,15 @@ cv.addEventListener('pointerdown',e=>{ensureAudio();if(state!=='play')return;
  const x=(e.clientX-ox)/s,y=e.clientY/s;
  if(y>L.stripTop&&y<L.stripBot){for(let i=0;i<slots.length;i++){if(Math.abs(x-SLOT_X(i))<23&&Math.abs(y-L.slotY)<36&&!(END.on&&slots[i].k!=='open')){slotTap(i);return}}}
  if(END.on&&END.rescueMode){for(const b of buses){if(b.st!=='park')continue;const[cx,cy]=parkCenter(b);if(Math.abs(x-cx)<34&&Math.abs(y-cy)<40){jamTowTap(b);return}}}
- // tap what you see: the drawn (angled) body wins first, then the logic cell, then a near miss
- let id=-1,bz=-1e9; // frontmost drawn car wins ties (lot draws top rows first, so larger cy is in front)
- for(const b of buses){if(b.st!=='lot'||b.drv>0||b.drvT>0||b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
+ let id=-1,bz=-1e9; 
+ for(const b of buses){if(b.st!=='lot'||b.drv>0||b.drvT>0||b.dropWait||b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
   const[cx,cy]=busCenter(b);const[bl,bw]=vehDrawSize(b,...boardSize(b));const A=hAng(b)+(b.jit||0),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx-(b.jx||0),dy=y-cy+2-(b.jy||0),lx=Math.abs(dx*ca+dy*sa)/(bl/2),ly=Math.abs(-dx*sa+dy*ca)/(bw/2),d=Math.max(lx,ly);
   if(d<=1&&cy>bz){bz=cy;id=b.id}}
  if(id<0){const gx=Math.floor((x-L.gx)/(L.u*(L.sp||1))),gy=Math.floor((y-L.gy)/(L.u*(L.sp||1)));
   id=(gx>=0&&gy>=0&&gx<lv.cols&&gy<lv.rows)?occ[gy*lv.cols+gx]:-1;
-  if(id>=0&&!(buses[id]&&buses[id].st==='lot'))id=-1} // a garage or barrier cell holds 10000+ or 20000+, not a vehicle
+  if(id>=0&&!(buses[id]&&buses[id].st==='lot'&&!buses[id].dropWait))id=-1} // a garage or barrier cell holds 10000+ or 20000+, not a vehicle
  if(id<0){let nd=Math.max(L.cs*.45,16); // vehicles are small now, so a near miss still counts
-for(const b of buses){if(b.st==='lot'&&(b.drv>0||b.drvT>0||b.lock>dep||(lv.split&&!partOpen&&b.part===2)))continue;if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=vehDrawSize(b,...boardSize(b));const A=hAng(b)+(b.jit||0),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx-(b.jx||0),dy=y-cy+2-(b.jy||0),lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<nd){nd=d;id=b.id}}}
+for(const b of buses){if(b.st==='lot'&&(b.drv>0||b.drvT>0||b.dropWait||b.lock>dep||(lv.split&&!partOpen&&b.part===2)))continue;if(b.st!=='lot'&&!(b.st==='belt'&&beltVis(b)))continue;const[cx,cy]=busCenter(b);const[bl,bw]=vehDrawSize(b,...boardSize(b));const A=hAng(b)+(b.jit||0),ca=Math.cos(A),sa=Math.sin(A),dx=x-cx-(b.jx||0),dy=y-cy+2-(b.jy||0),lx=Math.abs(dx*ca+dy*sa)-bl/2,ly=Math.abs(-dx*sa+dy*ca)-bw/2,d=Math.max(lx,ly,0);if(d<nd){nd=d;id=b.id}}}
  if(id>=0)busTap(buses[id]);else if(pick||pullPick){pick=false;pullPick=false;updateBar()}
 });
 function slotTap(i){if(END.on)return;const sl=slots[i];
@@ -35,15 +32,15 @@ function unlockCost(){return 20+unlockCount*10}
 function unlockAsk(i){if(END.on)return;const c=unlockCost(),can=save.coins>=c;state='paused';
  modal(`<div class="pmhead"><h2>Open a spot</h2></div><div class="pmbody"><p class="pmsub">${can?`Open this extra spot for the rest of this level for ${c} coins.`:`You need ${c} coins. Win levels to earn more.`}</p></div>${bbFoot('close',can?'Not now':'\u2039 Back','buy','Buy \u00b7 '+c,'gold',!can)}`,
  a=>{closeModal();state='play';if(a==='buy')doUnlock(i);updateBar()},'pmc')}
-function doUnlock(i){if(END.on)return;const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaUnlock();persist();buzz('booster');openSpot(i)}
+function doUnlock(i){if(END.on)return;const c=unlockCost();if(save.coins<c)return;save.coins-=c;anaEco(lv?lv.n:0,'coin_spend','spot_unlock',c);anaUnlock();persist();buzz('booster');openSpot(i)}
 function openSpot(i){if(END.on)return;unlockCount++;slots[i].open=true;slots[i].k='open';sfx('coin');stuckT=0;warnT=-1;
  for(let k=0;k<10;k++)fx.push({k:'spark',x:SLOT_X(i),y:L.slotY,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#f5b82e'});updateBar()}
 function pay(k,cost){if(END.on)return'';const r=pay0(k,cost);if(r){if(reliefRun.hintId>=0)clearReliefHint();objBooster();boostFx(k);anaBoost(k);buzz('booster')}return r}
-function pay0(k,cost){if(END.on)return'';if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;persist();return 'coin'}return ''}
+function pay0(k,cost){if(END.on)return'';if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;anaEco((typeof lv!=='undefined'&&lv)?lv.n:0,'coin_spend','boost:'+k,cost);persist();return 'coin'}return ''}
 function canPay(k,cost){if(END.on)return false;return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
 function busTap(b){
  if(pullPick){pullPick=false;updateBar();return} // tapping the lot cancels Pull, never sends a car by accident
- if((b.st!=='lot'&&b.st!=='belt')||b.bump||b.drv>0||b.drvT>0)return;tapped=true;lastAct=lvT; // a wave car still driving in can't be tapped until it stops
+ if((b.st!=='lot'&&b.st!=='belt')||b.bump||b.drv>0||b.drvT>0||b.dropWait)return;tapped=true;lastAct=lvT; // a wave car still driving in (or held off-board waiting for a route) can't be tapped until it stops
  if(reliefRun.hintId>=0&&b.id!==reliefRun.hintId)clearReliefHint();
  if(lv.split&&!partOpen&&b.part===2){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');toast('Clear front first');return}
  if(b.lock>dep){objBlocked();b.bump={t:0,dist:3,blk:-1};sfx('bump');buzz('blocked');const k=b.lock-dep;toast('🔒 '+k+' more');return}
@@ -69,13 +66,13 @@ function busTap(b){
  if(END.on&&jamWarnTap(b))return;
  objTap();sfx('tap');buzz('tap');sendOff(b,0);
 }
-// a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
+
 function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;if(reliefRun.hintId===b.id)clearReliefHint();b.hid=false;b.spin=0;if(!b.sent){b.sent=1;dep++;objSend(b);lightsOnLeave()}
  if(b.pc!==undefined){b.pc=undefined;b.painted=1}
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
  for(const br of bars)if(!br.open&&dep>=br.n){br.open=true;objBarrier();br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});sfx('lift');
-  const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'})} // barrier gone: parked cars keep the pose they settled with at level start; a freed neighbour never re-poses them
- // turning vehicles no longer flip round each time something else leaves (it looked like spinning in circles); tapping one that is blocked still turns it round
+  const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'})} 
+ 
  checkPart();
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
  refreshLot()}
@@ -98,7 +95,6 @@ function boost(i){if(END.on)return;const bo=BOOST[i];ensureAudio();if(state!=='p
   if(tg.length===1){applyPull(tg[0]);return}
   pick=false;pullPick=true;sfx('ui');toast('🧲 Tap a car',1600);updateBar();return}
  if(bo.k==='mix'){if(!mixLot()){toast('Nothing to mix');return}pay('mix',c);sfx('lift');toast('🎨 Mixed!');updateBar()}}
-// Mix: shuffle colors among lot and garage vehicles with the same seat count, so every rider still has a ride
 function mixLot(){if(END.on)return false;const grp={};for(const b of buses)if((b.st==='lot'||b.st==='gar'||b.st==='belt')&&b.color!==LIMO&&b.pc===undefined&&b.sc===undefined)(grp[b.cap]=grp[b.cap]||[]).push(b);
  let ch=false;const r=Math.random;
  for(const k in grp){const g=grp[k];if(g.length<2)continue;const cs=g.map(b=>b.color);for(let t=0;t<6;t++){shuffle(r,cs);if(cs.some((c,i)=>c!==g[i].color))break}
@@ -145,16 +141,12 @@ function targetFor(c){for(const sl of slots){if(sl.bus<0)continue;const b=buses[
 function myTurn(F){const sq=F.q[0].seq;for(const G of feeders)if(G!==F&&G.q.length&&G.q[0].seq<sq)return false;return true}
 let RP=[];
 let crowdK=1,crowdKt,pourDone=false;
-// Crowd color gathering, ported from Parkle 1 (drawRingQueue): display only.
 // Each color keeps a stable place in the order (assigned when it first
 // appears on the loop, dropped when it leaves), riders sort by that color
 // order then queue seq, targets spread evenly round the circle, and each
 // rider's display position eases toward its target every frame
 // (kRing=min(1,dt*2.2)), so same colors walk together in one solid block
 // with no stragglers. Logical ring cells never move, so queue order, rider
-// counts, gate timing, boarding, mechanics and people design are unchanged.
-// Entering and tourist-group riders gather too (a group shares one color and
-// consecutive seq, so it stays together). Hidden luggage gathers as its own
 // grey block, never by its secret color.
 const crowdKey=q=>!q?-1:(q.lug&&fulls<1)?99:q.c;
 const CONVEYOR=true;const GROUP_MAX=200,grouped=()=>!!(lv&&lv.n<=GROUP_MAX)&&globalThis.__qOff!==true;let crowdOrd={},crowdOrdSeq=0,crowdOrdLv=null;
@@ -164,12 +156,10 @@ function crowdScore(i,c){if(c<0||!NR)return 0;const r=Math.floor(i/NLR),l=i%NLR;
 function crowdAdjacency(){let same=0,tot=0;for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const r=Math.floor(i/NLR),l=i%NLR;
   for(const j of[l+1<NLR?i+1:-1,((r+1)%NR)*NLR+l]){if(j<0)continue;const o=ring[j];if(!o)continue;tot++;if(crowdKey(q)>=0&&crowdKey(q)===crowdKey(o))same++}}
  return{same,tot}}
-// levels 1-200: people step onto the loop only at the back of the line (the tail row or the free row right behind it),
 // so nobody has to walk round the loop to their place
 function tailOk(r){if(!grouped()||state!=='play'||globalThis.__kf===undefined)return true; // his rule (Dec 21): no delay, a rider steps on as soon as there is room
 let n=0,best=-1,bd=1e9;for(let i=0;i<ring.length;i++)if(ring[i]){n++;}
  if(n<1)return true;const occ=new Array(NR).fill(0);for(let i=0;i<ring.length;i++)if(ring[i]&&!ring[i].ent)occ[Math.floor(i/NLR)]++; // someone still stepping on is not the back of the line
- // the tail row: an occupied row whose row behind is empty (the line runs head-first toward higher rows)
  for(let rr=0;rr<NR;rr++)if(occ[rr]&&!occ[(rr-1+NR)%NR]){const d=((rr-r)%NR+NR)%NR;if(d<bd){bd=d;best=rr}}
  if(best<0)return true;const K=Math.max(1,Math.floor(NR*(globalThis.__kf??.45))),d=((best-r)%NR+NR)%NR;return d<=K}
 function entryLane(r,q){if(!tailOk(r)){if(globalThis.__entryRefuse)globalThis.__entryRefuse++;return -1}let best=-1,bs=-1;const cl=grouped()?new Set(ring.filter(o=>o&&o.ent&&o.ec!==undefined).map(o=>o.ec)):null;for(let l=0;l<NLR;l++){const i=r*NLR+l;if(ring[i]||(cl&&cl.has(i)))continue; // levels 1-200: a spot someone is still stepping onto is taken
@@ -180,15 +170,10 @@ function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const c=crowdKey(q);
   here.add(c);if(crowdOrd[c]==null)crowdOrd[c]=++crowdOrdSeq;list.push({q,i,c})}
  for(const c in crowdOrd)if(!here.has(+c))delete crowdOrd[c];
- // within a color the longest-waiting rider is at the front (the end that reaches the exit first), newcomers at the back
  list.sort((a,b)=>crowdOrd[a.c]-crowdOrd[b.c]||b.q.seq-a.q.seq);
  // Parkle 1 target: AO[floor(k*AO.length/list.length)], slots in ring order
  const total=ring.length;let moved=0;
- // packed like a real line: the k-th rider stands in spot k, so when someone boards or joins, the riders behind step
  // up or back by one spot instead of everyone sliding round the loop
- // conveyor (how the reference bus game moves its crowd): every rider keeps the spot they stepped into and the whole
- // loop turns as one piece. Color blocks come from the order people stand in on the road; nobody re-sorts on the loop,
- // so nobody walks across the crowd. Riders of a parked car's color peel off as they pass the opening.
  if(CONVEYOR){for(const e of list){e.q.ct=e.i;e.q.rk=0;const[tx,ty]=cellXY(rp,Math.floor(e.i/NLR),e.i%NLR);e.q.tx=tx;e.q.ty=ty}return 0}
  const last={};list.forEach((e,k)=>{last[e.c]=k});
  list.forEach((e,k)=>{const tgt=k;e.q.ct=tgt;e.q.rk=last[e.c]-k; // rk: place in its color line counted from the front
@@ -196,7 +181,6 @@ function crowdGather(dt){if(!NR)return 0;const rp=RP.length===NR?RP:rowPos();
   e.q.tx=tx;e.q.ty=ty;if(tgt!==e.i)moved++});
  return moved}
 const regroupCrowd=()=>crowdGather(1/60);
-// Display movement stays on the loop track: a rider is an arc distance (ds)
 // plus a lane offset (dl), never a straight chord across the island. The
 // loop carries ds forward with phi; gathering walks ds the short way round
 // the oval to the color-block target. Boarding exits walk the same arc to
@@ -204,10 +188,8 @@ const regroupCrowd=()=>crowdGather(1/60);
 // footpath to the bay. Only rush (every remaining vehicle parked, no car
 // left to select) may cut straight to the vehicle.
 const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;const cs0=g=>g>ROWT*2.4;
-// the furthest a rider's centre may sit from the middle of the lane: their whole body always stays between the
 // lane's edges, never over the island or the grass outside
-const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??218,walkCap=()=>WALK_V/(PPL_K*holdSpeed()); // his pick (Dec 20): a brisk walk, about 1.5x the 150 px/s riders walk down the road, the fastest a rider ever moves while joining their color
-// +1 when a positive lane offset points toward the island at this spot on the loop, -1 when it points outward
+const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??218,walkCap=()=>WALK_V/(PPL_K*holdSpeed()); 
 function inSide(ds){const p=ringAt(ds);return(-Math.sin(p.a)*(L.ocx-p.x)+Math.cos(p.a)*(L.ocy-p.y))>0?1:-1}
 function arcXY(ds,dl){const p=ringAt(ds);return[p.x-Math.sin(p.a)*dl,p.y+Math.cos(p.a)*dl]}
 function arcProject(x,y){let bi=0,bd=1e18;for(let i=0;i<RG.pts.length;i+=2){const dx=RG.pts[i][0]-x,dy=RG.pts[i][1]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}
@@ -215,7 +197,7 @@ function arcProject(x,y){let bi=0,bd=1e18;for(let i=0;i<RG.pts.length;i+=2){cons
  const ds=RG.len[bi],p=ringAt(ds);return[ds,(x-p.x)*-Math.sin(p.a)+(y-p.y)*Math.cos(p.a)]}
 function exitRoutePts(q,x,y,b){
  const sx=parkCenter(b)[0];
- if(rush&&!grouped()){const top=y<L.ocy; // levels 1-200: even when every car is parked, riders follow the loop to the opening
+ if(rush&&!grouped()){const top=y<L.ocy; 
   return(top?[[x,y],[L.ocx,L.ocy-L.ory*.45],[L.ocx,L.ocy+L.ory*.55],[lerp(L.ocx,sx,.5),lerp(L.ocy+L.ory,T+6,.6)],[sx,T+6],[sx,L.slotY-4]]:[[x,y],[lerp(x,sx,.55),lerp(y,T+6,.7)],[sx,T+6],[sx,L.slotY-4]])}
  const[ds0,dl0]=(q&&q.ds!==undefined&&q.dl!==undefined)?[q.ds,q.dl]:arcProject(x,y);
  const delta=wrapArc(L.sG-ds0),dlG=-laneMax(),n=Math.max(1,Math.ceil(Math.abs(delta)/9)),pts=[[x,y]];
@@ -226,12 +208,8 @@ function exitRoutePts(q,x,y,b){
 function crowdRuns(){const list=ring.filter(Boolean).slice()
   .sort((a,b)=>(a.ct??0)-(b.ct??0)||a.seq-b.seq);const runs={};let prev=null;
  for(const q of list){const c=crowdKey(q);if(c!==prev){runs[c]=(runs[c]||0)+1;prev=c}}
- // the loop is a circle: a block that runs past the last spot into the first is still one block
  if(list.length>1){const a=crowdKey(list[0]);if(a===crowdKey(list[list.length-1])&&runs[a]>1)runs[a]--}
  return runs}
-// March in: the riders who start on the loop walk down their road in a calm column and along the inside edge of the
-// loop to their own spot in their color line. The loop stays still until the parade is done. Which riders are on
-// the loop, and in what order they joined, is exactly the opening fill as always: only the walk is shown.
 let introT=0;
 function walkPath(q,F,pd0,lane){const pa=feedPath(F),o=(lane-(NLR-1)/2)*LANE,pts=[];
  for(let d=pd0;d>HW;d-=4){const p=pathAt(pa,d);pts.push([p.x-Math.sin(p.a)*o,p.y+Math.cos(p.a)*o])}
@@ -241,12 +219,9 @@ function walkPath(q,F,pd0,lane){const pa=feedPath(F),o=(lane-(NLR-1)/2)*LANE,pts
   const dl=lerp(lerp(dl0,walk,toW),q.dl,toS*toS*(3-2*toS));pts.push(arcXY(s,dl))}
  const len=[0];for(let k=1;k<pts.length;k++)len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
  return{pts,len,tot:len[len.length-1],s:0,v:0}}
-// Bigger starting color blocks (levels 1-100, like the reference clip): the same riders start on the loop in the
-// same cells, each road's starting group just stands grouped by color. Who is on the loop is unchanged, so how the
 // level plays is unchanged; only the look is calmer.
 const START_BLOCKS_MAX=200; // released 100 levels at a time
 function startBlocks(){if(!lv||lv.n>START_BLOCKS_MAX)return;
- // cells in order round the loop; each keeps the road that filled it, so each road still sends the same number of people
  const cells=[],rs=[],road=[];for(let i=0;i<ring.length;i++){const q=ring[i];if(q){cells.push(i);rs.push(q);road.push(q.fF)}}
  if(rs.length<2)return;const first={};rs.forEach((q,k)=>{const key=crowdKey(q);if(first[key]===undefined)first[key]=k});
  const sorted=rs.slice().sort((a,b)=>first[crowdKey(a)]-first[crowdKey(b)]||a.seq-b.seq);
@@ -256,7 +231,6 @@ function marchIn(){const W=[];for(const q of ring){if(!q)continue;const tg=q.ct?
  if(globalThis.__noMarch){for(const q of W){[q.dx,q.dy]=arcXY(q.ds,q.dl);q.x=q.dx;q.y=q.dy}return}
  let maxL=0;
  for(const F of feeders){const mine=W.filter(q=>(q.fF||feeders[0])===F),pe=pathAt(feedPath(F),HW),[dsF]=arcProject(pe.x,pe.y);
-  // the riders going furthest lead the column, so nobody walks past a rider who has already reached their spot
   mine.sort((a,b)=>Math.abs(wrapArc(b.ds-dsF))-Math.abs(wrapArc(a.ds-dsF)));
   mine.forEach((q,k)=>{q.iw=walkPath(q,F,HW+8+Math.floor(k/NLR)*ROWT,k%NLR);maxL=Math.max(maxL,q.iw.tot)});
   const rows=Math.ceil(mine.length/NLR);for(const q of F.q){q.pd+=rows*ROWT+8;fPlace(F,q)}}
@@ -266,53 +240,33 @@ function introStep(q,dt){const w=q.iw;const rem=w.tot-w.s;let vt=w.V;if(rem<26)v
  let lo=0,hi=w.len.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(w.len[m]<=w.s)lo=m;else hi=m}
  const a=w.pts[lo],b=w.pts[hi],u=(w.s-w.len[lo])/Math.max(1e-6,w.len[hi]-w.len[lo]);q.dx=q.x=a[0]+(b[0]-a[0])*u;q.dy=q.y=a[1]+(b[1]-a[1])*u;
  if(w.s>=w.tot-.05){q.iw=null;[q.dx,q.dy]=arcXY(q.ds,q.dl);q.x=q.dx;q.y=q.dy}}
-// Dec 20 (his rule, levels 1-200 first): a rider who steps onto the loop beside another color walks along the lane to
-// the near end of their own color's block, and the riders in between each step one spot toward where they came in.
-// Riders already in place never move otherwise, so the loop stays in color blocks with no reshuffling. Walking back
-// against the loop is slow (at most standing still while it turns), so going back is only for a block a few rows behind.
 let crowdShift={};const joiners=[],JOIN_BACK_ROWS=3,HEAL=globalThis.__heal===true;let healT=0;
-// Dec 21 (levels 1-200): the loop is one line in the order people arrived. When someone boards, the people behind them
-// step up one spot to close the gap, so the empty spots are always at the back of the line and newcomers join right
-// behind the last arrival. The lines arrive in color groups, so the loop stays in color blocks with nobody walking across.
+
 function packLine(first){const N=ring.length;if(!N)return;const rs=[];for(let i=0;i<N;i++)if(ring[i])rs.push(ring[i]);if(rs.length<2)return;
- // the line keeps the order people arrived in: the first arrival stays put at the front, everyone else stands right
- // behind the person who arrived before them, so newcomers join the back and a gap closes by the riders behind stepping up
- // a newcomer whose color is already on the loop walks up to that color's block (the people behind step back one spot)
+ 
  const f0={};for(const q of rs){const k=crowdKey(q);if(f0[k]===undefined||q.seq<f0[k])f0[k]=q.seq}
- // his pick (Dec 21): nobody steps back to let a newcomer in; a newcomer joins the back of the line (the queue already
- // comes in color groups), so a color that came far apart in the line may briefly stand in two blocks
  if(globalThis.__f0===true)rs.sort((a,b)=>f0[crowdKey(a)]-f0[crowdKey(b)]||a.seq-b.seq);else rs.sort((a,b)=>a.seq-b.seq);const head=ring.indexOf(rs[0]),was=new Map();for(let i=0;i<N;i++)if(ring[i])was.set(ring[i],i);for(let i=0;i<N;i++)ring[i]=null;
- // everyone keeps the lane they stand in: the next person in line stands beside the one ahead if that side is free,
- // otherwise one row further back in their own lane (a step up is always straight forward, never across)
  if(globalThis.__laneKeep!==false){const pos=[];let r=Math.floor(head/NLR),taken=new Set(),ok=true,rows=1,spare=N-rs.length;
   for(let k=0;k<rs.length;k++){const q=rs[k];let w=k===0?head%NLR:was.get(q)%NLR;
-   if(k>0&&taken.has(w)){ // their side of this row is taken: leave a gap there if the loop has room, else step beside
+   if(k>0&&taken.has(w)){ 
     if(spare>0||taken.size>=NLR){if(taken.size<NLR)spare-=NLR-taken.size;r=(r-1+NR)%NR;taken=new Set();rows++;if(rows>NR){ok=false;break}}
     else if(!first&&globalThis.__spareSwitch===false){ok=false;break}else{for(let l=0;l<NLR;l++)if(!taken.has(l)){w=l;break}}}
    taken.add(w);pos.push(r*NLR+w)}
   if(ok){rs.forEach((q,k)=>{ring[pos[k]]=q});return}
-  if(!first&&globalThis.__spareSwitch===false){ // the people standing stay put; anyone still stepping on heads for the first free spot behind the back of the line
+  if(!first&&globalThis.__spareSwitch===false){ 
    let back=-1;for(const q of rs)if(!q.ent){ring[was.get(q)]=q;back=was.get(q)}
    let c=back<0?head:back;for(const q of rs){if(!q.ent)continue;let k=0;do{c=((c-1)%N+N)%N;k++}while(ring[c]&&k<=N);if(k>N){ring[was.get(q)]=q;continue}ring[c]=q}
-   for(const q of rs)if(!ring.includes(q))ring[was.get(q)]=q;return}} // no room to close up without someone changing lanes: everyone stays where they stand
- // within each row people keep the lane they stand in where they can, so a step up moves them forward, not across
+   for(const q of rs)if(!ring.includes(q))ring[was.get(q)]=q;return}} 
  const byRow=new Map();rs.forEach((q,k)=>{const t=((head-k)%N+N)%N,r=Math.floor(t/NLR);if(!byRow.has(r))byRow.set(r,{cells:[],qs:[]});const o=byRow.get(r);o.cells.push(t);o.qs.push(q)});
  for(const{cells,qs}of byRow.values()){const free=new Set(cells),left=[];for(const q of qs){const want=Math.floor(cells[0]/NLR)*NLR+was.get(q)%NLR;if(free.has(want)){ring[want]=q;free.delete(want)}else left.push(q)}
   const rest=[...free];left.forEach((q,k)=>{ring[rest[k]]=q})}}
-// color runs round the loop, in spot order (empty spots skipped): [{k,cells:[...]}]
 function loopRuns(){const occ=[];for(let i=0;i<ring.length;i++)if(ring[i])occ.push(i);const runs=[];
  for(const i of occ){const k=crowdKey(ring[i]),r=runs[runs.length-1];if(r&&r.k===k)r.cells.push(i);else runs.push({k,cells:[i]})}
  if(runs.length>1&&runs[0].k===runs[runs.length-1].k){const l=runs.pop();runs[0].cells=l.cells.concat(runs[0].cells)}
  return runs}
-// move rider q to spot T: the riders (and gaps) in between each step one spot toward where q stood
-// a rider still stepping onto the loop is never shifted (their step would jump): the move waits a moment instead
 function segBusy(X,T,fwd){const N=ring.length,m=k=>((k%N)+N)%N;for(let k=X;m(k)!==m(T);k+=fwd?1:-1){const o=ring[m(fwd?k+1:k-1)];if(o&&o.ent)return true}return false}
 function shiftTo(X,T,fwd){const N=ring.length,m=k=>((k%N)+N)%N,q=ring[X];
  if(fwd){for(let k=X;m(k)!==m(T);k++)ring[m(k)]=ring[m(k+1)]}else{for(let k=X;m(k)!==m(T);k--)ring[m(k)]=ring[m(k-1)]}ring[m(T)]=q}
-// Dec 20 (his rule, levels 1-200 first): a rider who is not with their color walks along the lane to the near end of
-// their color's biggest block (a new color goes to the nearest edge between two blocks), and the riders in between each
-// step one spot. Riders already with their color never move. Going back against the loop is slow (at most standing
-// still while it turns), so a rider only goes back to a block a few rows behind.
 function joinColor(q){const N=ring.length,X=ring.indexOf(q);if(X<0||!N)return false;const c=crowdKey(q),runs=loopRuns();
  const fd=i=>((i-X)%N+N)%N,bd=i=>((X-i)%N+N)%N;const mine=runs.find(r=>r.cells.includes(X));
  const same=runs.filter(r=>r.k===c&&r!==mine),big=same.reduce((m,r)=>!m||r.cells.length>m.cells.length?r:m,null);
@@ -320,30 +274,24 @@ function joinColor(q){const N=ring.length,X=ring.indexOf(q);if(X<0||!N)return fa
  if(big){const first=big.cells[0],last=big.cells[big.cells.length-1],f=fd(first),bk=bd(last);
   if(bk<=NLR*JOIN_BACK_ROWS&&bk<=f){const T=(last+1)%N;if(segBusy(X,T,false))return null;shiftTo(X,T,false);return true}
   {const T=(first-1+N)%N;if(segBusy(X,T,true))return null;shiftTo(X,T,true);return true}}
- // first of its color: if it stands inside another color's block, it walks forward to that block's end
  if(mine&&mine.k!==c){const last=mine.cells[mine.cells.length-1];if(last!==X){if(segBusy(X,last,true))return null;shiftTo(X,last,true);return true}}
  return false}
 function updateCrowd(dt){
  if(introT>0){introT-=dt;for(const q of ring)if(q&&q.iw)introStep(q,dt);if(ring.some(q=>q&&q.iw))return updateLinesOnly(dt);introT=0}
- // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
- // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
- // while a parked vehicle is waiting for riders, everyone on the loop walks 3x their pace so its color reaches the opening sooner
- const boarding=state==='play'&&slots.some(sl=>{const b=sl.bus>=0&&buses[sl.bus];return b&&b.st==='park'&&wantsMore(b)&&(ring.some(q=>q&&canBoard(q,b))||(ringN<ring.length&&feeders.some(F=>F.q.slice(0,NLR).some(q=>canBoard(q,b)))))});/* Dec 20: also full pace while its riders wait at the front of a road line, so empty spots reach the roads fast and they step straight in *//* Dec 20 (his rule): 3x only while a parked car has matching riders on the loop; otherwise the loop strolls 30% slower so he sees there's nothing to wait for */
- // no parked car matches anyone yet: the loop strolls 30% slower; a matching car parks: everyone walks 3x until it fills.
- // Every change in pace eases in and out (smoothed twice, so there is no sudden start or stop of the slow-down).
- const tgtK=rush?3:boarding?+(globalThis.__boostK||(grouped()?2:3)):/* levels 1-200 (his pick, Dec 21): 2x while matching riders wait, calmer */(!waiting?1:!pourDone?1.85:fill<.85?1.4:1)*(pourDone?.7:1);
+ 
+ const boarding=state==='play'&&slots.some(sl=>{const b=sl.bus>=0&&buses[sl.bus];return b&&b.st==='park'&&wantsMore(b)&&(ring.some(q=>q&&canBoard(q,b))||(ringN<ring.length&&feeders.some(F=>F.q.slice(0,NLR).some(q=>canBoard(q,b)))))});  
+ const tgtK=rush?3:boarding?+(globalThis.__boostK||(grouped()?2:3)): (!waiting?1:!pourDone?1.85:fill<.85?1.4:1)*(pourDone?.7:1);
  crowdKt=(crowdKt??crowdK)+(tgtK-(crowdKt??crowdK))*Math.min(1,dt*2.4);crowdK+=(crowdKt-crowdK)*Math.min(1,dt*2.4);
  ringV+=(RSPD*crowdK-ringV)*Math.min(1,dt*3);const p0=phi,phiDelta=ringV*dt;phi+=phiDelta;RP=rowPos();
  for(let r=0;r<NR;r++){const a0=r*ROWR+p0,a1=r*ROWR+phi;
   for(const F of feeders){if(!F.q.length||!crossed(a0,a1,feedPath(F).sv))continue;
    for(let n=0;n<NLR;n++){const q=frontPick(F);if(!q)break;
-    if(END.on&&q.wg!==undefined&&!endGroupActive(q.wg))break; // Endless queue rule: a group past the front 4 waits in the line; nobody behind it can pass
+    if(END.on&&q.wg!==undefined&&!endGroupActive(q.wg))break; 
     const l=entryLane(r,q);if(l<0)break;const i=r*NLR+l;
     F.q.splice(F.q.indexOf(q),1);const[cx,cy]=cellXY(RP,r,l);q.ox=q.x-cx;q.oy=q.y-cy;q.gx=q.gy=0;q.dx=q.x;q.dy=q.y;q.ds=q.dl=undefined;q.ent=1;q.ec=i;q.sx=q.x;q.sy=q.y;q.et=-q.j*.18;q.fF=F;ring[i]=q;ringN++}}
  }
  phi=((phi%RT)+RT)%RT;
- // boarding: each parked vehicle pulls riders of its color off the bottom of the loop, about 25 a second, in its own file
  if(state==='play'){let win=null;
   for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b)||(b.slot2!==undefined&&sl===slots[b.slot2]))continue;
    if(b.slot===7&&ferry&&!ferry.dock)continue;
@@ -351,36 +299,24 @@ function updateCrowd(dt){
    const sx=parkCenter(b)[0];
    for(let guard=0;guard<64&&wantsMore(b);guard++){const due=b.gNext<=time;
     if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
-    // first in, first out: of this color's riders standing at the exit end of the loop, the one who has waited longest boards
+    
     let bi=-1,bs=1e18,nAt=0,bg=0;const yb2=L.ocy+L.ory*.3,yt2=L.ocy-L.ory*.3;
     for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||!canBoard(q,b))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
-     // riders stay in line and only step out at the opening lane at the bottom of the loop (or the top gate on gate levels)
-     // Dec 20 first pass: the opening reaches a little past the exit too, and a rider about to slip past steps out first
-     // a rider still stepping onto the loop counts by the spot it is heading for, so a fresh row is not carried past the exit
      const cs=q.ent?arcProject(...cellXY(RP,Math.floor(k/NLR),k%NLR))[0]:q.ds;
      const gd=cs!==undefined?wrapArc(cs-L.sG):0,atGate=cs!==undefined?gd>-ROWT*1.6&&gd<ROWT*3.4:qy>yb2;
      const pulled=q.pull===b.id&&!q.ent;
      if(!(rush||pulled||atGate||(lv.feats.gates&&qy<yt2)))continue;nAt++;const key=pulled?q.seq-2e15:gd>ROWT*1.6?q.seq-1e15:q.seq;if(key<bs){bs=key;bi=k;bg=gd}}
     if(bi<0){if(due)b.gNext=time+.05/BOARD_K;break}
-    // a rider about to slip past the exit never waits for the boarding beat: no one rides another lap
     if(!due&&!(cs0(bg)))break;
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);if(END.on)endNoteBoard(q);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K/Math.max(1,nAt)}}}
  crowdGather(dt);
- // grouped()/laneMax() cannot change during the rest of this call (nothing below re-enters the entry
- // pickers that toggle __qOff, and HW only moves in layout()), so they are read once here instead of
- // per rider per step: the opening presim runs this loop hundreds of times per level load
  const GRP=grouped(),LM=laneMax();
- // riders walking more than a spot or two use a clear path along the inside edge, and the riders they pass
- // step sideways (whole lanes shift, no squeezing or shrinking) to make room, so nobody walks through the crowd
  crowdClock+=dt;const walkDs=[];{const tw={},tn={};for(const w of ring){if(!w)continue;const k=crowdKey(w);tn[k]=(tn[k]||0)+1;if(w.walk)tw[k]=(tw[k]||0)+1}crowdShift={};for(const k in tn)crowdShift[k]=(tw[k]||0)/tn[k]}
- // a rider walking past others uses the inside edge and the nearest people half-step aside; when most of a color moves
  // together (stepping up after boardings) the block keeps its shape instead
  for(const w of ring)if(w&&w.walk&&w.ds!==undefined&&!(GRP&&(crowdShift[crowdKey(w)]||0)>=.5))walkDs.push(w.ds);
  const kRing=Math.min(1,dt*2.2);for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;
-  // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
-  // (it eases straight to its color-block spot, so there is no second move once it is on)
-  if(q.ent&&GRP){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
-   /* it steps onto the spot it came to at the road's end (never straight across the loop); the line then carries it along the lane to its place */
+  if(q.ent&&GRP){ 
+    
    const e0=q.ec??i,[cx,cy]=cellXY(RP,Math.floor(e0/NLR),e0%NLR);if(q.ev===undefined){q.ev=0;q.dx=q.dx??q.sx;q.dy=q.dy??q.sy}
    const ddx=cx-q.dx,ddy=cy-q.dy,d=Math.hypot(ddx,ddy),A=420;q.ev=Math.min(walkCap()+Math.max(0,ringV),q.ev+A*dt,Math.sqrt(2*A*d)+Math.max(0,ringV));const st=Math.min(d,q.ev*dt);
    if(d>1e-6){q.dx+=ddx/d*st;q.dy+=ddy/d*st}q.ox=q.dx-cx;q.oy=q.dy-cy;
@@ -395,31 +331,25 @@ function updateCrowd(dt){
    if(q.dx!==undefined&&q.dy!==undefined){[q.ds,q.dl]=arcProject(q.dx,q.dy);q.vs=q.vl=0}
    else{q.ds=Math.floor(i/NLR)*ROWR+phi;q.dl=(i%NLR-(NLR-1)/2)*LANE}}
   else q.ds+=phiDelta;
-  // Parkle 1 feel: no hard speed caps (they start and stop riders abruptly). Each rider follows its spot with a
-  // critically damped spring on the track, so it speeds up gently, slows down gently and never overshoots.
-  // the line steps up like real people: when the spot ahead opens, each person moves a beat after the one in front
   if(q.ct!==q.ctN){q.ctN=q.ct;q.ctAt=crowdClock+(q.ctU===undefined||GRP?0:Math.min(.32,.045*(q.rk||0))+q.j*.06)} // levels 1-200: a block steps up together, so it keeps its even spacing
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
-  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>GRP&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=GRP&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(GRP?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
+  const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>GRP&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)),  far=GRP&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(GRP?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
   const dlm=LM;q.walk=Math.abs(delta)>ROWR*1.6;
-  q.edge=!!(q.walk&&!GRP&&globalThis.__edgeG!==true||q.walk&&GRP&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
-  else if(ins*tdl>0&&!(GRP&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
+  q.edge=!!(q.walk&&!GRP&&globalThis.__edgeG!==true||q.walk&&GRP&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5);  if(q.edge)tdl=ins*dlm; 
+  else if(ins*tdl>0&&!(GRP&&globalThis.__edgeG!==true)){ 
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
   tdl=Math.max(-dlm,Math.min(dlm,tdl));
   let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=GRP?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
-  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=GRP?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=LM;if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
+  const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=GRP?(globalThis.__latV??12):60;  q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=LM;if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
- if(grouped()&&state==='play'&&globalThis.__pack===true)packLine(); /* his pick (Dec 21, "No waiting"): riders stay where they step onto the loop, like live; __pack=true lines them up by color instead */
+ if(grouped()&&state==='play'&&globalThis.__pack===true)packLine();  
  {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
- // every so often, the smallest stray patch of a color walks over to its color's block, one rider at a time
  if(grouped()&&HEAL&&state==='play'&&(healT-=dt)<=0){healT=.15;const runs=loopRuns(),small={};for(const r of runs){const o=small[r.k];if(!o)small[r.k]={r,n:1};else{o.n++;if(r.cells.length<o.r.cells.length)o.r=r}}
   for(const k in small){if(small[k].n<2)continue;const cells=small[k].r.cells;const q=ring[cells[cells.length-1]];if(q&&!q.ent&&!q.walk&&!joiners.includes(q))joinColor(q)}}
  updateLinesOnly(dt)}
 function updateLinesOnly(dt){
  // waiting lines: each rider walks down its road to its place in line
- // grouped()/walkCap() are read once per call, not per rider: neither can change while this runs
- // (during the opening presim holdSpeed() is pinned at 1, so WC is exact there too)
  const GRP=grouped(),WC=walkCap();
  for(const F of feeders){const cnt=new Array(NLR).fill(0),lastPd={},aheadGo={};for(let i=0;i<F.q.length;i++){const q=F.q[i];
   if(q.lane===undefined||q.lane>=NLR){let m=0;for(let l=1;l<NLR;l++)if(cnt[l]<cnt[m])m=l;q.lane=m}
@@ -427,16 +357,14 @@ function updateLinesOnly(dt){
   if(q.pd===undefined){q.pd=tpd;q.ln=tl;q.v=0}
   const gap=q.pd-tpd;let mvd=0;
   const ahd=q.wk===undefined?lastPd[q.lane]:undefined,room=ahd===undefined?1e9:Math.max(0,q.pd-(ahd+ROWT*.8));
-  // the line steps up like people do: each person starts a beat after the person in front of them gets going
   const front=q.wk!==undefined||aheadGo[q.lane]===undefined,canGo=front||aheadGo[q.lane]||room>ROWT*.6;
   if(gap>.05&&(q.v||0)<2){q.st=canGo?(q.st||0)+dt:0}else if(gap<=.05)q.st=0;
   const beat=front?0:.05+q.j*.04,held=gap>.05&&(q.v||0)<2&&(q.st||0)<beat;
   if(q.wk===undefined)aheadGo[q.lane]=(q.v||0)>8&&!held;
   if(held){mvd=0}
   else if(gap>.05){const wk=GRP?Math.max(1.3,Math.min(crowdK,1.45)):Math.min(crowdK,1.3),top=Math.min(GRP?WC*.75:1e9,Math.min(150,70+gap*1.4)*(.9+q.j*.2)*wk); /* levels 1-200: one road sends at a time, so its line steps up briskly */q.v=Math.min(top,(q.v||0)+320*wk*dt,Math.sqrt(2*360*wk*gap)+8,Math.sqrt(2*300*room)+(ahd!==undefined?30:0));const st=Math.min(gap,q.v*dt);q.pd-=st;mvd=1}
-  else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} // someone joined ahead (a second-wave walker): step back gently, never jump
+  else if(gap<-.05){q.pd+=(tpd-q.pd)*Math.min(1,dt*3);q.v=0;mvd=1} 
   else{q.pd=tpd;q.v=0}
-  // single file: nobody walks past the person ahead of them in their lane (Parkle 1 keeps the line in order)
   if(q.wk===undefined){const ah=lastPd[q.lane];if(ah!==undefined&&q.pd<ah+ROWT*.8){q.pd=ah+ROWT*.8;q.v=Math.min(q.v||0,40)}lastPd[q.lane]=q.pd}
   if(Math.abs(q.ln-tl)>.01){q.ln+=(tl-q.ln)*Math.min(1,dt*8);mvd=1}else q.ln=tl;
   if(q.wk!==undefined&&q.lx!==undefined){q.x=q.lx;q.y=q.ly} // the line spot is kept apart from where a walker is drawn
@@ -450,14 +378,13 @@ function updateLinesOnly(dt){
    if(q.wk!==undefined){q.x=q.wpx;q.y=q.wpy}}
   q.mv+=(mvd-q.mv)*Math.min(1,dt*6)}}
 }
-// the next rider to step onto the loop from this road: the earliest one standing at the front of a lane
 function frontPick(F){if(globalThis.__noLeft)return frontPick0(F);
  return frontPick0b(F)}
 function frontPick0(F){const g=globalThis.__qOff;globalThis.__qOff=true;try{return frontPick0b(F)}finally{globalThis.__qOff=g}}
 function frontPick0b(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);
- // Dec 20 (his rule, levels 1-200 first): with two roads the left line empties first; the right line waits until no earlier rider is left on it
+ 
  if(grouped()&&feeders.length>1&&F!==feeders[0]&&feeders[0].q.some(q=>q.seq<(F.q[0]?F.q[0].seq:1e9)))return null;let best=null;const seen=new Array(NLR).fill(0);let n=0;
- for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.wk!==undefined)continue; // a wave rider still walking to the back of the line never steps straight onto the loop
+ for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.wk!==undefined)continue; 
   if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
  return best&&best.seq<=other+NLR*3?best:null}
 function release(q,x,y,b){const top=y<L.ocy;objBoard(q,b,top);b.res++;if(b.sc!==undefined&&q.c===b.sc)b.res2=(b.res2||0)+1;
@@ -476,10 +403,7 @@ let chainN=0,chainLast=-99,cheerStage=0;
 function resetChain(){chainN=0;chainLast=-99;cheerStage=0}
 const chainNext=(prev,last,now)=>now-last<=CHAIN_WINDOW?prev+1:1;
 const motionStill=()=>reduced||save.fx===false;
-// Smoke (Dec 21, his pick): every vehicle rolls one of four styles and keeps it
-// for the whole level: 0 Soft Exhaust, 1 Dusty Tires, 2 Turbo Vapor, 3 Real
 // Puffs. The limo always gets 4, gold smoke with sparkles. Smaller and
-// skinnier than the old white circles, gone 40% sooner (lifetimes below are
 // the preview lifetimes x0.60). Draw-only: no save field, no level RNG.
 const SMOKE_LIFE=[[.69,.99],[.48,.75],[.45,.66],[.81,1.14],[.6,.9]];
 const SMOKE_CAP=180;
@@ -500,7 +424,6 @@ function departureJuice(b,sx,sy){
  chainN=chainNext(chainN,chainLast,time);chainLast=time;objFullDeparture(b);
  const still=motionStill(),dst=lv?districtStyleFor(lv.n):null;
  if(chainN>=2){
-  // Dec 21 (his pick): the Chain label sits in the grass island inside the loop, so it covers no riders, lines, cars or
   // spots, and a new one replaces the last so two never stack
   for(let k=fx.length-1;k>=0;k--)if(fx[k].k==='chain')fx.splice(k,1);
   fx.push({k:'chain',n:chainN,x:L.ocx,y:L.ocy,isl:1,t:0,life:1.15,still,c:dst?dst.accent:'#e8572a'});
@@ -520,11 +443,12 @@ function departureJuice(b,sx,sy){
   marks.forEach((e,i)=>fx.push({k:'emo',m:e,x:L.ocx+(i-(marks.length-1)/2)*34,y:L.ocy-L.ory-6,t:-i*.07,life:1.3,still}));
  }
 }
-// small chip for the next wave: how many cars drive in, and after how many more vehicles leave
 let waveChipTxt=null;
 function waveChip(){if(END.on)return;const el=$('wave');if(!el)return;let nx=null;for(const b of buses)if(b.st==='wave'&&(nx===null||b.wt<nx))nx=b.wt;
  let txt='',lab='';
  if(state==='play'&&DROPS.length){txt='🚌 +'+DROPS.length;lab=DROPS.length+' drop-off '+(DROPS.length>1?'buses':'bus')+' arriving'}
+ else if(state==='play'&&buses.some(b=>b.dropWait)){const k=buses.filter(b=>b.dropWait).length;
+  txt='🚗 +'+k;lab=k+' more '+(k>1?'cars':'car')+' waiting for a clear way in'}
  else if(state==='play'&&nx!==null){const k=buses.filter(b=>b.st==='wave'&&b.wt===nx).length,left=Math.max(0,nx-dep);
   txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.style.background='';el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
@@ -555,30 +479,22 @@ function updateStep(dt,realDt){time+=dt;
   if(b.slide){b.slide*=Math.exp(-dt*9);if(Math.abs(b.slide)<.3)b.slide=0}
   if(b.st!=='drive'&&b.st!=='leave'&&b.st!=='back'){if(b.brk)b.brk=Math.max(0,b.brk-dt*3);b.rv=0}
   if(b.st==='drive'&&b.dly>0){b.dly-=dt;const p=routeAt(b.rt,0);b.px=p.x;b.py=p.y;continue}
-  if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); // vehicles run a little quicker than real time, along exactly the same curves
-   // driving feels like a real car: it brakes and eases into its spot, and a full vehicle backs out slowly,
-   // turning toward the exit, stops for a moment, then pulls away along the lane
+  if(b.st==='drive'||b.st==='leave'||b.st==='back'){const dv=dt*CAR_K*holdSpeed(); 
    const rev=b.st==='leave'&&b.d<b.revD,rem=b.rt.tot-b.d;let max=b.lift?380:b.st==='drive'?300:rev?110:b.st==='back'?240:380; // parking approach is calmer, so coming into the spot reads clearly
-   // slow down for bends: look a little way ahead and ease off the more the road turns
    if(!b.lift&&!rev){const ang=(u,w)=>Math.abs(wrapA(w-u));for(let la=0;la<=160;la+=8){const dd=b.d+la;if(dd>b.rt.tot)break;const kk=ang(routeAt(b.rt,dd).a,routeAt(b.rt,dd+8).a)/8,vb=kk>1e-4?Math.max(90,5/kk):9e3;max=Math.min(max,Math.sqrt(vb*vb+2*1400*la))}}const acc=rev?420:b.st==='leave'?700:b.st==='drive'?650:900;
    if(b.st==='drive')max=Math.min(max,Math.sqrt(2*380*Math.max(0,rem))+8); // ease right down as it reaches the spot
    else if(b.st==='back')max=Math.min(max,Math.sqrt(2*950*Math.max(0,rem))+16);
    if(rev)max=Math.min(max,Math.sqrt(2*700*Math.max(0,b.revD-b.d))+12);
    if(b.st==='leave'&&!rev){if(b.pz===undefined)b.pz=.16;if(b.pz>0){b.pz-=dv;max=0}}
    const pv=b.v;b.v=b.v<max?Math.min(max,b.v+acc*dv):max===0?0:Math.max(max,b.v-2200*dv);
-   // never turn faster than a real car can: if this step would swing the nose more than ~4.6 degrees, take a shorter step
    if(!b.lift&&b.v>0){const d1=b.d+b.v*dv,dh=Math.abs(wrapA(routeDir(b.rt,d1)-routeDir(b.rt,b.d))),lim=5*dv;if(dh>lim)b.v*=Math.max(.25,lim/dh)}
    b.d+=b.v*dv;
-   // lights (Dec 21, his pick #3): brake flare follows real deceleration (and the
-   // stop before pulling away), white lamp while reversing, hub dot rolls with
-   // distance. Transient only: never saved, never fed back into the drive math.
    const acc2=dv>0?(b.v-pv)/dv:0,brkT=b.lift?0:(b.pz>0&&b.st==='leave')?.6:acc2<-260?Math.min(1,Math.max(.45,-acc2/900)):0;
    b.brk=reduced?brkT:(b.brk||0)+(brkT-(b.brk||0))*Math.min(1,dv*(brkT>(b.brk||0)?14:7));
    b.rv=!b.lift&&(rev||b.st==='back')?1:0;
    b.hub=(b.hub||0)+((rev||b.st==='back')?-1:1)*b.v*dv;
    const p=routeAt(b.rt,b.d);b.px=p.x;b.py=p.y;
    const sm=x=>x*x*(3-2*x),lerpA=(a,c,k)=>a+(wrapA(c-a))*k;
-   // the body always points along the road it is on (or straight back along it when reversing)
    let ta;if(b.st==='drive'&&b.lift)ta=PARK_A;else if(b.st==='drive')ta=lerpA(routeDir(b.rt,b.d),PARK_A,sm(clamp(1-rem/6,0,1)));else if(b.st==='back')ta=routeDir(b.rt,b.d)+Math.PI;else if(rev)ta=routeDir(b.rt,Math.min(b.d,b.revD-4))+Math.PI;else ta=routeDir(b.rt,Math.max(b.d,b.revD+4));
    let da=wrapA(ta-b.hd);if(b.lift)b.hd+=da*Math.min(1,dv*6);else{const mx=.16;b.hd+=Math.max(-mx,Math.min(mx,da))}b.hd=wrapA(b.hd);
    const f=clamp(b.d/(b.rt.tot*.5),0,1),ps=b.st==='back'?boardSize(b):parkSize(b);
@@ -589,11 +505,10 @@ function updateStep(dt,realDt){time+=dt;
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0;settleJit(b)}refreshLot()}else{b.st='gone'}}
   }
   if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
- // back out along a curve: the nose swings from the parked angle round to face left, then it drives off forward
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
- for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*(END.on?(END.walkMul||1):1)*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk; Endless tiers 2-3 walk faster so bigger buses board by volume, not by walker speed (plan gotcha 2) */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
+ for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*(END.on?(END.walkMul||1):1)*dt;  if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play'){checkEnd(dt);if(END.on)endlessTick(dt)}
@@ -642,7 +557,6 @@ function checkEnd(dt){if(END.on){endlessCheck(dt);return}
 
 // ===== named objectives: tracking, stamps and 5-level set rewards =====
 // save.obj is additive only: stamps[level]=1 and sets[setStart]=1 merge by
-// union, so replay can earn a missed stamp later and a set reward can never
 // be farmed. Past levels are not auto-stamped.
 let objRun=null;
 function objInit(){
@@ -809,7 +723,7 @@ function awardObjective(n,frontier=true){if(END.on)return null;
  const set=objectiveSetState(n);
  if(frontier&&set.complete&&!O.sets[set.start]){ // replays pay no coins (his rule, Dec 20)
   O.sets[set.start]=1;setReward=objectiveSetReward(set.start);
-  setGrant=grantReward(setReward);loopObjective(result.obj,'set');
+  setGrant=grantReward(setReward,'objective');loopObjective(result.obj,'set');
  }
  return{...result,already,newly,set:objectiveSetState(n),setGrant,setReward,
   setText:setGrant?'🎁 Objective set complete · '+rewardText(setReward,setGrant):''};
@@ -830,10 +744,7 @@ function objectiveWinHtml(award){
 
 
 // ===== character requests: two-level micro-requests at the bus stop =====
-// One named regular waits at each district's bus stop landmark and asks for
-// help across two levels: part 1 on the request's first level, part 2 on the
 // next. Requests anchor to the player's frontier pair (41-42, 43-44, ...),
-// so existing players start at their current pair with no retroactive missed
 // requests and no backlog. A missed part never expires and never blocks
 // progress: it stays open and is finished on a later NEW level (award is
 // frontier-only; a replay never completes it, the task re-targets the new
@@ -958,7 +869,7 @@ function requestEvaluate(run){
  return{complete,progress};
 }
 function awardRequest(n,frontier=true){if(END.on)return null;
- if(!frontier)return null; // replays pay no coins (his rule, Dec 20): an open request stays open for the next new level
+ if(!frontier)return null; 
  if(n<41||!reqRun||reqRun.level!==n||!reqRun.eligible)return null;
  const R=reqInit(),st=reqRun.state;
  if(!R.cur||R.cur.start!==st.start||R.cur.part!==st.part||R.done[st.start])return null;
@@ -972,7 +883,7 @@ function awardRequest(n,frontier=true){if(END.on)return null;
   return{state:st,task:reqRun.task,complete:true,progress:ev.progress,next:reqStateOf(R.cur)};
  }
  R.done[st.start]=1;R.cur=null;R.seq++;
- const grant=grantReward(st.reward);
+ const grant=grantReward(st.reward,'request');
  loopRequest('complete',st.family);
  const next=ensureRequest();
  return{state:st,task:reqRun.task,complete:true,progress:ev.progress,
@@ -1016,7 +927,6 @@ function reqCardHtml(){
 // restarts the same generated level with +1 bay. Both give full progress,
 // route and Momentum credit and are marked honestly. The objective stamp
 // stays eligible except No Boosters, which needs a normal clear. Mastery
-// stars and personal bests need a normal, no-booster clear; one free solver
 // hint per attempt keeps eligibility. No ads, coins, lives or paid relief.
 let reliefRun={mode:'normal',hintUsed:false,hintId:-1,hintAction:'',hintText:''};
 let mastRun=null;
@@ -1069,9 +979,13 @@ function masteryChipText(){ // star + taps/par only during play; full text in pa
 function reliefShowing(){return !END.on&&!!lv&&state==='play'&&reliefEligible(lv.n)}
 function updateMasteryHud(){if(END.on)return; // endless score pill owns #mast (endHud)
  try{const el=$('mast');if(!el)return;
-  if(!mastRun){el.hidden=true;el.textContent='';return}
-  el.hidden=reliefShowing();el.textContent=masteryChipText(); // Help replaces par; never clip or reach the roads
-  el.setAttribute('aria-label','Personal mastery. '+masteryHudText()+'. Tap for details.');
+  // Dec 29, 2026 (J's pick): the star taps/par chip no longer renders in
+  // the top bar; the streak flame beside the level pill replaced it in
+  // the bar's lineup (updateStreakHud in p_mech.js). Mastery itself is
+  // untouched: mastRun still counts taps and the full text still shows
+  // in pause/win (masteryHudText/masteryWinHtml). The element stays in
+  // the markup because Endless owns it there.
+  el.hidden=true;el.textContent='';
  }catch(e){}
 }
 function updateReliefBtn(){
@@ -1115,7 +1029,7 @@ function reliefOfferDue(n){if(END.on)return false;
 }
 function reliefCountOffer(n){if(END.on)return;
  const r=relRecord(n,true);
- if(r.oseq!==r.seq){r.oseq=r.seq;loopRelief('offer',n,r.seq);persist()}
+ if(r.oseq!==r.seq){r.oseq=r.seq;loopRelief('offer',n,r.seq);anaQueue(n,'relief_offer');persist()}
 }
 function awardMastery(n,frontier=true){if(END.on)return null;
  if(n<41||!mastRun||mastRun.level!==n)return null;
@@ -1133,7 +1047,7 @@ function awardMastery(n,frontier=true){if(END.on)return null;
  const set=masterySetState(n);
  if(frontier&&set.complete&&!M.sets[set.start]){ // replays pay no coins (his rule, Dec 20)
   M.sets[set.start]=1;setReward=masterySetReward(set.start);
-  setGrant=grantReward(setReward);loopMastery(n,'set');
+  setGrant=grantReward(setReward,'mastery');loopMastery(n,'set');
  }
  const best=masteryBest(n);
  let headline,detail;
@@ -1181,7 +1095,6 @@ function cleanWinHtml(award){
 
 // --- solver-valid hint from the current reachable state ---
 // The search proves a full no-booster clear sequence under the same bay,
-// queue-window, group, luggage, garage, barrier, lock, split, Split Car, tandem,
 // heavy, ferry-slot, paint-color and traffic-light rules the game uses.
 // It never guesses: busy, unknown (search budget) and proven-dead are
 // reported separately, and only a proven sequence highlights a vehicle.
@@ -1190,7 +1103,6 @@ function reliefSnapshot(){
  const busy=DROPS.length>0||buses.some(b=>['drive','back','leave'].includes(b.st)||b.drv>0||b.dropWait)||jumpers.length||gars.some(g=>g.cool>=0);
  const remaining=buses.filter(b=>['lot','gar','belt'].includes(b.st));
  const parked=buses.filter(b=>b.st==='park');
- // riders already in the middle loop come first; the rest join in queue order (second-wave walkers included)
  const bySeq=(a,b)=>(a.seq??0)-(b.seq??0);
  const queue=[...ring.filter(Boolean).sort(bySeq),...feeders.flatMap(F=>F.q).sort(bySeq)]
   .map(q=>({c:q.c,g:q.g,lug:q.lug?1:0}));
@@ -1496,9 +1408,10 @@ function reliefMenu(){if(END.on)return;
  },'reliefcard');
 }
 function reliefMenuAction(a){if(END.on)return;
- if(a==='relief-bay'){closeModal();if(!applyReliefBay()){state='play';toast('No bay to open')}return}
- if(a==='relief-scenic'){closeModal();startScenic();return}
+ if(a==='relief-bay'){anaQueue(lv?lv.n:0,'relief_take','bay');closeModal();if(!applyReliefBay()){state='play';toast('No bay to open')}return}
+ if(a==='relief-scenic'){anaQueue(lv?lv.n:0,'relief_take','scenic');closeModal();startScenic();return}
  if(a==='relief-hint'){
+  anaQueue(lv?lv.n:0,'relief_take','hint');
   const result=requestReliefHint();
   closeModal();state='play';
   if(result.status!=='safe')toast(result.status==='dead'?'Dead end':result.status==='busy'?'Wait…':'No hint',1800);
@@ -1506,12 +1419,11 @@ function reliefMenuAction(a){if(END.on)return;
  }
  closeModal();
  if(a==='relief-restart'){loopRelief('restart');persist();coinShow=null;breakTrip();startLevel(lv.n);return}
+ if(a==='relief-dismiss')anaQueue(lv?lv.n:0,'relief_take','dismiss');
  reliefDismiss(lv.n);state='play';updateReliefBtn();
 }
 
 // ===== District Route + Forgiving Momentum =====
-// Route districts are 10 stops from level 41 (41-50, 51-60, ...). A landmark
-// piece builds every 2 stops, a checkpoint pays at stop 5, and the district
 // gate pays at stop 10. Visual state is derived from furthest progress, so
 // existing players see it retroactively; rewards claim once and replays
 // cannot farm them. Momentum counts frontier (first-clear) wins only and
@@ -1532,8 +1444,9 @@ function momNext(count){const c=count===undefined?momInit().count:count;
  return{at,coins:30,label:'chest: +30 coins'}}
 // Economy rule (v3.9.7): level/system rewards never grant boosters.
 // Existing inventory is untouched; boosters come from the shop only.
-function grantReward(r){let coins=0;
+function grantReward(r,src){let coins=0;
  if(r.coins){save.coins+=r.coins;coins+=r.coins}
+ if(coins>0)anaEco((typeof lv!=='undefined'&&lv)?lv.n:0,'coin_earn',src||'reward',coins);
  return{coins,boosts:[],converted:[]}}
 function rewardText(r,g){const parts=[];if(g&&g.coins)parts.push('+'+g.coins+' coins');
  return parts.join(' · ')||r.label}
@@ -1548,7 +1461,7 @@ function awardMomentum(frontier){
  let grant={coins:0,boosts:[],converted:[]},choiceAt=0;
  if(m&&M.count>M.paidThrough){
   if(m.choice){M.pending[m.at]=1;choiceAt=m.at}
-  else grant=grantReward(m);
+  else grant=grantReward(m,'momentum');
   M.paidThrough=Math.max(M.paidThrough,M.count);
  }
  const next=momNext(M.count);
@@ -1558,7 +1471,7 @@ function awardMomentum(frontier){
 }
 function claimMomentumChoice(at,kind){const M=momInit();at=+at;
  if(!M.pending[at])return null;delete M.pending[at];
- save.coins+=10;const grant={coins:10,boosts:[],converted:[]};
+ save.coins+=10;anaEco((typeof lv!=='undefined'&&lv)?lv.n:0,'coin_earn','momentum',10);const grant={coins:10,boosts:[],converted:[]};
  loopEvent('choiceClaims');persist();updateHomeProgress();return grant}
 function momLadderHtml(){const M=momInit(),next=momNext(M.count);
  return '<div class="momladder" aria-label="Momentum '+M.count+', next milestone '+next.at+'">'+
@@ -1584,14 +1497,12 @@ function routeState(start){
   claimable:stops.filter(s=>s.claimable),currentStop:clamp((save.max||1)-start+1,1,10)}}
 function claimRouteReward(level){momInit();const r=routeRewardFor(level);
  if(!r||!routeDone(level)||save.route.claims[level])return null;
- save.route.claims[level]=1;const grant=grantReward(r);
+ save.route.claims[level]=1;const grant=grantReward(r,'route');
  loopEvent(r.kind==='gate'?'gateClaims':'checkpointClaims');persist();updateHomeProgress();
  return{reward:r,grant,text:rewardText(r,grant)}}
 function routeBeatFor(level){if(level<41)return null;const st=routeState(routeStartFor(level)),stop=level-st.start+1;
  return{...st,stop,landmarkBuilt:stop%2===0,checkpoint:stop===5,gate:stop===10}}
 const LANDMARK_PIECES=['Base','Walls','Roof','Lights','Gate'];
-// Layered vector landmark: one scene, five build states, district palette and
-// sign. State derives from route progress only, so existing players see their
 // pieces retroactively and no save field is needed.
 function landmarkSvg(st,mini){
  const dst=districtStyleFor(st.start)||DISTRICT_STYLES.market,p=st.pieces;
@@ -1621,7 +1532,6 @@ function landmarkSvg(st,mini){
   <g opacity=".92"><g clip-path="url(#lmBal2)"><rect x="270" y="8" width="36" height="37" fill="${B}"/><path d="M282,8 h12 v37 h-12 z" fill="${A}"/><path d="M270,8 h7 v37 h-7 z M299,8 h7 v37 h-7 z" fill="${shade(B,.22)}"/><rect x="270" y="8" width="36" height="37" fill="url(#lmBalHi)"/></g>
   <path d="M282,45 L284,49 M294,45 L292,49" stroke="#8a5a24" stroke-width="1.2"/><rect x="283" y="49" width="10" height="7" rx="1.2" fill="#a0662c"/></g>
   <path d="M0,158 C60,138 110,147 170,140 C230,133 280,147 322,139 L322,240 0,240 Z" fill="url(#lmHillB)"/>`;
- // Walls: posts + back panel + arched door, family sign medallion under the roof.
  const sign=fam==='market'?`<path d="M149 100h24l-3.5 8h-17z" fill="${A}"/><path d="M155 100l-1.5 8M161 100v8M167 100l1.5 8" stroke="#fff" stroke-width="2.4"/>`
   :fam==='signal'?`<rect x="152" y="94" width="18" height="26" rx="5" fill="#2b3556"/><circle cx="161" cy="101" r="3" fill="#ff5a4e"/><circle cx="161" cy="108" r="3" fill="#ffd21f"/><circle cx="161" cy="115" r="3" fill="#3fd94b"/>`
   :fam==='ferry'?`<circle cx="161" cy="107" r="11" fill="#fff" stroke="${B}" stroke-width="5"/><path d="M161 98v6M161 110v6M152 107h6M164 107h6" stroke="${A}" stroke-width="4"/>`
@@ -1632,7 +1542,6 @@ function landmarkSvg(st,mini){
   <path d="M138,174 v-15 a23,15 0 0 1 46,0 v15 z" fill="${B}"/><path d="M143,174 v-13 a18,11.5 0 0 1 36,0 v13 z" fill="${tint(B,.35)}"/>
   <circle cx="161" cy="107" r="17" fill="#fff8e6" stroke="${shade(B,.05)}" stroke-width="2"/><circle cx="161" cy="107" r="17" fill="none" stroke="rgba(20,24,40,.10)"/>${sign}`;
  const wallsG=`<g ${GH}><rect x="110" y="121" width="17" height="53" rx="3"/><rect x="195" y="121" width="17" height="53" rx="3"/><rect x="127" y="128" width="68" height="46"/><path d="M138,174 v-15 a23,15 0 0 1 46,0 v15 z" fill-opacity=".5" stroke="none"/><circle cx="161" cy="107" r="17"/></g>`;
- // Roof: family shape, scalloped festival valance (flat signal bar instead).
  const valance=`<path d="M104,121 l7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 7.5,9 7.5,-9 z" fill="${tint(A,.45)}"/>`;
  const roofShape=fam==='signal'?{b:`<rect x="98" y="104" width="124" height="15" rx="7" fill="${B}"/><circle cx="118" cy="111.5" r="4" fill="#ffd21f"/><circle cx="161" cy="111.5" r="4" fill="#3fd94b"/><circle cx="204" cy="111.5" r="4" fill="#ff5a4e"/>`,g:`<rect x="98" y="104" width="124" height="15" rx="7" ${GH}/>`}
   :fam==='ferry'?{b:`<path d="M98,121 Q161,84 224,121 L212,129 H110 Z" fill="${A}"/><path d="M98,121 Q161,84 224,121" fill="none" stroke="${shade(A,.25)}" stroke-width="2"/><rect x="155" y="66" width="11" height="17" rx="3" fill="${B}"/>${valance}`,g:`<path d="M98,121 Q161,84 224,121 L212,129 H110 Z" ${GH}/>`}
@@ -1644,7 +1553,6 @@ function landmarkSvg(st,mini){
  const bulbCols=['#ffd21f','#ff8ac2','#5fd4c4','#ffb24a','#ff5a4e'],bulbXY=[[127,135],[143,139.5],[161,141],[179,139.5],[195,135]];
  const lightsB=`<path d="M114,129 Q161,154 208,129" fill="none" stroke="rgba(20,24,40,.45)" stroke-width="1.8"/>`+bulbXY.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="5.5" fill="${bulbCols[i]}" opacity=".45"/><circle cx="${q[0]}" cy="${q[1]}" r="2.8" fill="${bulbCols[i]}" stroke="#fff6c8" stroke-width="1"/>`).join('');
  const lightsG=`<path d="M114,129 Q161,154 208,129" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.6"/>`+bulbXY.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#ffe98a" opacity=".35"/><circle cx="${q[0]}" cy="${q[1]}" r="2.5" fill="#fff6c8"/>`).join('');
- // Base: isometric wooden festival platform, steps and sparkles (mockup build).
  const baseB=`<polygon points="34,190 52,172 52,189 34,207" fill="#96622a"/><polygon points="270,172 288,190 288,207 270,189" fill="#b57e3e"/>
   <polygon points="34,190 288,190 288,207 34,207" fill="url(#lmWoodFront)"/>
   <g stroke="#8a5a24" stroke-width="1.4" opacity=".5"><path d="M66,190 v17 M98,190 v17 M130,190 v17 M162,190 v17 M194,190 v17 M226,190 v17 M258,190 v17"/></g>
@@ -1657,7 +1565,6 @@ function landmarkSvg(st,mini){
   <g fill="#ffffff"><path d="M52,196 l1.8,4.6 4.6,1.8 -4.6,1.8 -1.8,4.6 -1.8,-4.6 -4.6,-1.8 4.6,-1.8 z" opacity=".9"/><path d="M272,182 l1.4,3.6 3.6,1.4 -3.6,1.4 -1.4,3.6 -1.4,-3.6 -3.6,-1.4 3.6,-1.4 z" opacity=".75"/></g>
   <path d="M96,160 l1.3,3.3 3.3,1.3 -3.3,1.3 -1.3,3.3 -1.3,-3.3 -3.3,-1.3 3.3,-1.3 z" fill="#ffd23a" opacity=".85"/>`;
  const baseG=`<g ${GH}><polygon points="52,172 270,172 288,190 34,190"/><polygon points="34,190 288,190 288,207 34,207"/><rect x="141" y="207" width="40" height="12" rx="2"/></g>`;
- // Entrance dressing: two gold-finial posts, bunting swag and a hanging medallion.
  const flagCols=[A,'#ffb52e',B,'#19b8a6','#ff7a2e','#c86bff'],flagXY=[[84,148,12],[113,154,7],[141,156,2],[169,157,-3],[197,155,-8],[226,151,-13]];
  const gateB=`<rect x="56.4" y="140" width="3.6" height="37" fill="#8a5a24"/><rect x="56.4" y="140" width="1.4" height="37" fill="#b57e3e"/>
   <rect x="262" y="140" width="3.6" height="37" fill="#8a5a24"/><rect x="262" y="140" width="1.4" height="37" fill="#b57e3e"/>
@@ -1785,6 +1692,7 @@ function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);i
  const d=pick(WIN_DESIGNS.length,lastWinDesign),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
  try{sessionStorage.setItem('parkle2.lastWin',JSON.stringify({d,p}))}catch(e){}
  return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
+try{if(typeof fetch!=='undefined'&&typeof Image!=='undefined'){fetch('win-houston.b64').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const u='data:image/webp;base64,'+t.replace(/\s+/g,'');const hi=new Image();hi.onload=()=>{WIN_DESIGNS.push({k:'houston',hero:'❤️',scene:'🚌 ❤️ 🚌',label:'Houston heart'});WIN_BG.push(u)};hi.src=u}).catch(()=>{})}}catch(e){}
 let winShownAt=0;
 function arcDots(cur,next){if(!next||!next.pos)return'';let h='<span class="arcdotsw" aria-label="Arc stop '+next.pos+' of 5">';for(let i=1;i<=5;i++)h+='<i class="'+(i<next.pos?'done':i===next.pos?'next':'')+'"></i>';return h+'</span>'}
 // Coin bonus multiplier mini-game (v5.8): frontier wins on levels 5, 15,
@@ -1797,10 +1705,15 @@ function arcDots(cur,next){if(!next||!next.pos)return'';let h='<span class="arcd
 function bonusMultAt(p){p=Math.max(0,Math.min(1,p));return p<.22||p>=.78?3:(p<.44||p>=.56)?2:5}
 function bonusPending(){const b=save.bonus;return b&&b.amt>0&&(b.seq||0)>(b.doneSeq||0)?b:null}
 function bonusOffer(n,frontier,amt){if(frontier&&n%10===5&&amt>0){const p=bonusPending();
-  if(p)p.amt+=amt;else save.bonus={lv:n,amt,seq:((save.bonus&&save.bonus.seq)||0)+1,doneSeq:(save.bonus&&save.bonus.doneSeq)||0}}
- return frontier?bonusPending():null} // replays never show the multiplier (his rule, Dec 20); a saved one waits for the next new level
+  if(p)p.amt+=amt;else save.bonus={lv:n,amt,seq:((save.bonus&&save.bonus.seq)||0)+1,doneSeq:(save.bonus&&save.bonus.doneSeq)||0}
+  anaQueue(n,'bonus_offer',null,0,0,{amt,id:1})}
+ return frontier?bonusPending():null} 
+let bonusT0=0;
 function claimBonus(m){const p=bonusPending();if(!p)return 0;const extra=p.amt*(m-1);
- save.coins+=extra;save.bonus.doneSeq=save.bonus.seq;persist();return extra}
+ save.coins+=extra;save.bonus.doneSeq=save.bonus.seq;
+ anaQueue(p.lv||0,'bonus_claim','x'+m,Math.round(bonusPos*1000),bonusT0?Math.max(0,Math.round(performance.now()-bonusT0)):0,{amt:extra,id:1});
+ if(extra>0)anaEco(p.lv||0,'coin_earn','bonus_mult',extra);
+ persist();return extra}
 let bonusPos=0,bonusRaf=0;
 function bonusBarHtml(){const z=(m,c,w)=>`<span class="bzone ${c}" style="flex:${w}"><b>${m}</b><i>x</i></span>`;
  return `<div class="bonusbar" id="bonusbar" role="img" aria-label="Coin bonus multiplier bar: outside 3x, middle 2x, center 5x jackpot">${z(3,'bz3',22)}${z(2,'bz2',22)}${z(5,'bz5',12)}${z(2,'bz2',22)}${z(3,'bz3',22)}<span class="barrow" id="barrow">▼</span></div>`}
@@ -1814,16 +1727,20 @@ function bonusConfetti(wrap,n){if(!wrap||reduced)return;const cols=['#ffd23a','#
   c.style.animationDelay=(Math.random()*1.2)+'s';wrap.appendChild(c);setTimeout(()=>c.remove(),3600)}}
 function bonusStart(){const bar=document.getElementById('bonusbar'),ar=document.getElementById('barrow');
  if(!bar||!ar)return;bonusConfetti(bar.closest('.winwrap'),36);
- const t0=performance.now(),per=reduced?2880:1200; // caret sweep 25% faster (J, Dec 22): one-way 1500->1200ms
+ bonusT0=performance.now();
+ const t0=performance.now(),per=reduced?2160:900; // caret sweep 25% faster again (J, Dec 29): one-way 1200->900ms, reduced 2880->2160ms (was 1500->1200, Dec 22)
+ // center-fast curve (J, Dec 29): sinusoidal sweep shaped by -.03*sin, slowest at the edges, fastest through the 5x center (crosses it in ~58ms, not 108ms); period unchanged
  const step=t=>{if(!document.body.contains(bar)){bonusRaf=0;return}
-  const ph=((t-t0)%(per*2))/per;bonusPos=ph<1?ph:2-ph;
+  const u=((t-t0)%(per*2))/(per*2),s=.5-.5*Math.cos(6.2832*u);bonusPos=s-.03*Math.sin(6.2832*s);
   ar.style.left='calc('+(bonusPos*100)+'% - 11px)';bonusRaf=requestAnimationFrame(step)};
  bonusRaf=requestAnimationFrame(step)}
 function win(){resetHold();if(END.on)return;anaEnd('win',lvT);state='won';const n=lv.n,old=save.coins;loopWin(n);
  const frontier=!((save.won||{})[n]||n<(save.max||1));
  const base=frontier?(lv.super?15:lv.hard?10:5):0;save.coins+=base; // replay pays 0: no coin farming
+ if(base>0)anaEco(n,'coin_earn','win_base',base);
  const mom=awardMomentum(frontier);
  save.max=Math.max(save.max,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
+ try{trackBoardWin(frontier)}catch(e){} // streak + weekly boards count first-time wins only
  let routeClaim=null;if(frontier&&n>=41&&(n%10===5||n%10===0))routeClaim=claimRouteReward(n);
  const objAward=n>=41?awardObjective(n,frontier):null;
  const mastAward=n>=41?awardMastery(n,frontier):null;
@@ -1878,7 +1795,6 @@ function collect(done){const from=$('pile'),to=$('ovCoins');let fr,tr;try{fr=fro
   const jx=(Math.random()-.5)*60,mx=(x1-x0)*.35+jx,my=Math.min(y1-y0,0)*.5-90-Math.random()*40;
   const an=c.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${mx}px,${my}px) scale(1.25)`,offset:.45},{transform:`translate(${x1-x0}px,${y1-y0}px) scale(.8)`}],{duration:700,delay:i*55,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'});
   an.onfinish=()=>{c.remove();land()}}}
-// between levels: pan up into the sky, swap levels while the plane flies by, then come back down
 function transition(n){if(END.on)return;trans={t:0,n,swapped:false};state='trans';$('col').classList.add('trans');sfx('lift')}
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
@@ -1920,7 +1836,7 @@ function losePanel(){if(END.on)return;
  a=>{if(a==='losehome'){goHome();return}closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'pmc oos')}
 function continueSpot(){if(END.on)return false;const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),c=unlockCost()*2;
  if(state!=='lost'||lockI<0||save.coins<c)return false; // no charge if it cannot happen
- save.coins-=c;anaUnlock();if(anaRun)anaRun.done=false;objBooster();persist();
+ save.coins-=c;anaEco(lv?lv.n:0,'coin_spend','spot_continue',c);anaUnlock();if(anaRun)anaRun.done=false;objBooster();persist();
  state='play';openSpot(lockI);stuckT=0;warnT=-1;updateBar();return true}
 function rescue(){if(END.on)return;const c=unlockCost();if(state!=='lost'||save.coins<c)return;
  // Plan first, charge last (audit fix): decide every parked vehicle's
@@ -1937,7 +1853,7 @@ function rescue(){if(END.on)return;const c=unlockCost();if(state!=='lost'||save.
   else if(b.gar!==undefined)dest='gar';
   if(dest)plan.push({b,sl,dest})}
  if(!plan.length&&lockI<0)return; // nothing Rescue can do: no charge
- save.coins-=c;if(lockI>=0)unlockCount++;anaRescue();if(anaRun)anaRun.done=false;persist();
+ save.coins-=c;anaEco(lv?lv.n:0,'coin_spend','rescue',c);if(lockI>=0)unlockCount++;anaRescue();if(anaRun)anaRun.done=false;persist();
  const back=[],beltBack=[];
  for(const{b,sl,dest}of plan){
   for(const g in grpOwner)if(grpOwner[g]===b.id)delete grpOwner[g];b.hold=0;
@@ -1960,13 +1876,11 @@ function rescue(){if(END.on)return;const c=unlockCost();if(state!=='lost'||save.
  if(belt&&beltBack.length){const onBelt=buses.filter(x=>x.st==='belt');
   let base=onBelt.length?Math.min(...onBelt.map(x=>x.bo))-belt.gap:0;
   beltBack.forEach((b,i)=>{b.bo=base-i*belt.gap})}
- // riders that had boarded go back to the front of the crowd, ahead of everyone still waiting
  const F=feeders[0],s0=seqMin-back.length;seqMin=s0;back.forEach((q,i)=>{q.seq=s0+i;q.j=q.j??Math.random();q.mv=1});F.q.unshift(...back);
  if(lockI>=0){slots[lockI].open=true;slots[lockI].k='open'}
  state='play';stuckT=0;warnT=-1;sfx('coin');updateBar()}
 
 // ===== modal =====
-// ===== menu button system: one fixed color + icon per button, everywhere =====
 // 28 buttons, 28 unique colors, no repeats. Visual only; handlers, save,
 // progress and HUD are untouched. decorateButtons tags known menu buttons
 // with data-mb (CSS paints the unique color) and the fixed icon.
@@ -2003,7 +1917,6 @@ function decorateButtons(root){
   const s=document.createElement('span');s.className='mbico';s.setAttribute('aria-hidden','true');s.textContent=MB[k][0];
   b.insertBefore(s,b.firstChild)})}
 // Bottom-bar footer: exit bottom-left, primary bottom-right, same spot and
-// size on every menu (one-handed system, J-approved). Labels stay truthful:
 // Back normally, Home on Pause/Win. No top back, X, or Close anywhere.
 function bbFoot(exitA,exitLabel,primA,primLabel,primCls,primDis){return '<div class="pmfoot"><button class="bbexit" data-a="'+exitA+'">'+exitLabel+'</button><button class="bbprim'+(primCls?' '+primCls:'')+'" data-a="'+primA+'"'+(primDis?' disabled':'')+'>'+primLabel+'</button></div>'}
 let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('modal').classList.toggle('bb',!!cls&&/(pmc|shopc|newsc)/.test(cls));$('modal').classList.toggle('winbb',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();decorateButtons(c)}
@@ -2091,7 +2004,6 @@ function maybeSysSplash(n,next){
   ()=>{closeModal();state='play';if(next)next()});
  return true}
 
-// ===== Goals splash (Dec 27): the level's goals BEFORE the first tap =====
 // One row builder, two homes: this pre-level splash (live=false) and the
 // Pause panel (live=true, real evaluator progress layered in). Clean Win
 // leads on every level; the 41+ systems follow where they exist. The
@@ -2137,7 +2049,6 @@ function goalRowsHtml(live){
  return rows.join('');
 }
 // "Show every level" (Dec 27): the goals splash is ON unless the player
-// turns it off, in this splash or in Settings (same save.goalsSplash field,
 // default ON like Music/Vibration: absent or not false means show it).
 // OFF skips only this splash; Pause keeps the full goals either way.
 function goalsSplashOn(){return save.goalsSplash!==false}
@@ -2192,16 +2103,32 @@ function howToMenu(back){
    if(back==='pause')pauseMenu();
    else if(back==='settings')settingsMenu();
    else goHome()},'pmc')}
+// Pause > Rewards: what a player can earn, on one screen. Prize shares are
+// Clean Win is not listed: it pays no coins, it is a stamp only.
+function pauseRewardsMenu(){
+ const counts={};for(const p of PRIZES)counts[p.c]=(counts[p.c]||0)+1;
+ const chips=Object.keys(counts).map(Number).sort((a,b)=>b-a).map(v=>'<span style="display:inline-flex;align-items:center;gap:5px;background:#fff3cf;border-radius:999px;padding:6px 11px;font:800 15px var(--display)"><span class="coin"></span>'+v+'<i style="font-style:normal;opacity:.55">'+counts[v]+'/12</i></span>').join('');
+ const mini=(ic,cls,t,d)=>'<div class="pmmini"><span class="pmic '+cls+'" aria-hidden="true">'+ic+'</span><span class="pmgrow"><span class="pmt"'+(t.length>7?' style="font-size:12px;letter-spacing:-.5px"':'')+'>'+t+'</span><span class="pmd">'+d+'</span></span></div>';
+ modal(`<div class="pmhead"><h2>\u{1F381} Rewards</h2></div><p class="pmsub">\u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmsec">\u{1F3A1} Daily Spin \u00b7 2 a day</div><div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div><div class="pmsec">Coins</div><div class="pmminis">`
+  +mini('\u{1F3C6}','s2','Win','\u{1FA99} 5 \u00b7 Hard 10 \u00b7 Super 15')
+  +mini('\u{1F381}','gift','Free','\u{1FA99} 15 \u00b7 6h')
+  +mini('\u{1F5FA}\uFE0F','route','Route','\u{1FA99} 10 \u00b7 20')
+  +mini('\u{1F68C}','mom','Momentum','\u{1FA99} 5-40')
+  +mini('\u{1F6A9}','s1','Goals','\u{1FA99} 10-15')
+  +mini('\u2B50','spin','Mastery','\u{1FA99} 15-25')
+  +mini('\u{1F9D1}','lift','Tasks','\u{1FA99} 10-20')
+  +mini('\u2728','coin','Bonus','\u00d72 \u00b7 \u00d73 \u00b7 \u00d75')
+  +'</div></div>'+bbFoot('pback','\u2039 Back','resume','\u25B6 Resume'),
+  a=>{if(a==='pback'){pauseMenu();return}closeModal();if(a==='resume')state='play'},'pmc')}
 function pauseMenu(){
  if(END.on){const best=endDisplayBest();
   modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
   a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()},'pmc');return}
  const arcL=arcLabelFor(lv.n);
- modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody"><div class="huddetail goalbox">${arcL?'<div class="garc">\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5</div>':''}<div class="goalrows">${goalRowsHtml(true)}</div></div><div class="pmlist"><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="how">\u2753 How to Play</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
- a=>{if(a==='how'){howToMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='shop'){openShop('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}},'pmc');
+ modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody"><div class="huddetail goalbox">${arcL?'<div class="garc">\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5</div>':''}<div class="goalrows">${goalRowsHtml(true)}</div></div><div class="pmlist"><button class="pmrow" data-a="ranks"><span class="pmic coin" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F3C6}</span><span class="pmname">Ranks</span><span class="pmchev" aria-hidden="true">\u203A</span></button><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="rew">\u{1F381} Rewards${giftReady()?'<i class="dot" aria-hidden="true"></i>':''}</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
+ a=>{if(a==='rew'){pauseRewardsMenu();return}if(a==='ranks'){leaderMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='shop'){openShop('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}},'pmc');
 }
 // ===== Level Browser: every level from home, grouped by district =====
-// Menu detail only; gameplay HUD stays compact icons/numbers. Groups render
 // as 100 collapsed district cards and only the open group renders its 10
 // level rows, so browsing all 1,000 levels stays light on a phone.
 const LEVEL_MAX=1000;
@@ -2238,10 +2165,6 @@ function levelSearch(q){
 }
 let levelBack='title',levelOpenStart=null,levelFocus=null,levelQuery='',levelPreview=null,levelShowAll=false;
 let lvBusy=0,lvPend=null;
-// Picking a level that has never been generated used to freeze the game for the whole
-// generation (measured ~0.4-0.5s on heavy levels): start it through the existing chunked
-// generator behind the open browser instead, and enter the moment it is cached.
-// Returns true when the level is already cached and the caller should start it now.
 function lvStartWhenReady(n,go){
  if(LVCACHE.has(n))return true;
  pregen(n);
@@ -2355,7 +2278,15 @@ function levelBrowserMenu(back,focus){
 }
 const SUP_MS=6*3600*1000,unlockedBoosts=()=>BOOST.filter(b=>save.max>=b.lv).map(b=>b.k);
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS,spinReady=()=>save.spin!==dayKey();
+const supReady=()=>Date.now()-(save.sup||0)>=SUP_MS;
+// Daily spin (Dec 29, 2026): two spins a day, at least 12h apart.
+// save.spin = the day the counted spins belong to, save.spinN = spins used
+// that day, save.spinAt = when the last spin happened. Older saves carry
+// only save.spin: that still means one spin used on that day.
+const SPIN_GAP=12*3600*1000;
+function spinUsed(){return save.spin===dayKey()?Math.max(1,+save.spinN||0):0}
+const spinReady=()=>{const u=spinUsed();return u<2&&(u===0||Date.now()-(+save.spinAt||0)>=SPIN_GAP)};
+function spinGapText(){const ms=Math.max(0,+save.spinAt+SPIN_GAP-Date.now()),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return 'Next spin in '+(h?h+'h '+(m<10?'0':'')+m+'m':m+'m')}
 const giftReady=()=>supReady()||spinReady(); // Rewards is open from level 1 everywhere (v5.51)
 function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Rewards, ready':'Rewards')}
 let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
@@ -2364,9 +2295,8 @@ let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END
  const pending=forkInit().pending;
  if(pending&&frontierLevel()===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}});return}
  started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
-// Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;startEndless()}); // hot fix Dec 24: Endless down, button disabled = Coming Soon$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
+$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;startEndless()}); 
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelShowAll=false;levelBrowserMenu('title',levelCurrent())});
 $('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
@@ -2377,57 +2307,55 @@ refreshPlayLabel();decorateButtons(document);updateHomeProgress();updateGift();b
 setTimeout(()=>{try{if(!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
-// Mood face removed (v5.38 Midnight Confetti): no face in the gameplay HUD.
 
-// ===== rewards: free coins every 6 hours, a daily spin, District Route, and Momentum =====
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
 function spinNextText(){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return 'Next spin at midnight, in '+fmtLeft(mid-now)}
-let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
+let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),su=spinUsed(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  const routeSub=(save.max||1)<41?'Opens at Level 41':rs.chip+' \u00b7 '+rs.count+(rs.claim?' \u00b7 reward ready':'');
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F381}</span>Rewards</h2></div><p class="pmsub">Free stuff, every day \u00b7 \u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmstack">
  <div class="pmcard${sr?' ring':''}"><span class="pmic coin" aria-hidden="true">\u{1FA99}</span><span class="pmgrow"><span class="pmt">15 free coins</span><span class="pmd nowrap">${sr?'Ready now \u00b7 6h':'Again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</span></span></div>
- <div class="pmcard${pr?' ring':''}"><span class="pmic spin" aria-hidden="true">\u{1F3A1}</span><span class="pmgrow"><span class="pmt">Daily spin</span><span class="pmd nowrap">${pr?'Free today':spinNextText()}</span></span><button class="pmbtn sm gold" data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
+ <div class="pmcard${pr?' ring':''}"><span class="pmic spin" aria-hidden="true">\u{1F3A1}</span><span class="pmgrow"><span class="pmt">Daily spin</span><span class="pmd nowrap">${pr?(su?'1 free left':'2 free today'):(su>=2?spinNextText():spinGapText())}</span></span><button class="pmbtn sm gold" data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
  <div class="pmcard flat"><div style="display:flex;align-items:center;gap:12px"><span class="pmic mom" aria-hidden="true">\u{1F68C}</span><span class="pmgrow"><span class="pmt">Momentum ${M.count}${M.paused?' \u00b7 Paused':''}</span><span class="pmd">${M.paused?'Win a new level to resume. It never resets.':'Win to climb \u00b7 next '+next.label} \u00b7 Failing pauses it, never resets.</span></span></div>${momLadderHtml()}</div>
  <button class="pmcard" data-a="route"><span class="pmic route" aria-hidden="true">\u{1F5FA}\uFE0F</span><span class="pmgrow"><span class="pmt">District Route</span><span class="pmd nowrap">${routeSub}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>
  </div></div>${bbFoot('close','\u2039 Back','sup','Collect 15 \u2605','gold',!sr)}`,
  a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state},'pmc')}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(){if(!supReady())return;
- save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);rewardsMenu()}
+ save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);anaEco(0,'coin_earn','supply',15);rewardsMenu()}
 const PRIZES=[{t:'100',c:100},{t:'2',c:2},{t:'10',c:10},{t:'4',c:4},{t:'10',c:10},{t:'2',c:2},{t:'20',c:20},{t:'4',c:4},{t:'10',c:10},{t:'2',c:2},{t:'10',c:10},{t:'2',c:2}];
 const PCOL=['#ff3b4f','#2aa6ff','#ffb321','#3fd94b','#9d52ff','#16bfae','#ff8a3d','#ff47b6','#ff6f4f','#00b8d9','#a06bff','#8bd450'];
-// ===== Daily spin feel: J's tuning knobs — change these, nothing else =====
-// Press and HOLD the gold button: the wheel turns and the charge fill climbs.
-// RELEASE to throw: the wheel flies at the charged power and coasts to a stop;
-// the segment under the pointer at rest is the prize (nothing is pre-picked).
 const SPIN_TUNE={
- chargeMs:900,    // hold time to reach 100% charge
- minPower:0.18,   // throw power of a quick tap (fraction of max) — a tap still spins, never a dead button
+ chargeMs:2000,   
+ minPower:0.45,   
  maxVel:1900,     // throw speed at 100% power, degrees/sec
  holdVel:380,     // wheel speed while holding at full charge, degrees/sec
  decel:640,       // coast slowdown, degrees/sec^2 — higher stops sooner
- decelVar:0.3     // each spin's decel is randomized by up to ±30%, so no memorized hold time can guarantee a segment
+ decelVar:0.3     
 };
 function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
  const grad=PRIZES.map((_,i)=>`${PCOL[i]} ${i*seg}deg ${(i+1)*seg-1.6}deg,#fff ${(i+1)*seg-1.6}deg ${(i+1)*seg}deg`).join(',');
  const labels=PRIZES.map((p,i)=>`<span class="wlab${p.c===100?' jlab':''}" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===100?'<span class="jstar">★</span>':''}</span>`).join('');
  const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
  const bulbs=Array.from({length:16},(_,i)=>`<span class="bulb" style="--a:${i*22.5}deg;--i:${i}"></span>`).join('');
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">One free spin</p><div class="pmbody"><div class="wheel${n>8?' dense':''}" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">${spinUsed()?'Spin 2 of 2':'Spin 1 of 2'}</p><div class="pmbody"><div class="wheel${n>8?' dense':''}" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
  (a,btn)=>{if(a==='back'){cancelAnimationFrame(raf);rewardsMenu();return}
   if(a!=='go')return;
   if(phase!=='idle'||performance.now()-threwAt<700)return; // the click trailing a hold-release, or a spin already running
   startHold();releaseHold(0.55)},'pmc'); // plain click (keyboard/assistive): a fixed mid-power throw
  const btn=$('mcard').querySelector('button[data-a="go"]'),d=$('disc'),w=$('wheel'),ptr=$('sptr'),sub=$('spinsub');
- let phase='idle',charge=0,ang=0,vel=0,raf=0,lastT=0,holdStart=0,threwAt=0,dec=SPIN_TUNE.decel;
+ let phase='idle',charge=0,ang=0,vel=0,raf=0,lastT=0,holdStart=0,threwAt=0,dec=SPIN_TUNE.decel,spinPow=0,spinHold=0;
  const draw=()=>{if(d&&d.isConnected)d.style.transform=`rotate(${ang}deg)`;
   if(ptr&&ptr.isConnected&&!reduced){const s=Math.min(1,Math.abs(vel)/900);ptr.style.transform=`rotate(${Math.sin(ang*Math.PI/(seg/2))*10*s}deg)`}};
  const finish=()=>{phase='done';const pa=(((-ang)%360)+360)%360,p=PRIZES[Math.floor(pa/seg)%n];
-  save.spin=dayKey();
+  const ord=spinUsed()+1,segI=PRIZES.indexOf(p);
+  const tk=dayKey();if(save.spin!==tk){save.spin=tk;save.spinN=0}
+  save.spinN=(+save.spinN||0)+1;save.spinAt=Date.now();
   save.coins+=p.c;persist();
+  anaQueue(0,'spin','s'+ord+':seg'+segI,Math.round(spinPow*100),spinHold,{amt:p.c,id:1});
+  anaEco(0,'coin_earn','spin',p.c);
   if(w)w.classList.remove('spinning');if(ptr&&!reduced){ptr.style.transform='';ptr.classList.add('settle')}
   sfx('coin');try{buzz(p.c===100?'win':35)}catch(e){}barKey='';updateBar();toast(`You won ${p.c} coins!`,2200);
-  if(sub)sub.textContent='One free spin';
+  if(sub)sub.textContent=spinUsed()>=2?'Next spin at midnight':spinGapText();
   if(btn){btn.innerHTML=`<span class="coin"></span>+${p.c} Nice!`;btn.disabled=false;btn.dataset.a='back'}
   if(w&&!reduced){if(p.c===100){const j=document.createElement('div');j.className='jack';j.textContent='JACKPOT!';w.appendChild(j)}
    for(let k=0;k<70;k++){const c=document.createElement('span');c.className='sconf';c.style.left=(4+Math.random()*92)+'%';c.style.background=PCOL[k%PCOL.length];c.style.animationDuration=(1.1+Math.random()*.9)+'s';c.style.animationDelay=(Math.random()*.25)+'s';w.appendChild(c);setTimeout(()=>c.remove(),2400)}
@@ -2444,6 +2372,7 @@ function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
   btn.innerHTML='<span class="hfill"></span><span class="hlabel">Release!</span>';
   if(w)w.classList.add('spinning');sfx('lift');raf=requestAnimationFrame(step)}
  function releaseHold(forced){if(phase!=='hold')return;const power=forced!==undefined?forced:SPIN_TUNE.minPower+(1-SPIN_TUNE.minPower)*charge;
+  spinPow=power;spinHold=forced!==undefined?0:Math.max(0,Math.round(performance.now()-holdStart));
   phase='coast';threwAt=performance.now();dec=SPIN_TUNE.decel*(1+(Math.random()*2-1)*SPIN_TUNE.decelVar);
   vel=SPIN_TUNE.maxVel*power;if(btn)btn.disabled=true;
   if(reduced){const dt=1/60;let g=0;while(vel>0&&g++<60*20){vel-=dec*dt;ang+=vel*dt}vel=0;draw();finish();return}
