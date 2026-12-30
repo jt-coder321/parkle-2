@@ -47,23 +47,23 @@ const spends=()=>(sv.anaQ||[]).filter(e=>e.event==='coin_spend');
 const FX={
  preA:{coins:20000,max:41,lbName:'Rich Rookie',pid:'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',flair:null},
  preB:{coins:2000,max:96,lbName:'Badge Holder',pid:'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',flair:{badgeEq:'flame',badges:['bus','wheel','star','flame','bolt','heart','paw']}},
- postA:{coins:1234,max:88,lbName:'Color Starter',pid:'cccccccccccccccccccccccccccccccc',flair:{badgeEq:'crown',badges:['bus','crown'],colorEq:'teal',colors:['crimson','teal','navy','amber']}},
- postB:{coins:300,max:150,lbName:'Almost Prism',pid:'dddddddddddddddddddddddddddddddd',flair:{badgeEq:null,badges:[],colorEq:'royal',colors:['crimson','coral','vermilion','tangerine','amber','lime','kelly','forest','emerald','teal','cyan','sky','royal','navy','indigo','purple','magenta','raspberry','burgundy']}},
- postC:{coins:250,max:183,lbName:'Set Complete',pid:'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',flair:{badgeEq:'bus',badges:['bus','wheel'],colorEq:'prism',colors:['crimson','coral','vermilion','tangerine','amber','lime','kelly','forest','emerald','teal','cyan','sky','royal','navy','indigo','purple','magenta','raspberry','burgundy','cocoa']}},
+ postA:{coins:1234,max:88,lbName:'Color Starter',pid:'cccccccccccccccccccccccccccccccc',flair:{badgeEq:'crown',badges:['bus','crown'],colorEq:'teal',colors:['crimson','teal','navy','olive']}},
+ postB:{coins:300,max:150,lbName:'Almost Prism',pid:'dddddddddddddddddddddddddddddddd',flair:{badgeEq:null,badges:[],colorEq:'royal',colors:['crimson','maroon','orange','brown','olive','green','teal','royal','navy','purple','magenta','hotpink']}},
+ postC:{coins:250,max:183,lbName:'Set Complete',pid:'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',flair:{badgeEq:'bus',badges:['bus','wheel'],colorEq:'prism',colors:['crimson','maroon','orange','brown','olive','green','teal','royal','navy','purple','magenta','hotpink','grey']}},
  damaged:{coins:0,max:1,lbName:'Damaged Types',pid:'99999999999999999999999999999999',flair:{badgeEq:'prism',badges:['bus','bus',42,null,'waytoolongbadgekeyover24chars','prism'],colorEq:'prism',colors:['crimson','crimson',42,null,'waytoolongcolorkeyover24chars!','prism','not-a-color']}},
  mergeA:{max:120,flair:{badgeEq:'bus',badges:['bus'],colorEq:'teal',colors:['crimson','teal','navy']}},
- mergeB:{max:150,flair:{badgeEq:'crown',badges:['crown'],colorEq:'amber',colors:['amber','purple']}}};
+ mergeB:{max:150,flair:{badgeEq:'crown',badges:['crown'],colorEq:'olive',colors:['olive','purple']}}};
 function loadFx(f){sv.coins=f.coins;sv.max=f.max;sv.lbName=f.lbName;sv.pid=f.pid;sv.lbSent=null;sv.anaQ=[];
  sv.flair=f.flair?JSON.parse(JSON.stringify(f.flair)):{};S.flairInit()}
 const cleanFl=f=>{sv.flair=JSON.parse(JSON.stringify(f));S.flairInit();return JSON.parse(JSON.stringify(sv.flair))};
 // The approved data, verbatim from the design colors.js — the build
 // must carry these exact values (the darkHex construction wording in
 // the design catalog is known-inaccurate; the VALUES are the spec).
-const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','#BC3321','#E57B6D'],['vermilion','Vermilion','#AF3D19','#E87D5B'],['tangerine','Tangerine','#995100','#EB7C00'],['amber','Amber','#835D00','#CA9000'],['lime','Lime','#407100','#63AE00'],['kelly','Kelly','#147535','#1EB251'],['forest','Forest','#14632F','#24B455'],['emerald','Emerald','#0A754E','#0FB277'],['teal','Teal','#0A6F6D','#0FACA9'],['cyan','Deep Cyan','#0B6CA3','#1AA2F0'],['sky','Sky','#1C65BD','#629EE8'],['royal','Royal','#1D4ED8','#7897ED'],['navy','Deep Navy','#1B3A6B','#729BDB'],['indigo','Indigo','#4F33C0','#A191E2'],['purple','Purple','#7E22B8','#C081E8'],['magenta','Magenta','#B01286','#EF66CB'],['raspberry','Raspberry','#C2255C','#E5779E'],['burgundy','Burgundy','#8E1F3C','#E27994'],['cocoa','Cocoa','#7A4A21','#D08B50']];
+const EXPECTED=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#800000','#FF6B6B'],['orange','Orange','#B44200','#FF6F1B'],['brown','Brown','#8E5C21','#D18D3B'],['olive','Olive','#6A6A00','#A0A100'],['green','Green','#277531','#3BB14A'],['teal','Teal','#007563','#00AF94'],['royal','Royal','#3B5CD6','#8398E5'],['navy','Navy','#000075','#8F8FFF'],['purple','Purple','#911EB4','#CF79E9'],['magenta','Magenta','#B70DAF','#F35CEC'],['hotpink','Hot Pink','#CA0065','#FF60AF'],['grey','Grey','#676767','#9B9B9B']];
 (async()=>{
  // --- catalog integrity --------------------------------------------------
- ok(S.FLAIR_COLORS.length===20,'catalog has exactly 20 buyable colors');
- ok(S.COLOR_PRICE===300&&S.FLAIR_COLORS.length*S.COLOR_PRICE===6000,'flat 300 each, full set 6,000, no tiers');
+ ok(S.FLAIR_COLORS.length===13,'catalog has exactly 13 buyable colors');
+ ok(S.COLOR_PRICE===300&&S.FLAIR_COLORS.length*S.COLOR_PRICE===3900,'flat 300 each, full set 3,900, no tiers');
  ok(JSON.stringify(S.COLOR_KEYS)===JSON.stringify(EXPECTED.map(r=>r[0])),'color keys match the approved set and order');
  ok(EXPECTED.every(([k,n,hex,darkHex])=>{const c=S.colorOf(k);return c&&c.n===n&&c.hex===hex&&c.darkHex===darkHex}),'every name/hex/darkHex matches the approved colors.js values verbatim');
  ok(!S.COLOR_KEYS.includes('prism')&&S.colorOf('prism')&&S.colorOf('prism').p===0,'Prism is not in the buyable catalog and carries no price');
@@ -72,14 +72,14 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  // keys and junk are refused. The SQL allowlist itself was diffed
  // against checks.json (c) during the build; see the PR description.
  const probes=[...S.COLOR_KEYS,'prism','bus','crown','Prism','PRISM',' crimson','crimson ','','not-a-color','<script>','crimson;color'];
- ok(JSON.stringify(probes.filter(k=>S.colorOk(k)))===JSON.stringify([...S.COLOR_KEYS,'prism']),'colorOk accepts exactly the 21 keys (V2)');
- ok(S.COLOR_KEYS.concat('prism').every(k=>{const h=S.colorCard(k);return /class="bicon"/.test(h)&&/class="csample"/.test(h)&&/class="bname"/.test(h)&&/<button/.test(h)&&h.indexOf('bicon')<h.indexOf('bname')&&h.indexOf('bname')<h.indexOf('<button')}),'all 21 cards share the badge skeleton: preview zone, name zone, CTA');
- ok(/Own all 20 colors/.test(S.colorCard('prism')),'incomplete set: Prism card is the locked 21st slot (R1)');
- ok(/style="color:#0A6F6D/.test(S.colorCard('teal')),'card sample renders the name in the color with its treatment');
+ ok(JSON.stringify(probes.filter(k=>S.colorOk(k)))===JSON.stringify([...S.COLOR_KEYS,'prism']),'colorOk accepts exactly the 14 keys (V2)');
+ ok(S.COLOR_KEYS.concat('prism').every(k=>{const h=S.colorCard(k);return /class="bicon"/.test(h)&&/class="csample"/.test(h)&&/class="bname"/.test(h)&&/<button/.test(h)&&h.indexOf('bicon')<h.indexOf('bname')&&h.indexOf('bname')<h.indexOf('<button')}),'all 14 cards share the badge skeleton: preview zone, name zone, CTA');
+ ok(/Own all 13 colors/.test(S.colorCard('prism')),'incomplete set: Prism card is the locked 21st slot (R1)');
+ ok(/style="color:#007563/.test(S.colorCard('teal')),'card sample renders the name in the color with its treatment');
  // --- treatment selection (D2, unit level: no dark name surface ships) ---
- ok(S.colorNameStyle('crimson',false)==='color:#C8102E;text-shadow:0 1px 2px rgba(18,32,58,.5)','light solid: fitted hex + soft dark shadow (D1)');
- ok(S.FLAIR_COLORS.every(c=>S.colorNameStyle(c.k,false).startsWith('color:'+c.hex+';')),'light treatment uses the base hex for all 20');
- ok(S.FLAIR_COLORS.every(c=>S.colorNameStyle(c.k,true).startsWith('color:'+c.darkHex+';')),'dark treatment uses the darkHex variant for all 20 (D2)');
+ ok(S.colorNameStyle('crimson',false)==='color:#CA1642;text-shadow:0 1px 2px rgba(18,32,58,.5)','light solid: fitted hex + soft dark shadow (D1)');
+ ok(S.FLAIR_COLORS.every(c=>S.colorNameStyle(c.k,false).startsWith('color:'+c.hex+';')),'light treatment uses the base hex for all 13');
+ ok(S.FLAIR_COLORS.every(c=>S.colorNameStyle(c.k,true).startsWith('color:'+c.darkHex+';')),'dark treatment uses the darkHex variant for all 13 (D2)');
  const dk=S.colorNameStyle('navy',true);
  ok(dk.includes('-webkit-text-stroke:3px #0A1120')&&dk.includes('paint-order:stroke fill')&&dk.includes('text-shadow:0 2px 3px rgba(0,0,0,.45)'),'dark solid: crisp outline behind the fill + one soft dark shadow (D2)');
  ok(!/255,255,255/.test(dk)&&!/255,255,255/.test(S.colorNameStyle('prism',true)),'dark treatment contains no light halo anywhere (D2)');
@@ -95,9 +95,9 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  ok(JSON.stringify(sv.flair.colors)===JSON.stringify(['crimson','prism','not-a-color']),'C4: damaged colors clean to strings <=24 chars, deduped, order kept');
  ok(JSON.stringify(sv.flair.badges)===JSON.stringify(['bus','prism']),'C4: damaged badges clean the same way');
  ok(S.flairColorEqKey()===null&&S.flairEqKey()===null,'C4/R5: a stored prism equip takes no effect while the set is incomplete');
- ok(S.flairColorComplete()===false&&S.COLOR_KEYS.filter(k=>sv.flair.colors.includes(k)).length===1,'R5: the stored prism string counts for nothing toward completion (1 of 20)');
+ ok(S.flairColorComplete()===false&&S.COLOR_KEYS.filter(k=>sv.flair.colors.includes(k)).length===1,'R5: the stored prism string counts for nothing toward completion (1 of 13)');
  G.openShop('title');press('tab:flair');press('fcat:colors');
- ok((G.mcard.match(/class="bdcard/g)||[]).length===21,'R5: Colors grid renders all 21 cards over the damaged save, no junk card');
+ ok((G.mcard.match(/class="bdcard/g)||[]).length===14,'R5: Colors grid renders all 14 cards over the damaged save, no junk card');
  press('tab:mine');
  ok(/No badges yet|Badges/.test(G.mcard),'R5/C4: the Owned tab renders over the damaged save without crashing');
  loadFx(FX.postC);
@@ -107,8 +107,8 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  // --- union merges (M1-M5) -------------------------------------------------
  const mA={max:FX.mergeA.max,flair:cleanFl(FX.mergeA.flair)},mB={max:FX.mergeB.max,flair:cleanFl(FX.mergeB.flair)};
  const m1=G.mergeSave(mA,mB);
- ok(['crimson','teal','navy','amber','purple'].every(k=>m1.flair.colors.includes(k))&&m1.flair.colors.length===5,'M1: merged colors are the union of both copies');
- ok(m1.flair.badges.includes('bus')&&m1.flair.badges.includes('crown')&&m1.flair.colorEq==='amber'&&m1.flair.badgeEq==='crown','M1: further-progress copy keeps both of its picks');
+ ok(['crimson','teal','navy','olive','purple'].every(k=>m1.flair.colors.includes(k))&&m1.flair.colors.length===5,'M1: merged colors are the union of both copies');
+ ok(m1.flair.badges.includes('bus')&&m1.flair.badges.includes('crown')&&m1.flair.colorEq==='olive'&&m1.flair.badgeEq==='crown','M1: further-progress copy keeps both of its picks');
  const mB2={max:FX.mergeB.max,flair:Object.assign(cleanFl(FX.mergeB.flair),{colorEq:'magenta'})};
  const m2=G.mergeSave(mA,mB2);
  ok(m2.flair.colorEq==='teal','M2: an invalid base pick falls back to the other copy pick');
@@ -116,7 +116,7 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  const m3b=G.mergeSave({max:FX.postA.max,flair:cleanFl(FX.postA.flair)},{max:FX.preA.max});
  ok(m3a.flair.colors.length===4&&m3b.flair.colors.length===4&&m3a.flair.colorEq==='teal'&&m3b.flair.colorEq==='teal'&&m3a.flair.badgeEq==='crown','M3: merging a pre-flair copy never wipes colors, in either order');
  const m4=G.mergeSave({max:FX.postC.max,flair:cleanFl(FX.postC.flair)},{max:FX.preB.max,flair:cleanFl(FX.preB.flair)});
- ok(m4.flair.colors.length===20&&m4.flair.colorEq==='prism'&&FX.preB.flair.badges.every(k=>m4.flair.badges.includes(k)),'M4: merging an older copy never shrinks a completed set; prism equip stays valid');
+ ok(m4.flair.colors.length===13&&m4.flair.colorEq==='prism'&&FX.preB.flair.badges.every(k=>m4.flair.badges.includes(k)),'M4: merging an older copy never shrinks a completed set; prism equip stays valid');
  const m5=G.mergeSave({max:FX.damaged.max,flair:cleanFl(FX.damaged.flair)},{max:FX.postA.max,flair:cleanFl(FX.postA.flair)});
  ok(m5.flair.colors.every(k=>typeof k==='string')&&FX.postA.flair.colors.every(k=>m5.flair.colors.includes(k))&&m5.flair.colorEq==='teal','M5: damaged entries cannot poison a merge; no prism equip through the merge');
  // --- shop flow: buy all from a pre-flair save (P1, P2, P4, S1, R4) -------
@@ -124,7 +124,7 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  G.openShop('title');press('tab:flair');press('fcat:badges');
  ok(/Bus Buddy/.test(G.mcard)&&!/Crimson/.test(G.mcard),'the Badges category lists badges only (the category pick persists across opens, like Looks)');
  press('fcat:colors');
- ok((G.mcard.match(/class="bdcard/g)||[]).length===21&&/Crimson/.test(G.mcard)&&/Prism/.test(G.mcard)&&/Own all 20 colors/.test(G.mcard),'Colors category lists the 20 colors and the locked Prism');
+ ok((G.mcard.match(/class="bdcard/g)||[]).length===14&&/Crimson/.test(G.mcard)&&/Prism/.test(G.mcard)&&/Own all 13 colors/.test(G.mcard),'Colors category lists the 13 colors and the locked Prism');
  press('color:crimson');
  ok(sv.coins===19700&&sv.flair.colors.join()==='crimson','P1: Crimson bought for exactly 300, once');
  ok(spends().length===1&&spends()[0].booster==='flair:color:crimson'&&spends()[0].amount===300&&spends()[0].pname==='Rich Rookie','P1/S1: one coin_spend keyed flair:color:crimson carrying the board name');
@@ -132,21 +132,21 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  await settle();
  ok(colorCalls.length>0&&colorCalls[colorCalls.length-1].p_color==='crimson'&&colorCalls[colorCalls.length-1].p_pid==='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','P2: buying syncs the auto-equip through parkle2_set_color');
  press('color:prism');
- ok(sv.coins===19700&&sv.flair.colors.length===1,'R1: Prism cannot be bought at 0 of 20');
+ ok(sv.coins===19700&&sv.flair.colors.length===1,'R1: Prism cannot be bought at 0 of 13');
  for(const k of S.COLOR_KEYS)if(!sv.flair.colors.includes(k))press('color:'+k);
- ok(sv.flair.colors.length===20&&sv.coins===14000,'P4: the full set costs exactly 6,000 (20 x flat 300)');
+ ok(sv.flair.colors.length===13&&sv.coins===16100,'P4: the full set costs exactly 3,900 (13 x flat 300)');
  const sp=spends();
- ok(sp.length===20&&sp.reduce((a,e)=>a+(e.amount||0),0)===6000,'P4/S1: 20 coin_spend events totaling 6,000');
+ ok(sp.length===13&&sp.reduce((a,e)=>a+(e.amount||0),0)===3900,'P4/S1: 13 coin_spend events totaling 3,900');
  ok(JSON.stringify(sp.map(e=>e.booster).sort())===JSON.stringify(EXPECTED.map(r=>'flair:color:'+r[0]).sort()),'S1: the spend key set equals the approved key set exactly');
  ok(sp.every(e=>/^[a-z0-9_+:-]{1,40}$/.test(e.booster)),'S1: every emitted key matches the live DB charset');
  ok(!sp.some(e=>e.booster==='flair:color:prism'),'R4: flair:color:prism never fires, even at the unlock moment');
- ok(S.flairColorComplete()===true&&S.flairColorOwns('prism'),'P4: Prism is derived-owned the moment the 20th color lands');
+ ok(S.flairColorComplete()===true&&S.flairColorOwns('prism'),'P4: Prism is derived-owned the moment the 13th color lands');
  press('tab:flair');
- ok(!/Own all 20 colors/.test(S.colorCard('prism'))&&/ceq:prism/.test(S.colorCard('prism')),'complete set: the Prism slot unlocks into an equip control');
+ ok(!/Own all 13 colors/.test(S.colorCard('prism'))&&/ceq:prism/.test(S.colorCard('prism')),'complete set: the Prism slot unlocks into an equip control');
  press('ceq:prism');
  ok(sv.flair.colorEq==='prism'&&S.flairColorEqKey()==='prism','Prism equips once the set is complete');
  press('color:crimson');
- ok(sv.coins===14000&&sv.flair.colors.filter(k=>k==='crimson').length===1&&spends().length===20,'P3: an owned color cannot be bought twice');
+ ok(sv.coins===16100&&sv.flair.colors.filter(k=>k==='crimson').length===1&&spends().length===13,'P3: an owned color cannot be bought twice');
  // --- equip independence (E1-E5, P3, P5, S2, V1) ---------------------------
  loadFx(FX.postA);
  G.openShop('title');press('tab:flair');press('fcat:colors');
@@ -175,19 +175,19 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  G.openShop('title');press('tab:flair');press('fcat:colors');
  await settle(); // drain syncs still in flight from the sections above
  const cc0=colorCalls.length;
- press('ceq:navy');press('ceq:amber');press('ceq:amber');
+ press('ceq:navy');press('ceq:olive');press('ceq:olive');
  ok(sv.flair.colorEq===null,'E6: the burst ends unequipped locally');
  await settle();
  const burst=colorCalls.slice(cc0).map(c=>c.p_color);
- ok(JSON.stringify(burst)===JSON.stringify(['navy','amber','']),'E6: each sync carries its call-time value; the final call clears');
+ ok(JSON.stringify(burst)===JSON.stringify(['navy','olive','']),'E6: each sync carries its call-time value; the final call clears');
  // --- Prism boundary + funds boundaries (R1, R2, F1, F2, F3, S3) ------------
  loadFx(FX.postB);
- ok(/Own all 20 colors/.test(S.colorCard('prism'))&&S.flairColorOwns('prism')===false,'R1: at 19 of 20 Prism is locked and not owned');
+ ok(/Own all 13 colors/.test(S.colorCard('prism'))&&S.flairColorOwns('prism')===false,'R1: at 12 of 13 Prism is locked and not owned');
  press('ceq:prism');
- ok(sv.flair.colorEq==='royal','R1: no path equips Prism at 19 of 20');
+ ok(sv.flair.colorEq==='royal','R1: no path equips Prism at 12 of 13');
  G.openShop('title');press('tab:flair');press('fcat:colors');
- press('color:cocoa');
- ok(sv.coins===0&&sv.flair.colors.length===20&&S.flairColorComplete(),'R2/F2: buying the 20th color at exactly 300 succeeds and ends at 0');
+ press('color:grey');
+ ok(sv.coins===0&&sv.flair.colors.length===13&&S.flairColorComplete(),'R2/F2: buying the 13th color at exactly 300 succeeds and ends at 0');
  press('ceq:prism');
  ok(sv.flair.colorEq==='prism','R2: Prism equips in the same session, no stored prism in the colors array');
  ok(!sv.flair.colors.includes('prism')&&!spends().some(e=>e.booster==='flair:color:prism'),'R2/R4: prism is never stored as bought and never spends');
@@ -197,7 +197,7 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  loadFx(FX.postC);
  G.openShop('title');press('tab:flair');press('fcat:colors');
  press('badge:flag');press('badge:crown');press('color:crimson');
- ok(sv.coins===250&&sv.flair.badges.length===2&&sv.flair.colors.length===20&&spends().length===0,'F3: with everything owned and 250 coins, no control in either category charges');
+ ok(sv.coins===250&&sv.flair.badges.length===2&&sv.flair.colors.length===13&&spends().length===0,'F3: with everything owned and 250 coins, no control in either category charges');
  press('ceq:prism');press('ceq:prism');
  ok(sv.flair.colorEq==='prism','R6: Prism unequips and re-equips while the set stays complete');
  await settle();
@@ -231,8 +231,8 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  const rowByName=n=>rows.find(r=>{const e=nameEl(r);return e&&e.textContent===n});
  ok(rows.length===5,'board renders all 5 seeded rows');
  ok(nameEl(rowByName('Tin')).style.cssText.includes('linear-gradient(92deg,#C8102E'),'D1: the top row name wears the Prism gradient');
- ok(nameEl(rowByName('ViVi')).style.cssText==='color:#B01286;text-shadow:0 1px 2px rgba(18,32,58,.5)','D1: a solid color renders as fitted hex + dark shadow on a light row');
- ok(rowByName('Color Starter').className.includes('you')&&nameEl(rowByName('Color Starter')).style.cssText.includes('color:#1D4ED8'),'D1: own row renders the color the board holds for it');
+ ok(nameEl(rowByName('ViVi')).style.cssText==='color:#B70DAF;text-shadow:0 1px 2px rgba(18,32,58,.5)','D1: a solid color renders as fitted hex + dark shadow on a light row');
+ ok(rowByName('Color Starter').className.includes('you')&&nameEl(rowByName('Color Starter')).style.cssText.includes('color:#3B5CD6'),'D1: own row renders the color the board holds for it');
  ok(!nameEl(rowByName('Bad Name')).style.cssText&&!nameEl(rowByName('Crazy Carl')).style.cssText,'D1: an unknown stored color and no color both render as the default');
  ok(colorCalls.length===heal0+1&&colorCalls[colorCalls.length-1].p_color==='teal','V3: board load self-heals the drifted color via set_color, once');
  created.length=0;press('ldweek');await settle();
@@ -241,7 +241,7 @@ const EXPECTED=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','
  ok(wrows.length>1&&wnameEl(wrows.find(r=>{const e=wnameEl(r);return e&&e.textContent==='Tin'})).style.cssText.includes('linear-gradient'),'D1: the Week tab colors names the same way');
  // own gold row through the offline/failure path (ownRow markup, local equip)
  MODE.listFail=true;G.leaderMenu('title');await settle();
- ok(/pmrow you/.test(els.ldList.innerHTML)&&els.ldList.innerHTML.includes('color:#0A6F6D'),'D1: the gold own row carries the locally equipped color in its markup');
+ ok(/pmrow you/.test(els.ldList.innerHTML)&&els.ldList.innerHTML.includes('color:#007563'),'D1: the gold own row carries the locally equipped color in its markup');
  MODE.listFail=false;
  G.leaderMenu('title');await settle();
  ok(colorCalls.length===heal0+1,'V3: self-heal fires once per session, not on every board load');
