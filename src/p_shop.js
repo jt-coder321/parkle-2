@@ -394,6 +394,7 @@ function anaMenu(){
   const topQ=Object.entries(g.quit).sort((a,b)=>b[1]-a[1])[0];
   body=tilesT([['👥','#e0e7ff','PLAYERS',fmtN(g.players.length),'aview:players'],['🪑','#bfe0ff','SESSIONS TODAY',fmtN(sessToday),'aview:sess']])
    +tilesT([['🪙','#fef9c3','EARNED',fmtN(eT),'aview:economist'],['💸','#fee2e2','SPENT',fmtN(sT),'aview:economist'],['📈','#dcfce7','NET',fmtN(eT-sT),'aview:economist'],['🏦','#f3e8ff','BALANCES',fmtN(g.players.filter(p=>p.bal!==null&&p.bal!==undefined).length),'aview:players']])
+   +arow('🗓️','#e0e7ff','All players · all recorded data',['Players, Earned, Spent and Net cover every recorded day'+(g.firstDay?' since '+g.firstDay:'')+', not just today. Only Sessions is today-only.'])
    +((!eT&&!sT)?fresh('Coin earn and spend'):'')
    +(topE?arowT('🌟','#fef9c3','Biggest source · '+(ANA_EARN_L[topE[0]]||topE[0]),['Share '+pct(topE[1],eT)+'% of all earned'],fmtN(topE[1]),'aitm:earn:'+topE[0]):'')
    +(topS?arowT('🕳️','#fee2e2','Biggest sink · '+anaSpendLabel(topS[0]),['Share '+pct(topS[1],sT)+'% of all spent'],fmtN(topS[1]),'aitm:spend:'+topS[0]):'')
@@ -437,7 +438,7 @@ function anaMenu(){
   const S=g.spin,B=g.bonus;
   body=tiles([['🪙','#fef9c3','EARNED',fmtN(eT)],['💸','#fee2e2','SPENT',fmtN(sT)],['📈','#dcfce7','NET',fmtN(eT-sT)],['🛒','#e0e7ff','SHOP OPENS',fmtN(g.shop.open)]])
    +((!eT&&!sT)?fresh('Coin earn and spend'):'')
-   +(days.length?'<h3>Net by day <small>as received</small></h3>'+days.map(([d,D])=>arow('📅','#e0e7ff',d,['Earned '+fmtN(D.earn)+' · spent '+fmtN(D.spend)],fmtN(D.earn-D.spend))).join(''):'')
+   +(days.length?'<h3>Net by day <small>server days · UTC</small></h3>'+days.map(([d,D])=>arow('📅','#e0e7ff',d,['Earned '+fmtN(D.earn)+' · spent '+fmtN(D.spend)],fmtN(D.earn-D.spend))).join(''):'')
    +'<h3>Earned by source <small>tap for detail</small></h3>'
    +(eT?byAmt(g.earn).map(([k,v])=>arowT('🪙','#fef9c3',ANA_EARN_L[k]||k,['Share '+pct(v,eT)+'% of earned · '+(g.earnN[k]||0)+' payments'],fmtN(v),'aitm:earn:'+k)).join(''):arow('🪙','#fef9c3','Nothing earned yet',['Coin sources land here as players earn.']))
    +'<h3>Spent by sink <small>tap for detail</small></h3>'

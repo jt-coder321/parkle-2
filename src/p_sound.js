@@ -216,8 +216,15 @@ try{window.addEventListener('storage',e=>{
 
 // ===== analytics queue (Dec 29, 2026: economy + identity build) =====
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
+// Every queue entry carries a persistent unique id (Dec 30, 2026,
+// analytics-pipes fix): a per-save counter plus a random suffix. The id
+// is assigned once, at queue time, and survives in the save, so a folded
+// row re-sent after a lost acknowledgement derives the SAME server
+// event_id and is absorbed by the unique index instead of double-counting.
+function anaNewEid(){try{save.anaSeq=(+save.anaSeq||0)+1;let r='';const cs='0123456789abcdef';for(let i=0;i<6;i++)r+=cs[Math.floor(Math.random()*16)];return 'e'+save.anaSeq.toString(36)+r}catch(err){return 'e'+Date.now().toString(36)+Math.floor(Math.random()*1679616).toString(36)}}
 function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)};
  try{const pid=typeof playerKey==='function'?playerKey():(save.pid||null);if(pid)e.pid=pid}catch(err){}
+ e.eid=anaNewEid();
  if(x){if(x.amt!==undefined&&x.amt!==null)e.amount=Math.round(+x.amt||0);if(x.id&&save.lbName)e.pname=save.lbName}
  save.anaQ.push(e);if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end'||event==='session')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
 function anaEco(level,event,key,amt){anaQueue(level,event,key,0,0,{amt:amt||0,id:1})}
