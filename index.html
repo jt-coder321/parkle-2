@@ -1194,7 +1194,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='9e6400';window.__p2build=__P2_BUILD;
+const __P2_BUILD='4676f5';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1228,22 +1228,31 @@ function mix(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const
 // ===== save =====
 let save={level:1,max:1,coins:20,sound:true,sym:false,wx:false}; 
 function frontierLevel(){return Math.max(save.level||1,save.max||1)}
+// Endless best is additive only (v5.56): one whole tuple from one run,
+// never a Franken-best mixed across copies. Key/format unchanged.
 const endInt=v=>{v=Math.floor(+v);return isFinite(v)?Math.max(0,Math.min(1e9,v)):0};
 function endBestClean(v){v=v&&typeof v==='object'&&!Array.isArray(v)?v:{};return{score:endInt(v.score),cars:endInt(v.cars),lv:endInt(v.lv)}}
 function endInit(){save.endless=save.endless&&typeof save.endless==='object'&&!Array.isArray(save.endless)?save.endless:{};
  save.endless.best=endBestClean(save.endless.best);save.endless.runs=endInt(save.endless.runs);save.endless.lastAt=endInt(save.endless.lastAt);return save.endless}
 function refreshPlayLabel(){try{if(typeof document==='undefined')return;const b=document.getElementById('btnPlay');if(b)b.textContent=frontierLevel()>1?'Play level '+frontierLevel():'Play'}catch(e){}}
+// ---- keeping progress safe ----
 const SAVE_V=1,NATIVE=(()=>{try{return window.ParkleNative||null}catch(e){return null}})();
 function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
  const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
  const base=(b.max||1)>(a.max||1)?b:a,r=mg(base,base===b?a:b);
+ // Momentum pause/resume is a sequence, not a max: the copy with the later
  if(a.mom&&b.mom&&typeof a.mom==='object'&&typeof b.mom==='object'){
   const newer=(+b.mom.pauseSeq||0)>(+a.mom.pauseSeq||0)?b.mom:a.mom;
   r.mom.paused=newer.paused?1:0;r.mom.pauseSeq=Math.max(+a.mom.pauseSeq||0,+b.mom.pauseSeq||0)}
+ // Coin bonus is a sequence: the later seq record wins whole (its amt is
+ // exact, never a max), doneSeq merges by max so a claimed bonus can
+ // never resurrect and a fresh offer is never blocked by an old claim.
  if(a.bonus&&b.bonus&&typeof a.bonus==='object'&&typeof b.bonus==='object'){
   const newer=(+b.bonus.seq||0)>(+a.bonus.seq||0)?b.bonus:a.bonus;
   r.bonus={lv:newer.lv,amt:newer.amt,seq:Math.max(+a.bonus.seq||0,+b.bonus.seq||0),
    doneSeq:Math.max(+a.bonus.doneSeq||0,+b.bonus.doneSeq||0)}}
+ // so an old copy cannot resurrect fails after a win reset them. Scenic and
+ // relief clear marks still union through the generic merge above.
  if(a.rel&&b.rel&&a.rel.lv&&b.rel.lv&&typeof a.rel.lv==='object'&&typeof b.rel.lv==='object'){
   r.rel=r.rel&&typeof r.rel==='object'?r.rel:{};r.rel.lv={};
   for(const n of new Set([...Object.keys(a.rel.lv),...Object.keys(b.rel.lv)])){
@@ -1253,6 +1262,8 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
    const sx=+x.seq||0,sy=+y.seq||0;
    r.rel.lv[n]=sy>sx||(sy===sx&&(+y.f||0)>(+x.f||0))?{...y}:{...x};
    r.rel.lv[n].seq=Math.max(sx,sy)}}
+ // Personal best is a minimum, never a max: fewest taps wins, then fewest
+ // blocked taps. Stars and set claims union through the generic merge.
  if(a.mast&&b.mast&&a.mast.best&&b.mast.best&&typeof a.mast.best==='object'&&typeof b.mast.best==='object'){
   r.mast=r.mast&&typeof r.mast==='object'?r.mast:{};r.mast.best={};
   for(const n of new Set([...Object.keys(a.mast.best),...Object.keys(b.mast.best)])){
@@ -1262,22 +1273,40 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
    if(!ok(y)){r.mast.best[n]={taps:+x.taps,blocked:Math.max(0,+x.blocked||0)};continue}
    const pick=(+y.taps<+x.taps||(+y.taps===+x.taps&&(+y.blocked||0)<(+x.blocked||0)))?y:x;
    r.mast.best[n]={taps:+pick.taps,blocked:Math.max(0,+pick.blocked||0)}}}
+ // Character request cursor is a sequence: the copy with the later seq
+ // decides the active request/part, so an old copy cannot resurrect a
+ // completed part. Parts, stickers and seen marks union above.
  if(a.req&&b.req&&typeof a.req==='object'&&typeof b.req==='object'){
   r.req=r.req&&typeof r.req==='object'?r.req:{};
   const newer=(+b.req.seq||0)>(+a.req.seq||0)?b.req:a.req;
   r.req.cur=newer.cur&&typeof newer.cur==='object'?{...newer.cur}:null;
   r.req.seq=Math.max(+a.req.seq||0,+b.req.seq||0)}
+ // Color symbols default OFF (v3.9.1 hotfix): symSeq is a sequence, so the
+ // copy with the later seq decides sym and an old pre-hotfix copy (sym:true,
+ // no seq) can never resurrect symbols over the migrated/explicit choice.
+ // Merging two pre-hotfix copies migrates the result to OFF once.
  const sa=+a.symSeq||0,sb=+b.symSeq||0;
  if(sa<1&&sb<1){r.sym=false;r.symSeq=1}
  else{const newer=sb>sa?b:a;r.sym=newer.sym===true;r.symSeq=Math.max(sa,sb)}
+ // What's new read state: keep the newest version either copy has read, so
+ // merging an older copy cannot resurrect the NEW badge after it was opened.
  const verCmp=(x,y)=>{const px=String(x||'0').split('.'),py=String(y||'0').split('.');for(let i=0;i<Math.max(px.length,py.length);i++){const d=(+px[i]||0)-(+py[i]||0);if(d)return d}return 0};
  if(a.seenVer||b.seenVer)r.seenVer=verCmp(a.seenVer,b.seenVer)>=0?a.seenVer:b.seenVer;
+ // Weather default OFF (v3.9.3 hotfix): same sequence rule as symbols, so
+ // an old pre-hotfix copy (wx:true or absent, no seq) can never resurrect
+ // weather over the migrated/explicit choice. Two pre-hotfix copies merge
+ // to OFF once.
  const wa=+a.wxSeq||0,wb=+b.wxSeq||0;
  if(wa<1&&wb<1){r.wx=false;r.wxSeq=1}
  else{const newer=wb>wa?b:a;r.wx=newer.wx===true;r.wxSeq=Math.max(wa,wb)}
+ // Pull replaces Sort (v5.54): a pre-Pull copy's Sort count is Pull count,
+ // converted exactly once. pullSeq marks a converted copy, so merging an
+ // old copy can neither strand Sort nor double-count it as Pull.
  {const eff=s=>{const ch=s&&s.ch&&typeof s.ch==='object'?s.ch:{};return Math.max(0,+ch.pull||0)+((+s.pullSeq||0)>=1?0:Math.max(0,+ch.sort||0))};
   r.ch=r.ch&&typeof r.ch==='object'?r.ch:{};r.ch.pull=Math.max(eff(a),eff(b));r.ch.sort=0;r.pullSeq=1;
   if(r.deal&&r.deal.k==='sort')r.deal={...r.deal,k:'pull'}}
+ // come from the copy that made the later choice. An old copy can never
+ // un-choose a started block or erase visited destinations.
  if((a.fork&&typeof a.fork==='object')||(b.fork&&typeof b.fork==='object')){
   const fa=a.fork&&typeof a.fork==='object'?a.fork:{},fb=b.fork&&typeof b.fork==='object'?b.fork:{};
   const newer=(+fb.seq||0)>(+fa.seq||0)?fb:fa,older=newer===fb?fa:fb;
@@ -1292,9 +1321,20 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ba=endBestClean(ea.best),bb=endBestClean(eb.best);
   const pick=bb.score>ba.score||(bb.score===ba.score&&(bb.cars>ba.cars||(bb.cars===ba.cars&&bb.lv>ba.lv)))?bb:ba;
   r.endless={best:pick,runs:Math.max(endInt(ea.runs),endInt(eb.runs)),lastAt:Math.max(endInt(ea.lastAt),endInt(eb.lastAt))}}
+ // Streak is a sitting, not a max: the copy that was active most recently
+ // (stkAt) decides the current streak, so a stale copy cannot resurrect a
+ // run that already ended. The best streak merged by max above stands.
  if((+a.stkAt||0)!==(+b.stkAt||0)){const newerS=(+b.stkAt||0)>(+a.stkAt||0)?b:a;r.stkCur=Math.max(0,+newerS.stkCur||0)}
+ // The weekly pair travels together: the later week's record wins whole,
+ // so an old week's count can never land under a new week's key (or back).
  if(typeof a.wkKey==='string'&&typeof b.wkKey==='string'&&a.wkKey&&b.wkKey&&a.wkKey!==b.wkKey){
   const newerW=b.wkKey>a.wkKey?b:a;r.wkKey=newerW.wkKey;r.wkN=Math.max(0,+newerW.wkN||0)}
+ // Flair badges (Dec 30, 2026): the owned set unions through the generic
+ // merge above, so it can only grow. The equipped badge is a choice, not
+ // a max: keep the further-progress copy's pick when it is owned in the
+ // merged set (or is Prism Star), else the other copy's pick, else none.
+ // A merge can never equip a badge neither copy owned. Name colors
+ // (same day) follow the identical rule on their own pair of fields.
  if(r.flair&&typeof r.flair==='object'){
   const owned=new Set(Array.isArray(r.flair.badges)?r.flair.badges:[]);
   const okEq=v=>typeof v==='string'&&(owned.has(v)||v==='prism');
@@ -1306,26 +1346,43 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   r.flair.colorEq=okCEq(r.flair.colorEq)?r.flair.colorEq:okCEq(altCEq)?altCEq:null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
+ // a save that can't be read is set aside, never written over
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
  try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
 let loaded=null,saveLastJSON=null,saveLastNative=null,saveImportPending=false;
 try{saveLastJSON=localStorage.getItem('parkle2');loaded=readJSON(saveLastJSON,'main')}catch(e){}
+// crash/quota failure at boot cannot lose the imported progress
 try{const im=localStorage.getItem('parkle2.import');if(im){loaded=mergeSave(loaded,readJSON(im,'import'));saveImportPending=true}}catch(e){}
 try{if(NATIVE&&NATIVE.getSave){saveLastNative=NATIVE.getSave();loaded=mergeSave(loaded,readJSON(saveLastNative,'app'))}}catch(e){}
+// Spare copy: merge it only when it is actually further than main (a stale
+// tab overwrote main, or main is gone). Merging prev unconditionally would
+// resurrect every coin spend, because prev is always the prior state.
 try{const pv=readJSON(localStorage.getItem('parkle2.prev'),'prev');
  if(pv&&(!loaded||(pv.max||1)>(loaded.max||1)||(pv.updatedAt||0)>(loaded.updatedAt||0)||
    Object.keys(pv.won||{}).length>Object.keys(loaded.won||{}).length))loaded=mergeSave(loaded,pv)}catch(e){}
 if(loaded)save=Object.assign(save,loaded);
 try{if(typeof bootSet==='function')bootSet(58,'Loading progress…')}catch(e){}
 try{if(NATIVE&&NATIVE.getSb&&!localStorage.getItem('parkle2.sb')){const sb=NATIVE.getSb();if(sb)localStorage.setItem('parkle2.sb',sb)}}catch(e){}
+// ask the browser not to clear this site's storage when space runs low
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 save.v=Math.max(save.v||0,SAVE_V);
+// v3.9.1 hotfix: symbols were default-ON in v3.4, so existing ON cannot be
+// told apart from an explicit opt-in. Reset to OFF once (symSeq marker);
 if(!(+save.symSeq>=1)){save.sym=false;save.symSeq=1}
+// from an explicit opt-in. Reset to OFF once (wxSeq marker); Settings >
+// Weather turns it back on and that choice then persists.
 if(!(+save.wxSeq>=1)){save.wx=false;save.wxSeq=1}
+// Fields only added; mergeSave keeps the larger count from either copy.
 function recInit(){save.rec=save.rec&&typeof save.rec==='object'&&!Array.isArray(save.rec)?save.rec:{};
  for(const k of['crashes','staleReloads','recoveries','stuck','bootFails','saveRecovered'])save.rec[k]=Math.max(0,+save.rec[k]||0);
  return save.rec}
 recInit();
+// Streak + weekly boards (Dec 29, 2026; fields only added, key unchanged).
+// stkCur/stkBest: levels beaten in one sitting, current and best; stkAt:
+// the last moment the player was actively in a level, which the 10-minute
+// inactivity rule hangs off (see stkTick in p_mech.js). wkKey/wkN: levels
+// beaten in the week of wkKey, a Monday local date; the count belongs to
+// its key and a different key means a different week.
 function weekKey(d){d=d||new Date();const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()),day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);
  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function stkInit(){
@@ -1334,9 +1391,18 @@ function stkInit(){
  save.stkAt=Math.max(0,Math.floor(+save.stkAt||0));if(save.stkAt>Date.now()+60000)save.stkAt=Date.now();
  save.wkN=cap(save.wkN);
  if(typeof save.wkKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(save.wkKey))save.wkKey='';
+ // a sitting ends after 10+ minutes away, including while the app was
+ // closed: if the last active moment is older than that, the run is over
  if(save.stkAt&&Date.now()-save.stkAt>600000)save.stkCur=0;
  return save}
 stkInit();
+// Flair (Dec 30, 2026): save.flair = {badges:[owned keys],
+// badgeEq:<equipped key or null>, colors:[owned keys],
+// colorEq:<equipped key or null>}. Fields only added, key unchanged.
+// Structural clean only: catalog validity is enforced where the items
+// are used (badgeOf/flairOwns, colorOf/flairColorOwns in p_shop.js), and
+// Prism Star / Prism ownership is derived from the owned sets there,
+// never stored as bought.
 function flairInit(){
  const f=save.flair&&typeof save.flair==='object'&&!Array.isArray(save.flair)?save.flair:{};
  const cleanList=v=>{const seen=new Set(),out=[];
@@ -1350,6 +1416,7 @@ function flairInit(){
  if(ceq&&ceq!=='prism'&&!clSet.has(ceq))ceq=null;
  save.flair={badges:bd,badgeEq:eq,colors:cl,colorEq:ceq};return save.flair}
 flairInit();
+// A readable-but-damaged save (NaN coins, level 0, wrong types) must never
 (function sanitizeSave(){
  const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
  save.max=int(save.max,1,100000,1);save.level=int(save.level,1,100000,save.max);
@@ -1360,10 +1427,20 @@ flairInit();
  if(save.own&&typeof save.own!=='object')save.own=null;
  if(save.eq&&typeof save.eq!=='object')save.eq=null;
 })();
+// Main copy unreadable but a spare/native/import copy loaded: progress was
+// recovered. Flag it so the game can say so and re-persist the good copy.
 try{if(loaded&&(window.__p2saveBad||[]).includes('main')){window.__p2recovered=1;save.rec.saveRecovered++}}catch(e){}
 save.ch=save.ch||{};
+// Pull replaces Sort (v5.54): every Sort a player owns becomes one Pull,
+// same amount, converted once (pullSeq). A saved Sort daily deal becomes
+// a Pull deal. The sort field stays in the save, zeroed, never removed.
 if(!(+save.pullSeq>=1)){const srt=Math.max(0,+save.ch.sort||0);if(srt>0){save.ch.pull=Math.max(0,+save.ch.pull||0)+srt;save.ch.sort=0}save.pullSeq=1;
  if(save.deal&&save.deal.k==='sort')save.deal.k='pull'}
+// Dec 29, 2026 hotfix: the daily spin was retuned (a tap barely moved the
+// wheel and kept paying 2). Anyone who already used the Dec 29 spin under
+// the old tuning gets it back, once: clear that day's used mark and record
+// the grant in spinReset (fields only added; merges keep the max marker),
+// so a later load or a merged copy can never grant it a second time.
 if(save.spin==='2026-12-29'&&!(+save.spinReset>=1)){save.spin='2026-12-28';save.spinReset=1}
 save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
 function momInit(){
@@ -1380,6 +1457,8 @@ function momInit(){
  return M;
 }
 momInit();
+// Transparent Relief + Personal Mastery (fields only added).
+// save.mast.best[level]={taps,blocked}; mast.star/sets[level|setStart]=1.
 function relInit(){
  save.rel=save.rel&&typeof save.rel==='object'&&!Array.isArray(save.rel)?save.rel:{};
  for(const k of['lv','scenic','bay'])save.rel[k]=save.rel[k]&&typeof save.rel[k]==='object'&&!Array.isArray(save.rel[k])?save.rel[k]:{};
@@ -1397,6 +1476,10 @@ function mastInit(){
  return save.mast;
 }
 relInit();mastInit();
+// Character Requests (fields only added). save.req.parts[level]=1 and
+// save.req.done[requestStart]=1 are claim-once unions; save.req.cur is the
+// active {start,part} cursor with a merge sequence; seen[start]=1 marks the
+// request-start telemetry so it counts once. No expiry: a request waits.
 function reqInit(){
  save.req=save.req&&typeof save.req==='object'&&!Array.isArray(save.req)?save.req:{};
  for(const k of['parts','done','seen'])save.req[k]=save.req[k]&&typeof save.req[k]==='object'&&!Array.isArray(save.req[k])?save.req[k]:{};
@@ -1413,6 +1496,10 @@ function persist(){save.updatedAt=Date.now();const r=writeSave();
   try{if(typeof toast==='function')toast("⚠️ Couldn't save",2200)}catch(e){}}
  try{cloudPush()}catch(e){}return r}
 function writeSave(){
+ // Merge-on-write (progress #1): if another tab/app copy saved since this
+ // copy last wrote, merge that copy in first instead of overwriting it with
+ // stale progress. Detection is by exact JSON, not timestamps, so a stale
+ // tab stamping a fresh updatedAt cannot look newer than real progress.
  try{const cur0=localStorage.getItem('parkle2');
   if(cur0&&cur0!==saveLastJSON){const o=readJSON(cur0,'main');if(o)save=mergeSave(save,o)}}catch(e){}
  try{if(NATIVE&&NATIVE.getSave){const nv=NATIVE.getSave();
@@ -1421,6 +1508,7 @@ function writeSave(){
  const r={main:false,prev:null,native:null,recovered:false};let cur=null,curOk=false;
  try{cur=localStorage.getItem('parkle2')}catch(e){}
  try{const o=cur&&JSON.parse(cur);curOk=!!(o&&typeof o==='object')}catch(e){}
+ // clobber the spare, which may be the only good copy left
  if(curOk&&cur!==j){try{localStorage.setItem('parkle2.prev',cur);r.prev=true}catch(e){r.prev=false}}
  try{localStorage.setItem('parkle2',j);r.main=true}catch(e){}
  try{if(NATIVE&&NATIVE.putSave){const ack=NATIVE.putSave(j);r.native=ack!==false}}catch(e){r.native=false}
@@ -1433,6 +1521,8 @@ function writeSave(){
   try{localStorage.removeItem('parkle2.import')}catch(e){}}
  refreshPlayLabel(); // merge-on-write may have raised the frontier
  return r}
+// Another tab saved: merge it in live (never overwrite), refresh the bar.
+// Merge-on-write above is the backstop for the same-instant race.
 try{window.addEventListener('storage',e=>{
  if(!e||e.key!=='parkle2'||!e.newValue||e.newValue===saveLastJSON)return;
  const o=readJSON(e.newValue,'main');if(!o)return;
@@ -1442,6 +1532,11 @@ try{window.addEventListener('storage',e=>{
 })}catch(e){}
 
 // ===== analytics queue (Dec 29, 2026: economy + identity build) =====
+// Every event carries the player id (save.pid via playerKey) — J's call,
+// Dec 29, 10:19 PM. The board name (save.lbName) attaches only to booster,
+// economy and session events (x.id). x.amt is a coin amount, summed by the
+// aggregator like moves/sec (session rows excepted: last balance wins).
+// Difficulty events keep no name. Fields only added under parkle2.
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
 function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)};
  try{const pid=typeof playerKey==='function'?playerKey():(save.pid||null);if(pid)e.pid=pid}catch(err){}
@@ -1449,46 +1544,7 @@ function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&
  save.anaQ.push(e);if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end'||event==='session')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
 function anaEco(level,event,key,amt){anaQueue(level,event,key,0,0,{amt:amt||0,id:1})}
 
-// ===== player environment probe + error capture (Dec 30, 2026) =====
-function envParseUA(ua){const out={model:null,os:null,browser:null};if(typeof ua!=='string'||!ua)return out;
- try{const and=/Android\s+([\d.]+)/.exec(ua);
-  if(and){out.os='Android '+and[1];const m=/;\s*([^;)]+?)\s+Build\//.exec(ua.slice(ua.indexOf(and[0])+and[0].length));if(m)out.model=m[1].trim()||null}
-  else if(/iPhone|iPad|iPod/.test(ua)){const v=/OS (\d+)_(\d+)/.exec(ua);out.os=(/iPad/.test(ua)?'iPadOS':'iOS')+(v?' '+v[1]+'.'+v[2]:'');out.model=/iPad/.test(ua)?'iPad':'iPhone'}
-  else if(/Windows NT ([\d.]+)/.test(ua))out.os='Windows '+RegExp.$1;
-  else if(/Mac OS X ([\d_]+)/.test(ua))out.os='macOS '+RegExp.$1.replace(/_/g,'.');
-  else if(/Linux/.test(ua))out.os='Linux';
-  const btok=(re,nm)=>{const m=re.exec(ua);return m?nm+' '+m[1]:null};
-  out.browser=btok(/SamsungBrowser\/([\d.]+)/,'Samsung Internet')||btok(/EdgA\/([\d.]+)/,'Edge')||btok(/Edg\/([\d.]+)/,'Edge')||btok(/CriOS\/([\d.]+)/,'Chrome')||btok(/Chrome\/([\d.]+)/,'Chrome')||btok(/FxiOS\/([\d.]+)/,'Firefox')||btok(/Firefox\/([\d.]+)/,'Firefox')||btok(/Version\/([\d.]+).*Safari\//,'Safari')||(/Safari\//.test(ua)?'Safari':null);
- }catch(e){}
- return out}
-function envSrcOf(ref){ // arrival classification, host only (design §3)
- if(!ref||typeof ref!=='string')return{src:'direct',host:null};
- const m=/^[a-z][a-z0-9+.-]*:\/\/([^/?#:]+)/i.exec(ref.trim()); // host parsed by hand: no URL constructor dependency
- if(!m)return{src:'other',host:null};
- const host=m[1].toLowerCase().replace(/^www\./,'');
- if(/(^|\.)google\./.test(host)||host==='bing.com'||host==='duckduckgo.com'||/(^|\.)yahoo\./.test(host))return{src:'search',host};
- if(/(^|\.)facebook\.com$/.test(host)||host==='instagram.com'||/(^|\.)threads\./.test(host)||host==='x.com'||host==='t.co'||/(^|\.)tiktok\.com$/.test(host))return{src:'social',host};
- return{src:'other',host}}
-let envCache=null;
-function envProbe(){if(envCache)return envCache;const p={model:null,os:null,browser:null,app:null,lang:null,tz:null,src:'direct',ref_host:null,screen:null};
- try{const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||'';const u=envParseUA(ua);p.model=u.model;p.os=u.os;p.browser=u.browser}catch(e){}
- try{p.app=(typeof NATIVE!=='undefined'&&!!(NATIVE&&NATIVE.getSave))||!!(typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)}catch(e){}
- try{p.lang=(typeof navigator!=='undefined'&&navigator.language)||null}catch(e){}
- try{const t=Intl.DateTimeFormat().resolvedOptions().timeZone;if(t)p.tz=String(t)}catch(e){}
- try{const s=(typeof screen!=='undefined'?screen:null),w=(typeof window!=='undefined'?window:null);
-  if(s&&(s.width||s.height))p.screen=(s.width||0)+'x'+(s.height||0)+'@'+((w&&w.devicePixelRatio)||1)+(w&&w.innerWidth?' vp'+w.innerWidth+'x'+w.innerHeight:'')}catch(e){}
- try{const r=envSrcOf(typeof document!=='undefined'?document.referrer:'');p.src=r.src;p.ref_host=r.host}catch(e){}
- envCache=p;return p}
-const ERR_MAX=5;let errSeen={};
-function anaError(label){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';if(errSeen[label])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[label]=1;anaQueue(0,'error',label,0,0)}catch(e){}}
-function errClass(e){try{const n=e&&(e.name||(e.constructor&&e.constructor.name));if(n==='TypeError')return'js:typeerror';if(n==='RangeError')return'js:rangeerror';if(n==='ReferenceError')return'js:referenceerror';if(n==='SyntaxError')return'js:syntaxerror'}catch(x){}return'js:other'}
-try{if(typeof window!=='undefined'&&window.addEventListener){
- window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error))}catch(e){}});
- window.addEventListener('unhandledrejection',()=>{try{anaError('promise:unhandled')}catch(e){}})}}catch(e){}
-function crashMark(){try{localStorage.setItem('parkle2.open','1')}catch(e){}}
-function crashClear(){try{localStorage.removeItem('parkle2.open')}catch(e){}}
-function crashWasOpen(){try{return!!localStorage.getItem('parkle2.open')}catch(e){return false}}
-
+// was tapped or double-count a quit-after-win on a later boot.
 const LOOP_ROLES=['discover','play','twist','buildup','relief','finale','gate','other'];
 function loopRole(n){if(n<41)return'other';if(n%10===0)return'gate';if(n<=60)return['discover','play','twist','buildup','finale'][(n-41)%5];return['discover','play','twist','relief','finale'][(n-61)%5]}
 function loopInit(){
@@ -1501,6 +1557,7 @@ function loopInit(){
  L.roles=L.roles&&typeof L.roles==='object'?L.roles:{};
  for(const r of LOOP_ROLES){L.roles[r]=L.roles[r]&&typeof L.roles[r]==='object'?L.roles[r]:{};
   for(const k of['starts','wins','fails','restarts'])L.roles[r][k]=Math.max(0,+L.roles[r][k]||0)}
+ // Named Objectives aggregate only: family/role starts, wins, completions,
  L.objectives=L.objectives&&typeof L.objectives==='object'&&!Array.isArray(L.objectives)?L.objectives:{};
  const O=L.objectives;
  O.families=O.families&&typeof O.families==='object'?O.families:{};
@@ -1509,6 +1566,8 @@ function loopInit(){
   bucket[k]=bucket[k]&&typeof bucket[k]==='object'?bucket[k]:{};
   for(const f of['starts','wins','complete','near'])bucket[k][f]=Math.max(0,+bucket[k][f]||0)}
  O.setRewards=Math.max(0,+O.setRewards||0);
+ // Relief + Mastery aggregate only. reliefPendingSeq is a sequence so an old
+ // copy cannot resurrect an already-answered offer as a quit.
  L.relief=L.relief&&typeof L.relief==='object'&&!Array.isArray(L.relief)?L.relief:{};
  for(const k of['offers','dismiss','bay','hint','scenic','restart','retry','quitProxy','hintDead','hintUnknown','winsBay','winsScenic','winsHint','pendingLevel','pendingSeq','answeredSeq'])
   L.relief[k]=Math.max(0,+L.relief[k]||0);
@@ -1517,6 +1576,8 @@ function loopInit(){
  for(const r of LOOP_ROLES){L.mastery.roles[r]=L.mastery.roles[r]&&typeof L.mastery.roles[r]==='object'?L.mastery.roles[r]:{};
   for(const k of['starts','wins','stars','best'])L.mastery.roles[r][k]=Math.max(0,+L.mastery.roles[r][k]||0)}
  L.mastery.setRewards=Math.max(0,+L.mastery.setRewards||0);
+ // Character Requests aggregate only: starts, part completions, full
+ // completions and missed-part wins, by district family. Local only.
  L.requests=L.requests&&typeof L.requests==='object'&&!Array.isArray(L.requests)?L.requests:{};
  for(const k of['starts','part1','part2','complete','missed'])L.requests[k]=Math.max(0,+L.requests[k]||0);
  L.requests.families=L.requests.families&&typeof L.requests.families==='object'?L.requests.families:{};
@@ -1617,6 +1678,9 @@ function sfx_(k,x){if(!AC||!save.sound)return;if(AC.state==='suspended')AC.resum
  case'lift':[0,5,9,12].forEach((iv,i)=>voice('sine',mtof(R+12+iv),t+i*.06,.004,.07,.2));break;
  case'coin':[0,7,12].forEach((iv,i)=>voice('sine',mtof(R+24+iv),t+i*.05,.003,.08,.3));break;
  }}
+// Web haptics: named patterns strong enough to feel on a phone (the old
+// 8-18ms pulses were easy to miss). navigator.vibrate is Android/Chrome;
+// iPhone Safari has no web vibration API, so buzz() is a safe no-op there.
 const HAPTICS={tap:25,blocked:[35,40,35],park:30,chain:[30,40,30],chainBig:[40,40,40,40,60],booster:[40,50,40],win:[50,60,50,60,90],lose:[60,70,60],toggle:40};
 const buzz=k=>{try{if(save.vib===false||typeof navigator==='undefined'||!navigator.vibrate)return;const ms=typeof k==='string'?HAPTICS[k]:k;if(ms!==undefined)navigator.vibrate(ms)}catch(e){}};
 
@@ -2838,7 +2902,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.flatMap(b=>b.sc!==undefined?[b.color,b.sc]:[b.color]).filter(c=>c!==LIMO))],pm=endless?used.slice():shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
- arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
+ arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;parkSeq=0;
  buses=lv.buses.map(b=>({...b,color:rc(b.color),sc:b.sc===undefined?undefined:rc(b.sc),pc:b.pc===undefined?undefined:rc(b.pc),res2:0,load2:0,st:b.wt?'wave':b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
@@ -4427,7 +4491,11 @@ function updateCrowd(dt){
  }
  phi=((phi%RT)+RT)%RT;
  if(state==='play'){let win=null;
-  for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b)||(b.slot2!==undefined&&sl===slots[b.slot2]))continue;
+  // boarding runs in park-arrival order, not slot order (J, Dec 30): the
+  // first car to park fills first, and fillClaimed keeps a color's queue
+  // from splitting across same-color cars (see p_mech.js)
+  const parkedNow=[];{const seenB=new Set();for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(!b||b.st!=='park'||seenB.has(b.id))continue;seenB.add(b.id);parkedNow.push(b)}parkedNow.sort((x,y)=>((x.pseq||0)-(y.pseq||0))||(x.slot-y.slot))}
+  for(const b of parkedNow){if(!wantsMore(b))continue;
    if(b.slot===7&&ferry&&!ferry.dock)continue;
    if(b.gNext===undefined||b.gNext<time-.1)b.gNext=time;
    const sx=parkCenter(b)[0];
@@ -4435,7 +4503,7 @@ function updateCrowd(dt){
     if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
     
     let bi=-1,bs=1e18,nAt=0,bg=0;const yb2=L.ocy+L.ory*.3,yt2=L.ocy-L.ory*.3;
-    for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||!canBoard(q,b))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
+    for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||!canBoard(q,b)||fillClaimed(q,b,parkedNow))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
      const cs=q.ent?arcProject(...cellXY(RP,Math.floor(k/NLR),k%NLR))[0]:q.ds;
      const gd=cs!==undefined?wrapArc(cs-L.sG):0,atGate=cs!==undefined?gd>-ROWT*1.6&&gd<ROWT*3.4:qy>yb2;
      const pulled=q.pull===b.id&&!q.ent;
@@ -4635,7 +4703,7 @@ function updateStep(dt,realDt){time+=dt;
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
    emitSmoke(b,dv);
    if(b.st==='leave'&&b.d>22){if(slots[b.slot].bus===b.id)slots[b.slot].bus=-1;if(b.slot2!==undefined&&slots[b.slot2].bus===b.id)slots[b.slot2].bus=-1}
-   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');{const[px_,py_]=parkCenter(b);burstSmoke(b,px_,py_+16,7)}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
+   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';b.pseq=++parkSeq;objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');{const[px_,py_]=parkCenter(b);burstSmoke(b,px_,py_+16,7)}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0;settleJit(b)}refreshLot()}else{b.st='gone'}}
   }
   if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
@@ -6611,14 +6679,14 @@ function badgeCard(k){const b=badgeOf(k);if(!b)return''; // unknown stored keys 
 // ===== Flair shop: name colors (Dec 30, 2026) =====
 // J approved the set from ~/workspace/parkle-preview/flair-colors/catalog.md:
 // 20 buyable colors at a flat 300 (full set 6,000) plus Prism, which is
-// NEVER sold: it unlocks on owning all 13 and is equippable only while
+// NEVER sold: it unlocks on owning all 20 and is equippable only while
 // the set stays complete. One color equipped at a time; it recolors the
 // player's name on Ranks. Ownership lives in save.flair.colors / colorEq
 // (additive; see flairInit in p_sound.js). Every hex was fitted by WCAG
 // contrast math to pass 4.5:1 on the board's light rows on color alone;
 // each darkHex is the same fitting against the dark navy surface (the
 // catalog's dark-surface fix). Rows: [key, name, hex, darkHex].
-const FLAIR_COLORS=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#800000','#FF6B6B'],['orange','Orange','#B44200','#FF6F1B'],['brown','Brown','#8E5C21','#D18D3B'],['olive','Olive','#6A6A00','#A0A100'],['green','Green','#277531','#3BB14A'],['teal','Teal','#007563','#00AF94'],['royal','Royal','#3B5CD6','#8398E5'],['navy','Navy','#000075','#8F8FFF'],['purple','Purple','#911EB4','#CF79E9'],['magenta','Magenta','#B70DAF','#F35CEC'],['hotpink','Hot Pink','#CA0065','#FF60AF'],['grey','Grey','#676767','#9B9B9B']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
+const FLAIR_COLORS=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','#BC3321','#E57B6D'],['vermilion','Vermilion','#AF3D19','#E87D5B'],['tangerine','Tangerine','#995100','#EB7C00'],['amber','Amber','#835D00','#CA9000'],['lime','Lime','#407100','#63AE00'],['kelly','Kelly','#147535','#1EB251'],['forest','Forest','#14632F','#24B455'],['emerald','Emerald','#0A754E','#0FB277'],['teal','Teal','#0A6F6D','#0FACA9'],['cyan','Deep Cyan','#0B6CA3','#1AA2F0'],['sky','Sky','#1C65BD','#629EE8'],['royal','Royal','#1D4ED8','#7897ED'],['navy','Deep Navy','#1B3A6B','#729BDB'],['indigo','Indigo','#4F33C0','#A191E2'],['purple','Purple','#7E22B8','#C081E8'],['magenta','Magenta','#B01286','#EF66CB'],['raspberry','Raspberry','#C2255C','#E5779E'],['burgundy','Burgundy','#8E1F3C','#E27994'],['cocoa','Cocoa','#7A4A21','#D08B50']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
 const COLOR_KEYS=FLAIR_COLORS.map(c=>c.k);
 const COLOR_PRICE=300;
 const PRISM_STOPS=['#C8102E','#AF3D19','#835D00','#147535','#0A6F6D','#1C65BD','#7E22B8'];
@@ -6652,7 +6720,7 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
 function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
 function colorCard(k){const c=colorOf(k);if(!c)return''; // unknown stored keys (damaged saves) render no card; catalog validity is enforced here, at use
  const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
- const btn=locked?`<button disabled class="need lockb">Own all 13 colors</button>`
+ const btn=locked?`<button disabled class="need lockb">Own all 20 colors</button>`
   :eq?`<button data-a="ceq:${k}" class="eqd">Using</button>`
   :own?`<button data-a="ceq:${k}" class="eq">Use</button>`
   :priceBtn('color:'+k,COLOR_PRICE);
@@ -6683,12 +6751,12 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   body+='</div>'}
  else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
   if(flairCat==='colors'){const n=save.flair.colors.length;
-   body+=`<h3>Colors <small>${n} of 13 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
+   body+=`<h3>Colors <small>${n} of 20 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
   else{const n=save.flair.badges.length;
    body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
-  const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 13${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
+  const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 20${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
@@ -6763,7 +6831,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 9e6400</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 4676f5</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6856,8 +6924,6 @@ function anaMenu(){
  const arow=(icon,bg,title,lines,right)=>`<div class="sgrp anac"><div class="setr"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}</div></div>`;
  const arowT=(icon,bg,title,lines,right,act)=>`<button class="anarow" data-a="${esc(act)}"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}<span class="anachev">›</span></button>`;
  const tiles=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></div>`).join('')}</div>`;
- const tiles2=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,sub])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b>${sub?`<small>${sub}</small>`:''}</span></div>`).join('')}</div>`;
- const fmtDur=s=>{s=Math.max(0,Math.round(+s||0));return s>=3600?Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m':Math.max(1,Math.round(s/60))+'m'};
  const tilesT=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,act])=>`<button class="anasum anatile" data-a="${act}"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></button>`).join('')}</div>`;
  const fresh=what=>arow('🆕','#ffe3ec','Collecting since today',[what+' was not recorded before this build. Totals grow from now.']);
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
@@ -6987,52 +7053,15 @@ function anaMenu(){
   const P=g.players.find(p=>p.pid===V.pid),T=g.trails.find(t=>t.pid===V.pid);
   title=P?nm(P):'Player';
   if(!P)body=arow('🧑','#dcfce7','Player not in shared data',['They may not have played on this build yet.']);
-  else{const PR=g.prof?g.prof[P.pid]:null;
-   let sit7=0;if(P.sessDays&&typeof sessDay==='function')for(let i=0;i<7;i++)sit7+=P.sessDays[sessDay(Date.now()-i*864e5)]||0;
-   let bestDay='',bestDayN=0;for(const d in(P.sessDays||{}))if((P.sessDays[d]||0)>bestDayN){bestDayN=P.sessDays[d];bestDay=d}
-   const arowV=(ic,bg,lb,v)=>v?arow(ic,bg,lb,[esc(v)]):'';
-   const srcTxt=!PR?null:PR.src==='search'?'Search'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='social'?'Social'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='other'?'Another site'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='message'?'A message link':'A link or typed address';
-   body=tiles2([['🏦','#dcfce7','BALANCE',P.bal!==null&&P.bal!==undefined?fmtN(P.bal):'—'],['⚡','#fff0b3','BOOSTERS',fmtN(P.boost)],['💸','#fee2e2','SPENT',fmtN(P.spend)],['🪙','#fef9c3','EARNED',fmtN(P.earn)],['🪑','#bfe0ff','SITTINGS',fmtN(P.sessN),sit7+' this week'],['⏱️','#f3e8ff','PLAY TIME',fmtDur(P.sessSec),P.sessN?'avg '+fmtDur(P.sessSec/P.sessN)+' a sitting':'']])
+  else body=tiles([['🏦','#dcfce7','BALANCE',P.bal!==null&&P.bal!==undefined?fmtN(P.bal):'—'],['⚡','#fff0b3','BOOSTERS',fmtN(P.boost)],['💸','#fee2e2','SPENT',fmtN(P.spend)],['🪙','#fef9c3','EARNED',fmtN(P.earn)]])
    +(P.balAt?arow('🏦','#dcfce7','Balance snapshot',['From the sitting received '+String(P.balAt).slice(0,10)+'. Balances before this build are not in analytics.']):'')
    +'<h3>Earned by source</h3>'
    +(Object.keys(P.earnBy).length?byAmt(P.earnBy).map(([k,v])=>arowT('🪙','#fef9c3',ANA_EARN_L[k]||k,['Share '+pct(v,P.earn)+'% of their earned'],fmtN(v),'aitm:earn:'+k)).join(''):arow('🪙','#fef9c3','No earnings yet',['Sources land here as they earn.']))
    +'<h3>Spent by item</h3>'
    +(Object.keys(P.spendBy).length?byAmt(P.spendBy).map(([k,v])=>arowT('💸','#fee2e2',anaSpendLabel(k),['Share '+pct(v,P.spend)+'% of their spent'],fmtN(v),'aitm:spend:'+k)).join(''):arow('💸','#fee2e2','No spending yet',['Items land here as they spend.']))
-   +'<h3>Play pattern</h3>'
-   +(T?arow('🚪','#ffedd5','Quit level',['Stopped at '+T.last+' · ▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends']):arow('🚪','#ffedd5','Quit level',['No level trail yet']))
-   +arow('🪑','#bfe0ff','Sittings this week',[sit7+' in the last 7 days · '+Object.keys(P.days).length+' days played'])
-   +arow('⏱️','#dcfce7','Average sitting',[P.sessN?fmtDur(P.sessSec/P.sessN)+' · '+P.sessN+' sittings · '+fmtDur(P.sessSec)+' total':'No sittings recorded'])
-   +(bestDay?arow('📅','#e0e7ff','Best day',[esc(bestDay)+' · '+bestDayN+' sitting'+(bestDayN===1?'':'s')]):'')
-   +(T&&T.lv&&Object.keys(T.lv).length?arowT('🎯','#ffe3ec','Level detail',['Attempts, wins and average win time per level'],'','alvp:'+P.pid):'')
-   +(PR?'<h3>About this player</h3>'
-    +arowV('📱','#e0e7ff','Device',PR.model)
-    +arowV('🖥️','#dbeafe','System',PR.os)
-    +arowV('🌐','#dcfce7','Browser',PR.browser)
-    +arowV('🎮','#fef9c3','Plays in',PR.app===true?'App':PR.app===false?'Web':null)
-    +arowV('📐','#f3e8ff','Screen',PR.screen)
-    +arowV('🗣️','#ffe3ec','Language',PR.lang)
-    +arowV('🕐','#ffedd5','Timezone',PR.tz)
-    +arowV('🌱','#dcfce7','First seen',PR.first_seen?String(PR.first_seen).slice(0,16).replace('T',' '):null)
-    +arowV('👋','#e0e7ff','Last active',PR.last_active?String(PR.last_active).slice(0,16).replace('T',' '):null)
-    +(srcTxt?'<h3>How they arrived</h3>'+arow('🔗','#e0e7ff',srcTxt,[]):'')
-    :arow('🆕','#ffe3ec','Device details',['Device details start collecting the next time this player opens the updated game.']))
-   +(P.errN?'<h3>Errors</h3>'+arowT('🐞','#fee2e2','Errors: '+fmtN(P.errN),['Last '+esc(P.errLast||'js:other')+(P.errAt?' · '+String(P.errAt).slice(0,10):'')],'','aerr:'+P.pid):'')
-   +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')}
- }
- else if(V.kind==='plevels'){
-  const P=g.players.find(p=>p.pid===V.pid),T=g.trails.find(t=>t.pid===V.pid);
-  title='Level detail';
-  if(!T||!T.lv||!Object.keys(T.lv).length)body=arow('🎯','#ffe3ec','No level detail yet',['Attempts, wins and win times land here as they play.']);
-  else{const ns=Object.keys(T.lv).map(n=>({n:+n,...T.lv[n]})).sort((a,b)=>a.n-b.n);
-   body=(P?arow('🧑','#dcfce7',nm(P),['Attempts, wins and average win time per level']):'')
-   +ns.map(L=>arow('🎯','#ffe3ec','Level '+L.n,['▶ '+L.starts+' attempts · 🏆 '+L.wins+' wins'+(L.wins?' · avg win '+Math.round(L.winSec/L.wins)+'s':'')],fmtN(L.starts))).join('')}
- }
- else if(V.kind==='perrors'){
-  const P=g.players.find(p=>p.pid===V.pid);
-  title='Errors';
-  if(!P||!P.errN)body=arow('🐞','#fee2e2','No errors recorded',['Errors land here if the game hits one.']);
-  else body=arow('🧑','#dcfce7',nm(P),[fmtN(P.errN)+' errors'+(P.errLast?' · last '+esc(P.errLast)+(P.errAt?' · '+String(P.errAt).slice(0,10):''):'')])
-   +byAmt(P.err).map(([k,v])=>arow('🐞','#fee2e2',k,['Errors with this label'],fmtN(v))).join('');
+   +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')
+   +'<h3>Sessions</h3>'
+   +arow('🪑','#bfe0ff','Sittings',[Object.keys(P.days).length+' days played · '+P.sessN+' sittings · '+Math.round(P.sessSec/60)+'m total'+(P.sessN?' · avg '+Math.round(P.sessSec/P.sessN/60)+'m':'')]);
  }
  else if(V.kind==='item'){
   const side=V.side,key=V.key,tot=side==='earn'?g.earn[key]||0:g.spend[key]||0,sideTot=side==='earn'?eT:sT,cnt=(side==='earn'?g.earnN:g.spendN)[key]||0;
@@ -7084,8 +7113,6 @@ function anaMenu(){
   if(a.startsWith('aview:')){anaGo({kind:a.slice(6)});return}
   if(a.startsWith('alvl:')){anaGo({kind:'level',n:+a.slice(5)});return}
   if(a.startsWith('aplr:')){anaGo({kind:'player',pid:a.slice(5)});return}
-  if(a.startsWith('alvp:')){anaGo({kind:'plevels',pid:a.slice(5)});return}
-  if(a.startsWith('aerr:')){anaGo({kind:'perrors',pid:a.slice(5)});return}
   if(a.startsWith('aitm:')){const r=a.slice(5),i=r.indexOf(':');anaGo({kind:'item',side:r.slice(0,i),key:r.slice(i+1)});return}
   if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
   if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
@@ -7116,8 +7143,12 @@ function setAct(a){
  closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play'}
 
 // ===== the eight new ideas from the design doc =====
-let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1;
+// traffic lights, heavy buses (2 bays), the ferry bay and the second gate
+let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1,parkSeq=0;
 function grpLeft(g){let n=0;for(const q of ring)if(q&&q.g===g)n++;for(const F of feeders)for(const q of F.q)if(q.g===g)n++;return n}
+// can rider q take a seat on parked vehicle b right now?
+// the B side; A reserved = res-res2). Per-side caps here are what make the
+// load>=cap departure rule mean "both halves full".
 const sideRoom=(b,c)=>b.sc===undefined?(c===b.color?b.cap-(b.res||0)-(b.hold||0):0)
  :c===b.color?b.cap/2-((b.res||0)-(b.res2||0)):c===b.sc?b.cap/2-(b.res2||0):0;
 function canBoard(q,b){if(q.c!==b.color&&q.c!==b.sc)return false;if(q.lug&&fulls<1)return false;
@@ -7129,14 +7160,31 @@ function canBoard(q,b){if(q.c!==b.color&&q.c!==b.sc)return false;if(q.lug&&fulls
   return sideRoom(b,q.c)>0&&!grpFits(q.c,n)}
  return sideRoom(b,q.c)>0}
 function wantsMore(b){return b.res+(b.hold||0)<b.cap||(b.hold||0)>0}
+// J's fill rule (Dec 30, 2026): when two parked cars share a color, that
+// color's queue fills the FIRST-parked car completely before anyone boards
+// the next one; a color never splits across same-color cars while the
+// earlier car can still take the rider. order = parked cars in park-arrival
+// order (the boarding pass's list). A rider is claimed for an earlier car
+// while canBoard says that car could take them right now. Two exemptions:
+// Pull is the player's explicit override for one car, and a tourist group
+// that already belongs to this car keeps boarding it (groups never split).
+function fillClaimed(q,b,order){if(q.pull===b.id)return false;if(q.g!==undefined&&grpOwner[q.g]===b.id)return false;
+ for(const a of order){if(a===b)break;if(a.st==='park'&&canBoard(q,a))return true}return false}
 function grpFits(c,n){for(const v of buses)if(v.st!=='gone'&&v.st!=='leave'&&sideRoom(v,c)>=n)return true;return false}
 function onBoard(q,b){if(q.g===undefined)return;if(grpOwner[q.g]===b.id){b.hold=Math.max(0,(b.hold||0)-1);return}
  const n=grpLeft(q.g);if(b.sc===undefined&&b.res+(b.hold||0)+1+n<=b.cap){grpOwner[q.g]=b.id;b.hold=(b.hold||0)+n}}  // the rider being released is already off the ring
 function anyBoardable(){for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b))continue;for(const q of ring)if(q&&canBoard(q,b))return true}return false}
+// heavy buses need two bays side by side
 const grey=i=>slots[i]&&slots[i].open&&slots[i].k==='open';
 function freePair(){for(let i=1;i<slots.length-1;i++)if(grey(i)&&grey(i+1)&&slots[i].bus<0&&slots[i+1].bus<0)return i;return-1}
 function freeGrey(){let n=0;for(let i=1;i<slots.length;i++)if(grey(i)&&slots[i].bus<0)n++;return n}
 function parkCenter(b){if(b.slot2!==undefined)return[(SLOT_X(b.slot)+SLOT_X(b.slot2))/2,L.slotY];return slotCenter(b.slot)}
+// Reserve-first bay planning (audit fix): planBay is pure - it simulates
+// slot occupancy (plus any slots already reserved by a tandem partner) and
+// returns a reservation or null, mutating nothing. bayFree and claim share
+// this one predicate, so a tap can never pass the check, clear the vehicle
+// out of the lot, and then fail to find a bay. commitBay applies the plan
+// (including sliding one parked vehicle so two grey bays touch).
 function planBay(b,taken){
  const occS=slots.map(sl=>sl.bus);
  if(taken)for(const i of taken)occS[i]=-2;
@@ -7168,6 +7216,8 @@ function commitBay(b,plan){
 function claim(b,plan){plan=plan||planBay(b);return plan?commitBay(b,plan):false}
 function bayFree(b){return !!planBay(b)}
 function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
+ // plan BOTH bay reservations (against simulated occupancy) and both roads
+ // before either vehicle leaves: a tandem tap is all-or-nothing
  let pathOk=false;
  for(const[a,c]of[[b,p],[p,b]]){if(!pathCheck(a,occ,lv.cols,lv.rows).ok)continue;
   const cs=cellsOf(a);cs.forEach(([x,y])=>occ[y*lv.cols+x]=-1);const ok=pathCheck(c,occ,lv.cols,lv.rows).ok;cs.forEach(([x,y])=>occ[y*lv.cols+x]=a.id);
@@ -7195,9 +7245,20 @@ function lugReveal(){if(lugShown||fulls<1)return;const any=ring.some(q=>q&&q.lug
  sfx('lift');toast('🧳 Tickets found!',1400)}
 var DB=null,USR=null,cloudT=0,cloudReady=false,nameChecked=false,namePrompted=false,ldT=0,ldRetry=0,ldRefresh=0,ldBusy=false;
 const BOOT_AT=Date.now();
+// Name rule (J, Dec 30, 2026): board names are A-Z, a-z, 0-9 and single
+// spaces between words only — no emojis, symbols, or accented/fancy
+// letters. cleanName is the single choke point: the entry paths and the
+// board display path (loadLeaders maps every row through it) all obey.
 const cleanName=v=>String(v||'').replace(/\s+/g,' ').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,16).replace(/ +$/,'');
 const myLevel=()=>Math.max(0,(save.max||1)-1);
 // ===== streak + weekly tracking (Dec 29, 2026) =====
+// A streak is levels beaten in one continuous sitting. Being in a level or
+// on its win screen is playing; the pause menu, other menus, a hidden tab
+// and a closed app all freeze the clock, and more than 10 frozen minutes
+// ends the run. A loss never ends a streak, only inactivity does. Only
+// first-time wins count, the same no-farming rule coins already use
+// (win() passes its frontier flag). Fields live in the save (stkInit in
+// p_sound.js); the board carries stkBest plus the weekly pair (below).
 let stkAwaySince=0;
 function stkActive(){if(typeof document!=='undefined'&&document.hidden)return false;const st=typeof state!=='undefined'?state:'';return st==='play'||st==='won'}
 function stkTick(){const now=Date.now();sessTick();
@@ -7210,6 +7271,19 @@ function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
  save.stkAt=Date.now();stkAwaySince=0;
  const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1);try{updateStreakHud()}catch(e){}}
 // ===== sessions (Dec 29, 2026, J's order) =====
+// A sitting: active seconds accrue while the app is visible, on any
+// screen — in a level, on a win screen, or in menus. Hidden or closed
+// time never accrues; a hidden gap over 10 minutes (the streak clock's
+// freeze threshold) ends the sitting at the moment it froze, frozen tail
+// excluded. A sitting closes on pagehide, on return from a >10-minute
+// gap, or at the next boot if it never closed cleanly. The summary rides
+// the analytics queue as one 'session' event: booster = the sitting's
+// local start date (YYYY-MM-DD), moves = levels started, sec = active
+// seconds, level = levels won (session rows only), amount = the coin
+// balance at the end, pid attached, pname attached. Sittings under 20
+// active seconds with no level started are not reported. State lives in
+// save.sess (additive) and is re-persisted every ~20 active seconds, so
+// a hard kill loses at most that much of the tail.
 let sessLast=0,sessFrozenAt=0,sessSaveAt=0;
 function sessDay(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function sessInit(){const s=save.sess;if(!s||typeof s!=='object'||Array.isArray(s))return null;
@@ -7217,21 +7291,31 @@ function sessInit(){const s=save.sess;if(!s||typeof s!=='object'||Array.isArray(
  if(typeof s.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s.day))s.day='';return s}
 function sessStartNew(now){save.sess={sec:0,starts:0,wins:0,day:sessDay(now)};sessLast=now;sessFrozenAt=0;sessSaveAt=now;try{persistLocal()}catch(e){}}
 function sessEmit(){const s=sessInit();if(!s)return;
- if(s.sec>=20||s.starts>0)anaQueue(s.wins,'session',s.day||sessDay(Date.now()),s.starts,Math.round(s.sec),{amt:Math.max(0,Math.floor(+save.coins||0)),id:1});
- try{crashClear()}catch(e){}} // the sitting this marker covered is now closed
-function sessClose(){try{sessEmit();save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
-function sessBoot(){try{const crashed=typeof crashWasOpen==='function'&&crashWasOpen();if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}if(crashed)anaError('crash:reload')}catch(e){}}
+ if(s.sec>=20||s.starts>0)anaQueue(s.wins,'session',s.day||sessDay(Date.now()),s.starts,Math.round(s.sec),{amt:Math.max(0,Math.floor(+save.coins||0)),id:1})}
+function sessClose(){try{sessEmit();save.sess=null;try{persistLocal()}catch(e){}}catch(e){}}
+function sessBoot(){try{if(sessInit())sessEmit();sessStartNew(Date.now())}catch(e){}}
 function sessCount(k){try{const s=sessInit();if(!s)return;if(k==='start')s.starts++;else if(k==='win')s.wins++}catch(e){}}
 function sessTick(){try{const now=Date.now();if(!sessInit()){sessStartNew(now);return}
  const hid=typeof document!=='undefined'&&document.hidden;
  if(hid){if(!sessFrozenAt)sessFrozenAt=sessLast||now;return}
- if(sessFrozenAt){if(now-sessFrozenAt>600000){sessEmit();sessStartNew(now);try{crashMark()}catch(e){}return}sessFrozenAt=0;sessLast=now;return}
+ if(sessFrozenAt){if(now-sessFrozenAt>600000){sessEmit();sessStartNew(now);return}sessFrozenAt=0;sessLast=now;return}
  if(!sessLast){sessLast=now;return}
  const dt=(now-sessLast)/1000;sessLast=now;
  if(dt>0&&dt<10){const s=save.sess;s.sec+=dt;if(now-sessSaveAt>20000){sessSaveAt=now;try{persistLocal()}catch(e){}}}
 }catch(e){}}
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('pagehide',sessClose);
+// sessBoot() is called at the very end of this file: anaQueue reads
+// NOTES[0].version, and NOTES is a const declared further down — calling
+// the boot any earlier lands in its temporal dead zone and the previous
+// sitting's event would be swallowed by anaQueue's catch.
 // ===== in-game streak flame (Dec 29, 2026) =====
+// J's orders: the player sees their current streak in game, next to the
+// level pill, as the boards' flame in its tier color with the number
+// inside; and the top-bar mastery chip (star taps/par) is gone, replaced
+// by this flame in the bar's lineup. Mastery itself is untouched (its
+// full text still shows in pause/win). The flame shows the CURRENT streak
+// (save.stkCur) — deliberately unlike the Ranks chip, which colors by
+// best. Hidden at 0. Render-only: reads the save, writes nothing.
 let stkHudLast=-1;
 function hudFlameSvg(s){const c=streakTier(s),rb=c==='rainbow';
  const defs=rb?'<defs><linearGradient id="stkRB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e83a2e"/><stop offset=".2" stop-color="#ff8a1e"/><stop offset=".4" stop-color="#ffd21f"/><stop offset=".6" stop-color="#2fbf4f"/><stop offset=".8" stop-color="#2f7de1"/><stop offset="1" stop-color="#8b46c7"/></linearGradient></defs>':'';
@@ -7243,6 +7327,7 @@ function updateStreakHud(){try{
  const s=Math.max(0,Math.floor(+save.stkCur||0));if(s===stkHudLast)return;stkHudLast=s;
  if(!s){el.hidden=true;el.innerHTML='';return}
  el.innerHTML=hudFlameSvg(s);el.setAttribute('aria-label','Streak '+s);el.hidden=false}catch(e){}}
+// the weekly count that counts right now: this week's key or nothing
 function wkNow(){const k=weekKey();return{key:k,n:save.wkKey===k?Math.max(0,+save.wkN||0):0}}
 function weekLabel(){const d=new Date(),day=(d.getDay()+6)%7,m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-day),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return 'Week of Mon '+mon[m.getMonth()]+' '+m.getDate()}
 async function cloudWrite(){try{const id=await USR.id();if(!id)return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
@@ -7252,6 +7337,7 @@ async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;r
   if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
    if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();if(typeof updateNewsBadge==='function')updateNewsBadge();toast('Save loaded',1800);if(!started)refreshPlayLabel()}}}
   cloudReady=true;if(!snap.exists||(save.updatedAt||0)>((snap.data()||{}).updatedAt||0))cloudPush()}catch(e){cloudReady=true}
+ // the board keeps the name too, so a cleared phone gets it back
  try{if(!save.lbName){const id=await USR.id();const ls=id&&await DB.doc('leaders/'+id).get();const v=ls&&ls.exists&&ls.data();if(v&&v.name){save.lbName=cleanName(v.name);persistLocal()}}}catch(e){}
  nameChecked=true;if(save.lbName)submitLeader()}
 function persistLocal(){writeSave()}
@@ -7267,22 +7353,43 @@ async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60
  if(!r.ok)throw new Error('sign-in '+r.status);const j=await r.json();
  sbSess={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(st&&st.uid)||null};try{(()=>{try{if(NATIVE&&NATIVE.putSb)NATIVE.putSb(JSON.stringify(sbSess))}catch(e){}})(),localStorage.setItem('parkle2.sb',JSON.stringify(sbSess))}catch(e){}return sbSess}
 function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.pid))return save.pid;let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}save.pid=h;try{persistLocal()}catch(e){}return h}
+// Owner key (Dec 30, 2026): the data page's owner-gate credential. Unlike
+// the pid it lives OUTSIDE the save object, in its own storage key, so it
+// is never uploaded to the cloud backup, never merged into another save
+// and never adopted by a restore. Whoever holds a backup code holds the
+// pid; only this device holds its owner key.
 function ownerKey(){try{const k=localStorage.getItem('parkle2.own');if(typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))return k}catch(e){}
  let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}
  try{localStorage.setItem('parkle2.own',h)}catch(e){}return h}
 async function sbUpsert(name,level,streak,wkLevels,wkKey){const a=await sbAuth();if(!a.uid)throw new Error('no id');
  streak=Math.max(0,Math.floor(+streak||0));wkLevels=Math.max(0,Math.floor(+wkLevels||0));wkKey=typeof wkKey==='string'?wkKey:'';
+ // the board function has no overload for the new fields yet, so this takes
+ // its designed 404 path into the direct-upsert fallback below, which
+ // carries streak + the weekly pair (the dashboard SQL added the columns
+ // and the never-lower guard before this build shipped).
  try{const pid=playerKey();const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_name:name,p_level:level,p_streak:streak,p_week_levels:wkLevels,p_week_key:wkKey})});
   if(rr.ok){const v=await rr.json();return Math.max(level,Math.floor(+v||0))}if(rr.status!==404)throw new Error('submit '+rr.status)}catch(e){if(!/404/.test(String(e&&e.message))&&!(e instanceof TypeError))throw e}
+ // never lower a player's board numbers: a copy with less progress must not
+ // overwrite a higher row. The weekly pair only maxes within the same week;
+ // a different key means a new week and the new count replaces the old.
  const H={apikey:SB.key,Authorization:'Bearer '+a.token};
  const post=body=>fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
  let wide=true,rows=null;
  try{const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level,streak,week_levels,week_key&id=eq.'+encodeURIComponent(a.uid),{headers:H});
   if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}catch(e){wide=false}
  if(!wide){ // second line of defense: if the widened read failed (a table
+  // without the new columns 400s it), fall back to the exact pre-boards
+  // calls so the level still lands and the submit never spins.
   const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level&id=eq.'+encodeURIComponent(a.uid),{headers:H});
   if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}
  const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
+ // last resort (Dec 29 late fix): if every direct write is refused — the
+ // live table denies insert/update to signed-in players (42501), so the
+ // direct fallback cannot land until that grant is added in the dashboard
+ // — land the level through the board function with the exact payload it
+ // accepts today. The submit then succeeds instead of throwing into the
+ // 30s retry loop, and the moment the grant exists the direct write above
+ // goes first again and carries streak + the weekly pair with it.
  const legacy=async()=>{const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_name:name,p_level:lvl})});
   if(!rr.ok)throw new Error('submit '+rr.status);const v=await rr.json();return Math.max(lvl,Math.floor(+v||0))};
  if(wide){const row=(rows&&rows[0])||{};
@@ -7298,21 +7405,23 @@ let pcT=0,pcBusy=false;
 async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDeviceId();if(!id||typeof id!=='string'||id.length<4||!crypto.subtle)return null;
  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('parkle2-device:'+id));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
 async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status);return r.json()}
+// Badge sync (Dec 30, 2026): the equipped badge reaches the board through
+// its own tiny RPC, parkle2_set_badge, never through parkle2_submit, whose
+// payload stays byte-for-byte the live shape. Fire-and-forget: failures
+// are silent, and the board-load self-heal in loadLeaders retries on a
+// later session, so offline play is never affected.
 async function flairBadgeSync(){if(!SB)return;const bd=(save.flair&&save.flair.badgeEq)||''; // captured at call time: the auth await below must not let a later equip change what this call sends
  try{const a=await sbAuth();if(!a||!a.token)return;
  await fetch(SB.url+'/rest/v1/rpc/parkle2_set_badge',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_badge:bd})})}catch(e){}}
 let badgeHealDone=false;
+// Color sync (Dec 30, 2026): the exact mirror of the badge sync — the
+// equipped name color reaches the board through its own tiny RPC,
+// parkle2_set_color, never through parkle2_submit. Fire-and-forget,
+// silent on failure, healed once per session on board load.
 async function flairColorSync(){if(!SB)return;const cl=(save.flair&&save.flair.colorEq)||''; // captured at call time, same reason as the badge sync
  try{const a=await sbAuth();if(!a||!a.token)return;
  await fetch(SB.url+'/rest/v1/rpc/parkle2_set_color',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_color:cl})})}catch(e){}}
 let colorHealDone=false;
-async function playerTouch(){if(!SB)return;const p=typeof envProbe==='function'?envProbe():null;if(!p)return;
- try{const a=await sbAuth();if(!a||!a.token)return;
- await fetch(SB.url+'/rest/v1/rpc/parkle2_player_touch',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_model:p.model,p_os:p.os,p_browser:p.browser,p_app:p.app,p_lang:p.lang,p_tz:p.tz,p_src:p.src,p_ref_host:p.ref_host,p_screen:p.screen})})}catch(e){}}
-async function anaPlayerRead(){if(!SB)return null;try{const a=await sbAuth();if(!a||!a.token)return null;const out=[];
- for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_player_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:ownerKey(),p_limit:1000,p_offset:p*1000})});
-  if(!r.ok)return null;const pg=await r.json();for(const x of pg)out.push(x);if(pg.length<1000)break}
- return out}catch(e){return null}}
 function playerCloudSoon(){if(!SB||(save.max||1)<2)return;clearTimeout(pcT);pcT=setTimeout(()=>{pcT=0;playerCloudPut()},4000)}
 async function playerCloudPut(){if(!SB||pcBusy||(save.max||1)<2)return;pcBusy=true;
  try{const pid=playerKey(),up=Object.assign({},save);delete up.pid; // the pid travels as the p_pid parameter and comes back as the row's pid column on restore; it no longer rides inside the backup JSON, where anyone holding the code could read it
@@ -7328,8 +7437,18 @@ async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?selec
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok){r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status)}
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
+// Analytics (Dec 29, 2026): every event carries the player id (pid);
+// booster, economy and session events also carry the board name (pname).
+// Difficulty events carry no name. J's calls, Dec 29, 10:08-10:19 PM.
 
 let anaBusy=false,anaNextTry=0,anaBackoff=0;
+// Batched flushing: raw events coalesce into one row per
+// level/event/booster/version/pid; moves, sec and amount are summed
+// (session rows keep the LAST amount: it is an end-of-sitting balance,
+// not a flow). Flush triggers: level end (win/dead end), a session close,
+// and once per session start. Minimum 5 minutes between attempts,
+// exponential backoff on failure (5m, 10m, 20m, ... capped 6h), max 50
+// rows per request, queue capped at 500 raw events.
 function anaKeyOf(e){return[e.event==='session'?0:e.level,e.event,e.booster||'',e.version,e.pid||''].join('|')}
 function anaAggregateQueue(q){const m={};for(const e of q){const k=anaKeyOf(e);
  const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,pid:e.pid||null,pname:e.pname||null,moves:0,sec:0,amount:0,count:0};
@@ -7345,6 +7464,16 @@ async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.n
  catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
  finally{anaBusy=false}}
 async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
+ // Owner gate (Dec 29, 2026): direct reads of parkle2_analytics are
+ // closed to the public key, so the data page reads through the
+ // parkle2_ana_read RPC, which answers only when this device's owner
+ // key is on the server-side owner list. The credential is the owner
+ // key (Dec 30, 2026), NOT the pid: the pid is recoverable from a
+ // cloud backup by anyone holding the backup code, the owner key
+ // never leaves this device except as this call's argument. A
+ // refusal (404 missing / 401 / 403) is not a fetch failure: it means
+ // this device is not on the list, and the page shows the locked note
+ // instead of empty charts.
  const a=await sbAuth();
  for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:ownerKey(),p_limit:1000,p_offset:off})});
   if(!r.ok){if(r.status===404||r.status===401||r.status===403)return{locked:1};return null}
@@ -7367,27 +7496,26 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
   else if(x.event==='spin'&&x.booster){const m=/^s(\d+):seg(\d+)$/.exec(x.booster);spin.n+=c;spin.amt+=amt;
    if(m){const sg=+m[2];spin.seg[sg]=(spin.seg[sg]||0)+c;if(sg===0)spin.jack+=c;spin.ord[m[1]]=(spin.ord[m[1]]||0)+c;
     const pw=Math.round((x.moves||0)/c),bk=pw>=100?'100':pw>=80?'80-99':pw>=60?'60-79':'<60',b=spin.pow[bk]=spin.pow[bk]||{n:0,j:0};b.n+=c;if(sg===0)b.j+=c}}
-  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',days:{},sessN:0,sessSec:0,sessDays:{},err:{},errN:0,errLast:'',errAt:''};
+  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',days:{},sessN:0,sessSec:0};
    if(x.pname)P.name=x.pname;else if(!P.name&&pidNames[x.pid])P.name=pidNames[x.pid];
    if(x.event==='booster')P.boost+=c;
    else if(x.event==='coin_spend'){P.spend+=amt;P.spendBy[x.booster||'?']=(P.spendBy[x.booster||'?']||0)+amt}
    else if(x.event==='coin_earn'){P.earn+=amt;P.earnBy[x.booster||'?']=(P.earnBy[x.booster||'?']||0)+amt}
-   if(x.event==='error'){const k=x.booster||'js:other';P.err[k]=(P.err[k]||0)+c;P.errN+=c;if(String(x.created_at||'')>=String(P.errAt||'')){P.errAt=x.created_at||'';P.errLast=k}}
    if(x.event==='session'){const D=sd[x.booster||'']=sd[x.booster||'']||{n:0,sec:0,starts:0,wins:0};D.n+=c;D.sec+=x.sec||0;D.starts+=x.moves||0;D.wins+=x.level||0;
-    P.days[x.booster||'']=1;P.sessDays[x.booster||'']=(P.sessDays[x.booster||'']||0)+c;P.sessN+=c;P.sessSec+=x.sec||0;
+    P.days[x.booster||'']=1;P.sessN+=c;P.sessSec+=x.sec||0;
     if(String(x.created_at||'')>=String(P.balAt||'')){P.bal=amt;P.balAt=x.created_at||''}}
-   if(x.event==='start'||x.event==='win'||x.event==='dead_end'||x.event==='restart'){const T=tr[x.pid]=tr[x.pid]||{pid:x.pid,last:0,starts:0,wins:0,dead:0,lv:{}};
-    if(x.level>T.last)T.last=x.level;if(x.event==='start')T.starts+=c;else if(x.event==='win')T.wins+=c;else if(x.event==='dead_end')T.dead+=c;
-    if(x.event==='start'||x.event==='win'){const A=T.lv[x.level]=T.lv[x.level]||{starts:0,wins:0,winSec:0};if(x.event==='start')A.starts+=c;else{A.wins+=c;A.winSec+=x.sec||0}}}}}
+   if(x.event==='start'||x.event==='win'||x.event==='dead_end'||x.event==='restart'){const T=tr[x.pid]=tr[x.pid]||{pid:x.pid,last:0,starts:0,wins:0,dead:0};
+    if(x.level>T.last)T.last=x.level;if(x.event==='start')T.starts+=c;else if(x.event==='win')T.wins+=c;else if(x.event==='dead_end')T.dead+=c}}}
  const quit={};for(const id in tr)quit[tr[id].last]=(quit[tr[id].last]||0)+1;
- const prof={};try{const prow=await anaPlayerRead();if(prow)for(const r of prow)if(r&&r.pid)prof[r.pid]=r}catch(e){}
- return{rows:total,lv,earn,spend,earnN,spendN,ecoDays,players:Object.values(pl),trails:Object.values(tr),quit,sessDays:sd,spin,bonus:bn,relief:rel,shop,prof}}catch(e){return null}}
-if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush();playerTouch()},1500);
+ return{rows:total,lv,earn,spend,earnN,spendN,ecoDays,players:Object.values(pl),trails:Object.values(tr),quit,sessDays:sd,spin,bonus:bn,relief:rel,shop}}catch(e){return null}}
+if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush()},1500);
 function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
 async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return}
  if((!DB||!USR)&&!SB)return;ldBusy=true;
  try{const lvl=myLevel(),stk=Math.max(0,Math.floor(+save.stkBest||0)),wk=wkNow();
+  // the skip-guard compares every submitted value, so a streak-only or
+  // weekly-only gain still reaches the board before the level moves
   if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
    const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
   else{const id=await USR.id();if(!id)return;
@@ -7399,6 +7527,9 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
 // ===== Ranks panel: Levels board (with streak flames) + Week board =====
+// the old bottom tab row is gone. The Levels board sorts by level or by
+// best streak (tap the column headers); the Week board counts levels
+// beaten since Monday and resets every Monday.
 let ldMode='levels',ldSort='level';
 const STREAK_TIERS=[[1,'#ff8a1e'],[10,'#e83a2e'],[20,'#f5a623'],[30,'#ffd21f'],[40,'#2fbf4f'],[50,'#12b5a5'],[60,'#2f7de1'],[70,'#8b46c7'],[80,'#f06bb4'],[90,'#ffffff'],[100,'rainbow']];
 const FLAME_D='M12 2c-1 3.2-2.6 5-4.2 6.8C6.6 10 5 11.8 5 14.5A7 7 0 0 0 19 14.5c0-2.7-1.6-4.5-2.8-5.7C14.6 7 13 5.2 12 2z';
@@ -7436,7 +7567,10 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
   const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,at:+v.at||0}})
    .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
+  // badge self-heal: once per session, if our own board row disagrees
+  // with the equipped badge (an earlier sync was missed), send it again
   if(!badgeHealDone){badgeHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.badge||'')!==((save.flair&&save.flair.badgeEq)||'')))flairBadgeSync()}catch(e){}}
+  // color self-heal: same rule, once per session
   if(!colorHealDone){colorHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.color||'')!==((save.flair&&save.flair.colorEq)||'')))flairColorSync()}catch(e){}}
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML=ownRow+'<div class="pmrow muted">Nobody is on the board yet. Save your name to be first!</div>';return}
@@ -7448,12 +7582,17 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
    L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>'}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='9e6400';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+// into the newest build with progress intact. Progress is persisted before
+// every restart, restarts are loop-guarded, and offline play is never
+// or the game itself is broken.
+const BUILD='4676f5';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
 function setRestartGuard(g){try{sessionStorage.setItem('parkle2.restartTry',JSON.stringify(g))}catch(e){}}
+// pure decision, unit-tested: reload only when a different build is proven
+// online and this session has not already tried that exact build recently
 function staleDecision(build,latest,guard,now,online){
  if(!online||!latest||latest===build)return'none';
  if(guard&&guard.build===latest&&now-guard.at<10*60*1000)return'blocked';
@@ -7472,6 +7611,7 @@ function hardRestart(reason,target){
    if(location.protocol==='https:')location.replace(location.pathname+'?v='+(target||BUILD)+'-'+now);
    else location.replace(P2_HOME+'?v='+(target||BUILD)+'-'+now);
   }catch(e){try{location.reload()}catch(e2){}}};
+ // a wedged cache/service worker is the usual reason an old build sticks
  clearStaleCache().then(go);setTimeout(go,1200)}
 function recoverOverlay(title,body,actions){
  try{if(window.__p2bootDone)window.__p2bootDone()}catch(e){} // recovery always wins over loading
@@ -7484,11 +7624,15 @@ function recoverOverlay(title,body,actions){
    if(actions[i]&&actions[i][1])actions[i][1]();
    else if(wasPlay&&state==='paused')state='play';
    else if(state==='won'&&pendingWinRender)pendingWinRender()})}
+// Safe points only: open/home/win. A stale build found mid-level is queued
+// (newBuild) and forced at the next win/home, never by interrupting play.
 function updateSafePoint(){return state==='title'||state==='won'}
 function forceUpdate(latest,blocked){
  newBuild=latest;
  if(blocked){
   if(blockedShownFor===latest)return;blockedShownFor=latest;
+  // already restarted once and still on the old build: do not loop.
+  // Offer a manual cache-clearing restart, or keep playing this build.
   recoverOverlay('Update is stuck','A newer Parkle 2 is out, but this copy is still loading the old one. Your progress is saved either way.',
    [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',()=>{updStandDownFor=newBuild;if(state==='won'&&pendingWinRender)pendingWinRender()}]]);
   return}
@@ -7501,6 +7645,7 @@ function checkUpdate(reason){
  if(window.claude||typeof location==='undefined'||typeof fetch!=='function')return;
  if(!['https:','http:','file:'].includes(location.protocol))return;
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
+ // already proven stale and at a safe point: force without another fetch
  if(newBuild&&newBuild!==BUILD&&updateSafePoint()){
   if(updStandDownFor===newBuild)return; // player already chose Keep playing on this build: never force it again
   const d0=staleDecision(BUILD,newBuild,restartGuard(),Date.now(),true);
@@ -7520,12 +7665,14 @@ function checkUpdate(reason){
   forceUpdate(j.build,d==='blocked');
  }).catch(()=>{})} // fetch failed (offline/server): keep playing, no restart
 function askUpdate(){checkUpdate('win')}
+// then every minute. Also on return to the tab/app and when back online.
 checkUpdate('open');setTimeout(()=>checkUpdate('open'),2500);setTimeout(()=>checkUpdate('open'),10000);
 setInterval(()=>checkUpdate('tick'),60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshPlayLabel();checkUpdate('return')}});
 addEventListener('pageshow',()=>{refreshPlayLabel();checkUpdate('open')});
 addEventListener('focus',()=>{refreshPlayLabel();checkUpdate('return')});
 addEventListener('online',()=>checkUpdate('return'));
+// level/build restarts automatically once (loop-guarded), then manual only
 window.__p2recover=function(){
  recBump('crashes');
  const c=window.__p2crash,g=restartGuard(),now=Date.now();
@@ -7576,7 +7723,9 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 9e6400';})();
+// Version label (top-right, every screen): same version + build the
+// Settings line shows (Parkle 2 · version X · build Y), set once at boot.
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 4676f5';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -17612,7 +17761,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,fillClaimed,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
