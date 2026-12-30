@@ -67,14 +67,6 @@ const HAND={1:'2e',2:'2e',3:'3e',4:'3m',5:'3m hid2',6:'3m gar1',7:'4m hid2',8:'4
  51:'8e ferry gates grp',52:'9m tilt hid3 lock1',53:'9m belt10 lt3 turn1',54:'9m tan1 heavy1 hid3',55:'10h gar2 paint2 hid3 bar1',56:'9e grp lug ferry',57:'9m tilt hid4 limo1',58:'10m split tan1 lt3 gar1',59:'10m heavy1 belt9 bar2 hid3',60:'10x gar2 turn3 hid4 lock1 paint1 lt3'};
 function handOf(n){const s=HAND[n];if(!s)return null;const[a,...rest]=s.split(' '),o={nc:parseInt(a),tier:a.slice(-1)};for(const t of rest){const m=t.match(/^([a-z]+)(\d*)$/);o[m[1]]=m[2]?+m[2]:1}return o}
 
-// ===== Arc Director: labels from level 41, authored generator arcs from 61 =====
-// Levels 41-60 keep their exact hand-set boards/mechanics/difficulty; they only gain
-// honest role/focus labels derived from HAND + actual tier (Discover/Play/Twist/
-// Build-Up/Finale-or-Gate, since hand-set stop 4 is not a relief level).
-// Levels 61+: Discover -> Play -> Twist -> Relief -> Finale, every 10th a district
-// Gate. The director only selects existing mechanic combos and difficulty
-// parameters; vehicle placement/layout algorithms are unchanged. Targets are
-// design targets, not measured win rates.
 const ARC_ROLES=[
  {k:'discover',label:'Discover',tier:'e',target:90,nc:5,dens:.72,minBlocked:.35,minBus:18,K:4},
  {k:'play',label:'Play',tier:'m',target:82,nc:6,dens:.80,minBlocked:.48,minBus:22,K:3},
@@ -141,9 +133,6 @@ function previewFor(n){
   focus:key?ARC_FOCUS[key]:'Warm-up',beat:'Next stop',pos:0,gate:false};
 }
 
-// ===== district juice: visual identity only (palette/props/trim) =====
-// Keyed to the Arc district family so dressing changes every 10 levels from
-// 41 and repeats with the family cycle. No mechanics/layout/difficulty here.
 const DISTRICT_STYLES={
  market:{k:'market',accent:'#e8572a',accent2:'#0e7c7b',lot:'rgba(232,87,42,.16)',edge:'#57a85a',edge2:'#3f8a4c',bay:'#ffb59d',sign:'Market stall'},
  signal:{k:'signal',accent:'#d98a00',accent2:'#14666b',lot:'rgba(217,138,0,.16)',edge:'#4f9a63',edge2:'#35704a',bay:'#ffd98a',sign:'Signal gantry'},
@@ -163,13 +152,6 @@ function districtStyleFor(n){
 const ROLE_TRIM={discover:'#0e7c7b',play:'#1673b8',twist:'#7a3b8f',buildup:'#b26a00',relief:'#1d7a3a',finale:'#c22e2e',gate:'#8a5a00'};
 const roleTrim=role=>ROLE_TRIM[role]||'#5a6b8c';
 
-// ===== named objectives: one optional stamp goal from level 41 =====
-// Assignment reads the generated board, never just feats(): generator fallbacks
-// can drop paint/tandem/heavy, and an objective must never ask for a mechanic
-// that is not actually on the board. Families sit in four rotating groups keyed
-// by level % 4, so a family cannot repeat within 3 levels by construction.
-// Every group also has a guaranteed generic fallback. Failing an objective
-// never fails the level, blocks progress, or reduces normal rewards.
 const OBJ_FAMILIES={
  tidy:{name:'Tidy Taps',icon:'🧹',generic:true},
  paint:{name:'Paint Arch',icon:'🎨'},
@@ -244,12 +226,6 @@ function objectiveAvailable(family,f){
  }
 }
 
-// Deterministic choice sequence from intended features (cheap for any level),
-// excluding the previous 3 choices. If the generated board dropped the chosen
-// mechanic, objectiveFor falls back to that level's rotating-group generic:
-// mechanic choices cannot collide with a neighbour's generic fallback, and
-// generic choices are constrained to the rotating group, so the actual
-// assigned family still cannot repeat within 3 levels.
 const OBJ_CHOICE_CACHE=[];
 function objectiveChoiceFor(n){
  if(n<41)return null;
@@ -565,9 +541,6 @@ function addNew(P,F,buses,o3,r,lvl){const{cols,rows}=P;
 function clearNew(buses,lvl){buses.forEach(b=>{delete b.lt;delete b.tan;delete b.heavy;delete b.pc});lvl.arches=[]}
 // plan a winning run with K spots, then write the crowd from it in solid blocks of whole rows
 function planRun(P,F,buses,gars,bars,split,r){const it=planRunG(P,F,buses,gars,bars,split,r);let x;do x=it.next();while(!x.done);return x.value}
-// last-resort rider plan for levels whose normal plan deadlocks (empty queue): send vehicles out one at a
-// time in a drain order that works, each vehicle's riders arriving before the next vehicle is needed.
-// Only reached when every normal attempt failed, so tuned levels never re-roll.
 function planSeq(P,buses,gars,bars,split,r){
  const D=drain(P,buses,gars,bars,split,false),queue=[],fc=[0,0];
  while(D.gone.length<buses.length){
@@ -582,8 +555,6 @@ function planSeq(P,buses,gars,bars,split,r){
 function* planRunG(P,F,buses,gars,bars,split,r){
  const D=drain(P,buses,gars,bars,split,false),parked=[],queue=[],fc=[0,0];let used=0,fulls=0,gid=0,lugLeft=F.lug?ri(r,2,3):0;
  const can=b=>!D.locked(b)&&canGo(D.eff(b),D.o,P.cols,P.rows)>=0;
- // decoys (medium and harder levels): a few vehicles that are free from the start and block nobody, whose riders come
- // last. Sending one out early ties up a spot for most of the level, so on hard levels an early slip costs the level.
  const fs={};let fsN=0;const pL=EASEPLAN[P.n]?({8:.9,1:.85,7:.78,2:.7,6:.62,3:.55,5:.3,4:0})[EASEPLAN[P.n]]:P.n<=10?0:P.n>200&&P.n<=500?1:P.tier==='x'?1:P.tier==='h'?1:P.tier==='m'?.92:.55;
  const decoys=new Set();{const nd0=P.n>100&&P.n<=200?(P.tier==='e'?8:P.tier==='m'?16:P.tier==='h'?40:30):P.n<=100||(P.n>200&&P.n<=500)?(P.tier==='e'?8:P.tier==='m'?14:P.tier==='h'?22:P.tier==='x'?26:0):P.tier==='m'?2:P.tier==='h'?4:P.tier==='x'?6:0;const nd=EASEPLAN[P.n]===8?Math.ceil(nd0*3/4):EASEPLAN[P.n]===1?Math.ceil(nd0/2):EASEPLAN[P.n]===7?Math.ceil(nd0/4):EASEPLAN[P.n]?0:nd0;if(nd&&P.n>10){
   const free=[...D.on].filter(id=>{const b=buses[id];return can(b)&&!b.belt&&b.sc===undefined&&b.gar===undefined&&b.tan===undefined&&!b.heavy&&!b.lt&&!b.hid&&b.color!==LIMO&&!b.lock&&b.pc===undefined});
@@ -594,8 +565,6 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  for(let guard=0;guard<9000;guard++){if(guard%4===3){yield;TB=buses}
   for(;;){yield;TB=buses;let free=[...D.on].filter(id=>{const b=buses[id];if(!can(b))return false;const w=b.tan!==undefined?2:bays(b);return used+w<=P.K&&(b.tan===undefined||pairOk(b))});if(!free.length)break;
    if(decoys.size){const nd=free.filter(id=>!decoys.has(id));if(nd.length||parked.length)free=nd;if(!free.length)break}
-   // harder levels plan the run "deepest first": the vehicle that most recently became free goes next, so riders arrive
-   // for vehicles you have to dig out, and the easy-looking free vehicles' riders come later
    for(const id of free)if(fs[id]===undefined)fs[id]=++fsN;
    const pick=r()<pL?free.reduce((m,id)=>fs[id]>fs[m]?id:m,free[0]):free[Math.floor(r()*free.length)];
    const b=buses[pick],grp=b.tan!==undefined?[b,buses[b.tan]]:[b];
@@ -617,13 +586,6 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  }
  if(D.gone.length!==buses.length)return null;return queue;
 }
-// Dec 20 (his rules), levels 1-200 first: the waiting lines stand in color groups so the player can see which color
-// comes next, and with two roads the left line goes first and empties before the right one starts. The planned
-// arrival order is kept as closely as possible: a block of riders is only pulled forward to join the same color
-// standing within the next QGROUP_W riders, so nobody arrives far earlier than planned. Tourist groups and
-// hidden-luggage riders stay whole; luggage groups by its grey look (never by its secret color). Wave-car riders keep
-// their own block, placed between two color groups. The level's queue itself is rewritten, so the solver, the
-// difficulty research and the game all see the same order.
 const QGROUP_W=globalThis.__qW??12,QGROUP_MAX=200,QGROUP_MIN=4,QGROUP_REACH=globalThis.__qR??8;
 function lineUp(queue,nf,n){if(globalThis.__qOff===true||n>QGROUP_MAX||!queue.length)return queue;const key=q=>q.lug?'L':q.c;
  const blocks=[];queue.forEach((q,i)=>{if(q.wv!==undefined)return;const b=blocks[blocks.length-1];
@@ -756,9 +718,6 @@ function fitCars(P,F,best){
   W.buses=bs;W.gars=gars;W.bars=bars;W.split=split;W.o3=o3;
   W.blocked=nBlk/Math.max(1,lotB.length);W.free=lotB.length-nBlk;W.pruned=remove.size;
   return remove.size};
- // planRun can still deadlock with K spots (a car's exit lane gets
- // parked over by a wave car), leaving an empty queue: simulate K-spot runs
- // in a few send orders and require one to clear the board.
  const planOK=W=>{for(let ord=0;ord<12;ord++){const D=drain(P,W.buses,W.gars,W.bars,W.split,false);let used=0,parked=0;
    const rr=mulberry32(hashStr('fitplan:'+P.n+':'+ord));
    for(let guard=0;guard<4000&&D.gone.length<W.buses.length;guard++){
@@ -836,9 +795,6 @@ function* genSteps(n){
   if(sc>=2.7&&best===g)break;yield;
  }
  if(!LAYOUTCACHE.has(layKey)){LAYOUTCACHE.set(layKey,cloneLv(best));while(LAYOUTCACHE.size>4)LAYOUTCACHE.delete(LAYOUTCACHE.keys().next().value)}
- // Split Car replaces the belt (v5.55): belt cars are dropped AFTER layout
- // choice (so non-belt levels and layout tuning never re-roll), ids and
- // garage queues are remapped, and former belt levels get Split Cars below.
  const wasBelt=F.belt>0;
  if(best.buses.some(b=>b.belt)){const keep=best.buses.filter(b=>!b.belt),map=new Map(keep.map((b,i)=>[b.id,i]));
   keep.forEach((b,i)=>{b.id=i;if(b.tan!==undefined)b.tan=map.get(b.tan)});
@@ -859,9 +815,6 @@ function* genSteps(n){
  order.forEach((bi,k)=>{buses[bi].color=cols_[k%P.nc]});buses.forEach(b=>b.cap=capOf(b));
  const blockedNow=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.belt&&b.color!==LIMO&&!b.turn&&canGo(b,best.o3,P.cols,P.rows)<0);
  shuffle(r,blockedNow).slice(0,F.hid).forEach(b=>b.hid=true);
- // Split Cars on former belt levels only: up to 3 plain lot cars, preferring
- // len5/cap16 (8+8). b.sc is the second color; color stays A, cap stays total.
- // plainV and the lock candidates exclude sc, so no other special stacks on.
  if(wasBelt){const elig=buses.filter(b=>!b.wt&&b.gar===undefined&&!b.tilt&&b.color!==LIMO&&!b.turn&&!b.hid&&b.cap%2===0);
   const tiers=[elig.filter(b=>b.len===5&&b.cap===16&&!b.part),elig.filter(b=>!b.part),elig,
    buses.filter(b=>!b.wt&&b.gar===undefined&&!b.tilt&&b.color!==LIMO&&b.cap%2===0)];
@@ -895,18 +848,8 @@ function layout(){
  const colW=Math.min(W,H*.52,560);s=colW/400;ox=(W-colW)/2;LH=H/s;
  const col=$('col');col.style.left=ox+'px';col.style.width=colW+'px';
  const hudB=66/s;let barH=100/s; // CSS floor for the bottom bar: 18 top pad + 72 buttons + 10 bottom pad at zero safe-area
- // Reserve the bar's REAL height: the bar is DOM over the canvas and its true
- // height also carries the device safe-area inset (100-134+ CSS px all-in).
- // The old flat 86 reserve put boardBot inside the bar's footprint, so
- // bottom-row cars rendered under the booster buttons and taps landed on the
- // buttons instead of the cars. Measure the bar; never reserve less than CSS.
  try{const br=$('bar').getBoundingClientRect();if(br&&br.height>100)barH=br.height/s}catch(e){}
  T=clamp(LH*.345,236,330);
- // The top zone absorbs the bar's growth past the old 86 reserve (safe-area
- // insets make the bar taller on many phones): the strip and board shift up
- // together, so the board keeps the exact height it was tuned at and the
- // pitch >= 10.5 car-spacing rule survives on every device. T never drops
- // below its designed floor; any excess beyond that lands on the board.
  T-=Math.min(Math.max(0,barH-86/s),Math.max(0,T-236),64);
  L.stripTop=T;L.slotY=T+38;L.badgeY=T+77;L.laneY=T+99;L.stripBot=T+112;
  L.boardTop=T+120;L.boardBot=LH-barH-4;
@@ -915,14 +858,7 @@ function layout(){
  fitOval();buildSprites();if(lv)fitLot();bg=null;if(G3)resize3d();
 }
 function fitLot(){
- // one layout path for every mode (J, Dec 24): Endless inherits the
- // campaign lot fit exactly — no Endless-specific stretch of the board
- // items in grid units: [cx,cy,hx,hy,kind] kind 0: centre spreads, size stays; 2: corner list (tilted)
  const it=[];
- // Fit the DRAWN size, not the logic cells: vehicles draw up to 25% longer
- // and 15% wider than their cells (vehDrawSize), so a cells-only fit let
- // bottom-row cars hang below the fitted box, over the bottom bar. Extents
- // below are the drawn body's axis-aligned half extents, in grid units.
  for(const b of buses.length?buses:lv.buses){if(b.gar!==undefined&&lv.gars[b.gar]&&lv.gars[b.gar].q[0]!==b.id)continue;const[dl,dw]=vehDrawSize({...b,st:'lot'},...boardSize(b));
   if(b.tilt){const ca=Math.abs(Math.cos(b.ang)),sa=Math.abs(Math.sin(b.ang));it.push([b.cx,b.cy,(dl*ca+dw*sa)/18,(dl*sa+dw*ca)/18,0]);continue}
   const[w,h]=dims(b),vert=b.dir===0||b.dir===2;it.push([b.x+w/2,b.y+h/2,(vert?dw:dl)/18,(vert?dl:dw)/18,0])}
@@ -931,9 +867,6 @@ function fitLot(){
   for(const[cx,cy,hx,hy,k]of it){if(k===3){const ex=(hx-.5)*s+.5,ey=(hy-.5)*s+.5;e(cx*s-ex,cy*s-ey,cx*s+ex,cy*s+ey)}else e(cx*s-hx,cy*s-hy,cx*s+hx,cy*s+hy)}
   if(x0>x1){x0=y0=0;x1=lv.cols;y1=lv.rows}
   return[x0,y0,x1,y1]};
- // Dec 22 consistent car size: reclaim the old margins so full-size cars fit at
- // pitch >= 10.5 (u fixed at 9, centres spread sp >= 10.5/9). Generation prunes
- // any car that still does not fit, so this spread is achievable on every map.
  const M=13,availW=348,availH=L.boardBot-L.boardTop-2*M,u=9; 
  const fits=s=>{const[a,b,c,d]=box(s);return(c-a)*u<=availW&&(d-b)*u<=availH};
  let sp=1;const mx=lv.buses.some(b=>b.tilt)?SPMAX_T:SPMAX;
@@ -956,8 +889,6 @@ function pathAt(pa,d){const{pts,len}=pa;let lo=0,hi=len.length-1;d=clamp(d,0,pa.
  const a=pts[lo],b=pts[hi],seg=len[hi]-len[lo]||1,t=(d-len[lo])/seg;
  
  if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}
-  // per-segment heading change, normalised once here: pathAt is called for every rider every crowd step,
-  // so the atan2(sin,cos) normalisation it used to do per call is precomputed with the identical formula
   pa.angD=[];for(let i=0;i<n-1;i++){const dd=pa.ang[i+1]-pa.ang[i];pa.angD.push(Math.atan2(Math.sin(dd),Math.cos(dd)))}}
  return{x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),a:pa.ang[lo]+(pa.angD[lo]||0)*t}}
 // the loop: an oval sampled clockwise, split into rows of NLR riders
@@ -1019,9 +950,6 @@ let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumper
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,seqMax=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
 function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
 function startLevel(n,opt){try{resetHold()}catch(e){}
- // Endless invariant: every restart/relief/stuck/level-pick funnel lands
- // here with a campaign number. While a run is live the only start is a
- // fresh Endless run, never the borrowed campaign level (progress #1).
  if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
  const endless=!!(opt&&opt.endless);
  if(!endless){save.level=n;anaStart(n)}
@@ -1048,10 +976,6 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  // everyone starts up the road, off the top of the screen, and marches down into the empty loop
  for(const F of feeders){const pa=feedPath(F);let d=HW;while(d<pa.tot&&pathAt(pa,d).y>-30)d+=6;const off=Math.ceil((d-HW)/ROWT)+1;F.q.forEach((q,k)=>{q.lane=k%NLR;q.ln=q.lane-(NLR-1)/2;q.pd=HW+2+(Math.floor(k/NLR)+off)*ROWT+q.j*1.5;q.v=0;fPlace(F,q)})}
  jumpers=[];fx=[];free={};warnT=-1;pick=false;pullPick=false;stuckT=0;endT=0;tapped=false; // no free booster each attempt
- // the loop starts full and calm: the opening fill runs off screen in the same order it always did, then every
- // rider stands in their own spot in their color line, so nobody scatters across the loop as a level opens
- // the loop starts empty: the road lines flow down and wrap around it like a snake until it's full (who ends up
- // where is the same opening fill as always, worked out first and then walked in)
  if(!globalThis.__noPresim){for(const F of feeders)for(const q of F.q)q.fF=F;
   const st=state;state='presim';let t=0;let lastN=-1,quiet=0;const PD=+(globalThis.__presimDt||1/15);while(t<60&&(!pourDone||quiet<3)){updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}state=st;crowdGather(0);
   if(grouped()){packLine(true);ring.forEach((q,i)=>{if(q)q.ct=i})}else startBlocks();marchIn(); // levels 1-200: the loop starts as one line in arrival order
@@ -1066,10 +990,6 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  settleAllJit();barKey='';updateBar();refreshLot();
  hintBus=!endless&&n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
  tips=[];tipGen++;
- // Instructions rule: no teaching during gameplay. Entry splashes show
- // before play only (entrySplashes: new mechanic first, then the level's
- // goals); detail is tap-only in How to Play / pause. Splash waits for
- // the level transition to finish.
  if(!endless&&state==='play'&&typeof started!=='undefined'&&started)try{entrySplashes(n)}catch(e){}
 }
 // "GO!" signs at each road mouth when the riders start to pour in
@@ -1110,11 +1030,6 @@ function updateBar(){const cs=coinShow??save.coins;const oc=$('ovCoinsN');if(oc)
 let tipGen=0; // in-game teaching tips removed (v3.9.8): splash before, detail tap-only
 let toastT=0;function toast(msg,ms){const t=$('toast');t.textContent=msg;t.setAttribute('aria-label',msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),Math.min(ms||1600,2600))} // HUD words budget: brief cues only during play
 
-// geometry
-// belt cars ride left to right between two tunnels and loop round inside them
-// Belt speed never changes. When a car leaves, the cars behind smoothly close
-// the empty gap (extra catch-up only until normal spacing is restored), so
-// players do not wait for a long empty stretch to loop back around.
 function beltPos(dt){if(!belt)return;belt.t+=dt;
  const cars=buses.filter(b=>b.st==='belt');
  if(dt>0&&cars.length>1){
