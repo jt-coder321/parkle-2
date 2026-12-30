@@ -228,12 +228,18 @@ function anaMenu(){
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
  const failed=arow('🌍','#fee2e2','All players','Shared table unreachable. Events stay queued on each device.');
  const locked=arow('🔒','#fee2e2','Owner sign-in required — this device is not on the owner list',[]);
+ // The locked screen must still show this device's Owner key and a
+ // way into This Device: the key shown is always the viewing device's
+ // own (behind the PIN, and an unlisted key grants nothing), and
+ // without the row the owner can never read the key the list needs.
+ const keyRow=arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. It lives only on this device: never uploaded, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')]);
+ const devRow=arowT('📱','#e0e7ff','This device',['Local difficulty detail and the JSON export'],'','aview:device');
  const byAmt=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
  const nm=p=>esc(p.name)||('Unnamed '+String(p.pid||'').slice(0,6));
  const V=anaView;
  const eT=g?Object.values(g.earn).reduce((a,b)=>a+b,0):0,sT=g?Object.values(g.spend).reduce((a,b)=>a+b,0):0;
  let title='Data',body='';
- if(!g&&(V.kind!=='device')){body=anaShared===undefined?loading:(anaShared&&anaShared.locked?locked:failed)}
+ if(!g&&(V.kind!=='device')){body=anaShared===undefined?loading:(anaShared&&anaShared.locked?locked+keyRow+devRow:failed)}
  else if(V.kind==='device'){
   title='This device';
   const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
@@ -258,7 +264,7 @@ function anaMenu(){
    +`<div class="tabs anatabs">${tab2('all','All')}${tab2('hard','Hardest')}${tab2('boost','⚡ Booster-heavy')}</div>`
    +`<h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>`+rows
    +arow('🌍','#dbeafe','All players (anonymous)',[`<span id="anaAgg">${aggLine}</span>`])
-   +arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. It lives only on this device: never uploaded, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')])
+   +keyRow
    +`<div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea></div></div>`
    +'<p class="fine">PIN-gated: Settings version line, 7 taps</p>';
  }
