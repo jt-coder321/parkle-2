@@ -5403,14 +5403,14 @@ function badgeCard(k){const b=badgeOf(k);if(!b)return''; // unknown stored keys 
 // ===== Flair shop: name colors (Dec 30, 2026) =====
 // J approved the set from ~/workspace/parkle-preview/flair-colors/catalog.md:
 // 20 buyable colors at a flat 300 (full set 6,000) plus Prism, which is
-// NEVER sold: it unlocks on owning all 20 and is equippable only while
+// NEVER sold: it unlocks on owning all 13 and is equippable only while
 // the set stays complete. One color equipped at a time; it recolors the
 // player's name on Ranks. Ownership lives in save.flair.colors / colorEq
 // (additive; see flairInit in p_sound.js). Every hex was fitted by WCAG
 // contrast math to pass 4.5:1 on the board's light rows on color alone;
 // each darkHex is the same fitting against the dark navy surface (the
 // catalog's dark-surface fix). Rows: [key, name, hex, darkHex].
-const FLAIR_COLORS=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','#BC3321','#E57B6D'],['vermilion','Vermilion','#AF3D19','#E87D5B'],['tangerine','Tangerine','#995100','#EB7C00'],['amber','Amber','#835D00','#CA9000'],['lime','Lime','#407100','#63AE00'],['kelly','Kelly','#147535','#1EB251'],['forest','Forest','#14632F','#24B455'],['emerald','Emerald','#0A754E','#0FB277'],['teal','Teal','#0A6F6D','#0FACA9'],['cyan','Deep Cyan','#0B6CA3','#1AA2F0'],['sky','Sky','#1C65BD','#629EE8'],['royal','Royal','#1D4ED8','#7897ED'],['navy','Deep Navy','#1B3A6B','#729BDB'],['indigo','Indigo','#4F33C0','#A191E2'],['purple','Purple','#7E22B8','#C081E8'],['magenta','Magenta','#B01286','#EF66CB'],['raspberry','Raspberry','#C2255C','#E5779E'],['burgundy','Burgundy','#8E1F3C','#E27994'],['cocoa','Cocoa','#7A4A21','#D08B50']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
+const FLAIR_COLORS=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#800000','#FF6B6B'],['orange','Orange','#B44200','#FF6F1B'],['brown','Brown','#8E5C21','#D18D3B'],['olive','Olive','#6A6A00','#A0A100'],['green','Green','#277531','#3BB14A'],['teal','Teal','#007563','#00AF94'],['royal','Royal','#3B5CD6','#8398E5'],['navy','Navy','#000075','#8F8FFF'],['purple','Purple','#911EB4','#CF79E9'],['magenta','Magenta','#B70DAF','#F35CEC'],['hotpink','Hot Pink','#CA0065','#FF60AF'],['grey','Grey','#676767','#9B9B9B']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
 const COLOR_KEYS=FLAIR_COLORS.map(c=>c.k);
 const COLOR_PRICE=300;
 const PRISM_STOPS=['#C8102E','#AF3D19','#835D00','#147535','#0A6F6D','#1C65BD','#7E22B8'];
@@ -5444,7 +5444,7 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
 function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
 function colorCard(k){const c=colorOf(k);if(!c)return''; // unknown stored keys (damaged saves) render no card; catalog validity is enforced here, at use
  const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
- const btn=locked?`<button disabled class="need lockb">Own all 20 colors</button>`
+ const btn=locked?`<button disabled class="need lockb">Own all 13 colors</button>`
   :eq?`<button data-a="ceq:${k}" class="eqd">Using</button>`
   :own?`<button data-a="ceq:${k}" class="eq">Use</button>`
   :priceBtn('color:'+k,COLOR_PRICE);
@@ -5475,12 +5475,12 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   body+='</div>'}
  else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
   if(flairCat==='colors'){const n=save.flair.colors.length;
-   body+=`<h3>Colors <small>${n} of 20 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
+   body+=`<h3>Colors <small>${n} of 13 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
   else{const n=save.flair.badges.length;
    body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
-  const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 20${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
+  const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 13${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
@@ -5555,7 +5555,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 6145ab</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 9e6400</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6240,7 +6240,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
    L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>'}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='6145ab';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='9e6400';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6368,7 +6368,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 6145ab';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 9e6400';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
