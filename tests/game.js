@@ -5457,7 +5457,8 @@ function flairComplete(){return BADGE_KEYS.every(k=>save.flair.badges.includes(k
 function flairOwns(k){return k==='prism'?flairComplete():save.flair.badges.includes(k)}
 function flairEqKey(){const k=save.flair&&save.flair.badgeEq;return k&&badgeOk(k)&&flairOwns(k)?k:null}
 function badgeImg(k,cls){return badgeOk(k)?`<span class="bdgi ${cls||''}" aria-hidden="true">${BADGE_SVG[k]}</span>`:''}
-function badgeCard(k){const b=badgeOf(k),eq=flairEqKey()===k,own=flairOwns(k),locked=k==='prism'&&!own;
+function badgeCard(k){const b=badgeOf(k);if(!b)return''; // unknown stored keys (damaged saves) render no card; catalog validity is enforced here, at use
+ const eq=flairEqKey()===k,own=flairOwns(k),locked=k==='prism'&&!own;
  const btn=locked?`<button disabled class="need lockb">Own all 20 badges</button>`
   :eq?`<button data-a="beq:${k}" class="eqd">Using</button>`
   :own?`<button data-a="beq:${k}" class="eq">Use</button>`
@@ -5557,10 +5558,10 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a.startsWith('fcat:')){flairCat=a.slice(5);anaQueue(0,'shop_view','fcat:'+flairCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
-  else if(flairOwns(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
+  else if(flairOwns(k)&&badgeOk(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairBadgeSync()}catch(e){}shopMenu();return}
  if(a.startsWith('ceq:')){const k=a.slice(4);if(flairColorEqKey()===k){save.flair.colorEq=null;toast('Color off',1200)}
-  else if(flairColorOwns(k)){save.flair.colorEq=k;toast(colorOf(k).n+' is on',1400)}else return;
+  else if(flairColorOwns(k)&&colorOk(k)){save.flair.colorEq=k;toast(colorOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairColorSync()}catch(e){}shopMenu();return}
  const it=buyItem(a);if(!it)return;doBuy(it)} // no confirm prompt: a tap buys (J, Dec 22)
 function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;const di=dealInfo(d);return{a,name:di.name,cost:di.price}}
@@ -5618,7 +5619,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 43ce24</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build bc03c4</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6362,7 +6363,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // into the newest build with progress intact. Progress is persisted before
 // every restart, restarts are loop-guarded, and offline play is never
 // or the game itself is broken.
-const BUILD='43ce24';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='bc03c4';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6502,7 +6503,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 43ce24';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · bc03c4';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
