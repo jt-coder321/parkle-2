@@ -258,6 +258,7 @@ function anaMenu(){
    +`<div class="tabs anatabs">${tab2('all','All')}${tab2('hard','Hardest')}${tab2('boost','⚡ Booster-heavy')}</div>`
    +`<h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>`+rows
    +arow('🌍','#dbeafe','All players (anonymous)',[`<span id="anaAgg">${aggLine}</span>`])
+   +arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. It lives only on this device: never uploaded, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')])
    +`<div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea></div></div>`
    +'<p class="fine">PIN-gated: Settings version line, 7 taps</p>';
  }

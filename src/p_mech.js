@@ -195,6 +195,14 @@ async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60
  if(!r.ok)throw new Error('sign-in '+r.status);const j=await r.json();
  sbSess={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(st&&st.uid)||null};try{(()=>{try{if(NATIVE&&NATIVE.putSb)NATIVE.putSb(JSON.stringify(sbSess))}catch(e){}})(),localStorage.setItem('parkle2.sb',JSON.stringify(sbSess))}catch(e){}return sbSess}
 function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.pid))return save.pid;let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}save.pid=h;try{persistLocal()}catch(e){}return h}
+// Owner key (Dec 30, 2026): the data page's owner-gate credential. Unlike
+// the pid it lives OUTSIDE the save object, in its own storage key, so it
+// is never uploaded to the cloud backup, never merged into another save
+// and never adopted by a restore. Whoever holds a backup code holds the
+// pid; only this device holds its owner key.
+function ownerKey(){try{const k=localStorage.getItem('parkle2.own');if(typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))return k}catch(e){}
+ let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}
+ try{localStorage.setItem('parkle2.own',h)}catch(e){}return h}
 async function sbUpsert(name,level,streak,wkLevels,wkKey){const a=await sbAuth();if(!a.uid)throw new Error('no id');
  streak=Math.max(0,Math.floor(+streak||0));wkLevels=Math.max(0,Math.floor(+wkLevels||0));wkKey=typeof wkKey==='string'?wkKey:'';
  // the board function has no overload for the new fields yet, so this takes
@@ -241,7 +249,8 @@ async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDevi
 async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status);return r.json()}
 function playerCloudSoon(){if(!SB||(save.max||1)<2)return;clearTimeout(pcT);pcT=setTimeout(()=>{pcT=0;playerCloudPut()},4000)}
 async function playerCloudPut(){if(!SB||pcBusy||(save.max||1)<2)return;pcBusy=true;
- try{const pid=playerKey(),code=await sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:await devHash(),p_save:JSON.stringify(save),p_max:save.max||1});
+ try{const pid=playerKey(),up=Object.assign({},save);delete up.pid; // the pid travels as the p_pid parameter and comes back as the row's pid column on restore; it no longer rides inside the backup JSON, where anyone holding the code could read it
+  const code=await sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:await devHash(),p_save:JSON.stringify(up),p_max:save.max||1});
   if(typeof code==='string'&&/^[A-Z2-9]{8}$/.test(code)&&save.pcode!==code){save.pcode=code;persistLocal()}}catch(e){}finally{pcBusy=false}}
 function fmtCode(c){return c?c.slice(0,4)+'-'+c.slice(4):''}
 async function playerCloudFind(code){const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{8}$/.test(c))return{bad:1};
@@ -280,12 +289,16 @@ async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.n
 async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
  // Owner gate (Dec 29, 2026): direct reads of parkle2_analytics are
  // closed to the public key, so the data page reads through the
- // parkle2_ana_read RPC, which answers only when this device's pid is
- // on the server-side owner list. A refusal (404 missing / 401 / 403)
- // is not a fetch failure: it means this device is not on the list,
- // and the page shows the locked note instead of empty charts.
+ // parkle2_ana_read RPC, which answers only when this device's owner
+ // key is on the server-side owner list. The credential is the owner
+ // key (Dec 30, 2026), NOT the pid: the pid is recoverable from a
+ // cloud backup by anyone holding the backup code, the owner key
+ // never leaves this device except as this call's argument. A
+ // refusal (404 missing / 401 / 403) is not a fetch failure: it means
+ // this device is not on the list, and the page shows the locked note
+ // instead of empty charts.
  const a=await sbAuth();
- for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_limit:1000,p_offset:off})});
+ for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:ownerKey(),p_limit:1000,p_offset:off})});
   if(!r.ok){if(r.status===404||r.status===401||r.status===403)return{locked:1};return null}
   const pg=await r.json();for(const x of pg)rows.push(x);if(pg.length<1000)break;off+=1000}
  const lv={},earn={},spend={},earnN={},spendN={},ecoDays={},pl={},tr={},sd={},sp={},bn={offers:0,offerAmt:0,claims:0,granted:0,tapMs:0,pos:0,byMult:{}},

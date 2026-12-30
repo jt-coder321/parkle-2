@@ -1312,15 +1312,8 @@ function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.ga
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
 
 const OPEN3=new Set([96,193,287,336,453,512,515,532,588,647,773,830,837,863,932,940,980]);
-// Dec 22 (his call): consistent car size on every map. If a board's occupied
-// rectangle is too tall/wide for full-size cars at pitch >= 10.5 on a phone,
-// remove the fewest edge cars that make it fit (wave spots are re-placed inside
-// the kept rectangle first). Runs after placement + waves, before colors/queue,
-// so riders, par and objectives rebuild from the pruned board automatically.
-// Save is keyed by level number and untouched: progress cannot be erased here.
-// Candidate rectangles are tried cheapest-first until one still drains fully
-// (every car can leave) and keeps OPEN3's free choice: pruning/re-placing a
-// wave car across an exit lane must never make a level unwinnable (W1/W2).
+// Dec 22 (his call): consistent car size on every map; prune the fewest edge
+// cars so the board fits full-size cars. Save untouched (keyed by level).
 const FIT_W=33.5,FIT_H=31.0;
 function fitCars(P,F,best){
  const maxH=FIT_H; // belt is gone (Split Cars park in the lot): one height for every map
@@ -5627,7 +5620,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f35aeb</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 052ea0</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -5753,6 +5746,7 @@ function anaMenu(){
    +`<div class="tabs anatabs">${tab2('all','All')}${tab2('hard','Hardest')}${tab2('boost','⚡ Booster-heavy')}</div>`
    +`<h3>${anaFilter==='hard'?'Hardest levels 🔥':anaFilter==='boost'?'Booster-heavy levels ⚡':'Levels'} <small>your device</small></h3>`+rows
    +arow('🌍','#dbeafe','All players (anonymous)',[`<span id="anaAgg">${aggLine}</span>`])
+   +arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. It lives only on this device: never uploaded, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')])
    +`<div class="sgrp"><div class="setr col"><span class="st"><b>Export</b><small>Copy the JSON to tune difficulty from data.</small></span><textarea id="anaCode" class="code" readonly rows="6"></textarea></div></div>`
    +'<p class="fine">PIN-gated: Settings version line, 7 taps</p>';
  }
@@ -6126,6 +6120,14 @@ async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60
  if(!r.ok)throw new Error('sign-in '+r.status);const j=await r.json();
  sbSess={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(st&&st.uid)||null};try{(()=>{try{if(NATIVE&&NATIVE.putSb)NATIVE.putSb(JSON.stringify(sbSess))}catch(e){}})(),localStorage.setItem('parkle2.sb',JSON.stringify(sbSess))}catch(e){}return sbSess}
 function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.pid))return save.pid;let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}save.pid=h;try{persistLocal()}catch(e){}return h}
+// Owner key (Dec 30, 2026): the data page's owner-gate credential. Unlike
+// the pid it lives OUTSIDE the save object, in its own storage key, so it
+// is never uploaded to the cloud backup, never merged into another save
+// and never adopted by a restore. Whoever holds a backup code holds the
+// pid; only this device holds its owner key.
+function ownerKey(){try{const k=localStorage.getItem('parkle2.own');if(typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))return k}catch(e){}
+ let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}
+ try{localStorage.setItem('parkle2.own',h)}catch(e){}return h}
 async function sbUpsert(name,level,streak,wkLevels,wkKey){const a=await sbAuth();if(!a.uid)throw new Error('no id');
  streak=Math.max(0,Math.floor(+streak||0));wkLevels=Math.max(0,Math.floor(+wkLevels||0));wkKey=typeof wkKey==='string'?wkKey:'';
  // the board function has no overload for the new fields yet, so this takes
@@ -6172,7 +6174,8 @@ async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDevi
 async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status);return r.json()}
 function playerCloudSoon(){if(!SB||(save.max||1)<2)return;clearTimeout(pcT);pcT=setTimeout(()=>{pcT=0;playerCloudPut()},4000)}
 async function playerCloudPut(){if(!SB||pcBusy||(save.max||1)<2)return;pcBusy=true;
- try{const pid=playerKey(),code=await sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:await devHash(),p_save:JSON.stringify(save),p_max:save.max||1});
+ try{const pid=playerKey(),up=Object.assign({},save);delete up.pid; // the pid travels as the p_pid parameter and comes back as the row's pid column on restore; it no longer rides inside the backup JSON, where anyone holding the code could read it
+  const code=await sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:await devHash(),p_save:JSON.stringify(up),p_max:save.max||1});
   if(typeof code==='string'&&/^[A-Z2-9]{8}$/.test(code)&&save.pcode!==code){save.pcode=code;persistLocal()}}catch(e){}finally{pcBusy=false}}
 function fmtCode(c){return c?c.slice(0,4)+'-'+c.slice(4):''}
 async function playerCloudFind(code){const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{8}$/.test(c))return{bad:1};
@@ -6211,12 +6214,16 @@ async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.n
 async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
  // Owner gate (Dec 29, 2026): direct reads of parkle2_analytics are
  // closed to the public key, so the data page reads through the
- // parkle2_ana_read RPC, which answers only when this device's pid is
- // on the server-side owner list. A refusal (404 missing / 401 / 403)
- // is not a fetch failure: it means this device is not on the list,
- // and the page shows the locked note instead of empty charts.
+ // parkle2_ana_read RPC, which answers only when this device's owner
+ // key is on the server-side owner list. The credential is the owner
+ // key (Dec 30, 2026), NOT the pid: the pid is recoverable from a
+ // cloud backup by anyone holding the backup code, the owner key
+ // never leaves this device except as this call's argument. A
+ // refusal (404 missing / 401 / 403) is not a fetch failure: it means
+ // this device is not on the list, and the page shows the locked note
+ // instead of empty charts.
  const a=await sbAuth();
- for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_limit:1000,p_offset:off})});
+ for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:ownerKey(),p_limit:1000,p_offset:off})});
   if(!r.ok){if(r.status===404||r.status===401||r.status===403)return{locked:1};return null}
   const pg=await r.json();for(const x of pg)rows.push(x);if(pg.length<1000)break;off+=1000}
  const lv={},earn={},spend={},earnN={},spendN={},ecoDays={},pl={},tr={},sd={},sp={},bn={offers:0,offerAmt:0,claims:0,granted:0,tapMs:0,pos:0,byMult:{}},
@@ -6320,7 +6327,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // into the newest build with progress intact. Progress is persisted before
 // every restart, restarts are loop-guarded, and offline play is never
 // or the game itself is broken.
-const BUILD='f35aeb';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='052ea0';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6460,7 +6467,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · f35aeb';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 052ea0';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -6893,36 +6900,9 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
 function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.frames<90)return;G3.slow=G3.slow*.97+(dt>.045?1:0)*.03;
  if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Flat look · 3D in Settings')}catch(e){}}}
 
-// Purely aesthetic (J, Dec 28, 2026: "no impact to the game"). Guarantees:
-//  - render-only: pixels in the cached background canvas, painted once per
-//    level load inside drawBg; not a game object, nothing reads it back.
-//    from the background canvas; hit areas are untouched by construction.
-//  - zero save writes: the assignment is a deterministic hash of the level
-//    number, recomputed on the fly; no save fields, no format change.
-//    difficulty tuning never see the design.
-//  - no per-frame cost and no downloads: subjects are vector path data in
-//    code, rasterized once at boot into small offscreen canvases.
-// Adding a subject is a data-only append: one entry in the FLOOR_SUBJECTS
-// builder plus its name in the FLOOR_POOLS lists (pools name the full
-// planned library; the picker filters to the subjects that exist).
-// Unique-per-level art (batches of 100 levels) layers on top via
-// FLOOR_UNIQUE below: a level with a unique entry always paints its own
-// subject, and claimed subjects are retired from the pools so they can
-// never appear anywhere else.
-//
-// Block murals layer on top of the icon system (direction change, J,
-// Dec 28, 2026, after player feedback that per-level icons were "too
-// much going on" and got ignored): a 10-level block with a mural in
-// FLOOR_MURALS paints that one scene on all 10 of its levels instead of
-// the per-level icons; blocks without a mural are untouched. See the
-// block-murals section below.
-//
-// Subject art: the canonical floor-design subjects module (Dec 28, 2026),
-// built to J's quality bar ("like the quality we made for the victory
-// screens but more simple"): layered vector illustration — a real drawn
-// pass, one consistent darker-hue outline weight, minimal internal detail,
-// one subject, reads instantly at phone size. The gear / whale / crown
-// samples are the exact set J approved.
+// Floor art: purely aesthetic (J, Dec 28, 2026: "no impact to the game").
+// Render-only pixels in the cached background canvas; deterministic from
+// the level number; no save writes, no solver/difficulty interaction.
 
 // ---------- shared path helpers (canonical subjects module) ----------
 function floorPolar(cx,cy,r,a){return[cx+r*Math.cos(a),cy+r*Math.sin(a)]}
