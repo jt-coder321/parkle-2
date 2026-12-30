@@ -574,10 +574,21 @@ function checkEnd(dt){if(END.on){endlessCheck(dt);return}
 // parked car into the ring, displacing ring riders who can board no
 // parked car. It never touches the save or the score, and every remedy
 // is a no-op unless its trap is actually present.
+// Escalation (Dec 30, 2026, relapse): a board can also stall with NO
+// parked car for the untrap to serve (crowd waiting, bays empty, lot
+// cars the crowd cannot use, or a car lost in transit). The first
+// window runs the remedies above. If a SECOND full window passes with
+// still zero progress, the breaker sends, through the player's own tap
+// path, the sendable lot car the waiting crowd can board most (at most
+// 3 auto-sends per level). If a THIRD window passes and still nothing
+// can move, the board is dead: it ends through the game's own loss
+// path, with its relief offers, instead of freezing forever. Any real
+// progress resets the escalation to stage 0, so normal play (where the
+// longest genuine no-progress gap is a few seconds) never reaches it.
 const BRK_WINDOW=25; // seconds of zero progress: far beyond any normal
  // boarding gap (the game's own stuck call is 0.35 s), short enough that
  // a stuck player is not left sitting for minutes
-let brkT=0,brkSig=null,brkLv=null,brkFires=0,brkSwaps=0;
+let brkT=0,brkSig=null,brkLv=null,brkFires=0,brkSwaps=0,brkStage=0,brkSends=0;
 function brkProgressSig(){let s=dep*100003+fulls*1009+ringN*31+jumpers.length*7;
  for(const F of feeders)s+=F.q.length*37;
  for(const b of buses){if(!b)continue;s+=(b.load||0)*3+(b.res||0)*5+(b.boarded?b.boarded.length*11:0);if(b.st==='gone')s+=10007;else if(b.st==='park')s+=101;if(b.hid)s-=13}
@@ -621,14 +632,36 @@ function brkUntrap(){let n=0;
    fq.ox=fq.x-cx;fq.oy=fq.y-cy;fq.gx=fq.gy=0;fq.dx=fq.x;fq.dy=fq.y;fq.ds=fq.dl=undefined;fq.ent=1;fq.ec=cell;fq.sx=fq.x;fq.sy=fq.y;fq.et=-fq.j*.18;fq.fF=fF;ring[cell]=fq;if(!disp)ringN++;n++}}
  return n}
 function brkFire(){const acted=brkReveal()+brkFlip()+brkUntrap();if(acted>0)brkFires++;return acted}
+function brkBestSend(){ // the sendable lot car the waiting crowd can
+ // board most, judged by exactly the tests a player tap must pass
+ // (sendableExists' own conditions: a clear road, or a turn car's
+ // flipped road, and a bay it fits). Null when no send can progress.
+ let best=null,bestN=0;
+ for(const b of buses){if(!b||(b.st!=='lot'&&b.st!=='belt')||b.bump||b.drv>0||b.drvT>0||b.dropWait)continue;
+  if(b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;
+  if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot')continue; // a tandem sends as a pair, never solo
+  if(!bayFree(b))continue;
+  if(!(pathCheck(b,occ,lv.cols,lv.rows).ok||(b.turn&&pathCheck(b,occ,lv.cols,lv.rows,(b.dir+2)%4).ok)))continue;
+  let n=0;for(const q of ring)if(q&&canBoard(q,b))n++;
+  for(const F of feeders)for(const q of F.q)if(canBoard(q,b))n++;
+  if(n>bestN){bestN=n;best=b}}
+ return best}
+function brkAutoSend(){if(brkSends>=3)return 0;const b=brkBestSend();if(!b)return 0;
+ busTap(b); // the player's own send path: bump, flip and bay rules intact
+ if(b.st!=='lot'){brkSends++;brkFires++;return 1}return 0}
 function brkTick(dt){if(END.on||!lv)return;
- if(brkLv!==lv){brkLv=lv;brkT=0;brkSig=brkProgressSig();return}
+ if(brkLv!==lv){brkLv=lv;brkT=0;brkStage=0;brkSends=0;brkSig=brkProgressSig();return}
  if(introT>0){brkT=0;brkSig=brkProgressSig();return} // opening march-in is not a stall
  const s=brkProgressSig();
- if(s!==brkSig){brkSig=s;brkT=0;return}
- if(!crowdLeft()){brkT=0;return}
+ if(s!==brkSig){brkSig=s;brkT=0;brkStage=0;return}
+ if(!crowdLeft()){brkT=0;brkStage=0;return}
  brkT+=dt;
- if(brkT>=BRK_WINDOW){brkT=0;brkFire();brkSig=brkProgressSig()}}
+ if(brkT>=BRK_WINDOW){brkT=0;
+  if(brkStage===0){brkFire();brkStage=1}
+  else if(brkStage===1){brkStage=brkAutoSend()>0?1:2}
+  else if(brkAutoSend()>0){brkStage=1} // a stage-1 flip may have freed this send
+  else{lose();brkStage=0} // 75 s of zero progress and no send can help: a dead board ends like any designed loss
+  brkSig=brkProgressSig()}}
 
 // ===== named objectives: tracking, stamps and 5-level set rewards =====
 // save.obj is additive only: stamps[level]=1 and sets[setStart]=1 merge by
