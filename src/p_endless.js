@@ -1,18 +1,3 @@
-// ===== ENDLESS: JAM OUT (J, Dec 24, 2026) =====
-// One lot refills one car per departure and tangles until deadlock
-// (all 4 bays hold cars that cannot fill, no lot car can usefully
-// move). Nothing arrives while you think; no timer, ever. Score is
-// Cars Out, points break ties. The line is primary: rider groups
-// are appended ahead of their cars, a car enters only when 100% of
-// its riders exist in the line, boarding is one FIFO line, front at
-// the bays. Generation is verified per incoming car with ONE
-// bounded abstract solve (shared 5,000-node budget) plus a
-// blocking-depth score. Hard budgets (tests enforce): drawn+animated
-// riders <= 120, drawn waiting <= 48, logical riders <= 160, lot
-// cars <= 16. Difficulty is the tangle ramp, never speed. Pull does
-// not exist in Endless v1. Campaign progress is never touched: bests
-// live in a NEW side key (parkle2.endv5); endv4/3/2 stay readable as
-// Old rules; save.endless only gains a run count.
 const END={on:false,score:0,gone:0,lv:1,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,seed:0,rng:Math.random,opening:120,
  phase:'idle',qGroups:null,
  runT:0,walkMul:1,genMs:0,relaxed:false,drops:[],dropCapped:0,lastDrop:null,
@@ -67,12 +52,6 @@ const JAM_PHASES=[
  {colors:7,d0:3,d1:3,coach:.22,dbl:.12,split:.20,floor:2,w0:2,w1:3,sky:'#d96fd0'},
  {colors:8,d0:3,d1:4,coach:.25,dbl:.15,split:.20,floor:1,w0:2,w1:3,sky:'#6f7dff'}];
 const JAM_RING_CAP=56;   // feeder->ring gate: ring holds at most this many
-// the solver MUST use this exact cap: a larger window invents a
-// conveyor (free slots cycle fresh riders past a jammed ring)
-// The ring is the buffer that rescues careless play: a big ring
-// holds ~4 groups, so almost any bayed car finds its color. The
-// live cap shrinks phase over phase — late rings hold barely a
-// group and a half, so off-color bayings clog hard and together.
 const JAM_RING_CAPS=[28,24,20,16,14];
 function jamRingCap(){return END.jamOut?JAM_RING_CAPS[Math.min(END.phaseIdx||0,JAM_RING_CAPS.length-1)]:JAM_RING_CAP}
 // that the live gate does not have — verified by replica test
@@ -84,23 +63,10 @@ function jamPhaseIdx(gone){return gone<10?0:gone<20?1:gone<35?2:gone<55?3:4}
 function jamPhase(){return JAM_PHASES[END.phaseIdx]}
 function jamFi(){return END.fi>=0?END.fi:1}
 
-// ===== Jam Out: abstract solver =====
-// State mirrors the live boarding model: lot cars exit in peel
-// order; a bayed car draws colors FIFO from a ring window; a filled
-// bay car departs and frees its bay. Split cars need cap/2 of EACH
-// color. The solver answers: can play reach `goal` more departures,
-// and which first bayings survive? One shared node budget per call.
-// Workable moves are FULL-DRAIN survivors (see jamGenStep); on the
-// biggest late boards generation degrades to a 3-departure
-// certification instead of starving.
 function jamOcc(cars,mask,cols,rows){const o=new Array(cols*rows).fill(-1);
  for(let i=0;i<cars.length;i++)if(mask&(1<<i))cellsOf(cars[i]).forEach(([x,y])=>{o[y*cols+x]=i});return o}
 function jamExitable(ctx,cars,mask,cols,rows){
  const hit=ctx.cache.get(mask);if(hit)return hit;
- // pathCheck compares occ cell values against b.id, and jamOcc
- // writes ARRAY INDICES — so every abstract car must carry
- // id === its index (the wave solver's synthetic cars did; live
- // bus objects and spec objects do not). Normalize per call.
  const cs=cars.map((c,i)=>c.id===i?c:{...c,id:i});
  const o=jamOcc(cs,mask,cols,rows),out=[];
  for(let i=0;i<cs.length;i++)if((mask&(1<<i))&&canGo(cs[i],o,cols,rows)>=0)out.push(i);
@@ -206,22 +172,8 @@ function jamSpecColors(spec){const out=[];
  if(spec.sc!==undefined){for(let i=0;i<spec.cap/2;i++)out.push(spec.color);for(let i=0;i<spec.cap/2;i++)out.push(spec.sc)}
  else for(let i=0;i<spec.cap;i++)out.push(spec.color);
  return out}
-// a split car's riders form TWO blocks: the first half at the
-// group's line position, the second half at the very back of the
-// line. A split car bayed early fills halfway and then clogs its
-// bay until the whole line ahead of its second block has boarded —
-// that clog is the split difficulty lever.
 function jamBlock1(spec){return spec.sc!==undefined?jamSpecColors(spec).slice(0,spec.cap/2):jamSpecColors(spec)}
 function jamBlock2(spec){return spec.sc!==undefined?jamSpecColors(spec).slice(spec.cap/2):[]}
-// Rider arrivals are PACED, worm-free (J, Dec 24): minted riders
-// wait in an off-screen pool and are released into the back of the
-// line a few per second — the delivery pace the old coach-walker
-// stream produced, without anyone walking up the screen edge.
-// The lag is load-bearing: it is what lets the lot stay full long
-// enough to tangle (measured Dec 24: instant supply lets a strong
-// bot drain the lot to empty and the run never deadlocks). Pool
-// riders are never drawn and never counted as waiting; they join
-// the line on the feeder road, campaign-style, when released.
 const JAM_DRIP_IV=0.06; // seconds per released rider (~9/s)
 function jamMintBlock(gi,colors){
  if(!colors.length)return;
@@ -317,13 +269,6 @@ function jamPlace(spec,target,exitTarget){
  return best?best.car:null}
 
 
-// ===== Jam Out: groups (the line is primary) =====
-// A group is one car's riders, appended to the line as a block.
-// The line always holds every lot car's group plus JAM_LOOK
-// lookahead groups; a car enters the lot only after its group
-// exists in full (the doc's 100% rule holds by construction, and
-// the entering car comes from the front of the line, so the 60%
-// within-24 rule holds for every entry too).
 function jamLookahead(){let n=0;for(const g of END.jq)if(!g.car&&g.left>0)n++;return n}
 function jamAppendGroup(spec){
  // pending split tails join the back of the line before the new
@@ -339,12 +284,6 @@ function jamEnterNext(){
  const g=END.jq.find(g2=>!g2.car&&g2.left>0);if(!g)return false;
  jamFlushTail(END.jq.indexOf(g)); // 100% rule: both split blocks exist before the car appears
  const P=jamPhase(),target=P.d0+Math.floor(END.rng()*(P.d1-P.d0+1));
- // entry certification: the placement generation approved was
- // tentative; the REAL entry re-verifies the live board and, of
- // up to 4 placements, takes the one leaving the most workable
- // moves (before Car 40 it must leave at least 2 when any
- // placement can) — this is what keeps the doc's low-move rule
- // true in live play, not just at generation time
  let placed=null,bestSurv=-1;
  const want=END.gone<40?2:1;
  for(let t=0;t<4;t++){
@@ -402,19 +341,8 @@ function jamBuildInitial(){
   for(let i=0;i<occ.length;i++)occ[i]=occSave[i];buses.forEach((b,i)=>b.id=i);
   placed=placeAll([0,0,0,1,0,1,0,1,0])}
  const groups=specs.map((s,i)=>({spec:s,left:s.cap,car:i<placed.length?placed[i]:null,entered:i<placed.length}));
- // solver-chosen line order: workable first moves inside the
- // phase-1 band (5-7) with at least 5 departures reachable
- // exitable count is a property of the placement alone (same for
- // every line order): the phase-1 screen wants 4-6 tappable cars
  const exit0=placed.length?jamExitable({cache:new Map()},placed,(1<<placed.length)-1,lv.cols,lv.rows).length:0;
  END.openExit=exit0;
- // line order is the opening's trap structure: groups of DEEP
- // lot cars go first (their riders reach the ring early), groups
- // of shallow, tappable cars go last — so a tappable car bayed
- // carelessly clogs its bay for a long while, and the ring can
- // jam with front colors whose cars are still blocked in the
- // lot. Orders are scored by full-drain winnability and the
- // phase-1 workable band; random orders compete too.
  const peelR={};{const ctx={cache:new Map()};let mask=(1<<placed.length)-1,round=0;
   while(mask){const ex=jamExitable(ctx,placed,mask,lv.cols,lv.rows);if(!ex.length)break;
    for(const i of ex){peelR[i]=round;mask&=~(1<<i)}round++}}
@@ -444,20 +372,11 @@ function jamBuildInitial(){
  END.jq.forEach((g,gi)=>{const b2=jamBlock2(g.spec);if(b2.length)END.pendingTail.push({gi,colors:b2})});
  for(const t2 of END.pendingTail.splice(0))jamMintBlock(t2.gi,t2.colors)}
 
-// ===== Jam Out: verified generation (one bounded solve per car) =====
-// Generation runs SLICED (doc budget): one candidate per step,
-// steps spread across ticks during play, one shared 5,000-node
-// budget per incoming car. jamGenStep does a single candidate;
-// jamGenGroup loops steps synchronously (tests/tools only).
 function jamGenState(){return END.genState||null}
 function jamGenStep(){
  if(jamLookahead()>=JAM_LOOK){END.genState=null;return true}
  let gs=END.genState;
  if(!gs){
-  // early rescue ONLY (doc): before Car 15, if all four bays are
-  // stuck, the next group is forced toward a stuck bay car's color.
-  // After Car 15 generation never rescues — a starved bay car is
-  // the player's mistake to live with (or tow).
   const needCols=[];let bayCars=0,boardCars=0;
   for(const b of buses){if(b.st==='park')bayCars++;if(b.st==='lot'||b.st==='park'||b.st==='drive')boardCars++}
   if(END.gone<15&&bayCars>=4&&END.stuckSet.size>=4){
@@ -477,20 +396,9 @@ function jamGenStep(){
  let done=false;
  if(jamDemand()+spec.cap<=JAM_ALIVE){
   const extra=jamBlock1(spec);for(const tt of END.pendingTail)extra.push(...tt.colors);extra.push(...jamBlock2(spec));
-  // the check is "after this car ENTERS with its riders, does the
-  // whole board stay drainable?" — so the candidate car itself
-  // (tentatively placed) belongs in the snapshot; without it a
-  // thinning board can never approve a group again
   const snap=jamSnapshot(extra);
   const placedC=jamPlace(spec,gs.P.d0+Math.floor(END.rng()*(gs.P.d1-gs.P.d0+1)),JAM_EXIT_T[END.phaseIdx]);
   if(placedC)snap.cars.push({b:null,x:placedC.x,y:placedC.y,dir:placedC.dir,len:placedC.len,h:placedC.h||0,color:spec.color,sc:spec.sc,cap:spec.cap,loc:'lot',slotPos:-1,needA:0,needB:0});
-  // certification is FULL DRAIN of the board (every car departs):
-  // a first baying is workable only if the whole board stays
-  // drainable after it, so the band [w0,w1] guarantees real traps
-  // among the exitable cars — that is what kills random tapping.
-  // On the biggest late boards the search can cap out; then the
-  // candidate falls back to a 3-departure certification rather
-  // than starving generation (noted in the gate report).
   let sol=jamSolve(snap,{goal:'all',cap:2600,budget:gs.budget});
   if(sol.capped&&!sol.win)sol=jamSolve(snap,{goal:Math.min(3,snap.cars.length),cap:1200,budget:{left:1200}});
   const surv=sol.survivors.length;
@@ -518,12 +426,6 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  END.seed=seedOpt!==undefined&&seedOpt!==null?seedOpt:(globalThis.__endSeed!==undefined?globalThis.__endSeed:(Date.now()^Math.floor(Math.random()*1e9))>>>0);
  END.rng=mulberry32(hashStr('endless:'+END.seed));
  const base=genLevel(120);
- // the board is the campaign board, unmodified (J, Dec 24): the lot
- // fit is campaign fitLot and the loop is sized by ovalTarget from
- // the scaffold level's real queue length, so both match the single
- // player level this board comes from. The clean board below keeps
- // queue:[] (Jam Out mints its own line), so the count is carried
- // on END for fitOval to read.
  END.scaffoldQ=base.queue.length;
  // hard stays the scaffold's own (J, Dec 24): it selects the loop's
  // arch curve in loopPt, so clearing it changed the loop's shape.
@@ -545,10 +447,6 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  if(keepEndlessLevel&&save.level<120)save.level=120;
  $('bar').style.display='none';
  jamBuildInitial();
- // open formed, like a campaign level: fast-forward the march-in
- // off screen (the same presim startLevel runs for its queue), so
- // at GO the line already stands inside the loop instead of
- // streaming in from the road while the player watches
  if(!globalThis.__noPresim){const st=state;state='presim';let t=0,lastN=-1,quiet=0;const PD=1/15;
   while(t<60&&quiet<3){jamDrip(PD);updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}
   state=st;crowdGather(0)}
@@ -583,11 +481,6 @@ function jamAfterDeparture(towed){
  if(jamLookahead()<JAM_LOOK){END.genPending=Math.min(2,END.genPending+1);END.genAt=END.runT+0.4}
  if(!towed){const snap=jamSnapshot(),sol=jamSolve(snap,{goal:'all',cap:1500});
   END.lastWork=sol.survivors.length;
-  // the low-move streak counts DECISION boards: the refilled lot
-  // the player is actually looking at. A post-departure board
-  // with a hole (entry still driving in) is transient, a thin
-  // board is not badly played, and a capped solve undercounts
-  // survivors — none of those feed the streak.
   const lotN=snap.cars.reduce((n,c)=>n+(c.loc==='lot'?1:0),0);
   if(lotN>=JAM_LOT&&!sol.capped){if(sol.survivors.length<=1)END.lowMoves++;else END.lowMoves=0}}}
 function jamDepartureScan(){
@@ -699,10 +592,6 @@ function endJamOverlay(){if(!END.on||!END.jamOut||END.over||typeof ctx==='undefi
   if(on&&fi>0){const[cx,cy]=slotCenter(fi);
    ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#14161f';ctx.lineWidth=3;rr(cx-24,cy-30,48,60,8);ctx.stroke();ctx.restore()}}}
 
-// ===== Jam Out: tap hooks (called from busTap / pointer handler) =====
-// Layer 3: with 3 bays stuck, a tap that would stick the 4th bay
-// pulses the car and the last bay dark twice; a second tap on the
-// same car inside the window confirms the move.
 function jamWarnTap(b){
  if(!END.on||!END.jamOut||END.over||END.rescueMode)return false;
  if(END.stuckSet.size<3)return false;
@@ -736,19 +625,6 @@ function endNoteBoard(q){if(!END.on||!END.jamOut||q.wg===undefined)return;
  const g=END.jq[q.wg];if(g&&g.left>0)g.left--;
  END.score+=10}
 
-// ===== Bus drop-off (J, Dec 23): campaign waves + Endless arrivals =====
-// Presentation only: generation, wave timing (wt), rider counts/colors/
-// groups, feeder assignment and queue order are exactly as before; no
-// level RNG is consumed and nothing is saved. A long coach drives in
-// from the right along the south lane below the bays (its body never
-// crosses a bay, a parking spot, a parked car, the queue or the crowd),
-// their queue line, the coach exits left along the same lane, and only
-// then does the arrival car drive in and park on a route that avoids
-// every parked car / garage / barrier (campArrivalRoute). If no
-// avoiding route exists when the coach leaves, the car waits
-// off-board (dropWaitTick) and drives in once one opens; it never
-// pops into its spot during play. Only motion-off players get the
-// in-place pop (DROP_STATS.fallback): no drive-in exists for them.
 let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0,held:0};
 // Cars held off-board until a route opens. A held car keeps
 // dropWait=1: undrawn, untappable, spot cells reserved, checkEnd
@@ -821,11 +697,6 @@ function dropReleaseCar(d){
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
   if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null})}
  refreshLot()}
-// Held cars retry on a slow beat, one per beat round-robin, with a
-// deeper A* sliced across beats so play never hitches. A search
-// snapshot is kept until it resolves or the board's obstacle count
-// changes (a departure/arrival), and any route found is
-// re-validated against the live board before release.
 const DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
 function dropWaitTick(dt){
  if(!DROP_WAIT.length)return;
@@ -903,10 +774,6 @@ function dropDraw(){
  for(const d of DROPS)if(d.phase>=0)drawVehicle(d.veh,d.x,L.laneY+3,Math.PI,54,21,{});
  ctx.restore()}
 function endDrawDrops(){dropDraw()}
-// ---- avoiding route for a campaign arrival car ----
-// Obstacles: every parked lot car (incl. other reserved wave spots),
-// garage boxes and closed barriers. Bay cars / queue / crowd are kept
-// out by the pose bound: the body top never rises above the south lane.
 function dropObstacles(self){
  const obs=[];
  for(const o of buses){
@@ -972,11 +839,6 @@ function campDubinsTry(ctx,starts){
     const pts=[...c.pts,[cx,cy]];
     const rt=campFinish(ctx,pts,sgn>0?pts.length-2:-1);if(rt)return rt}}}
  return null}
- // A* over (x,y,heading) with car-like arcs, multi-start from the south
- // lane and the bottom/side grass; weaves through genuinely empty lanes.
- // Stateful so dropWaitTick can slice it across beats: campAstarStep
- // returns a route, null (exhausted) or undefined (more slices needed).
- // campArrivalRoute runs it to the standard cap in one call, as before.
 function campAstarKey(n){return Math.round(n.x/6)+','+Math.round(n.y/6)+','+(((Math.round(n.a/(Math.PI/8))%16)+16)%16)}
 function campAstarInit(ctx,starts,cap){
  const st={ctx,open:[],seen:new Map(),exp:0,cap};
@@ -1036,11 +898,6 @@ function campArrivalRoute(b){
  const rt=campDubinsTry(ctx,starts);if(rt)return rt;
  return campAstarStep(campAstarInit(ctx,starts,3600),Infinity)||null}
 
-// ===== Jam Out bests: NEW side key parkle2.endv5 =====
-// Whole tuple from the best-Cars-Out run (never mixed across
-// runs). endv4 (queue waves), endv3 and endv2 stay readable and
-// surface as Old rules in Ranks; save.endless.best is old rules
-// too and Jam Out never writes it.
 const ENDV_KEY='parkle2.endv5';
 const ENDV4_KEY='parkle2.endv4';
 const ENDV3_KEY='parkle2.endv3';
@@ -1067,11 +924,6 @@ function endOver(why){if(!END.on||END.over)return;END.over=true;END.rescueMode=f
  modal(`<div class="pmhead"><h2>${why}</h2></div><div class="pmbody"><div class="pmrows"><div class="pmrow"><span class="pmname">🚗 Cars</span><span class="pmlv">${END.gone}</span></div><div class="pmrow"><span class="pmname">⭐ Score</span><span class="pmlv">${END.score.toLocaleString()}</span></div><div class="pmrow"><span class="pmname">✨ Perfect</span><span class="pmlv">${pct}%</span></div><div class="pmrow"><span class="pmname">🔥 Streak</span><span class="pmlv">${END.bestStreak}</span></div><div class="pmrow you best"><span class="pmrank">∞</span><span class="pmname">Your best</span><span class="pmlv pmstats"><span>🚗 ${best.cars}</span><span>⭐ ${best.score.toLocaleString()}</span><span>🌈 ${JAM_PHASES[best.phase-1].colors}</span></span></div></div></div>${bbFoot('home','⌂ Home','again','↻ Again')}`,
   a=>{closeModal();if(a==='again')startEndless();else goHome()},'pmc')}
 
-// ===== Jam Out crowd draw plan =====
-// Waiting riders draw where they stand: ring spots, or the feeder
-// road at their line position (the back of the line is off-screen).
-// Only the FRONT 48 waiting riders draw; ring riders all draw (the
-// ring is capped), so drawn+animated stays <= 48 + 28 + jumpers.
 function endDrawPlan(){
  const plan=new Map();
  const F=feeders[jamFi()];if(!F)return plan;

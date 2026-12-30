@@ -88,6 +88,55 @@ function badgeCard(k){const b=badgeOf(k),eq=flairEqKey()===k,own=flairOwns(k),lo
   :own?`<button data-a="beq:${k}" class="eq">Use</button>`
   :priceBtn('badge:'+k,b.p);
  return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${badgeImg(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${b.n}</b>${btn}</div>`}
+// ===== Flair shop: name colors (Dec 30, 2026) =====
+// J approved the set from ~/workspace/parkle-preview/flair-colors/catalog.md:
+// 20 buyable colors at a flat 300 (full set 6,000) plus Prism, which is
+// NEVER sold: it unlocks on owning all 20 and is equippable only while
+// the set stays complete. One color equipped at a time; it recolors the
+// player's name on Ranks. Ownership lives in save.flair.colors / colorEq
+// (additive; see flairInit in p_sound.js). Every hex was fitted by WCAG
+// contrast math to pass 4.5:1 on the board's light rows on color alone;
+// each darkHex is the same fitting against the dark navy surface (the
+// catalog's dark-surface fix). Rows: [key, name, hex, darkHex].
+const FLAIR_COLORS=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','#BC3321','#E57B6D'],['vermilion','Vermilion','#AF3D19','#E87D5B'],['tangerine','Tangerine','#995100','#EB7C00'],['amber','Amber','#835D00','#CA9000'],['lime','Lime','#407100','#63AE00'],['kelly','Kelly','#147535','#1EB251'],['forest','Forest','#14632F','#24B455'],['emerald','Emerald','#0A754E','#0FB277'],['teal','Teal','#0A6F6D','#0FACA9'],['cyan','Deep Cyan','#0B6CA3','#1AA2F0'],['sky','Sky','#1C65BD','#629EE8'],['royal','Royal','#1D4ED8','#7897ED'],['navy','Deep Navy','#1B3A6B','#729BDB'],['indigo','Indigo','#4F33C0','#A191E2'],['purple','Purple','#7E22B8','#C081E8'],['magenta','Magenta','#B01286','#EF66CB'],['raspberry','Raspberry','#C2255C','#E5779E'],['burgundy','Burgundy','#8E1F3C','#E27994'],['cocoa','Cocoa','#7A4A21','#D08B50']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
+const COLOR_KEYS=FLAIR_COLORS.map(c=>c.k);
+const COLOR_PRICE=300;
+const PRISM_STOPS=['#C8102E','#AF3D19','#835D00','#147535','#0A6F6D','#1C65BD','#7E22B8'];
+const PRISM_DARK_STOPS=['#F47388','#E87D5B','#CA9000','#1EB251','#0FACA9','#629EE8','#C081E8'];
+const NC_SHADOW_LIGHT='0 1px 2px rgba(18,32,58,.5)';
+const NC_PRISM_SHADOW_LIGHT='drop-shadow(0 1px 1.5px rgba(18,32,58,.5))';
+const NC_OUTLINE='#0A1120';
+const NC_SHADOW_DARK='0 2px 3px rgba(0,0,0,.45)';
+const NC_PRISM_OUTLINE_DARK='drop-shadow(1px 0 0 #0A1120) drop-shadow(-1px 0 0 #0A1120) drop-shadow(0 1px 0 #0A1120) drop-shadow(0 -1px 0 #0A1120) drop-shadow(0 2px 3px rgba(0,0,0,.45))';
+function colorOf(k){if(k==='prism')return{k:'prism',n:'Prism',p:0};return FLAIR_COLORS.find(c=>c.k===k)||null}
+function colorOk(k){return typeof k==='string'&&(k==='prism'||FLAIR_COLORS.some(c=>c.k===k))}
+function flairColorComplete(){return COLOR_KEYS.every(k=>save.flair.colors.includes(k))}
+function flairColorOwns(k){return k==='prism'?flairColorComplete():save.flair.colors.includes(k)}
+function flairColorEqKey(){const k=save.flair&&save.flair.colorEq;return k&&colorOk(k)&&flairColorOwns(k)?k:null}
+// The treatment a colored name wears, as CSS text. Light surfaces (the
+// board's white rows, the gold "you" row, the cream shop cards) take the
+// fitted hex + the soft dark shadow; Prism takes a same-toned
+// drop-shadow() filter because a text-shadow would show through its
+// transparent gradient-clipped glyphs. Dark surfaces take the darkHex
+// variant + a crisp dark outline drawn behind the fill, never a halo:
+// the old light halo read as a fuzzy glow and the base colors drowned
+// under it (catalog, "Dark surface fix"). No name surface in the current
+// UI is dark, so the board and the shop pass dark=false; the dark branch
+// is the standing treatment for any dark surface that ever carries a
+// colored name, and the test suite pins both branches.
+function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
+ if(k==='prism'){const g='linear-gradient(92deg,'+(dark?PRISM_DARK_STOPS:PRISM_STOPS).join(',')+')';
+  return 'background:'+g+';-webkit-background-clip:text;background-clip:text;color:transparent;filter:'+(dark?NC_PRISM_OUTLINE_DARK:NC_PRISM_SHADOW_LIGHT)}
+ if(dark)return 'color:'+c.darkHex+';-webkit-text-stroke:3px '+NC_OUTLINE+';paint-order:stroke fill;text-shadow:'+NC_SHADOW_DARK;
+ return 'color:'+c.hex+';text-shadow:'+NC_SHADOW_LIGHT}
+function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
+function colorCard(k){const c=colorOf(k);if(!c)return''; // unknown stored keys (damaged saves) render no card; catalog validity is enforced here, at use
+ const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
+ const btn=locked?`<button disabled class="need lockb">Own all 20 colors</button>`
+  :eq?`<button data-a="ceq:${k}" class="eqd">Using</button>`
+  :own?`<button data-a="ceq:${k}" class="eq">Use</button>`
+  :priceBtn('color:'+k,COLOR_PRICE);
+ return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${colorSample(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${c.n}</b>${btn}</div>`}
 // today's deal: one item at 40% off, picked by the date, bought once
 function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day){
   const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!owns(cat,it.k))pool.push({t:'look',cat,k:it.k});
@@ -97,7 +146,7 @@ function dealInfo(d){if(d.t==='pack'){const full=SHOP_BOOST[d.k].one*3;return{na
  const it=lookOf(d.cat,d.k);return{name:it.n+' ('+LOOKS[d.cat].title.toLowerCase().replace(/s$/,'')+')',full:it.p,price:Math.round(it.p*(1-DEAL_OFF)/5)*5,icon:prevImg(d.cat,d.k)}}
 const msToMidnight=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);return m-n};
 function priceBtn(a,cost,label,cls){const short=cost-save.coins;return short>0?`<button data-a="${a}" disabled class="need${cls?' '+cls:''}"><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`:`<button data-a="${a}"${cls?` class="${cls}"`:''}><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`}
-let shopTab='boost',shopFrom='hud',lookCat='style';
+let shopTab='boost',shopFrom='hud',lookCat='style',flairCat='badges';
 function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.shop'),keep=list&&/shopc/.test($('mcard').className)?list.scrollTop:0;let body='';
  if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d),showStar=!save.starter&&save.max>=BOOST[0].lv;
   body+='<div class="blist">';
@@ -112,10 +161,14 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
    body+=`<div class="lcard${on?' on':''}">${prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`}
   body+='</div>'}
- else if(shopTab==='flair'){const n=save.flair.badges.length;
-  body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}
+ else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
+  if(flairCat==='colors'){const n=save.flair.colors.length;
+   body+=`<h3>Colors <small>${n} of 20 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
+  else{const n=save.flair.badges.length;
+   body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
+  const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 20${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
@@ -126,24 +179,30 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){anaQueue(0,'shop_view',a.slice(4),0,0,{id:1});const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
  if(a.startsWith('cat:')){lookCat=a.slice(4);anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
+ if(a.startsWith('fcat:')){flairCat=a.slice(5);anaQueue(0,'shop_view','fcat:'+flairCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
   else if(flairOwns(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairBadgeSync()}catch(e){}shopMenu();return}
+ if(a.startsWith('ceq:')){const k=a.slice(4);if(flairColorEqKey()===k){save.flair.colorEq=null;toast('Color off',1200)}
+  else if(flairColorOwns(k)){save.flair.colorEq=k;toast(colorOf(k).n+' is on',1400)}else return;
+  persist();leaderSoon();try{flairColorSync()}catch(e){}shopMenu();return}
  const it=buyItem(a);if(!it)return;doBuy(it)} // no confirm prompt: a tap buys (J, Dec 22)
 function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;const di=dealInfo(d);return{a,name:di.name,cost:di.price}}
  if(a==='starter')return save.starter?null:{a,name:'the starter bundle',cost:STARTER.price};
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
  if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}
- if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}return null}
+ if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}
+ if(t==='color'){if(flairColorOwns(x))return null;const c=colorOf(x);return c&&c.k!=='prism'?{a,name:c.n+' color',cost:COLOR_PRICE}:null}return null}
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';const balBefore=save.coins;save.coins-=it.cost;
- const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):'shop:'+a;
+ const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):a.startsWith('color:')?'flair:color:'+a.slice(6):'shop:'+a;
  anaEco(0,'coin_spend',spendKey,it.cost);
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
  else if(a==='starter'){save.starter=1;for(const k of['lift','spot','pull','mix'])save.ch[k]=(save.ch[k]||0)+1;msg='Starter bundle added to your boosters'}
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else if(t==='badge'){save.flair.badges.push(x);save.flair.badgeEq=x;leaderSoon();try{flairBadgeSync()}catch(e){}msg=badgeOf(x).n+' is yours, and it is on';if(flairComplete())msg+=' · Prism Star unlocked!'}
+  else if(t==='color'){save.flair.colors.push(x);save.flair.colorEq=x;leaderSoon();try{flairColorSync()}catch(e){}msg=colorOf(x).n+' is yours, and it is on';if(flairColorComplete())msg+=' · Prism unlocked!'}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu();coinSpendFx(balBefore,it.cost)}
 
@@ -255,7 +314,8 @@ function anaPinMenu(shake){
   if(anaPinBuf===ANA_PIN){anaPinBuf='';anaPinOk=true;anaView={kind:'home'};anaStack=[];anaMenu();return}
   anaPinBuf='';anaPinMenu(1);setTimeout(()=>{if(!anaPinOk)settingsMenu()},520)},'pmc'+(shake?' pinshake':''))}
 const ANA_EARN_L={win_base:'Level wins',spin:'Daily spin',supply:'Free supply',route:'District Route',objective:'Goal sets',mastery:'Mastery sets',request:'Requests',momentum:'Momentum',bonus_mult:'Bonus multiplier',redeem:'Code redemption'};
-function anaSpendLabel(k){if(k.startsWith('flair:badge:')){const b=badgeOf(k.slice(12));return 'Flair · Badge '+(b?b.n:k.slice(12))}
+function anaSpendLabel(k){if(k.startsWith('flair:color:')){const c=colorOf(k.slice(12));return 'Flair · Color '+(c?c.n:k.slice(12))}
+ if(k.startsWith('flair:badge:')){const b=badgeOf(k.slice(12));return 'Flair · Badge '+(b?b.n:k.slice(12))}
  if(k.startsWith('boost:'))return 'Booster · '+k.slice(6)+' (coins)';
  if(k==='spot_unlock')return 'Extra spots';if(k==='spot_continue')return 'Continue spots';if(k==='rescue')return 'Rescues';
  if(k.startsWith('shop:')){const p=k.slice(5);if(p==='deal')return 'Shop · Daily deal';if(p==='starter')return 'Shop · Starter bundle';
