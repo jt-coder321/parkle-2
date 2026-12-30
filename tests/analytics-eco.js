@@ -409,10 +409,19 @@ ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed a
   // never a save field; a boot over an open marker queues exactly
   // one crash:reload, a clean close queues none.
   const store3 = {};
-  const ctx3 = {console, localStorage: {getItem: k => store3[k] ?? null, setItem: (k, v) => { store3[k] = String(v); }, removeItem: k => { delete store3[k]; }}, window: {}, navigator: {}, setTimeout, fetch: null};
+  const ctx3 = {console, localStorage: {getItem: k => store3[k] ?? null, setItem: (k, v) => { store3[k] = String(v); }, removeItem: k => { delete store3[k]; }}, window: {}, navigator: {}, setTimeout, setInterval: () => 0, clearInterval: () => {}, fetch: null,
+    // the lifted mech slices register a top-level visibilitychange
+    // listener (player-data build); without a document stub the eval
+    // itself throws ReferenceError before any assertion runs
+    document: {addEventListener: () => {}, hidden: false, getElementById: () => null}, addEventListener: () => {}, $: () => null};
   vm.createContext(ctx3);
   vm.runInContext(sound.slice(a, b) + ';this.save=save;this.anaQueue=anaQueue;', ctx3);
-  vm.runInContext(mech.slice(mech.indexOf('// ===== sessions'), mech.indexOf('// sessBoot() is called')) + ';this.sessBoot=sessBoot;this.sessClose=sessClose;', ctx3);
+  // (harness repair, Dec 30, 2026: the old end marker '// sessBoot()
+  // is called' no longer exists in p_mech.js, so indexOf returned -1
+  // and the slice ran to EOF — evaluating the whole file's top-level
+  // UI code and re-declaring the playerKey block. The session block
+  // proper ends where the streak-flame block begins.)
+  vm.runInContext(mech.slice(mech.indexOf('// ===== sessions'), mech.indexOf('// ===== in-game streak flame')) + ';this.sessBoot=sessBoot;this.sessClose=sessClose;', ctx3);
   ctx3.persistLocal = () => {};
   ctx3.save.sess = null;
   const err3 = () => ctx3.save.anaQ.filter(x => x.event === 'error');
