@@ -54,4 +54,36 @@ ok(s.endless.best.score===500&&s.endless.best.cars===30&&s.endless.best.lv===4&&
 // 16. garbage endless fields sanitize, progress kept
 s=boot({parkle2:JSON.stringify({level:42,max:42,coins:777,endless:{best:{score:'x',cars:-2,lv:null},runs:'y',lastAt:-1}})});
 ok(s.endless.best.score===0&&s.endless.best.cars===0&&s.endless.runs===0&&s.coins===777,'garbage endless sanitizes, progress kept');
+// 17. a save from the live build before the boards (c01dae shape: spin
+// fields, no streak/weekly fields) loads with progress and name intact
+// and the new fields at their day-one defaults
+s=boot({parkle2:JSON.stringify({level:131,max:131,coins:4321,lbName:'Glolunasky',spin:'2026-12-28',spinN:1,spinAt:1767000000000,own:{hat:['none','cap']},ch:{lift:3}})});
+ok(s.max===131&&s.coins===4321&&s.lbName==='Glolunasky'&&s.ch.lift===3&&s.own.hat.includes('cap')&&s.stkCur===0&&s.stkBest===0&&s.wkKey===''&&s.wkN===0,'pre-boards save: progress/name kept, streak+weekly default');
+// 18. a streak still warm (last active 5 min ago) survives a reload; one
+// left for 11+ minutes is over, but the best is never lost
+const now18=Date.now();
+s=boot({parkle2:JSON.stringify({level:50,max:50,coins:10,stkCur:7,stkBest:9,stkAt:now18-5*60000,wkKey:'2026-12-28',wkN:4})});
+ok(s.stkCur===7&&s.stkBest===9&&s.wkN===4,'warm streak survives reload');
+s=boot({parkle2:JSON.stringify({level:50,max:50,coins:10,stkCur:7,stkBest:9,stkAt:now18-11*60000})});
+ok(s.stkCur===0&&s.stkBest===9,'stale streak ends on load, best kept');
+// 19. merges: the weekly pair travels with the later week (never a max
+// across weeks), and the current streak comes from the most recently
+// active copy while the best streak maxes
+const now19=Date.now();
+s=boot({parkle2:JSON.stringify({max:60,level:60,coins:10,stkCur:3,stkBest:4,stkAt:now19-60000,wkKey:'2026-12-21',wkN:9})},
+ {getSave:()=>JSON.stringify({max:61,level:61,coins:5,stkCur:5,stkBest:6,stkAt:now19-1000,wkKey:'2026-12-28',wkN:2}),putSave:()=>{}});
+ok(s.wkKey==='2026-12-28'&&s.wkN===2&&s.stkCur===5&&s.stkBest===6&&s.max===61,'merge: later week wins whole, recent streak wins, best maxes');
+// 20. flair badges (Dec 30, 2026): a pre-flair save gains the defaults
+// with progress untouched; a flair save keeps its badges and equipped
+// pick; a damaged flair field sanitizes without touching progress; a
+// merge unions the owned sets and keeps the further copy's pick
+s=boot({parkle2:JSON.stringify({level:70,max:70,coins:900,lbName:'ViVi'})});
+ok(s.max===70&&s.coins===900&&s.flair&&s.flair.badges.length===0&&s.flair.badgeEq===null,'pre-flair save: progress kept, flair defaults');
+s=boot({parkle2:JSON.stringify({level:70,max:70,coins:900,flair:{badges:['bus','crown'],badgeEq:'crown'}})});
+ok(s.flair.badges.join()==='bus,crown'&&s.flair.badgeEq==='crown','flair save keeps badges and equipped pick');
+s=boot({parkle2:JSON.stringify({level:70,max:70,coins:900,flair:{badges:['bus','bus',7,'crown'],badgeEq:'gem'}})});
+ok(s.flair.badges.join()==='bus,crown'&&s.flair.badgeEq===null&&s.coins===900,'damaged flair sanitizes: dupes/junk out, unowned equip cleared, coins kept');
+s=boot({parkle2:JSON.stringify({max:80,level:80,coins:10,flair:{badges:['bus'],badgeEq:'bus'}})},
+ {getSave:()=>JSON.stringify({max:79,level:79,coins:5,flair:{badges:['crown'],badgeEq:'crown'}}),putSave:()=>{}});
+ok(s.flair.badges.includes('bus')&&s.flair.badges.includes('crown')&&s.flair.badgeEq==='bus','flair merge: owned sets union, further copy keeps its equipped pick');
 process.exitCode=fail?1:0;console.log(fail?fail+' failed':'all passed');
