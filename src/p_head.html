@@ -1071,6 +1071,10 @@ button.pmrow:active{transform:translateY(2px)}
 #modal.bb .card.shopc>*,#modal.bb .card.newsc>*{max-width:none}
 .pmbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
 .pmbody::-webkit-scrollbar{display:none}
+/* Tin streak prompt only: a compact centered dialog, not the tall bb sheet */
+#modal.bb:has(.card.tinc){place-items:center;padding:20px;background:rgba(10,25,45,.52)}
+#modal.bb .card.pmc.tinc{width:min(340px,100%);height:auto;max-height:calc(100dvh - 40px);border:3px solid #fff;border-radius:28px;box-shadow:0 16px 36px rgba(10,30,20,.38),inset 0 2px 0 #fff;padding:20px 20px 18px;animation:pop .25s ease-out}
+#modal.bb .card.pmc.tinc .pmbody{flex:none;overflow:visible}
 .pmhead{grid-template-columns:1fr;flex:none}
 .pmhead h2{font-size:min(30px,7.4vw)}
 .pmsub{flex:none}

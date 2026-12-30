@@ -458,6 +458,24 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
  modal(`<h2>Join Ranks</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();$('title').hidden=false});return true}
 
+// ===== Tin streak restore (one-time, one player) =====
+// Level 238 stranded Tin on Dec 30, 2026; the wait zeroed his live streak
+// run (stkCur was 5). Offer it back once, on his device only. The flag
+// lives in localStorage (parkle2.tinfix1), outside the save, so a save
+// merge can never resurrect the prompt. stkBest (12) was never lost and
+// is not touched. Reads save.pid directly: no side effects for anyone else.
+const TIN_FIX_PID='444f9fff0de436af29cc20b9eae5d63e',TIN_FIX_STREAK=5;
+let tinFixShown=false;
+function tinFixDue(){try{if(localStorage.getItem('parkle2.tinfix1'))return false}catch(e){}
+ return typeof save.pid==='string'&&save.pid===TIN_FIX_PID&&(+save.stkCur||0)<TIN_FIX_STREAK}
+function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
+ if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
+ if(typeof recoverShown!=='undefined'&&recoverShown)return false;tinFixShown=true;
+ modal(`<div class="pmhead"><h2>Your streak</h2></div><div class="pmbody"><p class="pmsub">A bug stopped your streak at ${TIN_FIX_STREAK}.<br>Want to pick it back up?</p></div>${bbFoot('tinno','No thanks','tinkeep','Continue streak')}`,
+  a=>{try{localStorage.setItem('parkle2.tinfix1','1')}catch(e){}
+   if(a==='tinkeep'){save.stkCur=TIN_FIX_STREAK;save.stkAt=Date.now();persist();try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
+   closeModal();$('title').hidden=false},'pmc tinc');return true}
+
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
