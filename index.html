@@ -1194,7 +1194,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='71a101';window.__p2build=__P2_BUILD;
+const __P2_BUILD='196c38';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2838,7 +2838,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
  const used=[...new Set(lv.buses.flatMap(b=>b.sc!==undefined?[b.color,b.sc]:[b.color]).filter(c=>c!==LIMO))],pm=endless?used.slice():shuffle(Math.random,used.slice()),CM={};used.forEach((c,i)=>CM[c]=pm[i]);const rc=c=>c===LIMO||CM[c]===undefined?c:CM[c];
- arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;
+ arcs=(lv.arches||[]).map(a=>({...a,c:rc(a.c)}));grpOwner={};fulls=0;lugShown=false;ltDone=-1;ladder=0;parkSeq=0;
  buses=lv.buses.map(b=>({...b,color:rc(b.color),sc:b.sc===undefined?undefined:rc(b.sc),pc:b.pc===undefined?undefined:rc(b.pc),res2:0,load2:0,st:b.wt?'wave':b.belt?'belt':b.gar!==undefined&&lv.gars[b.gar].q[0]!==b.id?'gar':'lot',load:0,res:0,bump:null,sz:null}));TB=buses;
  const bl=buses.filter(b=>b.belt);belt=bl.length?{t:0,spd:1.5,gap:4.2,loop:Math.max(lv.cols+VW+4,bl.length*4.2)}:null;bl.forEach((b,i)=>{b.bo=i*belt.gap;b.x=-VW-1;b.y=lv.rows+1});beltPos(0);
  gars=lv.gars.map(g=>({...g,q:g.q.slice(),qi:1,cool:-1}));bars=lv.bars.map(b=>({...b,open:false,ot:0}));dep=0;partOpen=!lv.split;
@@ -4427,7 +4427,11 @@ function updateCrowd(dt){
  }
  phi=((phi%RT)+RT)%RT;
  if(state==='play'){let win=null;
-  for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(b.st!=='park'||!wantsMore(b)||(b.slot2!==undefined&&sl===slots[b.slot2]))continue;
+  // boarding runs in park-arrival order, not slot order (J, Dec 30): the
+  // first car to park fills first, and fillClaimed keeps a color's queue
+  // from splitting across same-color cars (see p_mech.js)
+  const parkedNow=[];{const seenB=new Set();for(const sl of slots){if(sl.bus<0)continue;const b=buses[sl.bus];if(!b||b.st!=='park'||seenB.has(b.id))continue;seenB.add(b.id);parkedNow.push(b)}parkedNow.sort((x,y)=>((x.pseq||0)-(y.pseq||0))||(x.slot-y.slot))}
+  for(const b of parkedNow){if(!wantsMore(b))continue;
    if(b.slot===7&&ferry&&!ferry.dock)continue;
    if(b.gNext===undefined||b.gNext<time-.1)b.gNext=time;
    const sx=parkCenter(b)[0];
@@ -4435,7 +4439,7 @@ function updateCrowd(dt){
     if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
     
     let bi=-1,bs=1e18,nAt=0,bg=0;const yb2=L.ocy+L.ory*.3,yt2=L.ocy-L.ory*.3;
-    for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||!canBoard(q,b))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
+    for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||!canBoard(q,b)||fillClaimed(q,b,parkedNow))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
      const cs=q.ent?arcProject(...cellXY(RP,Math.floor(k/NLR),k%NLR))[0]:q.ds;
      const gd=cs!==undefined?wrapArc(cs-L.sG):0,atGate=cs!==undefined?gd>-ROWT*1.6&&gd<ROWT*3.4:qy>yb2;
      const pulled=q.pull===b.id&&!q.ent;
@@ -4635,7 +4639,7 @@ function updateStep(dt,realDt){time+=dt;
    if(b.st!=='leave')b.sz=[lerp(b.sz0[0],ps[0],f),lerp(b.sz0[1],ps[1],f)];
    emitSmoke(b,dv);
    if(b.st==='leave'&&b.d>22){if(slots[b.slot].bus===b.id)slots[b.slot].bus=-1;if(b.slot2!==undefined&&slots[b.slot2].bus===b.id)slots[b.slot2].bus=-1}
-   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');{const[px_,py_]=parkCenter(b);burstSmoke(b,px_,py_+16,7)}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
+   if(b.d>=b.rt.tot){if(b.st==='drive'){b.st='park';b.pseq=++parkSeq;objParked(b);b.hd=PARK_A;b.sz=parkSize(b);b.lift=false;b.pop=0;sfx('park');{const[px_,py_]=parkCenter(b);burstSmoke(b,px_,py_+16,7)}buzz('park');const[sx,sy]=parkCenter(b);fx.push({k:'ring',x:sx,y:sy+4,t:0,life:.4,c:'#fff'})}
     else if(b.st==='back'){if(b.toBelt){b.toBelt=false;b.st='belt'}else if(b.toGar){b.toGar=false;b.st='gar';const g=gars[b.gar];g.q=g.q.filter(i=>i!==b.id);g.qi--;g.q.splice(g.qi,0,b.id);if(g.cool<0)g.cool=.3}else{b.st='lot';b.hd=hAng(b);b.sz=boardSize(b);b.pop=0;settleJit(b)}refreshLot()}else{b.st='gone'}}
   }
   if(b.st==='park'&&b.load>=b.cap&&b.res>=b.cap){b.wait=(b.wait||0)+dt;if(b.wait>.18){b.st='leave';fulls++;sfx('full');const[sx,sy]=parkCenter(b);departureJuice(b,sx,sy);const ex=-70; // full vehicles always drive off to the left along the lane
@@ -6786,7 +6790,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 71a101</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 196c38</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6879,6 +6883,8 @@ function anaMenu(){
  const arow=(icon,bg,title,lines,right)=>`<div class="sgrp anac"><div class="setr"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}</div></div>`;
  const arowT=(icon,bg,title,lines,right,act)=>`<button class="anarow" data-a="${esc(act)}"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}<span class="anachev">›</span></button>`;
  const tiles=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></div>`).join('')}</div>`;
+ const tiles2=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,sub])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b>${sub?`<small>${sub}</small>`:''}</span></div>`).join('')}</div>`;
+ const fmtDur=s=>{s=Math.max(0,Math.round(+s||0));return s>=3600?Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m':Math.max(1,Math.round(s/60))+'m'};
  const tilesT=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,act])=>`<button class="anasum anatile" data-a="${act}"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></button>`).join('')}</div>`;
  const fresh=what=>arow('🆕','#ffe3ec','Collecting since today',[what+' was not recorded before this build. Totals grow from now.']);
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
@@ -7008,15 +7014,52 @@ function anaMenu(){
   const P=g.players.find(p=>p.pid===V.pid),T=g.trails.find(t=>t.pid===V.pid);
   title=P?nm(P):'Player';
   if(!P)body=arow('🧑','#dcfce7','Player not in shared data',['They may not have played on this build yet.']);
-  else body=tiles([['🏦','#dcfce7','BALANCE',P.bal!==null&&P.bal!==undefined?fmtN(P.bal):'—'],['⚡','#fff0b3','BOOSTERS',fmtN(P.boost)],['💸','#fee2e2','SPENT',fmtN(P.spend)],['🪙','#fef9c3','EARNED',fmtN(P.earn)]])
+  else{const PR=g.prof?g.prof[P.pid]:null;
+   let sit7=0;if(P.sessDays&&typeof sessDay==='function')for(let i=0;i<7;i++)sit7+=P.sessDays[sessDay(Date.now()-i*864e5)]||0;
+   let bestDay='',bestDayN=0;for(const d in(P.sessDays||{}))if((P.sessDays[d]||0)>bestDayN){bestDayN=P.sessDays[d];bestDay=d}
+   const arowV=(ic,bg,lb,v)=>v?arow(ic,bg,lb,[esc(v)]):'';
+   const srcTxt=!PR?null:PR.src==='search'?'Search'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='social'?'Social'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='other'?'Another site'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='message'?'A message link':'A link or typed address';
+   body=tiles2([['🏦','#dcfce7','BALANCE',P.bal!==null&&P.bal!==undefined?fmtN(P.bal):'—'],['⚡','#fff0b3','BOOSTERS',fmtN(P.boost)],['💸','#fee2e2','SPENT',fmtN(P.spend)],['🪙','#fef9c3','EARNED',fmtN(P.earn)],['🪑','#bfe0ff','SITTINGS',fmtN(P.sessN),sit7+' this week'],['⏱️','#f3e8ff','PLAY TIME',fmtDur(P.sessSec),P.sessN?'avg '+fmtDur(P.sessSec/P.sessN)+' a sitting':'']])
    +(P.balAt?arow('🏦','#dcfce7','Balance snapshot',['From the sitting received '+String(P.balAt).slice(0,10)+'. Balances before this build are not in analytics.']):'')
    +'<h3>Earned by source</h3>'
    +(Object.keys(P.earnBy).length?byAmt(P.earnBy).map(([k,v])=>arowT('🪙','#fef9c3',ANA_EARN_L[k]||k,['Share '+pct(v,P.earn)+'% of their earned'],fmtN(v),'aitm:earn:'+k)).join(''):arow('🪙','#fef9c3','No earnings yet',['Sources land here as they earn.']))
    +'<h3>Spent by item</h3>'
    +(Object.keys(P.spendBy).length?byAmt(P.spendBy).map(([k,v])=>arowT('💸','#fee2e2',anaSpendLabel(k),['Share '+pct(v,P.spend)+'% of their spent'],fmtN(v),'aitm:spend:'+k)).join(''):arow('💸','#fee2e2','No spending yet',['Items land here as they spend.']))
-   +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')
-   +'<h3>Sessions</h3>'
-   +arow('🪑','#bfe0ff','Sittings',[Object.keys(P.days).length+' days played · '+P.sessN+' sittings · '+Math.round(P.sessSec/60)+'m total'+(P.sessN?' · avg '+Math.round(P.sessSec/P.sessN/60)+'m':'')]);
+   +'<h3>Play pattern</h3>'
+   +(T?arow('🚪','#ffedd5','Quit level',['Stopped at '+T.last+' · ▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends']):arow('🚪','#ffedd5','Quit level',['No level trail yet']))
+   +arow('🪑','#bfe0ff','Sittings this week',[sit7+' in the last 7 days · '+Object.keys(P.days).length+' days played'])
+   +arow('⏱️','#dcfce7','Average sitting',[P.sessN?fmtDur(P.sessSec/P.sessN)+' · '+P.sessN+' sittings · '+fmtDur(P.sessSec)+' total':'No sittings recorded'])
+   +(bestDay?arow('📅','#e0e7ff','Best day',[esc(bestDay)+' · '+bestDayN+' sitting'+(bestDayN===1?'':'s')]):'')
+   +(T&&T.lv&&Object.keys(T.lv).length?arowT('🎯','#ffe3ec','Level detail',['Attempts, wins and average win time per level'],'','alvp:'+P.pid):'')
+   +(PR?'<h3>About this player</h3>'
+    +arowV('📱','#e0e7ff','Device',PR.model)
+    +arowV('🖥️','#dbeafe','System',PR.os)
+    +arowV('🌐','#dcfce7','Browser',PR.browser)
+    +arowV('🎮','#fef9c3','Plays in',PR.app===true?'App':PR.app===false?'Web':null)
+    +arowV('📐','#f3e8ff','Screen',PR.screen)
+    +arowV('🗣️','#ffe3ec','Language',PR.lang)
+    +arowV('🕐','#ffedd5','Timezone',PR.tz)
+    +arowV('🌱','#dcfce7','First seen',PR.first_seen?String(PR.first_seen).slice(0,16).replace('T',' '):null)
+    +arowV('👋','#e0e7ff','Last active',PR.last_active?String(PR.last_active).slice(0,16).replace('T',' '):null)
+    +(srcTxt?'<h3>How they arrived</h3>'+arow('🔗','#e0e7ff',srcTxt,[]):'')
+    :arow('🆕','#ffe3ec','Device details',['Device details start collecting the next time this player opens the updated game.']))
+   +(P.errN?'<h3>Errors</h3>'+arowT('🐞','#fee2e2','Errors: '+fmtN(P.errN),['Last '+esc(P.errLast||'js:other')+(P.errAt?' · '+String(P.errAt).slice(0,10):'')],'','aerr:'+P.pid):'')
+   +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')}
+ }
+ else if(V.kind==='plevels'){
+  const P=g.players.find(p=>p.pid===V.pid),T=g.trails.find(t=>t.pid===V.pid);
+  title='Level detail';
+  if(!T||!T.lv||!Object.keys(T.lv).length)body=arow('🎯','#ffe3ec','No level detail yet',['Attempts, wins and win times land here as they play.']);
+  else{const ns=Object.keys(T.lv).map(n=>({n:+n,...T.lv[n]})).sort((a,b)=>a.n-b.n);
+   body=(P?arow('🧑','#dcfce7',nm(P),['Attempts, wins and average win time per level']):'')
+   +ns.map(L=>arow('🎯','#ffe3ec','Level '+L.n,['▶ '+L.starts+' attempts · 🏆 '+L.wins+' wins'+(L.wins?' · avg win '+Math.round(L.winSec/L.wins)+'s':'')],fmtN(L.starts))).join('')}
+ }
+ else if(V.kind==='perrors'){
+  const P=g.players.find(p=>p.pid===V.pid);
+  title='Errors';
+  if(!P||!P.errN)body=arow('🐞','#fee2e2','No errors recorded',['Errors land here if the game hits one.']);
+  else body=arow('🧑','#dcfce7',nm(P),[fmtN(P.errN)+' errors'+(P.errLast?' · last '+esc(P.errLast)+(P.errAt?' · '+String(P.errAt).slice(0,10):''):'')])
+   +byAmt(P.err).map(([k,v])=>arow('🐞','#fee2e2',k,['Errors with this label'],fmtN(v))).join('');
  }
  else if(V.kind==='item'){
   const side=V.side,key=V.key,tot=side==='earn'?g.earn[key]||0:g.spend[key]||0,sideTot=side==='earn'?eT:sT,cnt=(side==='earn'?g.earnN:g.spendN)[key]||0;
@@ -7068,6 +7111,8 @@ function anaMenu(){
   if(a.startsWith('aview:')){anaGo({kind:a.slice(6)});return}
   if(a.startsWith('alvl:')){anaGo({kind:'level',n:+a.slice(5)});return}
   if(a.startsWith('aplr:')){anaGo({kind:'player',pid:a.slice(5)});return}
+  if(a.startsWith('alvp:')){anaGo({kind:'plevels',pid:a.slice(5)});return}
+  if(a.startsWith('aerr:')){anaGo({kind:'perrors',pid:a.slice(5)});return}
   if(a.startsWith('aitm:')){const r=a.slice(5),i=r.indexOf(':');anaGo({kind:'item',side:r.slice(0,i),key:r.slice(i+1)});return}
   if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
   if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
@@ -7098,7 +7143,7 @@ function setAct(a){
  closeModal();if(setFrom==='pause')pauseMenu();else if(setFrom==='title')$('title').hidden=false;else if(lv)state='play'}
 
 // ===== the eight new ideas from the design doc =====
-let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1;
+let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1,parkSeq=0;
 function grpLeft(g){let n=0;for(const q of ring)if(q&&q.g===g)n++;for(const F of feeders)for(const q of F.q)if(q.g===g)n++;return n}
 const sideRoom=(b,c)=>b.sc===undefined?(c===b.color?b.cap-(b.res||0)-(b.hold||0):0)
  :c===b.color?b.cap/2-((b.res||0)-(b.res2||0)):c===b.sc?b.cap/2-(b.res2||0):0;
@@ -7111,6 +7156,16 @@ function canBoard(q,b){if(q.c!==b.color&&q.c!==b.sc)return false;if(q.lug&&fulls
   return sideRoom(b,q.c)>0&&!grpFits(q.c,n)}
  return sideRoom(b,q.c)>0}
 function wantsMore(b){return b.res+(b.hold||0)<b.cap||(b.hold||0)>0}
+// J's fill rule (Dec 30, 2026): when two parked cars share a color, that
+// color's queue fills the FIRST-parked car completely before anyone boards
+// the next one; a color never splits across same-color cars while the
+// earlier car can still take the rider. order = parked cars in park-arrival
+// order (the boarding pass's list). A rider is claimed for an earlier car
+// while canBoard says that car could take them right now. Two exemptions:
+// Pull is the player's explicit override for one car, and a tourist group
+// that already belongs to this car keeps boarding it (groups never split).
+function fillClaimed(q,b,order){if(q.pull===b.id)return false;if(q.g!==undefined&&grpOwner[q.g]===b.id)return false;
+ for(const a of order){if(a===b)break;if(a.st==='park'&&canBoard(q,a))return true}return false}
 function grpFits(c,n){for(const v of buses)if(v.st!=='gone'&&v.st!=='leave'&&sideRoom(v,c)>=n)return true;return false}
 function onBoard(q,b){if(q.g===undefined)return;if(grpOwner[q.g]===b.id){b.hold=Math.max(0,(b.hold||0)-1);return}
  const n=grpLeft(q.g);if(b.sc===undefined&&b.res+(b.hold||0)+1+n<=b.cap){grpOwner[q.g]=b.id;b.hold=(b.hold||0)+n}}  // the rider being released is already off the ring
@@ -7430,7 +7485,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
    L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>'}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='71a101';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='196c38';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7558,7 +7613,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 71a101';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 196c38';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -17594,7 +17649,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,fillClaimed,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
