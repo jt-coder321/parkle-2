@@ -337,6 +337,8 @@ function anaMenu(){
  const arow=(icon,bg,title,lines,right)=>`<div class="sgrp anac"><div class="setr"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}</div></div>`;
  const arowT=(icon,bg,title,lines,right,act)=>`<button class="anarow" data-a="${esc(act)}"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}<span class="anachev">›</span></button>`;
  const tiles=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></div>`).join('')}</div>`;
+ const tiles2=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,sub])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b>${sub?`<small>${sub}</small>`:''}</span></div>`).join('')}</div>`;
+ const fmtDur=s=>{s=Math.max(0,Math.round(+s||0));return s>=3600?Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m':Math.max(1,Math.round(s/60))+'m'};
  const tilesT=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,act])=>`<button class="anasum anatile" data-a="${act}"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></button>`).join('')}</div>`;
  const fresh=what=>arow('🆕','#ffe3ec','Collecting since today',[what+' was not recorded before this build. Totals grow from now.']);
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
@@ -466,15 +468,52 @@ function anaMenu(){
   const P=g.players.find(p=>p.pid===V.pid),T=g.trails.find(t=>t.pid===V.pid);
   title=P?nm(P):'Player';
   if(!P)body=arow('🧑','#dcfce7','Player not in shared data',['They may not have played on this build yet.']);
-  else body=tiles([['🏦','#dcfce7','BALANCE',P.bal!==null&&P.bal!==undefined?fmtN(P.bal):'—'],['⚡','#fff0b3','BOOSTERS',fmtN(P.boost)],['💸','#fee2e2','SPENT',fmtN(P.spend)],['🪙','#fef9c3','EARNED',fmtN(P.earn)]])
+  else{const PR=g.prof?g.prof[P.pid]:null;
+   let sit7=0;if(P.sessDays&&typeof sessDay==='function')for(let i=0;i<7;i++)sit7+=P.sessDays[sessDay(Date.now()-i*864e5)]||0;
+   let bestDay='',bestDayN=0;for(const d in(P.sessDays||{}))if((P.sessDays[d]||0)>bestDayN){bestDayN=P.sessDays[d];bestDay=d}
+   const arowV=(ic,bg,lb,v)=>v?arow(ic,bg,lb,[esc(v)]):'';
+   const srcTxt=!PR?null:PR.src==='search'?'Search'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='social'?'Social'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='other'?'Another site'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='message'?'A message link':'A link or typed address';
+   body=tiles2([['🏦','#dcfce7','BALANCE',P.bal!==null&&P.bal!==undefined?fmtN(P.bal):'—'],['⚡','#fff0b3','BOOSTERS',fmtN(P.boost)],['💸','#fee2e2','SPENT',fmtN(P.spend)],['🪙','#fef9c3','EARNED',fmtN(P.earn)],['🪑','#bfe0ff','SITTINGS',fmtN(P.sessN),sit7+' this week'],['⏱️','#f3e8ff','PLAY TIME',fmtDur(P.sessSec),P.sessN?'avg '+fmtDur(P.sessSec/P.sessN)+' a sitting':'']])
    +(P.balAt?arow('🏦','#dcfce7','Balance snapshot',['From the sitting received '+String(P.balAt).slice(0,10)+'. Balances before this build are not in analytics.']):'')
    +'<h3>Earned by source</h3>'
    +(Object.keys(P.earnBy).length?byAmt(P.earnBy).map(([k,v])=>arowT('🪙','#fef9c3',ANA_EARN_L[k]||k,['Share '+pct(v,P.earn)+'% of their earned'],fmtN(v),'aitm:earn:'+k)).join(''):arow('🪙','#fef9c3','No earnings yet',['Sources land here as they earn.']))
    +'<h3>Spent by item</h3>'
    +(Object.keys(P.spendBy).length?byAmt(P.spendBy).map(([k,v])=>arowT('💸','#fee2e2',anaSpendLabel(k),['Share '+pct(v,P.spend)+'% of their spent'],fmtN(v),'aitm:spend:'+k)).join(''):arow('💸','#fee2e2','No spending yet',['Items land here as they spend.']))
-   +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')
-   +'<h3>Sessions</h3>'
-   +arow('🪑','#bfe0ff','Sittings',[Object.keys(P.days).length+' days played · '+P.sessN+' sittings · '+Math.round(P.sessSec/60)+'m total'+(P.sessN?' · avg '+Math.round(P.sessSec/P.sessN/60)+'m':'')]);
+   +'<h3>Play pattern</h3>'
+   +(T?arow('🚪','#ffedd5','Quit level',['Stopped at '+T.last+' · ▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends']):arow('🚪','#ffedd5','Quit level',['No level trail yet']))
+   +arow('🪑','#bfe0ff','Sittings this week',[sit7+' in the last 7 days · '+Object.keys(P.days).length+' days played'])
+   +arow('⏱️','#dcfce7','Average sitting',[P.sessN?fmtDur(P.sessSec/P.sessN)+' · '+P.sessN+' sittings · '+fmtDur(P.sessSec)+' total':'No sittings recorded'])
+   +(bestDay?arow('📅','#e0e7ff','Best day',[esc(bestDay)+' · '+bestDayN+' sitting'+(bestDayN===1?'':'s')]):'')
+   +(T&&T.lv&&Object.keys(T.lv).length?arowT('🎯','#ffe3ec','Level detail',['Attempts, wins and average win time per level'],'','alvp:'+P.pid):'')
+   +(PR?'<h3>About this player</h3>'
+    +arowV('📱','#e0e7ff','Device',PR.model)
+    +arowV('🖥️','#dbeafe','System',PR.os)
+    +arowV('🌐','#dcfce7','Browser',PR.browser)
+    +arowV('🎮','#fef9c3','Plays in',PR.app===true?'App':PR.app===false?'Web':null)
+    +arowV('📐','#f3e8ff','Screen',PR.screen)
+    +arowV('🗣️','#ffe3ec','Language',PR.lang)
+    +arowV('🕐','#ffedd5','Timezone',PR.tz)
+    +arowV('🌱','#dcfce7','First seen',PR.first_seen?String(PR.first_seen).slice(0,16).replace('T',' '):null)
+    +arowV('👋','#e0e7ff','Last active',PR.last_active?String(PR.last_active).slice(0,16).replace('T',' '):null)
+    +(srcTxt?'<h3>How they arrived</h3>'+arow('🔗','#e0e7ff',srcTxt,[]):'')
+    :arow('🆕','#ffe3ec','Device details',['Device details start collecting the next time this player opens the updated game.']))
+   +(P.errN?'<h3>Errors</h3>'+arowT('🐞','#fee2e2','Errors: '+fmtN(P.errN),['Last '+esc(P.errLast||'js:other')+(P.errAt?' · '+String(P.errAt).slice(0,10):'')],'','aerr:'+P.pid):'')
+   +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')}
+ }
+ else if(V.kind==='plevels'){
+  const P=g.players.find(p=>p.pid===V.pid),T=g.trails.find(t=>t.pid===V.pid);
+  title='Level detail';
+  if(!T||!T.lv||!Object.keys(T.lv).length)body=arow('🎯','#ffe3ec','No level detail yet',['Attempts, wins and win times land here as they play.']);
+  else{const ns=Object.keys(T.lv).map(n=>({n:+n,...T.lv[n]})).sort((a,b)=>a.n-b.n);
+   body=(P?arow('🧑','#dcfce7',nm(P),['Attempts, wins and average win time per level']):'')
+   +ns.map(L=>arow('🎯','#ffe3ec','Level '+L.n,['▶ '+L.starts+' attempts · 🏆 '+L.wins+' wins'+(L.wins?' · avg win '+Math.round(L.winSec/L.wins)+'s':'')],fmtN(L.starts))).join('')}
+ }
+ else if(V.kind==='perrors'){
+  const P=g.players.find(p=>p.pid===V.pid);
+  title='Errors';
+  if(!P||!P.errN)body=arow('🐞','#fee2e2','No errors recorded',['Errors land here if the game hits one.']);
+  else body=arow('🧑','#dcfce7',nm(P),[fmtN(P.errN)+' errors'+(P.errLast?' · last '+esc(P.errLast)+(P.errAt?' · '+String(P.errAt).slice(0,10):''):'')])
+   +byAmt(P.err).map(([k,v])=>arow('🐞','#fee2e2',k,['Errors with this label'],fmtN(v))).join('');
  }
  else if(V.kind==='item'){
   const side=V.side,key=V.key,tot=side==='earn'?g.earn[key]||0:g.spend[key]||0,sideTot=side==='earn'?eT:sT,cnt=(side==='earn'?g.earnN:g.spendN)[key]||0;
@@ -526,6 +565,8 @@ function anaMenu(){
   if(a.startsWith('aview:')){anaGo({kind:a.slice(6)});return}
   if(a.startsWith('alvl:')){anaGo({kind:'level',n:+a.slice(5)});return}
   if(a.startsWith('aplr:')){anaGo({kind:'player',pid:a.slice(5)});return}
+  if(a.startsWith('alvp:')){anaGo({kind:'plevels',pid:a.slice(5)});return}
+  if(a.startsWith('aerr:')){anaGo({kind:'perrors',pid:a.slice(5)});return}
   if(a.startsWith('aitm:')){const r=a.slice(5),i=r.indexOf(':');anaGo({kind:'item',side:r.slice(0,i),key:r.slice(i+1)});return}
   if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
   if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
