@@ -1172,7 +1172,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='c4e9d7';window.__p2build=__P2_BUILD;
+const __P2_BUILD='ec57cc';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -6917,7 +6917,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build c4e9d7</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build ec57cc</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -7203,15 +7203,24 @@ async function sbUpsert(name,level,streak,wkLevels,wkKey){const a=await sbAuth()
   const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level&id=eq.'+encodeURIComponent(a.uid),{headers:H});
   if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}
  const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
+ // last resort (Dec 29 late fix): if every direct write is refused — the
+ // live table denies insert/update to signed-in players (42501), so the
+ // direct fallback cannot land until that grant is added in the dashboard
+ // — land the level through the board function with the exact payload it
+ // accepts today. The submit then succeeds instead of throwing into the
+ // 30s retry loop, and the moment the grant exists the direct write above
+ // goes first again and carries streak + the weekly pair with it.
+ const legacy=async()=>{const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_name:name,p_level:lvl})});
+  if(!rr.ok)throw new Error('submit '+rr.status);const v=await rr.json();return Math.max(lvl,Math.floor(+v||0))};
  if(wide){const row=(rows&&rows[0])||{};
   const stk=Math.max(streak,Math.floor(+row.streak||0));
   const wkl=row.week_key===wkKey?Math.max(wkLevels,Math.floor(+row.week_levels||0)):wkLevels;
   const r=await post({id:a.uid,name,level:lvl,streak:stk,week_levels:wkl,week_key:wkKey,updated_at:new Date().toISOString()});
   if(r.ok)return lvl;
   const r2=await post({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()});
-  if(!r2.ok)throw new Error('save '+r2.status);return lvl}
+  if(r2.ok)return lvl;return legacy()}
  const r=await post({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()});
- if(!r.ok)throw new Error('save '+r.status);return lvl}
+ if(r.ok)return lvl;return legacy()}
 // Dec 20 release 2: get your game back on another copy. Progress is kept online under the save's player key; the
 // online copy is only ever replaced by one at least as far along. A short player code (Settings) finds it on any copy,
 // and the Android app can find it by this phone's device id. Nothing is merged by name, and merging keeps the furthest.
@@ -7333,7 +7342,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='c4e9d7';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='ec57cc';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7486,7 +7495,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · c4e9d7';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · ec57cc';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
