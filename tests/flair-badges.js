@@ -150,6 +150,23 @@ const settle=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r)
  ok(nameOfRow(rows[4])==='Crazy Carl'&&!badgeOfRow(rows[4]),'board load collapses double spaces, no badge shows as none');
  const healN=badgeCalls.length;G.leaderMenu('title');await settle();
  ok(badgeCalls.length===healN,'self-heal fires once per session, not on every board load');
+ // --- damaged save: junk badge keys must never throw ----------------------
+ // Mirror of the colors build-check damaged fixture: the structural
+ // cleaner keeps unknown short strings, so catalog validity is enforced
+ // at use. A junk key in the owned list (and as the equip) must render
+ // as nothing, never break the shop panel or the board.
+ sv.flair={badges:['bus','not-a-badge'],badgeEq:'not-a-badge',colors:['crimson','not-a-color'],colorEq:'not-a-color'};S.flairInit();
+ ok(sv.flair.badges.includes('not-a-badge')&&sv.flair.badgeEq==='not-a-badge','damaged fixture: junk badge key and junk equip survive structural cleaning');
+ ok(S.badgeCard('not-a-badge')==='','badgeCard renders no card for an unknown badge key');
+ ok(S.flairEqKey()===null,'a junk equipped badge reads as no badge');
+ let threw=false;try{G.openShop('title');press('tab:flair')}catch(e){threw=true}
+ ok(!threw&&/Bus Buddy/.test(G.mcard),'shop Flair badges tab renders with a damaged save');
+ threw=false;try{press('tab:mine')}catch(e){threw=true}
+ ok(!threw&&/Bus Buddy/.test(G.mcard),'shop Owned tab renders with a junk badge in the owned list');
+ threw=false;try{press('beq:not-a-badge')}catch(e){threw=true}
+ ok(!threw&&sv.flair.badgeEq==='not-a-badge','the equip path refuses a junk badge key without throwing');
+ created.length=0;threw=false;try{G.leaderMenu('title');await settle()}catch(e){threw=true}
+ ok(!threw,'board renders with a junk equipped badge in the save');
  console.log(fail?fail+' FAILURES':'ALL PASS');
  process.exit(fail?1:0);
 })().catch(e=>{console.log('FAIL harness',e&&e.stack||e);process.exit(1)});
