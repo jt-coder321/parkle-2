@@ -476,6 +476,42 @@ function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
    if(a==='tinkeep'){save.stkCur=TIN_FIX_STREAK;save.stkAt=Date.now();persist();try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
    closeModal();$('title').hidden=false},'pmc tinc');return true}
 
+// ===== Tin level-238 skip (one-time, one player) =====
+// J's order, Dec 30, 2026: Tin cannot proceed past the stranded level
+// 238, so on his next home load this writes exactly the per-level
+// records a perfect win on 238 writes in win() — won flag, frontier
+// advance (max/level), the win_base coins through anaEco, the mastery
+// star and a perfect best (minTaps, 0 blocked) with the set-completion
+// grant if his stars complete the set, the clean-win record and the
+// relief win record — and nothing else. Streak and weekly are NOT
+// ticked (trackBoardWin is never called): the streak prompt above owns
+// his streak restore. Session-evaluated systems (objective, request,
+// momentum, fork, route) are not per-level records and are not
+// fabricated. Silent: no modal, so the streak prompt still fires on the
+// same home load. Flag lives in localStorage (parkle2.tinfix2),
+// outside the save, so a save merge can never re-run it.
+const TIN_SKIP_LEVEL=238;
+let tinSkipDone=false;
+function tinSkipDue(){try{if(localStorage.getItem('parkle2.tinfix2'))return false}catch(e){}
+ return typeof save.pid==='string'&&save.pid===TIN_FIX_PID
+  &&!((save.won||{})[TIN_SKIP_LEVEL])&&frontierLevel()===TIN_SKIP_LEVEL}
+function tinSkipApply(){if(tinSkipDone||!tinSkipDue())return false;tinSkipDone=true;
+ try{localStorage.setItem('parkle2.tinfix2','1')}catch(e){}
+ const n=TIN_SKIP_LEVEL,board=genLevel(n);
+ const base=board.super?15:board.hard?10:5; // win(): frontier win_base
+ save.coins=(+save.coins||0)+base;anaEco(n,'coin_earn','win_base',base);
+ save.max=Math.max(save.max||1,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
+ const mf=masteryFor(n,board),M=mastInit();
+ M.best[n]={taps:mf.minTaps,blocked:0};M.star[n]=1; // a perfect clear
+ const set=masterySetState(n);
+ if(set.complete&&!M.sets[set.start]){M.sets[set.start]=1;grantReward(masterySetReward(set.start),'mastery')}
+ cleanInit()[n]=1; // awardClean with a no-booster normal clear
+ reliefRecordWin(n,'normal',false); // persists itself
+ persist();
+ try{leaderSoon()}catch(e){}
+ try{updateBar();updateHomeProgress();refreshPlayLabel()}catch(e){}
+ return true}
+
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
