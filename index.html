@@ -1205,7 +1205,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='b336c8';window.__p2build=__P2_BUILD;
+const __P2_BUILD='d541ed';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -6799,7 +6799,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build b336c8</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d541ed</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6878,22 +6878,29 @@ function anaSpendLabel(k){if(k.startsWith('boost:'))return 'Booster · '+k.slice
  return k}
 function anaMenu(){
  if(anaShared===undefined&&typeof anaAggregate==='function')anaAggregate().then(g=>{anaShared=g;if(document.getElementById('anaRoot'))anaMenu()});
- const g=anaShared&&typeof anaShared==='object'?anaShared:null;
+ const g=anaShared&&typeof anaShared==='object'&&!anaShared.locked?anaShared:null;
  const fmtN=n=>Math.round(n).toLocaleString('en-US'),pct=(a,b)=>b?Math.round(a/b*100):0;
  const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,'');
- const arow=(icon,bg,title,lines,right)=>`<div class="sgrp anac"><div class="setr"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${title}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${right}</b>`:''}</div></div>`;
- const arowT=(icon,bg,title,lines,right,act)=>`<button class="anarow" data-a="${act}"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${title}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${right}</b>`:''}<span class="anachev">›</span></button>`;
+ // Every analytics-derived string is escaped at these render points:
+ // earn/spend keys, relief and shop-view keys, session day keys and
+ // pids all come from rows anyone can insert, so a forged row must
+ // render as inert text, never as markup or an attribute breakout.
+ // esc() strips <>&" and is idempotent, so names already passed
+ // through nm() are unaffected.
+ const arow=(icon,bg,title,lines,right)=>`<div class="sgrp anac"><div class="setr"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}</div></div>`;
+ const arowT=(icon,bg,title,lines,right,act)=>`<button class="anarow" data-a="${esc(act)}"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}<span class="anachev">›</span></button>`;
  const tiles=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></div>`).join('')}</div>`;
  const tilesT=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,act])=>`<button class="anasum anatile" data-a="${act}"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></button>`).join('')}</div>`;
  const fresh=what=>arow('🆕','#ffe3ec','Collecting since today',[what+' was not recorded before this build. Totals grow from now.']);
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
  const failed=arow('🌍','#fee2e2','All players','Shared table unreachable. Events stay queued on each device.');
+ const locked=arow('🔒','#fee2e2','Owner sign-in required — this device is not on the owner list',[]);
  const byAmt=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
  const nm=p=>esc(p.name)||('Unnamed '+String(p.pid||'').slice(0,6));
  const V=anaView;
  const eT=g?Object.values(g.earn).reduce((a,b)=>a+b,0):0,sT=g?Object.values(g.spend).reduce((a,b)=>a+b,0):0;
  let title='Data',body='';
- if(!g&&(V.kind!=='device')){body=anaShared===undefined?loading:failed}
+ if(!g&&(V.kind!=='device')){body=anaShared===undefined?loading:(anaShared&&anaShared.locked?locked:failed)}
  else if(V.kind==='device'){
   title='This device';
   const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
@@ -6911,6 +6918,7 @@ function anaMenu(){
   const tab2=(k,label)=>`<button data-a="af:${k}" class="${anaFilter===k?'on':''}">${label}</button>`;
   let aggLine='Checking shared analytics… '+(save.anaQ?save.anaQ.length:0)+' events queued on this device.';
   if(g){const ns2=Object.keys(g.lv).sort((a,b)=>a-b);aggLine=g.rows+' events · '+ns2.slice(0,12).map(n=>{const L=g.lv[n];return 'L'+n+' '+L.wins+'/'+L.starts+' wins, '+L.dead+' dead'}).join(' · ')}
+  else if(anaShared&&anaShared.locked)aggLine='Owner sign-in required — this device is not on the owner list.';
   else if(anaShared===null)aggLine='Shared table not set up yet, so events stay queued on each device ('+(save.anaQ?save.anaQ.length:0)+' here). They send automatically once it exists.';
   body=tiles([['▶️','#bfe0ff','STARTS',tot.starts],['🏆','#c9f2c9','WIN RATE',wr+'%'],['🪧','#ffd9c2','DEAD ENDS',tot.dead],['⚡','#fff0b3','BOOSTER WINS',tot.boostWins]])
    +arow('➡️','#e0e7ff','One-more loop (this device)',['Win→Next '+(ex.loop?Math.round(ex.loop.winToNext*100):0)+'% · '+(ex.loop?ex.loop.next:0)+'/'+(ex.loop?ex.loop.wins:0)+' wins continued · quit after win '+(ex.loop?ex.loop.quitAfterWin:0)+' · route opens '+ex.loop.route.opens+', landmark wins '+ex.loop.route.landmarkWins+' · momentum '+ex.loop.momentum.count+(ex.loop.momentum.paused?' paused':'')+', pauses '+ex.loop.momentum.pauses+'. Local only, not sent.'])
@@ -6959,7 +6967,7 @@ function anaMenu(){
    +'<h3>Quit points <small>where trails end</small></h3>'
    +(Object.keys(g.quit).length?Object.entries(g.quit).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([n,c])=>arowT('🚪','#ffedd5','Level '+n,[c+' player'+(c===1?'':'s')+' last touched this level'],c+' ✋','alvl:'+n)).join(''):arow('🚪','#ffedd5','Trails start with this build',['Quit points appear once players play on this build.']))
    +'<h3>Relief</h3>'
-   +arow('🆘','#dcfce7','Relief offers',['Offered '+fmtN(g.relief.offers)+' · taken: '+(Object.entries(g.relief.takes).map(([k,v])=>k+' '+v).join(' · ')||'none yet')])
+   +arow('🆘','#dcfce7','Relief offers',['Offered '+fmtN(g.relief.offers)+' · taken: '+(Object.entries(g.relief.takes).map(([k,v])=>esc(k)+' '+v).join(' · ')||'none yet')])
    +'<h3>Session patterns</h3>'
    +arowT('🪑','#bfe0ff','Sittings',[fmtN(tN)+' sittings · avg '+(tN?Math.round(tSec/tN/60):0)+'m · '+(tN?(tSt/tN).toFixed(1):'0')+' levels per sitting'],'','aview:sess')
    +'<h3>Player trails <small>named · tap for the player</small></h3>'
@@ -6979,7 +6987,7 @@ function anaMenu(){
    +'<h3>Spent by sink <small>tap for detail</small></h3>'
    +(sT?byAmt(g.spend).map(([k,v])=>arowT('💸','#fee2e2',anaSpendLabel(k),['Share '+pct(v,sT)+'% of spent · '+(g.spendN[k]||0)+' charges'],fmtN(v),'aitm:spend:'+k)).join(''):arow('💸','#fee2e2','Nothing spent yet',['Coin sinks land here as players spend.']))
    +'<h3>Shop performance</h3>'
-   +arow('🛒','#e0e7ff','Opens and views',[fmtN(g.shop.open)+' opens · views: '+(Object.entries(g.shop.views).map(([k,v])=>k+' '+v).join(' · ')||'none yet'),'Item views are tracked per tab, not per item.'])
+   +arow('🛒','#e0e7ff','Opens and views',[fmtN(g.shop.open)+' opens · views: '+(Object.entries(g.shop.views).map(([k,v])=>esc(k)+' '+v).join(' · ')||'none yet'),'Item views are tracked per tab, not per item.'])
    +(shopItems.length?shopItems.map(([k,v])=>arowT('🧺','#fef9c3',anaSpendLabel(k),['Purchases '+(g.spendN[k]||0)+' · revenue '+fmtN(v)+' coins'],fmtN(v),'aitm:spend:'+k)).join(''):arow('🧺','#fef9c3','No shop sales yet',['Purchases and coin revenue land here.']))
    +'<h3>Payouts</h3>'
    +arowT('🎡','#f3e8ff','Daily spin',[(S.n?fmtN(S.n)+' spins · realized EV '+(S.amt/S.n).toFixed(1)+' vs fair 14.7 · jackpot '+pct(S.jack,S.n)+'% vs 8.3%':'No spins recorded yet')],'','aview:spin')
@@ -7017,7 +7025,7 @@ function anaMenu(){
  else if(V.kind==='item'){
   const side=V.side,key=V.key,tot=side==='earn'?g.earn[key]||0:g.spend[key]||0,sideTot=side==='earn'?eT:sT,cnt=(side==='earn'?g.earnN:g.spendN)[key]||0;
   const label=side==='earn'?(ANA_EARN_L[key]||key):anaSpendLabel(key);
-  title=label;
+  title=esc(label);
   const who=g.players.map(p=>({p,v:(side==='earn'?p.earnBy:p.spendBy)[key]||0})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
   body=tiles([[side==='earn'?'🪙':'💸','#fef9c3','TOTAL',fmtN(tot)],['📊','#e0e7ff','SHARE',pct(tot,sideTot)+'%'],['👥','#dcfce7','PLAYERS',who.length],[side==='earn'?'🧾':'🛒','#f3e8ff',side==='earn'?'PAYMENTS':'CHARGES',fmtN(cnt)]])
    +(side==='spend'&&key.startsWith('shop:')?arow('🧺','#fef9c3','Shop item',[fmtN(cnt)+' purchases · revenue '+fmtN(tot)+' coins · avg '+fmtN(cnt?tot/cnt:0)+' per purchase']):'')
@@ -7373,8 +7381,16 @@ async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.n
  catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
  finally{anaBusy=false}}
 async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
- for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/parkle2_analytics?select=level,event,booster,moves,sec,count,amount,pid,pname,created_at&order=created_at.asc&limit=1000&offset='+off,{headers:{apikey:SB.key}});
-  if(!r.ok)return null;const pg=await r.json();for(const x of pg)rows.push(x);if(pg.length<1000)break;off+=1000}
+ // Owner gate (Dec 29, 2026): direct reads of parkle2_analytics are
+ // closed to the public key, so the data page reads through the
+ // parkle2_ana_read RPC, which answers only when this device's pid is
+ // on the server-side owner list. A refusal (404 missing / 401 / 403)
+ // is not a fetch failure: it means this device is not on the list,
+ // and the page shows the locked note instead of empty charts.
+ const a=await sbAuth();
+ for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_limit:1000,p_offset:off})});
+  if(!r.ok){if(r.status===404||r.status===401||r.status===403)return{locked:1};return null}
+  const pg=await r.json();for(const x of pg)rows.push(x);if(pg.length<1000)break;off+=1000}
  const lv={},earn={},spend={},earnN={},spendN={},ecoDays={},pl={},tr={},sd={},sp={},bn={offers:0,offerAmt:0,claims:0,granted:0,tapMs:0,pos:0,byMult:{}},
   spin={n:0,amt:0,jack:0,seg:{},pow:{},ord:{}},rel={offers:0,takes:{}},shop={open:0,views:{}};
  let total=0,pidNames={};
@@ -7476,7 +7492,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // into the newest build with progress intact. Progress is persisted before
 // every restart, restarts are loop-guarded, and offline play is never
 // or the game itself is broken.
-const BUILD='b336c8';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='d541ed';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7616,7 +7632,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · b336c8';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d541ed';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
