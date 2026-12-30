@@ -11,7 +11,7 @@ const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a
  candy:{base:'#f5b9d3',speck:'#eda5c6',isl:'#ffd6ea',tuft:'#de8ab3',sh:['#c76aa8','#e38ac4','#f4b0da'],tr:['#9b5fd0','#b985e8','#d7b2f7']},
  snow:{base:'#e9f0f8',speck:'#dbe5f1',isl:'#ffffff',tuft:'#c3d2e4',sh:['#4f8a7a','#6aa596','#dfeef0'],tr:['#2f6f5e','#4a8a76','#f4fbff']}};
 const DEAL_OFF=.25;
-// weather and scenery: OFF by default (v3.9.3); opt in for a new mix every
+
 const SCENES=[{l:'meadow',w:'sun'},{l:'meadow',w:'rain'},{l:'meadow',w:'petals'},{l:'autumn',w:'leaves'},{l:'autumn',w:'rain'},{l:'snow',w:'snow'},{l:'candy',w:'petals'},{l:'candy',w:'sun'}];
 let scene={l:'meadow',w:'none'},nextScene=null;
 function rollScene(prev){if(save.wx!==true){const l=save.eq.theme||'meadow';return{l,w:'none'}}
@@ -33,7 +33,7 @@ function drawStyle(g,k,L2,W2,len,wid,r,d){if(!k||k==='classic')return;g.save();g
  else if(k==='checker'){g.fillStyle='rgba(20,24,40,.14)';for(let x=-L2,i=0;x<L2;x+=5,i++)for(let y=-W2,j=0;y<W2;y+=5,j++)if((i+j)%2)g.fillRect(x,y,5,5)}
  g.restore();
  if(k==='gold'){g.strokeStyle='#f5b82e';g.lineWidth=2.2;g.beginPath();g.roundRect(-L2+1.4,-W2+1.4,len-2.8,wid-2.8,Math.max(0,r-1));g.stroke()}}
-// little pictures for the shop and the collection
+
 function previewVehicle(k){const c=document.createElement('canvas'),S=2;c.width=96*S;c.height=48*S;const g=c.getContext('2d');g.scale(S,S);
  drawVehicleOn(g,{color:1,len:5,cap:16,load:0,st:'park'},48,20,0,74,26,{style:k,h:6});return c.toDataURL()}
 function previewRiders(k){const R=6,c=document.createElement('canvas'),S=2;c.width=96*S;c.height=48*S;const g=c.getContext('2d');g.scale(S,S);
@@ -44,15 +44,15 @@ function previewRiders(k){const R=6,c=document.createElement('canvas'),S=2;c.wid
 function themeSwatch(k){const t=THEMES[k];return `<span class="tsw" style="background:${t.base}"><i style="background:${t.isl}"></i><b style="background:${t.tr[1]}"></b><b style="background:${t.sh[0]}"></b></span>`}
 const prevCache={};function prevImg(cat,k){if(cat==='theme')return themeSwatch(k);const key=cat+k;if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):previewRiders(k)}catch(e){prevCache[key]=''}
  return prevCache[key]?`<img class="pv" src="${prevCache[key]}" alt="">`:''}
-// ===== Flair shop: badges (Dec 30, 2026) =====
-// J approved the set from ~/workspace/parkle-preview/flair-badges/catalog.md:
-// 20 buyable badges (12 at 400, 5 at 500, 3 elite at 600; full set 9,100)
-// plus Prism Star, which is NEVER sold: it unlocks on owning all 20 and is
-// equippable only while the set stays complete. One badge equipped at a
-// time, shown beside the player's name on Ranks. Ownership lives in
-// save.flair (additive; see flairInit in p_sound.js). Art is the approved
-// sticker set, inlined as SVG strings (xmlns dropped: inline SVG in HTML
-// does not need it; geometry untouched).
+
+
+
+
+
+
+
+
+
 const BADGES=[{k:'bus',n:'Bus Buddy',p:400},{k:'wheel',n:'Wheel Pro',p:400},{k:'flag',n:'Finish Flag',p:500},{k:'light',n:'Go Light',p:400},{k:'sign',n:'Route Sign',p:400},{k:'key',n:'Golden Key',p:500},{k:'pin',n:'Map Pin',p:400},{k:'crown',n:'Crown',p:600},{k:'gem',n:'Prism Gem',p:600},{k:'cup',n:'Champion Cup',p:600},{k:'star',n:'Lucky Star',p:400},{k:'flame',n:'Hot Flame',p:400},{k:'comet',n:'Comet',p:500},{k:'shield',n:'Shield',p:400},{k:'wing',n:'Swift Wing',p:500},{k:'medal',n:'Medal',p:500},{k:'bolt',n:'Bolt',p:400},{k:'heart',n:'Heart',p:400},{k:'clover',n:'Clover',p:400},{k:'paw',n:'Paw Pal',p:400}];
 const BADGE_KEYS=BADGES.map(b=>b.k);
 const BADGE_SVG={bus:'<svg viewBox="0 0 48 48"><rect x="19" y="5.5" width="10" height="5" rx="2.4" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="8.5" y="10" width="31" height="27" rx="6.5" fill="#ff6b4a" stroke="#22304f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><rect x="13" y="14.5" width="22" height="9.5" rx="3" fill="#bfeaff" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="15.5" cy="29.5" r="2.7" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="32.5" cy="29.5" r="2.7" fill="#ffd94d" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="20" y="27.5" width="8" height="4.6" rx="2.3" fill="#fff" stroke="#22304f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><rect x="12" y="37" width="6.5" height="4" rx="2" fill="#22304f"/><rect x="29.5" y="37" width="6.5" height="4" rx="2" fill="#22304f"/></svg>',
@@ -82,23 +82,23 @@ function flairComplete(){return BADGE_KEYS.every(k=>save.flair.badges.includes(k
 function flairOwns(k){return k==='prism'?flairComplete():save.flair.badges.includes(k)}
 function flairEqKey(){const k=save.flair&&save.flair.badgeEq;return k&&badgeOk(k)&&flairOwns(k)?k:null}
 function badgeImg(k,cls){return badgeOk(k)?`<span class="bdgi ${cls||''}" aria-hidden="true">${BADGE_SVG[k]}</span>`:''}
-function badgeCard(k){const b=badgeOf(k);if(!b)return''; // unknown stored keys (damaged saves) render no card; catalog validity is enforced here, at use
+function badgeCard(k){const b=badgeOf(k);if(!b)return''; 
  const eq=flairEqKey()===k,own=flairOwns(k),locked=k==='prism'&&!own;
  const btn=locked?`<button disabled class="need lockb">Own all 20 badges</button>`
   :eq?`<button data-a="beq:${k}" class="eqd">Using</button>`
   :own?`<button data-a="beq:${k}" class="eq">Use</button>`
   :priceBtn('badge:'+k,b.p);
  return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${badgeImg(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${b.n}</b>${btn}</div>`}
-// ===== Flair shop: name colors (Dec 30, 2026) =====
-// J approved the set from ~/workspace/parkle-preview/flair-colors/catalog.md:
-// 20 buyable colors at a flat 300 (full set 6,000) plus Prism, which is
-// NEVER sold: it unlocks on owning all 13 and is equippable only while
-// the set stays complete. One color equipped at a time; it recolors the
-// player's name on Ranks. Ownership lives in save.flair.colors / colorEq
-// (additive; see flairInit in p_sound.js). Every hex was fitted by WCAG
-// contrast math to pass 4.5:1 on the board's light rows on color alone;
-// each darkHex is the same fitting against the dark navy surface (the
-// catalog's dark-surface fix). Rows: [key, name, hex, darkHex].
+
+
+
+
+
+
+
+
+
+
 const FLAIR_COLORS=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#800000','#FF6B6B'],['orange','Orange','#B44200','#FF6F1B'],['brown','Brown','#8E5C21','#D18D3B'],['olive','Olive','#6A6A00','#A0A100'],['green','Green','#277531','#3BB14A'],['teal','Teal','#007563','#00AF94'],['royal','Royal','#3B5CD6','#8398E5'],['navy','Navy','#000075','#8F8FFF'],['purple','Purple','#911EB4','#CF79E9'],['magenta','Magenta','#B70DAF','#F35CEC'],['hotpink','Hot Pink','#CA0065','#FF60AF'],['grey','Grey','#676767','#9B9B9B']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
 const COLOR_KEYS=FLAIR_COLORS.map(c=>c.k);
 const COLOR_PRICE=300;
@@ -114,31 +114,31 @@ function colorOk(k){return typeof k==='string'&&(k==='prism'||FLAIR_COLORS.some(
 function flairColorComplete(){return COLOR_KEYS.every(k=>save.flair.colors.includes(k))}
 function flairColorOwns(k){return k==='prism'?flairColorComplete():save.flair.colors.includes(k)}
 function flairColorEqKey(){const k=save.flair&&save.flair.colorEq;return k&&colorOk(k)&&flairColorOwns(k)?k:null}
-// The treatment a colored name wears, as CSS text. Light surfaces (the
-// board's white rows, the gold "you" row, the cream shop cards) take the
-// fitted hex + the soft dark shadow; Prism takes a same-toned
-// drop-shadow() filter because a text-shadow would show through its
-// transparent gradient-clipped glyphs. Dark surfaces take the darkHex
-// variant + a crisp dark outline drawn behind the fill, never a halo:
-// the old light halo read as a fuzzy glow and the base colors drowned
-// under it (catalog, "Dark surface fix"). No name surface in the current
-// UI is dark, so the board and the shop pass dark=false; the dark branch
-// is the standing treatment for any dark surface that ever carries a
-// colored name, and the test suite pins both branches.
+
+
+
+
+
+
+
+
+
+
+
 function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
  if(k==='prism'){const g='linear-gradient(92deg,'+(dark?PRISM_DARK_STOPS:PRISM_STOPS).join(',')+')';
   return 'background:'+g+';-webkit-background-clip:text;background-clip:text;color:transparent;filter:'+(dark?NC_PRISM_OUTLINE_DARK:NC_PRISM_SHADOW_LIGHT)}
  if(dark)return 'color:'+c.darkHex+';-webkit-text-stroke:3px '+NC_OUTLINE+';paint-order:stroke fill;text-shadow:'+NC_SHADOW_DARK;
  return 'color:'+c.hex+';text-shadow:'+NC_SHADOW_LIGHT}
 function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
-function colorCard(k){const c=colorOf(k);if(!c)return''; // unknown stored keys (damaged saves) render no card; catalog validity is enforced here, at use
+function colorCard(k){const c=colorOf(k);if(!c)return''; 
  const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
  const btn=locked?`<button disabled class="need lockb">Own all 13 colors</button>`
   :eq?`<button data-a="ceq:${k}" class="eqd">Using</button>`
   :own?`<button data-a="ceq:${k}" class="eq">Use</button>`
   :priceBtn('color:'+k,COLOR_PRICE);
  return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${colorSample(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${c.n}</b>${btn}</div>`}
-// today's deal: one item at 40% off, picked by the date, bought once
+
 function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day){
   const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!owns(cat,it.k))pool.push({t:'look',cat,k:it.k});
   if(!pool.length)pool.push({t:'pack',k:'mix'});let h=0;for(const ch of day)h=(h*31+ch.charCodeAt(0))>>>0;save.deal={day,...pool[h%pool.length],sold:0};persist()}
@@ -188,7 +188,7 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a.startsWith('ceq:')){const k=a.slice(4);if(flairColorEqKey()===k){save.flair.colorEq=null;toast('Color off',1200)}
   else if(flairColorOwns(k)&&colorOk(k)){save.flair.colorEq=k;toast(colorOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairColorSync()}catch(e){}shopMenu();return}
- const it=buyItem(a);if(!it)return;doBuy(it)} // no confirm prompt: a tap buys (J, Dec 22)
+ const it=buyItem(a);if(!it)return;doBuy(it)} 
 function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;const di=dealInfo(d);return{a,name:di.name,cost:di.price}}
  if(a==='starter')return save.starter?null:{a,name:'the starter bundle',cost:STARTER.price};
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
@@ -231,11 +231,11 @@ function coinSpendFx(before,cost){try{
 }catch(e){}}
 function equip(cat,k,quiet){if(!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat')buildSprites();if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
 function openShop(from,tab){shopFrom=from||'hud';anaQueue(0,'shop_open',tab||shopTab,0,0,{id:1});shopMenu(tab||shopTab)}
-{const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} // no coin chip in the gameplay HUD; shop opens from Menu/home
+{const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} 
 
-// ===== settings: sound, vibration, 3D, effects, your name, and links =====
+
 let setFrom='hud';
-const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',goals:'#f97316',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; // menu-button system colors
+const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',goals:'#f97316',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; 
 function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
 function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
  modal(`<div class="shead"><h2>Settings</h2></div><div class="shop setl">
@@ -246,11 +246,11 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
   <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
-// One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
-// grants 10 of each booster + 1,000 coins. Nothing is applied until the
-// player confirms in the popup. The redemption is recorded in save.redeemed
-// (a new additive field); the save merge unions it, so the code can never
-// be redeemed twice on a save and the record survives a restore merge.
+
+
+
+
+
 const GIFT_CODE='GLORIA10',GIFT_CH=10,GIFT_COINS=1000;
 function giftMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${name}</b><span class="giftamt">${amt}</span></div>`;
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+GIFT_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+GIFT_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('gback','Cancel','gconfirm','Confirm')}`,a=>{
@@ -276,7 +276,7 @@ function backupMenu(back){modal(`<div class="pmhead"><h2>Back up progress</h2></
  if(back==='title'){closeModal();$('title').hidden=false;return}
  settingsMenu()},'pmc');$('bakCode').value=saveCode()}
 function playerCodeMenu(back,onDone){const mine=save.pcode?fmtCode(save.pcode):'';
- // no code yet but there is progress: save it online now, then show the code
+ 
  if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(()=>{if(save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
  modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Getting your code\u2026':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH"></div></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
   if(a==='find'){const v=$('pcIn').value;toast('Looking\u2026',1200);playerCloudFind(v).then(f=>{
@@ -299,9 +299,9 @@ let anaTaps=0,anaFilter='all',anaPinOk=false,anaPinBuf='',anaShared=undefined;
 let anaView={kind:'home'},anaStack=[];
 function anaGo(v){anaStack.push(anaView);anaView=v;anaMenu()}
 function anaBackNav(){anaView=anaStack.length?anaStack.pop():{kind:'home'};anaMenu()}
-// PIN gate (J, Dec 29, 2026, PIN 0019): a game-style pad in front of the
-// data page. Session-only: anaPinOk is a module flag, never persisted,
-// so a reload re-locks. It is a deterrent for a dev page, not security.
+
+
+
 const ANA_PIN='0019';
 function anaPinMenu(shake){
  const dots=[0,1,2,3].map(i=>`<i class="${i<anaPinBuf.length?'on':''}"></i>`).join('');
@@ -328,12 +328,12 @@ function anaMenu(){
  const g=anaShared&&typeof anaShared==='object'&&!anaShared.locked?anaShared:null;
  const fmtN=n=>Math.round(n).toLocaleString('en-US'),pct=(a,b)=>b?Math.round(a/b*100):0;
  const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,'');
- // Every analytics-derived string is escaped at these render points:
- // earn/spend keys, relief and shop-view keys, session day keys and
- // pids all come from rows anyone can insert, so a forged row must
- // render as inert text, never as markup or an attribute breakout.
- // esc() strips <>&" and is idempotent, so names already passed
- // through nm() are unaffected.
+ 
+ 
+ 
+ 
+ 
+ 
  const arow=(icon,bg,title,lines,right)=>`<div class="sgrp anac"><div class="setr"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}</div></div>`;
  const arowT=(icon,bg,title,lines,right,act)=>`<button class="anarow" data-a="${esc(act)}"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}<span class="anachev">›</span></button>`;
  const tiles=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></div>`).join('')}</div>`;
@@ -344,10 +344,10 @@ function anaMenu(){
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
  const failed=arow('🌍','#fee2e2','All players','Shared table unreachable. Events stay queued on each device.');
  const locked=arow('🔒','#fee2e2','Owner sign-in required — this device is not on the owner list',[]);
- // The locked screen must still show this device's Owner key and a
- // way into This Device: the key shown is always the viewing device's
- // own (behind the PIN, and an unlisted key grants nothing), and
- // without the row the owner can never read the key the list needs.
+ 
+ 
+ 
+ 
  const keyRow=arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. It lives only on this device: never uploaded, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')]);
  const devRow=arowT('📱','#e0e7ff','This device',['Local difficulty detail and the JSON export'],'','aview:device');
  const byAmt=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
