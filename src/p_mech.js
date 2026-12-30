@@ -1,10 +1,8 @@
 // ===== the eight new ideas from the design doc =====
-// tourist groups ride together, lost luggage waits for the first full vehicle, paint arches, tandem pairs,
 // traffic lights, heavy buses (2 bays), the ferry bay and the second gate
 let grpOwner={},fulls=0,lugShown=false,ltDone=-1,ferry=null,arcs=[],ladder=0,lastBT=-9,lastBC=-1;
 function grpLeft(g){let n=0;for(const q of ring)if(q&&q.g===g)n++;for(const F of feeders)for(const q of F.q)if(q.g===g)n++;return n}
 // can rider q take a seat on parked vehicle b right now?
-// Split Car halves: A=color holds cap/2, B=sc holds cap/2 (res2/load2 track
 // the B side; A reserved = res-res2). Per-side caps here are what make the
 // load>=cap departure rule mean "both halves full".
 const sideRoom=(b,c)=>b.sc===undefined?(c===b.color?b.cap-(b.res||0)-(b.hold||0):0)
@@ -15,7 +13,6 @@ function canBoard(q,b){if(q.c!==b.color&&q.c!==b.sc)return false;if(q.lug&&fulls
  if(q.g!==undefined){const o=grpOwner[q.g];if(o!==undefined){if(o===b.id)return sideRoom(b,q.c)>0;const ob=buses[o];if(ob&&ob.st==='park')return false;delete grpOwner[q.g]}
   const n=grpLeft(q.g);if(b.sc===undefined&&b.res+hold+n<=b.cap)return true;
   if(b.sc!==undefined&&sideRoom(b,q.c)>=n)return true;
-  // a group too big for any vehicle still to come may split up, so the level can never get stuck
   return sideRoom(b,q.c)>0&&!grpFits(q.c,n)}
  return sideRoom(b,q.c)>0}
 function wantsMore(b){return b.res+(b.hold||0)<b.cap||(b.hold||0)>0}
@@ -64,7 +61,6 @@ function commitBay(b,plan){
  return true}
 function claim(b,plan){plan=plan||planBay(b);return plan?commitBay(b,plan):false}
 function bayFree(b){return !!planBay(b)}
-// tandem: tapping either one sends the front one, then the back one right behind it
 function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
  // plan BOTH bay reservations (against simulated occupancy) and both roads
  // before either vehicle leaves: a tandem tap is all-or-nothing
@@ -79,32 +75,104 @@ function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
  return{why:pathOk?'spots':'path'}}
 function sendOff(b,dly,plan){plan=plan||planBay(b);if(!plan)return false;
  commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=(END.on?endDispatchRoute(b,b.slot):null)||ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
-// traffic lights: every 3 departures their vehicles turn round; if nothing else can move they turn at once
 function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
  const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
  for(const o of buses){if(o.st!=='lot'&&o.st!=='belt')continue;if(o.lock>dep||(lv.split&&!partOpen&&o.part===2))continue;if(canGo(o,occ,lv.cols,lv.rows)>=0)return}
  lts.forEach(flip);sfx('ui');moodTmp='😮';moodUntil=time+1}
 function lightsOnLeave(){if(dep%3===0){const lts=buses.filter(o=>o.lt&&o.st==='lot');if(lts.length){lts.forEach(flip);sfx('ui')}}}
-// the ferry: docked for a while, then it sails off with whatever is parked on it and comes back
 function ferryTick(dt){if(!ferry)return;const sl=slots[7];ferry.t+=dt;
  const v=sl.bus>=0?buses[sl.bus]:null,busy=v&&(v.st==='drive'||v.st==='leave'||jumpers.some(j=>j.b===v));
  if(ferry.dock){if(ferry.t>9.5&&!busy){ferry.dock=false;ferry.t=0;sfx('lift')}}
  else if(ferry.t>4.5){ferry.dock=true;ferry.t=0;sfx('park')}
  const goal=ferry.dock?0:46;sl.dx+=(goal-sl.dx)*Math.min(1,dt*3)}
-// the doc's boarding sound: one step up the scale for each rider in a row, back to the start on a new color or a pause
 function boardNote(c){if(time-lastBT>1.5||c!==lastBC)ladder=0;else ladder=Math.min(ladder+1,9);lastBT=time;lastBC=c;return ladder}
 function lugReveal(){if(lugShown||fulls<1)return;const any=ring.some(q=>q&&q.lug)||feeders.some(F=>F.q.some(q=>q.lug));lugShown=true;if(!any)return;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q||!q.lug)continue;const[x,y]=cellXY(RP,Math.floor(i/NLR),i%NLR);for(let k=0;k<3;k++)fx.push({k:'spark',x,y,vx:(Math.random()-.5)*90,vy:-30-Math.random()*60,t:0,life:.5,c:COL[q.c].c})}
  sfx('lift');toast('🧳 Tickets found!',1400)}
-// ===== claude.ai save and name leaderboard (built the same way as Parkle 1) =====
-// progress is kept on this phone and, when opened from its claude.ai link while signed in, in a private cloud save
 var DB=null,USR=null,cloudT=0,cloudReady=false,nameChecked=false,namePrompted=false,ldT=0,ldRetry=0,ldRefresh=0,ldBusy=false;
 const BOOT_AT=Date.now();
 const cleanName=v=>String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
 const myLevel=()=>Math.max(0,(save.max||1)-1);
+// ===== streak + weekly tracking (Dec 29, 2026) =====
+// A streak is levels beaten in one continuous sitting. Being in a level or
+// on its win screen is playing; the pause menu, other menus, a hidden tab
+// and a closed app all freeze the clock, and more than 10 frozen minutes
+// ends the run. A loss never ends a streak, only inactivity does. Only
+// first-time wins count, the same no-farming rule coins already use
+// (win() passes its frontier flag). Fields live in the save (stkInit in
+// p_sound.js); the board carries stkBest plus the weekly pair (below).
+let stkAwaySince=0;
+function stkActive(){if(typeof document!=='undefined'&&document.hidden)return false;const st=typeof state!=='undefined'?state:'';return st==='play'||st==='won'}
+function stkTick(){const now=Date.now();sessTick();
+ if(stkActive()){stkAwaySince=0;if(now-(+save.stkAt||0)>20000){save.stkAt=now;try{persistLocal()}catch(e){}}try{updateStreakHud()}catch(e){}return}
+ if(!stkAwaySince)stkAwaySince=+save.stkAt||now;
+ if(now-stkAwaySince>600000&&(+save.stkCur||0)>0){save.stkCur=0;stkAwaySince=now;try{persistLocal()}catch(e){}}
+ try{updateStreakHud()}catch(e){}}
+function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
+ save.stkCur=Math.min(100000,(+save.stkCur||0)+1);save.stkBest=Math.max(+save.stkBest||0,save.stkCur);
+ save.stkAt=Date.now();stkAwaySince=0;
+ const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1);try{updateStreakHud()}catch(e){}}
+// ===== sessions (Dec 29, 2026, J's order) =====
+// A sitting: active seconds accrue while the app is visible, on any
+// screen — in a level, on a win screen, or in menus. Hidden or closed
+// time never accrues; a hidden gap over 10 minutes (the streak clock's
+// freeze threshold) ends the sitting at the moment it froze, frozen tail
+// excluded. A sitting closes on pagehide, on return from a >10-minute
+// gap, or at the next boot if it never closed cleanly. The summary rides
+// the analytics queue as one 'session' event: booster = the sitting's
+// local start date (YYYY-MM-DD), moves = levels started, sec = active
+// seconds, level = levels won (session rows only), amount = the coin
+// balance at the end, pid attached, pname attached. Sittings under 20
+// active seconds with no level started are not reported. State lives in
+// save.sess (additive) and is re-persisted every ~20 active seconds, so
+// a hard kill loses at most that much of the tail.
+let sessLast=0,sessFrozenAt=0,sessSaveAt=0;
+function sessDay(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function sessInit(){const s=save.sess;if(!s||typeof s!=='object'||Array.isArray(s))return null;
+ s.sec=Math.max(0,+s.sec||0);s.starts=Math.max(0,Math.floor(+s.starts||0));s.wins=Math.max(0,Math.floor(+s.wins||0));
+ if(typeof s.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s.day))s.day='';return s}
+function sessStartNew(now){save.sess={sec:0,starts:0,wins:0,day:sessDay(now)};sessLast=now;sessFrozenAt=0;sessSaveAt=now;try{persistLocal()}catch(e){}}
+function sessEmit(){const s=sessInit();if(!s)return;
+ if(s.sec>=20||s.starts>0)anaQueue(s.wins,'session',s.day||sessDay(Date.now()),s.starts,Math.round(s.sec),{amt:Math.max(0,Math.floor(+save.coins||0)),id:1})}
+function sessClose(){try{sessEmit();save.sess=null;try{persistLocal()}catch(e){}}catch(e){}}
+function sessBoot(){try{if(sessInit())sessEmit();sessStartNew(Date.now())}catch(e){}}
+function sessCount(k){try{const s=sessInit();if(!s)return;if(k==='start')s.starts++;else if(k==='win')s.wins++}catch(e){}}
+function sessTick(){try{const now=Date.now();if(!sessInit()){sessStartNew(now);return}
+ const hid=typeof document!=='undefined'&&document.hidden;
+ if(hid){if(!sessFrozenAt)sessFrozenAt=sessLast||now;return}
+ if(sessFrozenAt){if(now-sessFrozenAt>600000){sessEmit();sessStartNew(now);return}sessFrozenAt=0;sessLast=now;return}
+ if(!sessLast){sessLast=now;return}
+ const dt=(now-sessLast)/1000;sessLast=now;
+ if(dt>0&&dt<10){const s=save.sess;s.sec+=dt;if(now-sessSaveAt>20000){sessSaveAt=now;try{persistLocal()}catch(e){}}}
+}catch(e){}}
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('pagehide',sessClose);
+// sessBoot() is called at the very end of this file: anaQueue reads
+// NOTES[0].version, and NOTES is a const declared further down — calling
+// the boot any earlier lands in its temporal dead zone and the previous
+// sitting's event would be swallowed by anaQueue's catch.
+// ===== in-game streak flame (Dec 29, 2026) =====
+// J's orders: the player sees their current streak in game, next to the
+// level pill, as the boards' flame in its tier color with the number
+// inside; and the top-bar mastery chip (star taps/par) is gone, replaced
+// by this flame in the bar's lineup. Mastery itself is untouched (its
+// full text still shows in pause/win). The flame shows the CURRENT streak
+// (save.stkCur) — deliberately unlike the Ranks chip, which colors by
+// best. Hidden at 0. Render-only: reads the save, writes nothing.
+let stkHudLast=-1;
+function hudFlameSvg(s){const c=streakTier(s),rb=c==='rainbow';
+ const defs=rb?'<defs><linearGradient id="stkRB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e83a2e"/><stop offset=".2" stop-color="#ff8a1e"/><stop offset=".4" stop-color="#ffd21f"/><stop offset=".6" stop-color="#2fbf4f"/><stop offset=".8" stop-color="#2f7de1"/><stop offset="1" stop-color="#8b46c7"/></linearGradient></defs>':'';
+ const fill=rb?'url(#stkRB)':c,edge=c==='#ffffff'?' stroke="#8fa2b8" stroke-width="1.3"':' stroke="rgba(24,18,48,.38)" stroke-width="0.9"';
+ const fs=s>=100?6.3:s>=10?7.5:9;
+ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+defs+'<path d="'+FLAME_D+'" fill="'+fill+'"'+edge+'/><text x="12" y="18.4" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#ffffff" stroke="rgba(24,18,48,.62)" stroke-width="1.1" paint-order="stroke">'+s+'</text></svg>'}
+function updateStreakHud(){try{
+ const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('stk'):null;if(!el)return;
+ const s=Math.max(0,Math.floor(+save.stkCur||0));if(s===stkHudLast)return;stkHudLast=s;
+ if(!s){el.hidden=true;el.innerHTML='';return}
+ el.innerHTML=hudFlameSvg(s);el.setAttribute('aria-label','Streak '+s);el.hidden=false}catch(e){}}
+// the weekly count that counts right now: this week's key or nothing
+function wkNow(){const k=weekKey();return{key:k,n:save.wkKey===k?Math.max(0,+save.wkN||0):0}}
+function weekLabel(){const d=new Date(),day=(d.getDay()+6)%7,m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-day),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return 'Week of Mon '+mon[m.getMonth()]+' '+m.getDate()}
 async function cloudWrite(){try{const id=await USR.id();if(!id)return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
-// every persist (including every win) schedules a leaderboard submit, whichever backend this copy uses;
-// the cloud save below is claude.ai-only and must never gate the shared board
 function cloudPush(){leaderSoon();try{playerCloudSoon()}catch(e){}if(!cloudReady||!DB||!USR)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudWrite()},2500)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
 async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
@@ -116,7 +184,7 @@ async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;r
  nameChecked=true;if(save.lbName)submitLeader()}
 function persistLocal(){writeSave()}
 (async()=>{try{if(window.claude&&window.claude.use){DB=await window.claude.use('db');USR=await window.claude.use('user');if(DB&&USR)cloudPull();else{DB=null;USR=null}}}catch(e){DB=null;USR=null}})();
-// the shared board on the GitHub version: Supabase, anonymous sign-in, no account needed (the same project Parkle 1 uses)
+
 const SB=(!window.claude&&window.PARKLE2_SB&&window.PARKLE2_SB.url&&window.PARKLE2_SB.key)?{url:String(window.PARKLE2_SB.url).replace(/\/+$/,''),key:window.PARKLE2_SB.key}:null;
 let sbSess=null;
 async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60)return sbSess;let st=sbSess;if(!st){try{st=JSON.parse(localStorage.getItem('parkle2.sb')||'null')}catch(e){}}
@@ -126,21 +194,47 @@ async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60
  if(!r||!r.ok)r=await fetch(SB.url+'/auth/v1/signup',{method:'POST',headers:H,body:'{}'});
  if(!r.ok)throw new Error('sign-in '+r.status);const j=await r.json();
  sbSess={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(st&&st.uid)||null};try{(()=>{try{if(NATIVE&&NATIVE.putSb)NATIVE.putSb(JSON.stringify(sbSess))}catch(e){}})(),localStorage.setItem('parkle2.sb',JSON.stringify(sbSess))}catch(e){}return sbSess}
-// Dec 20: one board row per player. Each save gets a permanent random player key the first time it runs; it travels
-// with the save, backup codes and app updates. The board function keeps one row per key at its highest level, so a new
-// sign-in or a second copy never adds a row. Falls back to the old per-sign-in row if the board function is missing.
 function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.pid))return save.pid;let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}save.pid=h;try{persistLocal()}catch(e){}return h}
-async function sbUpsert(name,level){const a=await sbAuth();if(!a.uid)throw new Error('no id');
- try{const pid=playerKey();const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_name:name,p_level:level})});
+async function sbUpsert(name,level,streak,wkLevels,wkKey){const a=await sbAuth();if(!a.uid)throw new Error('no id');
+ streak=Math.max(0,Math.floor(+streak||0));wkLevels=Math.max(0,Math.floor(+wkLevels||0));wkKey=typeof wkKey==='string'?wkKey:'';
+ // the board function has no overload for the new fields yet, so this takes
+ // its designed 404 path into the direct-upsert fallback below, which
+ // carries streak + the weekly pair (the dashboard SQL added the columns
+ // and the never-lower guard before this build shipped).
+ try{const pid=playerKey();const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_name:name,p_level:level,p_streak:streak,p_week_levels:wkLevels,p_week_key:wkKey})});
   if(rr.ok){const v=await rr.json();return Math.max(level,Math.floor(+v||0))}if(rr.status!==404)throw new Error('submit '+rr.status)}catch(e){if(!/404/.test(String(e&&e.message))&&!(e instanceof TypeError))throw e}
- // never lower a player's board level: a copy with less progress must not overwrite a higher row
- const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level&id=eq.'+encodeURIComponent(a.uid),{headers:{apikey:SB.key,Authorization:'Bearer '+a.token}});
- if(!cur.ok)throw new Error('read '+cur.status);const rows=await cur.json();const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
- const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()})});
- if(!r.ok)throw new Error('save '+r.status);return lvl}
-// Dec 20 release 2: get your game back on another copy. Progress is kept online under the save's player key; the
-// online copy is only ever replaced by one at least as far along. A short player code (Settings) finds it on any copy,
-// and the Android app can find it by this phone's device id. Nothing is merged by name, and merging keeps the furthest.
+ // never lower a player's board numbers: a copy with less progress must not
+ // overwrite a higher row. The weekly pair only maxes within the same week;
+ // a different key means a new week and the new count replaces the old.
+ const H={apikey:SB.key,Authorization:'Bearer '+a.token};
+ const post=body=>fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
+ let wide=true,rows=null;
+ try{const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level,streak,week_levels,week_key&id=eq.'+encodeURIComponent(a.uid),{headers:H});
+  if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}catch(e){wide=false}
+ if(!wide){ // second line of defense: if the widened read failed (a table
+  // without the new columns 400s it), fall back to the exact pre-boards
+  // calls so the level still lands and the submit never spins.
+  const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level&id=eq.'+encodeURIComponent(a.uid),{headers:H});
+  if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}
+ const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
+ // last resort (Dec 29 late fix): if every direct write is refused — the
+ // live table denies insert/update to signed-in players (42501), so the
+ // direct fallback cannot land until that grant is added in the dashboard
+ // — land the level through the board function with the exact payload it
+ // accepts today. The submit then succeeds instead of throwing into the
+ // 30s retry loop, and the moment the grant exists the direct write above
+ // goes first again and carries streak + the weekly pair with it.
+ const legacy=async()=>{const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_name:name,p_level:lvl})});
+  if(!rr.ok)throw new Error('submit '+rr.status);const v=await rr.json();return Math.max(lvl,Math.floor(+v||0))};
+ if(wide){const row=(rows&&rows[0])||{};
+  const stk=Math.max(streak,Math.floor(+row.streak||0));
+  const wkl=row.week_key===wkKey?Math.max(wkLevels,Math.floor(+row.week_levels||0)):wkLevels;
+  const r=await post({id:a.uid,name,level:lvl,streak:stk,week_levels:wkl,week_key:wkKey,updated_at:new Date().toISOString()});
+  if(r.ok)return lvl;
+  const r2=await post({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()});
+  if(r2.ok)return lvl;return legacy()}
+ const r=await post({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()});
+ if(r.ok)return lvl;return legacy()}
 let pcT=0,pcBusy=false;
 async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDeviceId();if(!id||typeof id!=='string'||id.length<4||!crypto.subtle)return null;
  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('parkle2-device:'+id));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
@@ -153,92 +247,150 @@ function fmtCode(c){return c?c.slice(0,4)+'-'+c.slice(4):''}
 async function playerCloudFind(code){const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{8}$/.test(c))return{bad:1};
  const rows=await sbRpc('parkle2_cloud_get',{p_code:c});const r=rows&&rows[0];if(!r)return{none:1};let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:{none:1}}
 async function playerCloudByDevice(){const d=await devHash();if(!d)return null;const rows=await sbRpc('parkle2_cloud_device',{p_device:d});const r=rows&&rows[0];if(!r)return null;let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:null}
-// combine found progress with this copy: keeps the furthest level, most coins and everything owned in either, and this
-// copy takes the found player's key so both copies share one board row from now on
 function adoptFound(f){const keepName=save.lbName;save=mergeSave(save,f.save);if(/^[0-9a-f]{32}$/.test(f.pid))save.pid=f.pid;if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;persist();try{submitLeader(true)}catch(e){}}
-async function sbList(){const r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status);
- // safety net: each name shows once, at its highest level (rows come sorted, so the first of a name is its best)
+async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok){r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status)}
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
-// anonymous difficulty analytics: level/event/booster/version only, no name, no device id, no account id.
-// Events queue in the save and flush when public.parkle2_analytics exists (see README for the one-time table + policies).
+// Analytics (Dec 29, 2026): every event carries the player id (pid);
+// booster, economy and session events also carry the board name (pname).
+// Difficulty events carry no name. J's calls, Dec 29, 10:08-10:19 PM.
+
 let anaBusy=false,anaNextTry=0,anaBackoff=0;
-// Batched, aggregate-only flushing: raw events coalesce into one row per level/event/booster/version.
-// Flush triggers: level end (win/dead end) and once per session start. Minimum 5 minutes between
-// attempts, exponential backoff on failure (5m, 10m, 20m, ... capped 6h), max 50 rows per request,
-// queue capped at 500 raw events. No per-tap or per-booster network calls.
-function anaAggregateQueue(q){const m={};for(const e of q){const k=[e.level,e.event,e.booster||'',e.version].join('|');
- const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,moves:0,sec:0,count:0};
- r.moves+=e.moves||0;r.sec+=e.sec||0;r.count++}return Object.values(m)}
+// Batched flushing: raw events coalesce into one row per
+// level/event/booster/version/pid; moves, sec and amount are summed
+// (session rows keep the LAST amount: it is an end-of-sitting balance,
+// not a flow). Flush triggers: level end (win/dead end), a session close,
+// and once per session start. Minimum 5 minutes between attempts,
+// exponential backoff on failure (5m, 10m, 20m, ... capped 6h), max 50
+// rows per request, queue capped at 500 raw events.
+function anaKeyOf(e){return[e.event==='session'?0:e.level,e.event,e.booster||'',e.version,e.pid||''].join('|')}
+function anaAggregateQueue(q){const m={};for(const e of q){const k=anaKeyOf(e);
+ const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,pid:e.pid||null,pname:e.pname||null,moves:0,sec:0,amount:0,count:0};
+ if(e.event==='session'&&r.count)r.level+=e.level||0; // session rows fold per player+day: level sums the sittings' wins
+ r.moves+=e.moves||0;r.sec+=e.sec||0;if(e.event==='session'){if(e.amount!==undefined&&e.amount!==null)r.amount=e.amount}else r.amount+=e.amount||0;if(!r.pname&&e.pname)r.pname=e.pname;r.count++}return Object.values(m)}
 async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()<anaNextTry)return;anaBusy=true;
  try{const rows=anaAggregateQueue(save.anaQ).slice(0,50);
-  const sentKeys=new Set(rows.map(r=>[r.level,r.event,r.booster||'',r.version].join('|')));
+  const sentKeys=new Set(rows.map(r=>anaKeyOf(r)));
   const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
-  if(r.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has([e.level,e.event,e.booster||'',e.version].join('|')));persistLocal();
+  if(r.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has(anaKeyOf(e)));persistLocal();
    anaBackoff=0;anaNextTry=Date.now()+5*60*1000}
   else{anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}}
  catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
  finally{anaBusy=false}}
-async function anaAggregate(){if(!SB)return null;try{const r=await fetch(SB.url+'/rest/v1/parkle2_analytics?select=level,event,booster,moves,sec,count&limit=10000',{headers:{apikey:SB.key}});
- if(!r.ok)return null;const rows=await r.json(),lv={};let total=0;for(const x of rows){const c=x.count||1;total+=c;const L=lv[x.level]=lv[x.level]||{starts:0,wins:0,dead:0,restarts:0,boosters:0};
-  if(x.event==='start')L.starts+=c;else if(x.event==='win')L.wins+=c;else if(x.event==='dead_end')L.dead+=c;else if(x.event==='restart')L.restarts+=c;else if(x.event==='booster')L.boosters+=c}
- return{rows:total,lv}}catch(e){return null}}
+async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
+ // Owner gate (Dec 29, 2026): direct reads of parkle2_analytics are
+ // closed to the public key, so the data page reads through the
+ // parkle2_ana_read RPC, which answers only when this device's pid is
+ // on the server-side owner list. A refusal (404 missing / 401 / 403)
+ // is not a fetch failure: it means this device is not on the list,
+ // and the page shows the locked note instead of empty charts.
+ const a=await sbAuth();
+ for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_limit:1000,p_offset:off})});
+  if(!r.ok){if(r.status===404||r.status===401||r.status===403)return{locked:1};return null}
+  const pg=await r.json();for(const x of pg)rows.push(x);if(pg.length<1000)break;off+=1000}
+ const lv={},earn={},spend={},earnN={},spendN={},ecoDays={},pl={},tr={},sd={},sp={},bn={offers:0,offerAmt:0,claims:0,granted:0,tapMs:0,pos:0,byMult:{}},
+  spin={n:0,amt:0,jack:0,seg:{},pow:{},ord:{}},rel={offers:0,takes:{}},shop={open:0,views:{}};
+ let total=0,pidNames={};
+ for(const x of rows){const c=x.count||1;total+=c;if(x.pid&&x.pname)pidNames[x.pid]=x.pname}
+ for(const x of rows){const c=x.count||1,amt=x.amount||0,L=lv[x.level]=lv[x.level]||{starts:0,wins:0,dead:0,restarts:0,boosters:0,clean:0,boostWins:0,fc:0,reliefOff:0,reliefTake:0,rescues:0,unlocks:0,restartMoves:0,winMoves:0,winSec:0};
+  if(x.event==='start')L.starts+=c;else if(x.event==='win'){L.wins+=c;L.winMoves+=x.moves||0;L.winSec+=x.sec||0;if(x.booster)L.boostWins+=c;else L.clean+=c}
+  else if(x.event==='dead_end')L.dead+=c;else if(x.event==='restart'){L.restarts+=c;L.restartMoves+=x.moves||0}
+  else if(x.event==='booster')L.boosters+=c;else if(x.event==='first_clear')L.fc+=c;
+  else if(x.event==='relief_offer'){L.reliefOff+=c;rel.offers+=c}else if(x.event==='relief_take'){L.reliefTake+=c;rel.takes[x.booster||'?']=(rel.takes[x.booster||'?']||0)+c}
+  else if(x.event==='rescue')L.rescues+=c;else if(x.event==='unlock')L.unlocks+=c;
+  else if(x.event==='shop_open')shop.open+=c;else if(x.event==='shop_view')shop.views[x.booster||'?']=(shop.views[x.booster||'?']||0)+c;
+  else if(x.event==='coin_earn'){earn[x.booster||'?']=(earn[x.booster||'?']||0)+amt;earnN[x.booster||'?']=(earnN[x.booster||'?']||0)+c;const D=ecoDays[String(x.created_at||'').slice(0,10)]=ecoDays[String(x.created_at||'').slice(0,10)]||{earn:0,spend:0};D.earn+=amt}
+  else if(x.event==='coin_spend'){spend[x.booster||'?']=(spend[x.booster||'?']||0)+amt;spendN[x.booster||'?']=(spendN[x.booster||'?']||0)+c;const D=ecoDays[String(x.created_at||'').slice(0,10)]=ecoDays[String(x.created_at||'').slice(0,10)]||{earn:0,spend:0};D.spend+=amt}
+  else if(x.event==='bonus_offer'){bn.offers+=c;bn.offerAmt+=amt}
+  else if(x.event==='bonus_claim'){bn.claims+=c;bn.granted+=amt;bn.tapMs+=x.sec||0;bn.pos+=x.moves||0;bn.byMult[x.booster||'?']=(bn.byMult[x.booster||'?']||0)+c}
+  else if(x.event==='spin'&&x.booster){const m=/^s(\d+):seg(\d+)$/.exec(x.booster);spin.n+=c;spin.amt+=amt;
+   if(m){const sg=+m[2];spin.seg[sg]=(spin.seg[sg]||0)+c;if(sg===0)spin.jack+=c;spin.ord[m[1]]=(spin.ord[m[1]]||0)+c;
+    const pw=Math.round((x.moves||0)/c),bk=pw>=100?'100':pw>=80?'80-99':pw>=60?'60-79':'<60',b=spin.pow[bk]=spin.pow[bk]||{n:0,j:0};b.n+=c;if(sg===0)b.j+=c}}
+  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',days:{},sessN:0,sessSec:0};
+   if(x.pname)P.name=x.pname;else if(!P.name&&pidNames[x.pid])P.name=pidNames[x.pid];
+   if(x.event==='booster')P.boost+=c;
+   else if(x.event==='coin_spend'){P.spend+=amt;P.spendBy[x.booster||'?']=(P.spendBy[x.booster||'?']||0)+amt}
+   else if(x.event==='coin_earn'){P.earn+=amt;P.earnBy[x.booster||'?']=(P.earnBy[x.booster||'?']||0)+amt}
+   if(x.event==='session'){const D=sd[x.booster||'']=sd[x.booster||'']||{n:0,sec:0,starts:0,wins:0};D.n+=c;D.sec+=x.sec||0;D.starts+=x.moves||0;D.wins+=x.level||0;
+    P.days[x.booster||'']=1;P.sessN+=c;P.sessSec+=x.sec||0;
+    if(String(x.created_at||'')>=String(P.balAt||'')){P.bal=amt;P.balAt=x.created_at||''}}
+   if(x.event==='start'||x.event==='win'||x.event==='dead_end'||x.event==='restart'){const T=tr[x.pid]=tr[x.pid]||{pid:x.pid,last:0,starts:0,wins:0,dead:0};
+    if(x.level>T.last)T.last=x.level;if(x.event==='start')T.starts+=c;else if(x.event==='win')T.wins+=c;else if(x.event==='dead_end')T.dead+=c}}}
+ const quit={};for(const id in tr)quit[tr[id].last]=(quit[tr[id].last]||0)+1;
+ return{rows:total,lv,earn,spend,earnN,spendN,ecoDays,players:Object.values(pl),trails:Object.values(tr),quit,sessDays:sd,spin,bonus:bn,relief:rel,shop}}catch(e){return null}}
 if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush()},1500);
 function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
 async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return}
  if((!DB||!USR)&&!SB)return;ldBusy=true;
- try{const lvl=myLevel();
-  if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.n===save.lbName)return;
-   const sent=await sbUpsert(save.lbName,lvl);save.lbSent={l:sent,n:save.lbName,sb:1};persistLocal()}
+ try{const lvl=myLevel(),stk=Math.max(0,Math.floor(+save.stkBest||0)),wk=wkNow();
+  // the skip-guard compares every submitted value, so a streak-only or
+  // weekly-only gain still reaches the board before the level moves
+  if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
+   const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
   else{const id=await USR.id();if(!id)return;
-   if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.n===save.lbName)return;
+   if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
    const cur=await DB.doc('leaders/'+id).get();const old=cur&&cur.exists&&cur.data()?Math.floor(+cur.data().level||0):0;const sent=Math.max(lvl,old);
-   await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,at:Date.now()});save.lbSent={l:sent,n:save.lbName};persistLocal()}
+   await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,streak:stk,week_levels:wk.n,week_key:wk.key,at:Date.now()});save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName};persistLocal()}
   clearTimeout(ldRetry);ldRetry=0;
  }catch(e){leaderRetry()}finally{ldBusy=false}}
-// self-heal: re-check the board row every minute while the game is open and visible
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
-let ldMode='levels';function leaderMenu(back){ldMode='levels';clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div><p class="pmsub ldme"></p><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div></div><div class="pmsecond"><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldendless" aria-label="Endless best">\u221E Endless</button></div></div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
-  a=>{if(a==='ldendless'){ldMode='endless';
-    document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldendless';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
-    const note=document.querySelector('.pmnote');if(note)note.textContent='Endless is coming soon';
-    const me=document.querySelector('.ldme');if(me)me.textContent='\u221E Endless \u00b7 Coming Soon';
-    const form=document.querySelector('.ldform');if(form)form.hidden=true;
-    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted"><span class="pmrank">\u221E</span><span class="pmname">Endless</span><span class="pmlv">Coming Soon</span></div>';return}
-   if(a==='ldlevels'){if(ldMode==='levels')return;ldMode='levels';
-    document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a==='ldlevels';t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
-    const note=document.querySelector('.pmnote');if(note)note.textContent='Highest level reached \u00b7 never resets';
-    const me=document.querySelector('.ldme');if(me)me.textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
-    const form=document.querySelector('.ldform');if(form)form.hidden=false;
-    const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders();return}
+// ===== Ranks panel: Levels board (with streak flames) + Week board =====
+// the old bottom tab row is gone. The Levels board sorts by level or by
+// best streak (tap the column headers); the Week board counts levels
+// beaten since Monday and resets every Monday.
+let ldMode='levels',ldSort='level';
+const STREAK_TIERS=[[1,'#ff8a1e'],[10,'#e83a2e'],[20,'#f5a623'],[30,'#ffd21f'],[40,'#2fbf4f'],[50,'#12b5a5'],[60,'#2f7de1'],[70,'#8b46c7'],[80,'#f06bb4'],[90,'#ffffff'],[100,'rainbow']];
+const FLAME_D='M12 2c-1 3.2-2.6 5-4.2 6.8C6.6 10 5 11.8 5 14.5A7 7 0 0 0 19 14.5c0-2.7-1.6-4.5-2.8-5.7C14.6 7 13 5.2 12 2z';
+const FLAME_DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ldgRB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e83a2e"/><stop offset=".2" stop-color="#ff8a1e"/><stop offset=".4" stop-color="#ffd21f"/><stop offset=".6" stop-color="#2fbf4f"/><stop offset=".8" stop-color="#2f7de1"/><stop offset="1" stop-color="#8b46c7"/></linearGradient></defs></svg>';
+function streakTier(s){let c='#c3cedb';for(const t of STREAK_TIERS){if(s>=t[0])c=t[1];else break}return c}
+function flameSvg(s,cls){const c=streakTier(s),fill=c==='rainbow'?'url(#ldgRB)':c,stroke=(c==='#ffffff'||c==='#c3cedb')?' stroke="#9fb0c3" stroke-width="1.4"':'';return '<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+FLAME_D+'" fill="'+fill+'"'+stroke+'/></svg>'}
+function streakChipHtml(s){s=Math.max(0,Math.floor(+s||0));return flameSvg(s,'ldfl')+'<span>'+(s?String(s):'\u2014')+'</span>'}
+function streakGuideHtml(){const items=STREAK_TIERS.map((t,i)=>{const lab=t[0]>=100?'100+':t[0]+'\u2013'+(STREAK_TIERS[i+1][0]-1);return '<span class="ldgitem">'+flameSvg(t[0],'ldgfl')+'<span>'+lab+'</span></span>'}).join('');
+ return '<div class="ldguide" id="ldGuide"><div class="ldglabel">Streak flame colors</div><div class="ldgitems">'+items+'</div></div>'}
+function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh);ldRefresh=0;const wasPlay=state==='play';if(wasPlay)state='paused';
+ modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F3C6}</span>Ranks</h2></div>${FLAME_DEFS}<p class="pmsub ldme"></p><div class="pmtabs"><button class="pmtab on" data-a="ldlevels" aria-current="true">\u2605 Levels</button><button class="pmtab" data-a="ldweek" aria-label="Levels this week">\u{1F4C5} Week</button></div><div class="pmbody"><p class="pmnote">Highest level reached \u00b7 never resets</p>${save.lbName?'':'<div class="ldform"><input id="ldName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="pmbtn green" data-a="ldsave">Save name</button></div>'}<div class="ldsortbar" id="ldSortBar"><span class="ldhsp"></span><span class="ldhf"></span><button class="ldsort on" data-a="ldsortlv">Level</button><button class="ldsort st" data-a="ldsortst">\u{1F525} Streak</button></div><div class="pmrows" id="ldList"><div class="pmrow muted">Loading players\u2026</div></div>${streakGuideHtml()}</div>${bbFoot('ldback','\u2039 Back','ldplay',back==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,
+  a=>{const setMode=(mode,sort)=>{ldMode=mode;if(sort)ldSort=sort;
+     document.querySelectorAll('.pmtab').forEach(t=>{const on=t.dataset.a===(mode==='week'?'ldweek':'ldlevels');t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current')});
+     document.querySelectorAll('.ldsort').forEach(b=>b.classList.toggle('on',(b.dataset.a==='ldsortst')===(ldSort==='streak')));
+     const note=document.querySelector('.pmnote');if(note)note.textContent=mode==='week'?'Levels beaten this week \u00b7 Resets Mon':ldSort==='streak'?'Longest streak in one sitting':'Highest level reached \u00b7 never resets';
+     const me=document.querySelector('.ldme');if(me)me.textContent=mode==='week'?weekLabel():'You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
+     const sb=$('ldSortBar');if(sb)sb.hidden=mode!=='levels';
+     const gd=$('ldGuide');if(gd)gd.hidden=mode!=='levels';
+     const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders()};
+   if(a==='ldweek'){if(ldMode!=='week')setMode('week');return}
+   if(a==='ldlevels'){if(ldMode!=='levels'||ldSort!=='level')setMode('levels','level');return}
+   if(a==='ldsortlv'||a==='ldsortst'){const s=a==='ldsortst'?'streak':'level';if(ldMode==='levels'&&ldSort!==s)setMode('levels',s);return}
    if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
    clearInterval(ldRefresh);ldRefresh=0;closeModal();
    if(a==='ldplay'){if(back==='title'||state==='title'){$('title').hidden=true;begin()}else state='play';return}
-   if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'pmc');
+   if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'pmc ranks');
  const nm=$('ldName');if(nm)nm.value=save.lbName||'';
  $('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
-async function loadLeaders(){if(ldMode==='endless')return;const list=$('ldList');if(!list)return;
- const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">You \u00b7 '+save.lbName.replace(/</g,'&lt;')+'</span><span class="pmlv">Lv '+myLevel()+'</span></div>':'';
+async function loadLeaders(){const list=$('ldList');if(!list)return;
+ const wk=wkNow();
+ const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">'+save.lbName.replace(/</g,'&lt;')+'</span>'+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>'},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
-  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),at:+v.at||0}}).sort((a,b)=>b.level-a.level||a.at-b.at).slice(0,50);
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
+  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,at:+v.at||0}})
+   .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML=ownRow+'<div class="pmrow muted">Nobody is on the board yet. Save your name to be first!</div>';return}
-  L_.innerHTML='';rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.id===me?'You \u00b7 '+r.name:r.name;const l=document.createElement('span');l.className='pmlv';l.textContent='Lv '+r.level;row.append(a,n,l);L_.appendChild(row)})}
+  L_.innerHTML=ldMode==='week'?'<div class="pmrow ldhead"><span class="pmrank"></span><span class="pmname">Player</span><span class="pmlv">This week</span></div>':'';
+  rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.name;const l=document.createElement('span');l.className='pmlv';
+   if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';row.append(a,n,l)}
+   else{l.textContent=String(r.level);const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);row.append(a,n,l,st)}
+   L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>'}}
-// players with no name get asked once a session, after their second win, only where the board works
 // ===== recovery first: stale version, crash, stuck =====
-// Players on an older build, or whose game crashed or wedged, get restarted
 // into the newest build with progress intact. Progress is persisted before
 // every restart, restarts are loop-guarded, and offline play is never
-// interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
 const BUILD='@BUILDCODE@';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
-let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
+let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -305,10 +457,6 @@ function checkUpdate(reason){
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
  fetch(url,{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.build)return;
-  // Built-in app copy (file:): a successful version fetch proves the web copy is reachable, so
-  // escape to it at a safe point even when builds match. Staying on file: is how an old home
-  // screen (instructions card, stale Play label) used to stick forever. Progress is persisted
-  // first and merged on the web side via the native mirror/import, never replaced.
   if(location.protocol==='file:'){if(!updateSafePoint())return;
    try{const g=+sessionStorage.getItem('parkle2.fileEscape')||0;if(Date.now()-g<10*60*1000)return;sessionStorage.setItem('parkle2.fileEscape',String(Date.now()))}catch(e){}
    try{persist()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
@@ -321,7 +469,6 @@ function checkUpdate(reason){
   forceUpdate(j.build,d==='blocked');
  }).catch(()=>{})} // fetch failed (offline/server): keep playing, no restart
 function askUpdate(){checkUpdate('win')}
-// Every open: check immediately, retry early (flaky first fetch / CDN lag),
 // then every minute. Also on return to the tab/app and when back online.
 checkUpdate('open');setTimeout(()=>checkUpdate('open'),2500);setTimeout(()=>checkUpdate('open'),10000);
 setInterval(()=>checkUpdate('tick'),60*1000);
@@ -329,7 +476,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshPl
 addEventListener('pageshow',()=>{refreshPlayLabel();checkUpdate('open')});
 addEventListener('focus',()=>{refreshPlayLabel();checkUpdate('return')});
 addEventListener('online',()=>checkUpdate('return'));
-// crash during play: first crash offers a restart, a repeat crash on the same
 // level/build restarts automatically once (loop-guarded), then manual only
 window.__p2recover=function(){
  recBump('crashes');
@@ -339,7 +485,6 @@ window.__p2recover=function(){
   setTimeout(()=>hardRestart('crash'),600);return}
  recoverOverlay('Parkle hit a snag','Something crashed, but your progress is saved. Restarting usually fixes it.',
   [['Restart game',()=>hardRestart('crash')],['Keep playing',null]])};
-// last open never finished loading on this same build: offer cache-clear restart
 (function bootCheck(){
  const prev=window.__p2prevBoot;
  if(window.__p2recovered){try{persist()}catch(e){}
@@ -349,7 +494,6 @@ window.__p2recover=function(){
  setTimeout(()=>recoverOverlay('Parkle didn\'t finish loading','Last time Parkle stopped while loading. Your progress is saved. Clearing the stale copy and restarting usually fixes it.',
   [['Clear cache and restart',()=>hardRestart('boot')],['Continue anyway',null]]),800);
 })();
-// stuck watchdog: frozen frame loop or an invalid board state while playing
 let stuckShownFor=0;
 setInterval(()=>{
  try{
@@ -373,11 +517,6 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();$('title').hidden=false});return true}
 
 // ===== what's new (Sunny Cards) =====
-// FUTURE UPDATES (Claude or Muse): add ONE entry at the top of NOTES. No HTML/CSS needed.
-// Keep only the last 5 entries here; move older ones to WHATS-NEW-ARCHIVE.md in the repo root.
-// {version:'2.5',date:'Dec 19',category:'layout',title:'Short title',body:['One change','Another']}
-// category picks icon+color from NEWS_CATS; unknown categories safely fall back to sparkles/orange.
-// icon is optional and overrides the category icon. Long titles/body text wrap automatically.
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
  {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
@@ -411,6 +550,5 @@ function whatsNew(back){const wasPlay=state==='play';if(wasPlay)state='paused';s
   if(items.length===1){const p=document.createElement('p');p.textContent=items[0];text.appendChild(p)}
   else{const ul=document.createElement('ul');for(const item of items){const li=document.createElement('li');li.textContent=item;ul.appendChild(li)}text.appendChild(ul)}
   row.appendChild(text);card.appendChild(row);box.appendChild(card)})}
-// Updates are silent: What's new is tap-to-open only (Menu, Settings; home gear dot is the cue).
-// It must never auto-open on load, update, or return; the NEW badge is the only cue.
 updateNewsBadge();
+sessBoot(); // last: see the TDZ note at the session block above
