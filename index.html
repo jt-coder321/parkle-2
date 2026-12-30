@@ -255,8 +255,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .reward{display:flex;align-items:center;justify-content:center;gap:8px;font:700 26px var(--display);margin:6px 0 16px}
 @media (prefers-reduced-motion:reduce){.card,#banner{animation:none}#toast{transition:none}}
 
-#hard{display:inline-flex;align-items:center;height:30px;padding:0 8px;border-radius:9px;background:linear-gradient(#ff6b5a,#e0322a);color:#fff;font:700 12px/18px var(--display);letter-spacing:1px;box-shadow:0 2px 0 #9a1c16}
-#hard[hidden]{display:none}
+#stk{display:grid;place-items:center;width:44px;height:44px;flex:none;pointer-events:none}
+#stk[hidden]{display:none}
+#stk svg{width:44px;height:44px;filter:drop-shadow(0 1px 1px rgba(11,16,48,.55)) drop-shadow(0 3px 4px rgba(11,16,48,.35))}
+#stk svg text{font-family:var(--display)}
 .rb.gift{position:relative;width:40px;height:40px;border-radius:13px;background:linear-gradient(#ffb347,#ff8a1f 55%,#e86d00);box-shadow:0 4px 0 #b55300,0 6px 8px rgba(20,30,60,.25)}
 .rb.gift svg{width:24px;height:24px}
 .rb.gift .dot{position:absolute;top:-5px;right:-5px;width:14px;height:14px;border-radius:50%;background:#ff3b4f;border:2px solid #fff}
@@ -811,8 +813,6 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 #hud #btnPause:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 1px 0 #0b1030}
 #hud #btnPause svg{width:20px;height:20px}
 #hud #btnPause .dot{border:0;top:-2px;right:-2px}
-#hard{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:linear-gradient(#26336b,#141c42 60%);font-size:19px;line-height:1;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.35)}
-#hard[hidden]{display:none}
 #hud .hchip{border:0;background:linear-gradient(#26336b,#141c42 60%);color:#fff;font:800 13px/1 var(--display);padding:0 11px;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 3px 0 #0b1030,0 5px 10px rgba(11,16,48,.3)}
 #hud .hchip:after{content:none}
 #hud.endless .chiprow{max-width:min(264px,70vw)}
@@ -1160,7 +1160,7 @@ button.pmrow:active{transform:translateY(2px)}
  <div id="hud">
   <span class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
   <button class="rb" id="btnPause" data-mb="pause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg><i class="dot" hidden></i></button>
-  <div class="mid"><div id="lvl">1</div></div><span id="hard" hidden aria-label="Hard level">🔥</span><div class="chiprow"><span class="hchip" id="wave" role="status" hidden></span><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
+  <div class="mid"><div id="lvl">1</div></div><span id="stk" hidden role="status" aria-label="Streak"></span><div class="chiprow"><span class="hchip" id="wave" role="status" hidden></span><button type="button" class="hchip" id="obj" hidden></button><button type="button" class="hchip" id="req" hidden></button><button type="button" class="hchip" id="mast" hidden></button><button type="button" id="reliefBtn" hidden>Help 🛟</button></div>
   
  </div>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -1199,7 +1199,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='8c1bd2';window.__p2build=__P2_BUILD;
+const __P2_BUILD='f0525a';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1528,7 +1528,7 @@ try{window.addEventListener('storage',e=>{
 })}catch(e){}
 
 // ===== difficulty analytics (local only, aggregate counts, no personal data) =====
-// save.ana = {lv:{<level>:{starts,wins,fails,dead,restarts,rescues,unlocks,moves,winMoves,sec,winSec,winClean,winBoost,boost:{lift..},boostWin:{lift..}}}}
+
 // Fields only added under parkle2; mergeSave keeps the larger count from either copy, so nothing is lost.
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
 function anaQueue(level,event,booster,moves,sec){if(typeof END!=='undefined'&&END.on)return;try{save.anaQ.push({level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)});if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
@@ -1682,7 +1682,7 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function tone(type,freq,t,a,peak,dec,cut,dest){const o=AC.createOscillator();o.type=type;o.frequency.value=freq;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;const g=AC.createGain();env(g,t,a,peak,dec);o.connect(f);f.connect(g);g.connect(dest||musicG);o.start(t);o.stop(t+a+dec+0.05)}
 // ---------- destination music: 30 sunny place themes (pluck melody, bass, shaker), the whole playlist ----------
-// Each track: bpm, root, scale, chord loop, melody timbre, density, bass style, percussion, optional pad/arp/harmony/ambience.
+
 const DSCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],pent:[0,2,4,7,9],minpent:[0,3,5,7,10],lydian:[0,2,4,6,7,9,11],hijaz:[0,1,4,5,7,8,10]};
 const DPROG={pop:[[0,[0,4,7]],[7,[0,4,7]],[9,[0,3,7]],[5,[0,4,7]]],pop2:[[0,[0,4,7]],[9,[0,3,7]],[5,[0,4,7]],[7,[0,4,7]]],
  dream:[[0,[0,4,7,11]],[9,[0,3,7,10]],[5,[0,4,7,11]],[7,[0,5,7]]],minor:[[0,[0,3,7]],[8,[0,4,7]],[3,[0,4,7]],[10,[0,4,7]]],
@@ -1906,7 +1906,7 @@ forkInit();
 // ===== level generator (original layouts on a half-cell grid, seeded per level) =====
 const SUB=2,LIMO=10;
 // difficulty rhythm, from Parkle 1: each block of 10 levels goes easy, easy, medium, medium, HARD, medium, medium,
-// a breather, HARD, then a SUPER HARD finale on every 10th. Levels 1-10 keep their hand-made teaching order, and a level
+
 // that introduces something new is always easy.
 const RHY=['x','e','e','m','m','h','m','m','e','h'];
 function tierOf(n){const a=arcFor(n);if(a)return a.tier;const h=HAND[n]?handOf(n):null;if(h&&(n<=10||h.tier==='e'))return h.tier;return RHY[n%10]}
@@ -2225,16 +2225,16 @@ function feats(n){const h=handOf(n),Z={gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,sp
   limo:r()<.35?1:0,
   split:!hard&&r()<.25,lock}}
 // how many vehicles a level aims for: it grows slowly with the level number, and harder levels get clearly more
-// hard and super hard levels start with one spot fewer (3 instead of 4); the 4th can be opened with coins or the Spot booster
+
 // open spots: from level 40 each level gets only what it needs, so one wasted spot can cost the level
-// open spots (his call, Dec 19: fewer spots is not a fun way to make levels hard): hard and super hard 3, everything else 4
+
 const openSpots=l=>4; // Dec 20: open spots are never the difficulty lever; Dec 26: the 501+ Hard/Super drop to 3 is removed, 4 at every level
 function busTarget(n,tier){const base=Math.min(24,15+n)+Math.min(6,Math.floor(n/100));return Math.round(base+(tier==='e'?-4:tier==='h'?6:tier==='x'?10:0))}
 // difficulty keeps rising from level 50: a small step every 2 levels, up to full strength at level 400
 const esc=n=>n<50?0:Math.min(1,Math.floor((n-50)/2)/175);
 const NOP2=new Set([362,392]); // these levels keep their older layout: the phase 2 changes left them unwinnable
-function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=500&&(tier==='e'||tier==='m')&&!NOP2.has(n); // eU: easy levels after the teaching levels get more to think about; P2 (Dec 20, his win-rate targets): easy and medium 11-100 need real choices
- const Q3=n>200&&n<=300,Q4=n>300&&n<=500,P1=(n>10&&n<=100)||Q3||Q4,P3=n>100&&n<=200,P5=n>500, // Dec 26: past-500 levels rejoin the 301-500 progression for board growth (grow) and minimum vehicles (minBus) below; cols/rows stay capped at 36x42
+function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),tilt=isTilt(n),g=esc(n),eU=tier==='e'&&n>10,P2=n>10&&n<=500&&(tier==='e'||tier==='m')&&!NOP2.has(n); 
+ const Q3=n>200&&n<=300,Q4=n>300&&n<=500,P1=(n>10&&n<=100)||Q3||Q4,P3=n>100&&n<=200,P5=n>500, 
  nc=Math.min(8,(arc?arc.nc:Math.min(8,h?h.nc:9+(hard?1:0)))+Math.round(g*3)+(eU?1:0)+(P2&&tier==='m'?1:0)+(P1?(tier==='m'?2:tier==='h'||tier==='x'?3:1):P3?(tier==='e'?2:3):0)+(tier==='h'&&n>300&&n<=500?1:0)); // never more than 8 colors in a level, so the middle stays easy to read
  const K=4; // rider plan uses the real open-spot count; Dec 26: 501+ used to drop to 3, aligned with the 1-500 rule
  const dens=Math.min(.95,(P1?-.03:P3?.04:0)+(arc?arc.dens:.72+Math.min(.12,n*.015)+(tier==='e'?-.06:tier==='h'?.05:tier==='x'?.1:0))+g*.06+(eU?.06:0)+(P2?.05:0)+(P2&&n>100?.04:0)+(tier==='h'&&n>300&&n<=500?.05:0));
@@ -2247,11 +2247,11 @@ function params(n){const arc=arcFor(n),hard=HARD(n),h=handOf(n),tier=tierOf(n),t
   rmin:P1||P3?1:2,rmax:P1||P3?1:tier==='x'?3:n<=6?6:4,
   minBlocked:Math.min(.9,minB),minBus:(arc?arc.minBus:n<=1?10:n<=2?12:busTarget(n,tier))+more*4+((P1||P5)?(tier==='e'?2:tier==='m'?6:tier==='h'?10:tier==='x'?12:0):P3?0:0)+Math.round(g*(tilt||tier==='x'?4:12)),
   nf:n<=2?1:2,shape:tilt?{k:'blob'}:shapeFor(n),tilt,style:tilt?styleFor(n):null,beach:arc?arc.beach:isBeach(n),nl:P1||P3?1:(arc?arc.beach:isBeach(n))?6:4,arc};
- // Level 435 fix (Dec 22): it broke the drawn-up rules both ways - 55 cars on a 33x40 board shrank cars to pitch 7.14 (not the consistent size) and random tapping won 0%, far under the Hard 15-30% range. Reshaped to 26 rows so cars draw at the normal pitch, 7 colors, belt 6 (in feats), rider plan SALTP6 435:1. Measured: 41 cars, 688 riders, 22.5% random-tap wins (400 trials), solver-winnable, 4 spots.
+ 
  if(n===435){R.rows=26;R.minBus=42;R.nc=7}return R;
 }
 const VW=3,isBus=b=>b.len>5;
-// tilted vehicles in open layouts: a free center (cx,cy) and heading in half-cells; TB is the vehicle list the checks read
+
 let TB=[];
 // scrambled boards wherever the level's extras allow them (garages, belts, barriers and the like need the tidy grid)
 const GRIDONLY=['gar','belt','turn','bar','split','paint','tan','lt','heavy'];
@@ -2332,7 +2332,7 @@ function canGo(b,occ,cols,rows){if(b.belt)return beltCol(occ,cols,rows)>=0?0:-1;
 // a belt car can leave from any column whose whole height is clear, since the belt carries it past every column
 function beltCol(occ,cols,rows,x0){const ok=x=>{if(x<0||x>cols-VW)return false;for(let y=0;y<rows;y++)for(let j=0;j<VW;j++)if(occ[y*cols+x+j]>=0)return false;return true};
  if(x0!==undefined)return ok(x0)?x0:-1;for(let x=0;x<=cols-VW;x++)if(ok(x))return x;return-1}
-// play the lot out greedily under the strictest reading (garage lanes stay closed until the garage is empty): what can leave, in what order
+
 function drain(P,bs,gars,bars,split,strict,opt){
  const{cols,rows}=P,o=new Array(cols*rows).fill(-1),at=(x,y)=>y*cols+x;
  gars.forEach(g=>{g.box.forEach(([x,y])=>o[at(x,y)]=10000+g.id);if(strict)g.lane.forEach(([x,y])=>o[at(x,y)]=30000+g.id)});
@@ -2545,10 +2545,10 @@ function genLevel(n){if(!LVCACHE.has(n)){const it=preGen&&preGen.n===n?preGen.it
 function pregen(n){if(n<1||n>9999||LVCACHE.has(n)||(preGen&&preGen.n===n))return;preGen={n,it:genSteps(n)}}
 // run the background build for a few milliseconds of this frame, then hand the shared vehicle list back to the game
 function pregenTick(ms){if(!preGen)return;const saved=TB,t0=performance.now();try{while(performance.now()-t0<ms){const x=preGen.it.next();if(x.done){keepLv(preGen.n,x.value);preGen=null;break}}}catch(e){preGen=null}finally{TB=saved}}
-// can every vehicle on this board get out in some order? (a board where two vehicles block each other for good is thrown away)
+
 function drainOK(P,g){const saved=TB;TB=g.buses;try{const D=drain(P,g.buses,g.gars,g.bars,g.split,false);for(let prog=true;prog;){prog=false;for(const id of[...D.on]){const b=g.buses[id];if(canGo(D.eff(b),D.o,P.cols,P.rows)>=0){D.go(b);prog=true}}}return D.gone.length===g.buses.length}finally{TB=saved}}
 // levels whose first rider plan left fewer than 2 ways to win (found by tests/checkall.js): they use another plan
-// levels whose first pick of layout left only one vehicle free at the start: these need at least 3 free, so there is a real choice
+
 const OPEN3=new Set([96,193,287,336,453,512,515,532,588,647,773,830,837,863,932,940,980]);
 // Dec 22 (his call): consistent car size on every map. If a board's occupied
 // rectangle is too tall/wide for full-size cars at pitch >= 10.5 on a phone,
@@ -2680,12 +2680,12 @@ function fitCars(P,F,best){
  Object.assign(best,chosen.W);TB=best.buses;
  return chosen.pruned;
 }
-const LSALT={313:1,458:1,354:1,381:1,382:1,388:1,406:1,421:1,489:1,118:2,178:1,188:1,180:1,252:1,250:2,260:3,208:2,212:2,248:2,268:2,270:1,297:2,368:2,125:2,440:1,480:1,580:1,630:1,950:2,159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2,610:5,725:17,740:23,845:19,847:22}; // a different set of layouts to pick from, for levels that need one (313/458: full-size cars drove over neighbours on the base layout)
-Object.assign(LSALT,{503:16,504:7,505:4,506:23,507:20,508:15,509:4,510:4,511:12,512:22,513:13,514:6,515:8,516:6,517:1,518:4,519:16,520:1,521:3,522:0,523:13,524:6,525:0,527:4,528:6,529:6,530:13,532:9,534:8,535:2,536:9,537:14,538:11,539:7,540:4,541:6,543:4,544:1,545:4,546:2,547:4,548:2,549:9,550:2,551:4,552:9,553:10,555:0,556:1,557:3,559:9,560:1,561:10,562:6,563:0,564:5,565:4,566:0,567:11,568:10,569:4,570:6,572:8,573:13,574:6,575:3,576:1,577:1,578:4,579:1,581:7,583:1,584:0,586:4,587:0,588:6,589:6,590:3,591:2,592:4,593:9,594:6,595:5,596:2,597:8,598:5,599:6,601:8,602:3,603:6,604:1,606:3,607:7,608:5,609:2,611:1,612:8,613:3,614:1,615:5,616:15,618:8,620:4,622:11,624:8,626:8,627:2,628:4,629:2,630:7,631:0,632:10,633:5,634:5,635:2,636:0,637:1,638:10,640:1,641:8,642:2,643:2,644:10,645:1,648:12,649:0,650:4,651:5,652:7,653:0,655:6,656:4,658:2,660:5,661:1,663:2,666:5,667:2,668:2,669:3,671:4,672:11,673:13,675:6,676:1,677:4,678:11,679:5,681:4,683:3,684:1,685:8,686:1,688:6,689:1,690:2,691:6,692:2,693:6,694:8,695:8,696:0,698:8,700:2,701:8,702:8,703:10,704:7,705:7,706:0,707:12,708:5,709:2,710:6,711:5,712:5,713:7,714:0,715:9,716:4,717:1,718:3,719:7,720:0,721:7,722:5,723:1,724:3,725:3,726:0,727:1,728:5,729:15,730:1,732:5,733:5,735:10,737:7,739:4,741:5,742:2,743:15,744:5,745:6,746:4,747:17,748:7,749:1,750:13,751:14,752:5,753:7,755:13,756:11,757:9,758:1,759:0,760:5,762:2,763:7,764:7,765:2,766:2,768:4,769:9,770:8,771:0,773:2,774:5,775:9,776:8,777:5,778:6,779:9,780:3,783:4,784:11,785:6,786:8,787:5,788:5,789:10,790:8,791:0,792:1,793:5,794:10,795:4,796:7,797:1,798:4,799:4,800:2,801:0,802:5,803:10,804:5,805:0,806:4,807:10,808:6,813:2,814:8,815:0,818:3,819:3,820:1,821:8,823:2,824:1,825:7,826:2,827:8,828:2,829:5,830:0,831:8,833:10,834:7,835:5,836:6,837:9,838:3,839:10,840:2,841:1,842:0,843:3,846:5,848:6,849:8,850:6,851:13,852:11,853:4,854:1,855:18,856:0,857:3,858:8,860:13,861:2,862:10,863:8,864:13,866:4,867:0,868:0,870:5,871:2,872:4,873:9,874:5,875:2,876:2,877:3,878:9,880:8,881:14,882:1,883:2,884:6,885:0,887:0,888:1,890:2,891:5,892:1,894:8,895:5,897:1,898:0,899:1,900:7,901:6,902:2,903:1,904:7,905:2,906:0,907:8,909:8,910:0,911:1,912:12,915:17,916:5,917:3,918:1,919:11,920:3,921:5,922:2,923:6,924:2,925:1,926:6,927:5,928:6,929:2,930:3,931:3,932:8,933:0,934:8,935:11,936:15,937:13,938:7,939:2,940:5,941:3,943:8,945:1,946:6,947:7,948:0,950:9,951:0,952:0,953:0,955:6,956:10,957:0,959:6,960:1,962:3,963:13,964:5,965:5,966:9,967:6,968:8,969:6,970:5,971:0,972:5,973:7,974:2,975:2,977:5,978:5,979:2,980:3,981:8,982:9,983:2,984:4,985:3,986:0,987:4,988:1,989:4,990:5,991:3,992:9,993:9,994:1,995:6,996:3,998:12,1000:10}); // Dec 27 phase-2 tuning: absolute layout salts for levels 501-1000 (measured on build 378664; overrides the picks above for those levels, 0 = base layout)
+const LSALT={313:1,458:1,354:1,381:1,382:1,388:1,406:1,421:1,489:1,118:2,178:1,188:1,180:1,252:1,250:2,260:3,208:2,212:2,248:2,268:2,270:1,297:2,368:2,125:2,440:1,480:1,580:1,630:1,950:2,159:1,199:1,499:1,512:1,532:2,779:1,799:1,430:1,515:1,548:1,565:1,683:1,743:2,763:1,777:1,855:2,877:1,917:2,610:5,725:17,740:23,845:19,847:22}; 
+Object.assign(LSALT,{503:16,504:7,505:4,506:23,507:20,508:15,509:4,510:4,511:12,512:22,513:13,514:6,515:8,516:6,517:1,518:4,519:16,520:1,521:3,522:0,523:13,524:6,525:0,527:4,528:6,529:6,530:13,532:9,534:8,535:2,536:9,537:14,538:11,539:7,540:4,541:6,543:4,544:1,545:4,546:2,547:4,548:2,549:9,550:2,551:4,552:9,553:10,555:0,556:1,557:3,559:9,560:1,561:10,562:6,563:0,564:5,565:4,566:0,567:11,568:10,569:4,570:6,572:8,573:13,574:6,575:3,576:1,577:1,578:4,579:1,581:7,583:1,584:0,586:4,587:0,588:6,589:6,590:3,591:2,592:4,593:9,594:6,595:5,596:2,597:8,598:5,599:6,601:8,602:3,603:6,604:1,606:3,607:7,608:5,609:2,611:1,612:8,613:3,614:1,615:5,616:15,618:8,620:4,622:11,624:8,626:8,627:2,628:4,629:2,630:7,631:0,632:10,633:5,634:5,635:2,636:0,637:1,638:10,640:1,641:8,642:2,643:2,644:10,645:1,648:12,649:0,650:4,651:5,652:7,653:0,655:6,656:4,658:2,660:5,661:1,663:2,666:5,667:2,668:2,669:3,671:4,672:11,673:13,675:6,676:1,677:4,678:11,679:5,681:4,683:3,684:1,685:8,686:1,688:6,689:1,690:2,691:6,692:2,693:6,694:8,695:8,696:0,698:8,700:2,701:8,702:8,703:10,704:7,705:7,706:0,707:12,708:5,709:2,710:6,711:5,712:5,713:7,714:0,715:9,716:4,717:1,718:3,719:7,720:0,721:7,722:5,723:1,724:3,725:3,726:0,727:1,728:5,729:15,730:1,732:5,733:5,735:10,737:7,739:4,741:5,742:2,743:15,744:5,745:6,746:4,747:17,748:7,749:1,750:13,751:14,752:5,753:7,755:13,756:11,757:9,758:1,759:0,760:5,762:2,763:7,764:7,765:2,766:2,768:4,769:9,770:8,771:0,773:2,774:5,775:9,776:8,777:5,778:6,779:9,780:3,783:4,784:11,785:6,786:8,787:5,788:5,789:10,790:8,791:0,792:1,793:5,794:10,795:4,796:7,797:1,798:4,799:4,800:2,801:0,802:5,803:10,804:5,805:0,806:4,807:10,808:6,813:2,814:8,815:0,818:3,819:3,820:1,821:8,823:2,824:1,825:7,826:2,827:8,828:2,829:5,830:0,831:8,833:10,834:7,835:5,836:6,837:9,838:3,839:10,840:2,841:1,842:0,843:3,846:5,848:6,849:8,850:6,851:13,852:11,853:4,854:1,855:18,856:0,857:3,858:8,860:13,861:2,862:10,863:8,864:13,866:4,867:0,868:0,870:5,871:2,872:4,873:9,874:5,875:2,876:2,877:3,878:9,880:8,881:14,882:1,883:2,884:6,885:0,887:0,888:1,890:2,891:5,892:1,894:8,895:5,897:1,898:0,899:1,900:7,901:6,902:2,903:1,904:7,905:2,906:0,907:8,909:8,910:0,911:1,912:12,915:17,916:5,917:3,918:1,919:11,920:3,921:5,922:2,923:6,924:2,925:1,926:6,927:5,928:6,929:2,930:3,931:3,932:8,933:0,934:8,935:11,936:15,937:13,938:7,939:2,940:5,941:3,943:8,945:1,946:6,947:7,948:0,950:9,951:0,952:0,953:0,955:6,956:10,957:0,959:6,960:1,962:3,963:13,964:5,965:5,966:9,967:6,968:8,969:6,970:5,971:0,972:5,973:7,974:2,975:2,977:5,978:5,979:2,980:3,981:8,982:9,983:2,984:4,985:3,986:0,987:4,988:1,989:4,990:5,991:3,992:9,993:9,994:1,995:6,996:3,998:12,1000:10}); 
 const SALT40={40:8,45:7,46:4,47:8,49:8,50:3,55:3,59:2,60:7,63:9,65:4,68:9,70:4,73:1,75:7,82:2,83:8,85:3,87:3,88:3,90:8,93:7,95:2,98:1,100:1,102:9,105:2,108:9,115:3,117:2,120:1,122:9,125:7,130:4,135:4,137:2,138:7,140:7,142:1,145:9,147:9,148:4,150:3,153:1,155:4,157:3,160:3,163:1,165:2,167:1,170:8,173:1,175:1,177:1,178:6,180:7,182:5,185:1,187:1,190:4,195:9,197:4,198:7,200:4,202:2,203:9,205:2,208:9,220:6,225:4,227:1,228:1,230:8,235:5,237:2,238:2,242:8,245:3,250:2,252:4,255:8,257:1,260:5,262:4,263:2,268:4,270:9,273:2,275:6,277:7,278:2,280:5,282:6,283:2,288:6,290:5,292:5,293:6,295:2,300:7,302:8,308:7,310:6,313:4,315:2,317:5,320:1,322:1,327:2,328:8,330:4,333:1,335:6,338:2,340:1,345:3,347:1,350:7,355:1,357:6,358:7,360:1,362:7,365:2,367:1,368:1,370:9,375:5,377:2,378:2,380:4,382:3,385:4,387:1,388:1,390:9,395:8,397:1,398:7,400:3,402:5,405:3,408:6,410:7,415:6,417:1,418:5,420:9,422:7,425:2,427:1,428:2,430:1,435:7,437:2,438:5,440:4,442:9,447:1,448:2,450:4,455:5,457:1,458:4,460:3,465:8,467:2,468:3,470:7,473:1,475:1,477:7,478:5,480:9,482:1,485:2,488:5,490:4,493:3,495:7,497:8,498:8,500:5,502:7,505:6,508:6,510:6,517:4,518:6,522:9,525:8,527:8,528:6,530:1,533:7,535:3,537:6,538:7,540:3,542:1,545:5,548:8,550:5,553:5,555:1,557:1,558:8,560:4,568:1,573:2,575:1,577:1,578:2,580:7,582:3,585:5,588:8,590:2,593:1,595:4,597:2,598:3,600:3,602:1,607:1,608:7,610:9,612:1,613:4,615:9,617:6,618:5,620:1,622:1,623:4,625:7,628:8,630:3,635:6,637:4,638:6,642:4,645:1,647:3,648:1,650:2,653:1,655:2,658:6,660:9,662:5,663:4,665:2,668:3,670:2,673:1,675:9,677:4,678:4,680:2,682:1,685:1,690:2,695:7,697:6,698:4,700:5,702:9,703:9,705:2,708:2,715:8,717:5,718:9,720:7,722:1,725:1,728:1,735:2,738:5,740:1,742:2,745:2,747:3,748:8,750:7,753:1,755:4,758:2,760:2,762:3,763:1,767:1,770:3,773:6,775:3,777:3,780:6,785:1,787:5,788:6,790:2,795:9,797:1,798:4,800:2,802:2,803:1,807:4,808:2,810:6,813:1,815:8,817:6,818:3,820:2,827:1,832:1,833:6,837:6,838:5,840:7,847:6,850:1,852:6,853:3,855:1,857:8,858:7,860:2,862:6,865:2,868:2,870:3,873:9,875:1,877:1,880:1,882:2,885:5,887:7,890:9,893:9,895:4,897:2,898:1,905:7,910:7,913:3,915:1,917:1,918:7,920:1,922:8,925:2,928:5,930:4,937:2,938:6,940:4,942:5,945:5,947:5,950:3,955:7,957:4,958:8,960:1,962:9,965:2,967:6,970:6,973:8,977:3,978:4,980:7,982:8,985:1,990:6,995:2,997:1,998:1}; // levels 40+: the rider plan picked so that sending whatever color has the most riders showing does not win by itself
 // levels whose plan stopped being winnable once second-wave cars were added (found by tests/checkall.js FIX)
 const SALTW={105:1,168:23,225:3,285:1,295:1,325:1,402:7,408:1,420:1,425:1,442:1,445:4,605:1,615:4,642:1,742:1,765:4,899:2,935:1,982:1,56:1,839:1,869:2,865:1};
-/* Dec 20 phase 2: per-level picks for 11-100 that put random-tap wins inside his ranges (e 70-90, m 50-70, h 30-50, x 10-30); 0 = base layout */
+ 
 const SALTP2={11:6,12:0,13:3,15:7,16:8,17:7,18:0,19:0,20:3,21:3,22:5,23:0,24:3,25:1,26:4,27:7,28:8,29:1,30:3,31:1,32:1,33:8,34:5,35:0,36:8,37:5,38:6,39:5,40:0,41:4,42:0,43:1,44:5,45:0,47:1,48:0,49:3,50:3,52:8,53:7,54:2,55:4,56:4,57:0,58:0,59:3,60:1,61:2,62:5,63:8,64:2,65:6,66:6,67:1,68:1,69:0,70:0,71:0,72:8,73:8,74:0,75:2,76:3,77:1,78:3,79:2,80:1,81:0,82:8,83:6,84:9,85:3,86:5,87:0,88:2,89:0,90:7,91:7,92:8,93:0,94:0,95:0,96:2,97:3,98:7,99:2,100:7};
 const SALTP3={168:28,102:4,105:1,106:9,107:5,108:3,109:1,111:2,112:1,113:8,115:8,116:1,119:2,120:6,121:4,122:5,124:2,126:7,127:1,129:1,130:6,132:5,133:5,134:7,135:9,136:8,137:9,138:6,139:9,140:3,141:7,142:5,144:8,145:3,146:1,147:3,149:9,150:2,151:4,152:6,153:2,154:8,155:5,156:7,157:3,158:1,159:3,161:7,162:3,163:2,164:4,166:8,167:1,171:4,172:2,173:3,174:8,176:9,177:3,178:7,179:9,180:4,181:6,182:1,184:5,186:6,187:8,190:7,191:2,192:2,193:9,194:5,195:1,196:1,198:7,199:1,200:5}; // Dec 20 phase 2, levels 101-200: per-level picks (tests/research.js RANGES=1) so random tapping lands in his ranges
 const SALTP4={201:2,202:9,204:1,205:7,207:2,208:1,211:9,212:2,213:8,216:9,218:2,219:7,220:6,222:7,223:6,225:8,226:4,227:1,228:12,229:2,231:4,232:3,233:7,234:7,235:6,236:2,237:6,238:8,240:1,241:3,242:9,243:2,244:3,246:5,247:2,248:3,250:1,252:1,253:2,254:6,255:6,258:2,259:6,260:2,261:5,262:1,263:1,264:9,266:3,267:5,268:2,269:4,270:1,271:2,272:3,273:2,274:7,275:4,276:5,277:8,281:4,283:6,284:8,285:7,286:1,287:8,288:5,289:6,292:5,294:4,295:1,296:1,297:3,299:3,300:2}; // Dec 20 phase 2, levels 201-300 picks
@@ -2696,8 +2696,8 @@ const EASEPLAN={233:2,275:2,475:2,461:1,310:2,395:1,20:1, // 310/395: Split Car 
 32:2,44:8,49:2,57:1,59:3,78:1,80:1,83:1,90:1,95:2,98:2,105:4,110:5,130:5,138:4,140:5,142:2,157:6,158:5,160:5,165:2,185:2,190:3,198:4,200:3,210:1,213:2,218:2,225:2,230:3,237:3,240:3,242:2,245:2,247:6,253:2,255:5,257:6,258:6,270:7,280:5,284:2,285:2,290:2,293:5,295:2,298:2,305:2,315:2,317:6,320:8,325:4,327:2,328:2,330:5,333:6,345:7,350:3,351:3,358:3,360:8,364:2,365:3,377:1,378:2,380:2,390:5,392:2,397:2,400:5,410:2,420:1,430:3,437:6,440:2,445:3,450:6,458:7,459:2,460:2,462:2,472:5,477:6,478:3,480:7,481:6,485:5,498:7,500:2}; // Dec 22 beatability: under-5% levels get a gentler rider plan + bigger loop; strength 1 mild..4 strongest
 const SALTSC={70:1,150:10,167:4,170:46,175:14,282:4,310:28,335:27,345:34,385:34,395:79,445:6,490:19}; // Dec 22 Split Car: rider-plan salts for former belt levels under the 5% floor
 const SALTFIT={29:50,50:7,170:66,233:43,240:3,275:0,320:73,360:71,438:24,461:6,475:18,480:8}; // Dec 22 sizing: rider-plan salts lifting pruned-board levels over the 5% floor
-const SALTP7={600:21,625:12,665:3,685:2,782:13,837:14,542:20,580:22,585:15,617:33,619:27,865:5,999:15}; // Dec 26: 501+ structural pass — rider-plan salts for the levels the 501-1000 beatability audit found at 0% or under the 5% floor once the open-spot/K/growth fixes landed (picked by tests/beatability.js SEARCH, each solver-winnable and in or near its tier band). Dec 27 round 2: 542/580/585/617 (solver-unknown or NOWIN at the standard limit on the post-fix gate), 619 (NOWIN regression from the structural shift), 865 (0% on the post-fix gate), 999 (NOWIN on the post-fix gate) — same SEARCH method, verified at 1000 trials after the rebuild
-const SALTP8={503:0,504:0,505:2,506:5,507:0,508:10,509:0,510:6,511:8,512:0,513:15,514:0,515:14,516:0,517:4,518:6,519:1,520:0,521:3,522:1,523:3,524:0,525:0,527:6,528:6,529:1,530:1,532:1,534:4,535:16,536:0,537:6,538:9,539:3,540:3,541:0,543:1,544:1,545:5,546:0,547:0,548:6,549:6,550:1,551:0,552:9,553:2,555:12,556:16,557:1,559:1,560:4,561:0,562:4,563:6,564:3,565:1,566:6,567:0,568:12,569:0,570:0,572:9,573:16,574:0,575:10,576:0,577:1,578:5,579:1,581:4,583:0,584:7,586:11,587:13,588:13,589:11,590:2,591:0,592:0,593:1,594:0,595:5,596:0,597:2,598:8,599:0,601:11,602:1,603:4,604:0,606:0,607:1,608:4,609:0,611:0,612:1,613:3,614:0,615:4,616:0,618:3,620:1,622:1,624:6,626:5,627:4,628:8,629:14,630:3,631:15,632:11,633:11,634:0,635:16,636:6,637:4,638:2,640:0,641:0,642:2,643:10,644:0,645:1,648:3,649:7,650:2,651:14,652:2,653:2,655:14,656:0,658:7,660:9,661:0,663:9,666:5,667:0,668:4,669:0,671:0,672:0,673:1,675:9,676:0,677:4,678:3,679:0,681:3,683:8,684:0,685:2,686:0,688:0,689:16,690:2,691:0,692:1,693:6,694:13,695:7,696:1,698:4,700:1,701:9,702:9,703:9,704:4,705:2,706:14,707:1,708:15,709:1,710:9,711:13,712:0,713:1,714:8,715:8,716:0,717:5,718:9,719:6,720:3,721:15,722:1,723:2,724:0,725:15,726:9,727:3,728:8,729:0,730:3,732:0,733:0,735:2,737:0,739:0,741:0,742:1,743:4,744:6,745:2,746:3,747:1,748:8,749:1,750:7,751:0,752:0,753:1,755:2,756:10,757:0,758:2,759:2,760:5,762:3,763:5,764:9,765:13,766:0,768:2,769:2,770:3,771:5,773:4,774:0,775:14,776:0,777:3,778:0,779:0,780:6,783:7,784:5,785:1,786:0,787:5,788:5,789:0,790:2,791:11,792:2,793:10,794:0,795:9,796:0,797:1,798:4,799:0,800:2,801:63,802:7,803:1,804:0,805:7,806:2,807:4,808:4,813:1,814:8,815:6,818:3,819:4,820:2,821:0,823:7,824:12,825:5,826:0,827:1,828:3,829:16,830:69,831:0,833:3,834:0,835:0,836:0,837:4,838:5,839:1,840:7,841:0,842:9,843:0,846:0,848:0,849:0,850:5,851:0,852:6,853:2,854:0,855:4,856:6,857:8,858:2,860:2,861:4,862:6,863:0,864:0,866:0,867:12,868:7,870:1,871:0,872:7,873:9,874:0,875:6,876:11,877:5,878:7,880:1,881:0,882:2,883:6,884:3,885:11,887:1,888:9,890:9,891:0,892:14,894:0,895:4,897:2,898:7,899:2,900:0,901:7,902:0,903:5,904:0,905:4,906:15,907:0,909:0,910:2,911:0,912:0,915:12,916:0,917:1,918:2,919:4,920:6,921:0,922:11,923:5,924:3,925:2,926:0,927:0,928:5,929:16,930:8,931:0,932:5,933:1,934:0,935:8,936:0,937:2,938:7,939:7,940:6,941:1,943:11,945:5,946:6,947:7,948:14,950:4,951:15,952:1,953:1,955:7,956:0,957:3,959:12,960:1,962:9,963:4,964:0,965:2,966:1,967:6,968:0,969:0,970:6,971:10,972:12,973:8,974:0,975:12,977:3,978:9,979:4,980:9,981:0,982:1,983:12,984:3,985:1,986:15,987:0,988:8,989:2,990:7,991:0,992:7,993:0,994:1,995:2,996:9,998:1,1000:0}; // Dec 27 phase-2 tuning: absolute rider-plan salts for levels 501-1000 (measured on build 378664 with tests/beatability.js, every entry solver-winnable; spread last in SALT so these values, 0 included, are the ones that ship for 501+)
+const SALTP7={600:21,625:12,665:3,685:2,782:13,837:14,542:20,580:22,585:15,617:33,619:27,865:5,999:15}; 
+const SALTP8={503:0,504:0,505:2,506:5,507:0,508:10,509:0,510:6,511:8,512:0,513:15,514:0,515:14,516:0,517:4,518:6,519:1,520:0,521:3,522:1,523:3,524:0,525:0,527:6,528:6,529:1,530:1,532:1,534:4,535:16,536:0,537:6,538:9,539:3,540:3,541:0,543:1,544:1,545:5,546:0,547:0,548:6,549:6,550:1,551:0,552:9,553:2,555:12,556:16,557:1,559:1,560:4,561:0,562:4,563:6,564:3,565:1,566:6,567:0,568:12,569:0,570:0,572:9,573:16,574:0,575:10,576:0,577:1,578:5,579:1,581:4,583:0,584:7,586:11,587:13,588:13,589:11,590:2,591:0,592:0,593:1,594:0,595:5,596:0,597:2,598:8,599:0,601:11,602:1,603:4,604:0,606:0,607:1,608:4,609:0,611:0,612:1,613:3,614:0,615:4,616:0,618:3,620:1,622:1,624:6,626:5,627:4,628:8,629:14,630:3,631:15,632:11,633:11,634:0,635:16,636:6,637:4,638:2,640:0,641:0,642:2,643:10,644:0,645:1,648:3,649:7,650:2,651:14,652:2,653:2,655:14,656:0,658:7,660:9,661:0,663:9,666:5,667:0,668:4,669:0,671:0,672:0,673:1,675:9,676:0,677:4,678:3,679:0,681:3,683:8,684:0,685:2,686:0,688:0,689:16,690:2,691:0,692:1,693:6,694:13,695:7,696:1,698:4,700:1,701:9,702:9,703:9,704:4,705:2,706:14,707:1,708:15,709:1,710:9,711:13,712:0,713:1,714:8,715:8,716:0,717:5,718:9,719:6,720:3,721:15,722:1,723:2,724:0,725:15,726:9,727:3,728:8,729:0,730:3,732:0,733:0,735:2,737:0,739:0,741:0,742:1,743:4,744:6,745:2,746:3,747:1,748:8,749:1,750:7,751:0,752:0,753:1,755:2,756:10,757:0,758:2,759:2,760:5,762:3,763:5,764:9,765:13,766:0,768:2,769:2,770:3,771:5,773:4,774:0,775:14,776:0,777:3,778:0,779:0,780:6,783:7,784:5,785:1,786:0,787:5,788:5,789:0,790:2,791:11,792:2,793:10,794:0,795:9,796:0,797:1,798:4,799:0,800:2,801:63,802:7,803:1,804:0,805:7,806:2,807:4,808:4,813:1,814:8,815:6,818:3,819:4,820:2,821:0,823:7,824:12,825:5,826:0,827:1,828:3,829:16,830:69,831:0,833:3,834:0,835:0,836:0,837:4,838:5,839:1,840:7,841:0,842:9,843:0,846:0,848:0,849:0,850:5,851:0,852:6,853:2,854:0,855:4,856:6,857:8,858:2,860:2,861:4,862:6,863:0,864:0,866:0,867:12,868:7,870:1,871:0,872:7,873:9,874:0,875:6,876:11,877:5,878:7,880:1,881:0,882:2,883:6,884:3,885:11,887:1,888:9,890:9,891:0,892:14,894:0,895:4,897:2,898:7,899:2,900:0,901:7,902:0,903:5,904:0,905:4,906:15,907:0,909:0,910:2,911:0,912:0,915:12,916:0,917:1,918:2,919:4,920:6,921:0,922:11,923:5,924:3,925:2,926:0,927:0,928:5,929:16,930:8,931:0,932:5,933:1,934:0,935:8,936:0,937:2,938:7,939:7,940:6,941:1,943:11,945:5,946:6,947:7,948:14,950:4,951:15,952:1,953:1,955:7,956:0,957:3,959:12,960:1,962:9,963:4,964:0,965:2,966:1,967:6,968:0,969:0,970:6,971:10,972:12,973:8,974:0,975:12,977:3,978:9,979:4,980:9,981:0,982:1,983:12,984:3,985:1,986:15,987:0,988:8,989:2,990:7,991:0,992:7,993:0,994:1,995:2,996:9,998:1,1000:0}; 
 const SALT={38:1,279:2,479:1,519:1,559:1,736:1,769:2,889:2,...SALT40,...SALTW,...SALTP2,...SALTP3,...SALTP4,...SALTP5,...SALTP6,...SALTFIX,...SALTSC,...SALTFIT,...SALTP7,...SALTP8};
 const LAYOUTCACHE=new Map(); // layout depends only on level/params/feats/layout-salt, not rider-plan salt: reuse it when a level rebuilds
 function* genSteps(n){
@@ -2753,7 +2753,7 @@ function* genSteps(n){
   clearNew(buses,lvl);buses.forEach(b=>delete b.lock);
   if(t>=4)F2={...F2,lt:0,tan:0};if(t>=6)F2={...F2,heavy:0};
   const r2=mulberry32(hashStr('parkle2n:'+n+':'+t+(SALT[n]?':'+SALT[n]:'')));addNew(P,F2,buses,best.o3,r2,lvl);yield;TB=buses;
-  // locked vans: white until enough vehicles have left; the count never asks for more than a greedy run can send out first
+  
   if(F.lock){const G2=drain(P,buses,gars,bars,split,false),ord=[];for(let prog=true;prog;){prog=false;for(const id of[...G2.on]){const b=buses[id];if(G2.locked(b)||canGo(G2.eff(b),G2.o,P.cols,P.rows)<0)continue;ord.push(id);G2.go(b);prog=true}}
    const cand=ord.map((id,i)=>[id,i]).filter(([id,i])=>{const b=buses[id];return i>=3&&!b.wt&&b.gar===undefined&&!b.belt&&b.sc===undefined&&b.color!==LIMO&&!b.hid&&!b.turn&&!b.part&&!b.lt&&b.tan===undefined&&!b.heavy&&b.pc===undefined});
    shuffle(r2,cand).slice(0,F.lock).forEach(([id,i])=>buses[id].lock=Math.min(i,3+Math.floor(r2()*Math.min(6,i-2))));yield;TB=buses}
@@ -2810,7 +2810,7 @@ function fitLot(){
  // Dec 22 consistent car size: reclaim the old margins so full-size cars fit at
  // pitch >= 10.5 (u fixed at 9, centres spread sp >= 10.5/9). Generation prunes
  // any car that still does not fit, so this spread is achievable on every map.
- const M=13,availW=348,availH=L.boardBot-L.boardTop-2*M,u=9; // M reserves the outside driving lane round the lot (16->13: the drawn-size fit above needs the 6 units back to hold pitch >= 10.5)
+ const M=13,availW=348,availH=L.boardBot-L.boardTop-2*M,u=9; 
  const fits=s=>{const[a,b,c,d]=box(s);return(c-a)*u<=availW&&(d-b)*u<=availH};
  let sp=1;const mx=lv.buses.some(b=>b.tilt)?SPMAX_T:SPMAX;
  for(let s=mx;s>=10.5/9;s-=.01){if(fits(s)){sp=s;break}}
@@ -2830,7 +2830,7 @@ function smoothPath(P){const pts=[];for(let i=0;i<P.length-1;i++){const p0=P[Mat
  pts.push(P[P.length-1]);const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,len,tot:len[len.length-1]}}
 function pathAt(pa,d){const{pts,len}=pa;let lo=0,hi=len.length-1;d=clamp(d,0,pa.tot);while(hi-lo>1){const m=(lo+hi)>>1;if(len[m]<=d)lo=m;else hi=m}
  const a=pts[lo],b=pts[hi],seg=len[hi]-len[lo]||1,t=(d-len[lo])/seg;
- // heading blends smoothly from point to point, so riders offset sideways from the road's centre glide round bends instead of hopping
+ 
  if(!pa.ang){const n=pts.length,sa=[];for(let i=0;i<n-1;i++)sa.push(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0]));pa.ang=[];for(let i=0;i<n;i++){const p_=sa[Math.max(0,i-1)],q_=sa[Math.min(n-2,i)];let dd=q_-p_;dd=Math.atan2(Math.sin(dd),Math.cos(dd));pa.ang.push(p_+dd/2)}
   // per-segment heading change, normalised once here: pathAt is called for every rider every crowd step,
   // so the atan2(sin,cos) normalisation it used to do per call is precomputed with the identical formula
@@ -2842,12 +2842,12 @@ function ringAt(sv){sv=((sv%RT)+RT)%RT;return pathAt(RG,sv)}
 // the middle loop is sized to each level: full, it holds about 40% of the level's riders (never more than 50%),
 // so a queue is always waiting outside to come in. Big levels use the full-size loop.
 const OVAL_FR=.4,OVAL_MAX=.5;
-function ovalTarget(){const ql=(typeof END!=='undefined'&&END.on&&END.scaffoldQ)?END.scaffoldQ:(lv&&lv.queue?lv.queue.length:0);if(!ql)return 0;const fr=lv.n<=10?OVAL_FR:lv.n>200&&lv.n<=500?(lv.tier==='e'?.18:lv.tier==='m'?.14:lv.tier==='h'?.12:.10):lv.n>100&&lv.n<=200?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.07:.08):lv.n>10&&lv.n<=100?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.12:.10):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;return ql*(EASEPLAN[lv.n]?Math.min(.3,fr*({8:1.12,1:1.25,7:1.32,2:1.4,6:1.5,3:1.6,5:2,4:3})[EASEPLAN[lv.n]]):fr)} // Dec 20: smaller loop 11-500 to hit his win-rate targets. Dec 24: Endless sizes its loop from the scaffold level's real queue (END.scaffoldQ), so the loop is the same size as in single player
+function ovalTarget(){const ql=(typeof END!=='undefined'&&END.on&&END.scaffoldQ)?END.scaffoldQ:(lv&&lv.queue?lv.queue.length:0);if(!ql)return 0;const fr=lv.n<=10?OVAL_FR:lv.n>200&&lv.n<=500?(lv.tier==='e'?.18:lv.tier==='m'?.14:lv.tier==='h'?.12:.10):lv.n>100&&lv.n<=200?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.07:.08):lv.n>10&&lv.n<=100?(lv.tier==='e'?.16:lv.tier==='m'?.13:lv.tier==='h'?.12:.10):lv.n<=400&&(lv.tier==='e'||lv.tier==='m')?(lv.n>100?(lv.tier==='e'?.28:.27):lv.tier==='e'?.32:.3):lv.tier==='x'?.3:lv.tier==='h'?(lv.n>300&&lv.n<=400?.27:.32):lv.tier==='e'?.45:OVAL_FR;return ql*(EASEPLAN[lv.n]?Math.min(.3,fr*({8:1.12,1:1.25,7:1.32,2:1.4,6:1.5,3:1.6,5:2,4:3})[EASEPLAN[lv.n]]):fr)} 
 function baseOval(){const hudB=L.hudB;HW=NLR*LANE/2+5;
  L.ory=clamp(Math.min(L.nf>1?42:56,(T-hudB-34-2*HW)/2),28,56);L.orx=L.ory*(L.nf>1?1.82:1.93);if(L.beach){L.ory=clamp((T-hudB-24-2*HW)/2,30,60);L.orx=Math.min(200-HW-10,L.ory*1.9)}
  L.ocx=200;L.ocy=T-16-HW-L.ory;L.orx0=L.orx;L.ory0=L.ory}
 function setOval(k){L.orx=L.orx0*k;L.ory=L.ory0*k;L.ocy=T-16-HW-L.ory;buildPlaza()}
-// pick the number of lanes first (fewer lanes keep the loop's shape), then shrink the loop no further than about half size
+
 function fitOval(){const def=L.beach||(lv&&lv.n>100&&lv.n<=200)?6:4,tgt=ovalTarget(),MINK=.55;let lanes=def,k=1;
  if(tgt&&lv._ov){lanes=lv._ov[0];k=lv._ov[1]}
  else if(tgt){for(lanes=def;lanes>=2;lanes--){NLR=lanes;baseOval();setOval(1);const c1=NR*NLR;if(c1<=tgt*1.25){k=1;break}const kk=tgt/c1;if(kk>=MINK||lanes===2){k=Math.max(MINK,kk);break}}
@@ -2938,7 +2938,6 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  resetChain();
  if(endless){objRun=null;reqRun=null;mastRun=null;anaRun=null;reliefRun={mode:'normal',hintUsed:false,hintId:-1,hintAction:'',hintText:''};updateObjectiveHud();updateReqHud();updateMasteryHud();updateReliefBtn()}
  else{objStart(lv);reqStart(n);reliefStart(lv,opt)}
- $('hard').hidden=endless||!lv.hard; // the scenery only changes with the layout, which clears it itself
  if(opt&&opt.trans){state='trans'}else{trans=null;camY=0;$('col').classList.remove('trans');state='play';goFx();sfx('lift')}
  settleAllJit();barKey='';updateBar();refreshLot();
  hintBus=!endless&&n===1?buses.find(b=>b.st==='lot'&&pathCheck(b,occ,lv.cols,lv.rows).ok)?.id??-1:-1;
@@ -3009,7 +3008,7 @@ function beltPos(dt){if(!belt)return;belt.t+=dt;
   });
  }
  for(const b of cars){b.x=((b.bo+belt.t*belt.spd)%belt.loop)-VW-1;b.y=lv.rows+1}}
-// a belt car is shown (and can be tapped) only while its whole body is out of both tunnels: the 3D view can't hide what is inside a tunnel
+
 const beltVis=b=>{const bw=boardSize(b)[1],cx=gpx(b.x+VW/2),t=L.u*1.1;return cx-bw/2>=L.gx+t-1&&cx+bw/2<=gpx(lv.cols)-t+1};
 function busCenter(b){if(b.tilt)return[gpx(b.cx),gpy(b.cy)];const[w,h]=dims(b);if(b.belt&&L.beltTop>=0)return[gpx(b.x+w/2),gpy(L.beltTop)+(b.y+h/2-L.beltTop)*L.u];return[gpx(b.x+w/2),gpy(b.y+h/2)]}
 const dirAng=d=>[-Math.PI/2,0,Math.PI/2,Math.PI][d],hAng=b=>b.tilt?b.ang:dirAng(b.dir);
@@ -3575,7 +3574,7 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  if(keepScene){scene=keepScene;bg=null;wxInit()}
  anaRun=null;objRun=null;reqRun=null;mastRun=null;
  if(keepEndlessLevel&&save.level<120)save.level=120;
- $('bar').style.display='none';$('hard').hidden=true;
+ $('bar').style.display='none';
  jamBuildInitial();
  // open formed, like a campaign level: fast-forward the march-in
  // off screen (the same presim startLevel runs for its queue), so
@@ -4253,13 +4252,13 @@ function roundPts(pts,R){const out=[pts[0]];for(let i=1;i<pts.length-1;i++){cons
  const s1=[p[0]+(a[0]-p[0])*r/l1,p[1]+(a[1]-p[1])*r/l1],e1=[p[0]+(b[0]-p[0])*r/l2,p[1]+(b[1]-p[1])*r/l2];for(let k=0;k<=12;k++){const t=k/12,u=1-t;out.push([u*u*s1[0]+2*u*t*p[0]+t*t*e1[0],u*u*s1[1]+2*u*t*p[1]+t*t*e1[1]])}}out.push(pts[pts.length-1]);return out}
 // soften every bend once more (corner cutting), keeping both ends where they are
 function smoothPts(pts,it){for(let n=0;n<it;n++){const q=[pts[0]];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}q.push(pts[pts.length-1]);pts=q}return pts}
-// drive the guide line the way a real car would: it can't turn tighter than radius R, so it steers toward a point a little way ahead (pure pursuit)
+
 function pursue(pts,h0,R,La){const g=makeRoute(pts),E=pts[pts.length-1],ds=1.5;let x=pts[0][0],y=pts[0][1],h=h0,s=0,turned=0;const out=[[x,y]];
  for(let i=0;i<4000;i++){let best=s,bd=1e18;for(let q=s;q<=Math.min(g.tot,s+12);q+=.5){const p=routeAt(g,q),dd=(p.x-x)**2+(p.y-y)**2;if(dd<bd){bd=dd;best=q}}s=best;
-  // stop once the guide is (nearly) used up, or if the car has already turned more than ~300 degrees: the smooth curve into the bay takes over from wherever it is,
+  
   // so the car can never get stuck circling a point it can't reach (that was the 'spinning in circles' bug)
   if(Math.hypot(E[0]-x,E[1]-y)<2.5||s>=g.tot-4||turned>Math.PI*1.65)break;
-  // aim at a point far enough ahead that it is outside the tightest circle the car can turn, otherwise it orbits it forever
+  
   let q=Math.min(g.tot,s+La),T=routeAt(g,q),Ld,al;
   for(;;){Ld=Math.max(3,Math.hypot(T.x-x,T.y-y));al=Math.atan2(T.y-y,T.x-x)-h;al=wrapA(al);if(Ld>=2*R*Math.abs(Math.sin(al))+1||q>=g.tot)break;q=Math.min(g.tot,q+4);T=routeAt(g,q)}
   const k=Math.max(-1/R,Math.min(1/R,2*Math.sin(al)/Ld));h+=k*ds;turned+=Math.abs(k*ds);x+=Math.cos(h)*ds;y+=Math.sin(h)*ds;out.push([x,y])}
@@ -4285,16 +4284,16 @@ function dubinsAll(x0,y0,h0,x1,y1,h1,R){const M=v=>{v%=Math.PI*2;return v<0?v+Ma
 function ringRoute(b,si){
  // drive straight out along the arrow to the lot's edge and round the outside of the lot like a real car (pure pursuit),
  // then take the shortest smooth curve (a Dubins path) from there into the bay, lined up with its tilt
- // it leaves from where it is drawn, along its arrow (the arrow's small tilt is kept only where it tells the truth: settleJit)
+ 
  const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0),{rx0,ry0,rx1,ry1}=L,a=hAng(b)+(b.jit||0),fx=Math.cos(a),fy=Math.sin(a);
  let t=1e9;if(fx>1e-6)t=Math.min(t,(rx1-cx)/fx);if(fx<-1e-6)t=Math.min(t,(rx0-cx)/fx);if(fy>1e-6)t=Math.min(t,(ry1-cy)/fy);if(fy<-1e-6)t=Math.min(t,(ry0-cy)/fy);
  t=Math.max(0,t);const E=[cx+fx*t,cy+fy*t],[sx,sy]=b.slot===si?parkCenter(b):slotCenter(si),ly=L.laneY,pts=[[cx,cy],E];
  const onTop=Math.abs(E[1]-ry0)<.6,onBot=Math.abs(E[1]-ry1)<.6;
  if(!onTop){const side=Math.abs(E[0]-rx0)<.6?rx0:Math.abs(E[0]-rx1)<.6?rx1:(E[0]-rx0<rx1-E[0]?rx0:rx1);if(onBot)pts.push([side,ry1]);pts.push([side,ry0])}
  const gp=pts.filter((p,i)=>i===0||Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1])>.5);
- // the curve into the bay starts from exactly where the car is and the way it is pointing, so the two pieces join without a kink
+ 
  const head=gp.length>1?pursue(gp,a,26,30):Object.assign([[cx,cy]],{h:a}),e=head[head.length-1],he=head.h;
- // a candidate may rise into the row of bays only in the target bay's own column, and must stay out of the lot and on screen
+ 
  const bb=sy+SLOT_H/2+3,ok=c=>c.pts.every(([x,y])=>y>=sy-4&&y<=Math.max(e[1],ry0)+4&&x>=4&&x<=396&&(y>=bb||Math.abs(x-sx)<30));
  // prefer a gentle curve; take a tighter one rather than loop round, and never a path that circles more than about once
  let pick=null;for(const R of[30,24,19,15,11]){const c=dubinsAll(e[0],e[1],he,sx,sy,PARK_A,R).filter(ok).sort((a,b)=>a.turn-b.turn||a.len-b.len)[0];if(!c)continue;if(c.turn<=Math.PI*1.25){pick=c;break}if(!pick||c.turn<pick.turn)pick=c}
@@ -4385,13 +4384,13 @@ function busTap(b){
  if(END.on&&jamWarnTap(b))return;
  objTap();sfx('tap');buzz('tap');sendOff(b,0);
 }
-// a vehicle pulls out: count it, lift barriers, roll the next one out of its garage, flip the turning vehicles, open the back lot
+
 function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;if(reliefRun.hintId===b.id)clearReliefHint();b.hid=false;b.spin=0;if(!b.sent){b.sent=1;dep++;objSend(b);lightsOnLeave()}
  if(b.pc!==undefined){b.pc=undefined;b.painted=1}
  if(b.gar!==undefined){const g=gars[b.gar];if(g.qi<g.q.length)g.cool=.32}
  for(const br of bars)if(!br.open&&dep>=br.n){br.open=true;objBarrier();br.cells.forEach(([x,y])=>{const i=y*lv.cols+x;if(occ[i]===20000+br.id)occ[i]=-1});sfx('lift');
   const[cx,cy]=barCenter(br);for(let k=0;k<10;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.5,c:'#ffd02b'})} // barrier gone: parked cars keep the pose they settled with at level start; a freed neighbour never re-poses them
- // turning vehicles no longer flip round each time something else leaves (it looked like spinning in circles); tapping one that is blocked still turns it round
+ 
  checkPart();
  for(const o of buses)if(o.lock&&o.lock===dep&&o.st==='lot'){o.pop=0;sfx('lift');const[cx,cy]=busCenter(o);for(let k=0;k<12;k++)fx.push({k:'spark',x:cx,y:cy,vx:(Math.random()-.5)*170,vy:(Math.random()-.5)*170,t:0,life:.55,c:COL[o.color].c})}
  refreshLot()}
@@ -4522,7 +4521,7 @@ const regroupCrowd=()=>crowdGather(1/60);
 const wrapArc=d=>((d%RT)+RT*1.5)%RT-RT/2;const cs0=g=>g>ROWT*2.4;
 // the furthest a rider's centre may sit from the middle of the lane: their whole body always stays between the
 // lane's edges, never over the island or the grass outside
-const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??218,walkCap=()=>WALK_V/(PPL_K*holdSpeed()); // his pick (Dec 20): a brisk walk, about 1.5x the 150 px/s riders walk down the road, the fastest a rider ever moves while joining their color
+const laneMax=()=>HW-RIDER_R-1;let crowdClock=0;const WALK_V=globalThis.__walkV??218,walkCap=()=>WALK_V/(PPL_K*holdSpeed()); 
 // +1 when a positive lane offset points toward the island at this spot on the loop, -1 when it points outward
 function inSide(ds){const p=ringAt(ds);return(-Math.sin(p.a)*(L.ocx-p.x)+Math.cos(p.a)*(L.ocy-p.y))>0?1:-1}
 function arcXY(ds,dl){const p=ringAt(ds);return[p.x-Math.sin(p.a)*dl,p.y+Math.cos(p.a)*dl]}
@@ -4589,10 +4588,10 @@ function introStep(q,dt){const w=q.iw;const rem=w.tot-w.s;let vt=w.V;if(rem<26)v
 let crowdShift={};const joiners=[],JOIN_BACK_ROWS=3,HEAL=globalThis.__heal===true;let healT=0;
 // Dec 21 (levels 1-200): the loop is one line in the order people arrived. When someone boards, the people behind them
 // step up one spot to close the gap, so the empty spots are always at the back of the line and newcomers join right
-// behind the last arrival. The lines arrive in color groups, so the loop stays in color blocks with nobody walking across.
+
 function packLine(first){const N=ring.length;if(!N)return;const rs=[];for(let i=0;i<N;i++)if(ring[i])rs.push(ring[i]);if(rs.length<2)return;
  // the line keeps the order people arrived in: the first arrival stays put at the front, everyone else stands right
- // behind the person who arrived before them, so newcomers join the back and a gap closes by the riders behind stepping up
+ 
  // a newcomer whose color is already on the loop walks up to that color's block (the people behind step back one spot)
  const f0={};for(const q of rs){const k=crowdKey(q);if(f0[k]===undefined||q.seq<f0[k])f0[k]=q.seq}
  // his pick (Dec 21): nobody steps back to let a newcomer in; a newcomer joins the back of the line (the queue already
@@ -4644,8 +4643,8 @@ function updateCrowd(dt){
  // the loop walks faster while it has room to fill: much faster as a level starts, a bit faster whenever gaps open.
  // Every change in pace is eased, so nobody lurches and every step still animates.
  const cap=ring.length||1,fill=ringN/cap,waiting=feeders.some(F=>F.q.length);if(!pourDone&&(fill>.9||!waiting))pourDone=true;
- // while a parked vehicle is waiting for riders, everyone on the loop walks 3x their pace so its color reaches the opening sooner
- const boarding=state==='play'&&slots.some(sl=>{const b=sl.bus>=0&&buses[sl.bus];return b&&b.st==='park'&&wantsMore(b)&&(ring.some(q=>q&&canBoard(q,b))||(ringN<ring.length&&feeders.some(F=>F.q.slice(0,NLR).some(q=>canBoard(q,b)))))});/* Dec 20: also full pace while its riders wait at the front of a road line, so empty spots reach the roads fast and they step straight in *//* Dec 20 (his rule): 3x only while a parked car has matching riders on the loop; otherwise the loop strolls 30% slower so he sees there's nothing to wait for */
+ 
+ const boarding=state==='play'&&slots.some(sl=>{const b=sl.bus>=0&&buses[sl.bus];return b&&b.st==='park'&&wantsMore(b)&&(ring.some(q=>q&&canBoard(q,b))||(ringN<ring.length&&feeders.some(F=>F.q.slice(0,NLR).some(q=>canBoard(q,b)))))});  
  // no parked car matches anyone yet: the loop strolls 30% slower; a matching car parks: everyone walks 3x until it fills.
  // Every change in pace eases in and out (smoothed twice, so there is no sudden start or stop of the slow-down).
  const tgtK=rush?3:boarding?+(globalThis.__boostK||(grouped()?2:3)):/* levels 1-200 (his pick, Dec 21): 2x while matching riders wait, calmer */(!waiting?1:!pourDone?1.85:fill<.85?1.4:1)*(pourDone?.7:1);
@@ -4667,7 +4666,7 @@ function updateCrowd(dt){
    const sx=parkCenter(b)[0];
    for(let guard=0;guard<64&&wantsMore(b);guard++){const due=b.gNext<=time;
     if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
-    // first in, first out: of this color's riders standing at the exit end of the loop, the one who has waited longest boards
+    
     let bi=-1,bs=1e18,nAt=0,bg=0;const yb2=L.ocy+L.ory*.3,yt2=L.ocy-L.ory*.3;
     for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||!canBoard(q,b))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
      // riders stay in line and only step out at the opening lane at the bottom of the loop (or the top gate on gate levels)
@@ -4696,7 +4695,7 @@ function updateCrowd(dt){
   // a rider stepping onto the loop eases from where they stood into their moving spot: starts at rest, no snap
   // (it eases straight to its color-block spot, so there is no second move once it is on)
   if(q.ent&&GRP){ // levels 1-200: the step onto the loop is a walk toward the moving spot, never faster than a brisk walk
-   /* it steps onto the spot it came to at the road's end (never straight across the loop); the line then carries it along the lane to its place */
+    
    const e0=q.ec??i,[cx,cy]=cellXY(RP,Math.floor(e0/NLR),e0%NLR);if(q.ev===undefined){q.ev=0;q.dx=q.dx??q.sx;q.dy=q.dy??q.sy}
    const ddx=cx-q.dx,ddy=cy-q.dy,d=Math.hypot(ddx,ddy),A=420;q.ev=Math.min(walkCap()+Math.max(0,ringV),q.ev+A*dt,Math.sqrt(2*A*d)+Math.max(0,ringV));const st=Math.min(d,q.ev*dt);
    if(d>1e-6){q.dx+=ddx/d*st;q.dy+=ddy/d*st}q.ox=q.dx-cx;q.oy=q.dy-cy;
@@ -4718,7 +4717,7 @@ function updateCrowd(dt){
   if(q.ctU===undefined||crowdClock>=q.ctAt)q.ctU=q.ctN;
   const tgt=q.ctU??q.ct??i,ts=Math.floor(tgt/NLR)*ROWR+phi,delta=(d=>GRP&&d<-ROWR*2.5?d+RT:d)(wrapArc(ts-q.ds)), /* levels 1-200: walk on round to the back of the line, never back through it */far=GRP&&Math.abs(delta)>ROWR*1.6,W=(far?3.6:2.4)*(GRP?1:.88+.24*q.j),AM=far?600:300,ins=inSide(q.ds);let tdl=(tgt%NLR-(NLR-1)/2)*LANE;
   const dlm=LM;q.walk=Math.abs(delta)>ROWR*1.6;
-  q.edge=!!(q.walk&&!GRP&&globalThis.__edgeG!==true||q.walk&&GRP&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; // walking past the line: along the inside edge, still fully inside the lane (levels 1-200: nobody passes anyone, so everyone keeps their lane)
+  q.edge=!!(q.walk&&!GRP&&globalThis.__edgeG!==true||q.walk&&GRP&&globalThis.__edgeG===true&&(crowdShift[crowdKey(q)]||0)<.5); /* levels 1-200: the line keeps its order, so nobody walks past anyone and nobody steps aside */if(q.edge)tdl=ins*dlm; 
   else if(ins*tdl>0&&!(GRP&&globalThis.__edgeG!==true)){ // only the one or two people on the inside near a passer-by half-step aside, then step back
    let push=0;for(const w of walkDs){const d=Math.abs(wrapArc(w-q.ds));if(d<ROWR*1.5){const f=1-d/(ROWR*1.5);push=Math.max(push,f*f*(3-2*f))}}
    if(push>0)tdl-=ins*push*LANE*.5}
@@ -4726,7 +4725,7 @@ function updateCrowd(dt){
   let as=W*W*delta-2*W*(q.vs||0);as=Math.max(-AM,Math.min(AM,as));{const VM=GRP?(far?walkCap():90):90; /* a brisk walk measured against the moving crowd */q.vs=Math.max(-VM,Math.min(VM,(q.vs||0)+as*dt))}if(q.vs<-ringV){q.vs=-ringV}q.ds+=q.vs*dt; // never walk backwards: a rider ahead of its spot just waits for it
   const WL=W;let al=WL*WL*(tdl-q.dl)-2*WL*(q.vl||0);al=Math.max(-AM,Math.min(AM,al)); {const LV=GRP?(globalThis.__latV??12):60; /* levels 1-200: the rare sideways shuffle in a packed loop is a slow sidestep, never a dash across */q.vl=Math.max(-LV,Math.min(LV,(q.vl||0)+al*dt))}q.dl+=q.vl*dt;{const m=LM;if(q.dl>m){q.dl=m;q.vl=Math.min(0,q.vl)}else if(q.dl<-m){q.dl=-m;q.vl=Math.max(0,q.vl)}}
   const[ax,ay]=arcXY(q.ds,q.dl);q.dx=ax;q.dy=ay}
- if(grouped()&&state==='play'&&globalThis.__pack===true)packLine(); /* his pick (Dec 21, "No waiting"): riders stay where they step onto the loop, like live; __pack=true lines them up by color instead */
+ if(grouped()&&state==='play'&&globalThis.__pack===true)packLine();  
  {const again=[];for(const q of joiners)if(ring.includes(q)&&joinColor(q)===null)again.push(q);joiners.length=0;joiners.push(...again)}
  // every so often, the smallest stray patch of a color walks over to its color's block, one rider at a time
  if(grouped()&&HEAL&&state==='play'&&(healT-=dt)<=0){healT=.15;const runs=loopRuns(),small={};for(const r of runs){const o=small[r.k];if(!o)small[r.k]={r,n:1};else{o.n++;if(r.cells.length<o.r.cells.length)o.r=r}}
@@ -4771,7 +4770,7 @@ function frontPick(F){if(globalThis.__noLeft)return frontPick0(F);
  return frontPick0b(F)}
 function frontPick0(F){const g=globalThis.__qOff;globalThis.__qOff=true;try{return frontPick0b(F)}finally{globalThis.__qOff=g}}
 function frontPick0b(F){const other=feeders.reduce((m,G)=>G===F?m:Math.min(m,G.q.length?G.q[0].seq:1e9),1e9);
- // Dec 20 (his rule, levels 1-200 first): with two roads the left line empties first; the right line waits until no earlier rider is left on it
+ 
  if(grouped()&&feeders.length>1&&F!==feeders[0]&&feeders[0].q.some(q=>q.seq<(F.q[0]?F.q[0].seq:1e9)))return null;let best=null;const seen=new Array(NLR).fill(0);let n=0;
  for(const q of F.q){if(seen[q.lane])continue;seen[q.lane]=1;n++;if(q.wk!==undefined)continue; // a wave rider still walking to the back of the line never steps straight onto the loop
   if(q.pd<=HW+8+q.j*1.5&&(!best||q.seq<best.seq))best=q;if(n>=NLR)break}
@@ -4909,7 +4908,7 @@ function updateStep(dt,realDt){time+=dt;
  {const n=24,hs=[],raw=[[0,0]];let dy=0;for(let k=0;k<n;k++){const t=(k+.5)/n,h=PARK_A+(-Math.PI-PARK_A)*t*t*(3-2*t),m=h+Math.PI;hs.push(m);dy+=Math.sin(m)}const ds=Math.max(4,L.laneY-sy)/Math.max(.5,dy);let x=sx,y=sy;const pts=[[sx,sy]];for(const m of hs){x+=Math.cos(m)*ds;y+=Math.sin(m)*ds;pts.push([x,y])}pts.push([ex,y]);b.rt=makeRoute(pts);b.revD=ds*n}b.d=0;b.v=0;b.pz=undefined;b.hd=PARK_A;
     if(!reduced)for(let k=0;k<26;k++)fx.push({k:'conf',x:sx+(Math.random()-.5)*14,y:sy-8,vx:(Math.random()-.5)*240,vy:-110-Math.random()*220,g:560,t:0,life:.8+Math.random()*.5,c:k%3?COL[b.color].c:['#ffd02b','#ffffff','#ff7aa8'][k%3?0:Math.floor(Math.random()*3)],r:Math.random()*6})}}
  }
- for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*(END.on?(END.walkMul||1):1)*dt; /* levels 1-200 (his pick, Dec 21): riders walk to their car at a brisk walk; Endless tiers 2-3 walk faster so bigger buses board by volume, not by walker speed (plan gotcha 2) */if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
+ for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*(END.on?(END.walkMul||1):1)*dt;  if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play'){checkEnd(dt);if(END.on)endlessTick(dt)}
@@ -5385,9 +5384,13 @@ function masteryChipText(){ // star + taps/par only during play; full text in pa
 function reliefShowing(){return !END.on&&!!lv&&state==='play'&&reliefEligible(lv.n)}
 function updateMasteryHud(){if(END.on)return; // endless score pill owns #mast (endHud)
  try{const el=$('mast');if(!el)return;
-  if(!mastRun){el.hidden=true;el.textContent='';return}
-  el.hidden=reliefShowing();el.textContent=masteryChipText(); // Help replaces par; never clip or reach the roads
-  el.setAttribute('aria-label','Personal mastery. '+masteryHudText()+'. Tap for details.');
+  // Dec 29, 2026 (J's pick): the star taps/par chip no longer renders in
+  // the top bar; the streak flame beside the level pill replaced it in
+  // the bar's lineup (updateStreakHud in p_mech.js). Mastery itself is
+  // untouched: mastRun still counts taps and the full text still shows
+  // in pause/win (masteryHudText/masteryWinHtml). The element stays in
+  // the markup because Endless owns it there.
+  el.hidden=true;el.textContent='';
  }catch(e){}
 }
 function updateReliefBtn(){
@@ -6537,8 +6540,8 @@ function pauseMenu(){
   modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
   a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()},'pmc');return}
  const arcL=arcLabelFor(lv.n);
- modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody"><div class="huddetail goalbox">${arcL?'<div class="garc">\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5</div>':''}<div class="goalrows">${goalRowsHtml(true)}</div></div><div class="pmlist"><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="rew">\u{1F381} Rewards${giftReady()?'<i class="dot" aria-hidden="true"></i>':''}</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
- a=>{if(a==='rew'){pauseRewardsMenu();return}if(a==='set'){settingsMenu('pause');return}if(a==='shop'){openShop('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}},'pmc');
+ modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody"><div class="huddetail goalbox">${arcL?'<div class="garc">\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5</div>':''}<div class="goalrows">${goalRowsHtml(true)}</div></div><div class="pmlist"><button class="pmrow" data-a="ranks"><span class="pmic coin" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F3C6}</span><span class="pmname">Ranks</span><span class="pmchev" aria-hidden="true">\u203A</span></button><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="rew">\u{1F381} Rewards${giftReady()?'<i class="dot" aria-hidden="true"></i>':''}</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
+ a=>{if(a==='rew'){pauseRewardsMenu();return}if(a==='ranks'){leaderMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='shop'){openShop('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}},'pmc');
 }
 // ===== Level Browser: every level from home, grouped by district =====
 // Menu detail only; gameplay HUD stays compact icons/numbers. Groups render
@@ -6714,7 +6717,7 @@ let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END
  started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
 // Animated home backdrop: pause whenever the title is hidden or the tab is away.
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;startEndless()}); // hot fix Dec 24: Endless down, button disabled = Coming Soon$('title').addEventListener('pointerup',e=>{if(e.target.closest&&e.target.closest('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,.dock,.tbtns'))return;begin()});
+$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;startEndless()}); 
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelShowAll=false;levelBrowserMenu('title',levelCurrent())});
 $('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
@@ -6749,8 +6752,8 @@ const PCOL=['#ff3b4f','#2aa6ff','#ffb321','#3fd94b','#9d52ff','#16bfae','#ff8a3d
 // RELEASE to throw: the wheel flies at the charged power and coasts to a stop;
 // the segment under the pointer at rest is the prize (nothing is pre-picked).
 const SPIN_TUNE={
- chargeMs:2000,   // hold time to reach 100% charge (Dec 29 hotfix: was 900, so power maxed inside a second and a real 1-2s hold bought nothing)
- minPower:0.45,   // throw power of a quick tap (fraction of max) — Dec 29 hotfix: was 0.18, which barely moved the wheel and kept landing on 2; a tap now throws a genuine spin
+ chargeMs:2000,   
+ minPower:0.45,   
  maxVel:1900,     // throw speed at 100% power, degrees/sec
  holdVel:380,     // wheel speed while holding at full charge, degrees/sec
  decel:640,       // coast slowdown, degrees/sec^2 — higher stops sooner
@@ -6944,7 +6947,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8c1bd2</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f0525a</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -7170,13 +7173,33 @@ const myLevel=()=>Math.max(0,(save.max||1)-1);
 let stkAwaySince=0;
 function stkActive(){if(typeof document!=='undefined'&&document.hidden)return false;const st=typeof state!=='undefined'?state:'';return st==='play'||st==='won'}
 function stkTick(){const now=Date.now();
- if(stkActive()){stkAwaySince=0;if(now-(+save.stkAt||0)>20000){save.stkAt=now;try{persistLocal()}catch(e){}}return}
+ if(stkActive()){stkAwaySince=0;if(now-(+save.stkAt||0)>20000){save.stkAt=now;try{persistLocal()}catch(e){}}try{updateStreakHud()}catch(e){}return}
  if(!stkAwaySince)stkAwaySince=+save.stkAt||now;
- if(now-stkAwaySince>600000&&(+save.stkCur||0)>0){save.stkCur=0;stkAwaySince=now;try{persistLocal()}catch(e){}}}
+ if(now-stkAwaySince>600000&&(+save.stkCur||0)>0){save.stkCur=0;stkAwaySince=now;try{persistLocal()}catch(e){}}
+ try{updateStreakHud()}catch(e){}}
 function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
  save.stkCur=Math.min(100000,(+save.stkCur||0)+1);save.stkBest=Math.max(+save.stkBest||0,save.stkCur);
  save.stkAt=Date.now();stkAwaySince=0;
- const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1)}
+ const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1);try{updateStreakHud()}catch(e){}}
+// ===== in-game streak flame (Dec 29, 2026) =====
+// J's orders: the player sees their current streak in game, next to the
+// level pill, as the boards' flame in its tier color with the number
+// inside; and the top-bar mastery chip (star taps/par) is gone, replaced
+// by this flame in the bar's lineup. Mastery itself is untouched (its
+// full text still shows in pause/win). The flame shows the CURRENT streak
+// (save.stkCur) — deliberately unlike the Ranks chip, which colors by
+// best. Hidden at 0. Render-only: reads the save, writes nothing.
+let stkHudLast=-1;
+function hudFlameSvg(s){const c=streakTier(s),rb=c==='rainbow';
+ const defs=rb?'<defs><linearGradient id="stkRB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e83a2e"/><stop offset=".2" stop-color="#ff8a1e"/><stop offset=".4" stop-color="#ffd21f"/><stop offset=".6" stop-color="#2fbf4f"/><stop offset=".8" stop-color="#2f7de1"/><stop offset="1" stop-color="#8b46c7"/></linearGradient></defs>':'';
+ const fill=rb?'url(#stkRB)':c,edge=c==='#ffffff'?' stroke="#8fa2b8" stroke-width="1.3"':' stroke="rgba(24,18,48,.38)" stroke-width="0.9"';
+ const fs=s>=100?6.3:s>=10?7.5:9;
+ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+defs+'<path d="'+FLAME_D+'" fill="'+fill+'"'+edge+'/><text x="12" y="18.4" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#ffffff" stroke="rgba(24,18,48,.62)" stroke-width="1.1" paint-order="stroke">'+s+'</text></svg>'}
+function updateStreakHud(){try{
+ const el=typeof document!=='undefined'&&document.getElementById?document.getElementById('stk'):null;if(!el)return;
+ const s=Math.max(0,Math.floor(+save.stkCur||0));if(s===stkHudLast)return;stkHudLast=s;
+ if(!s){el.hidden=true;el.innerHTML='';return}
+ el.innerHTML=hudFlameSvg(s);el.setAttribute('aria-label','Streak '+s);el.hidden=false}catch(e){}}
 // the weekly count that counts right now: this week's key or nothing
 function wkNow(){const k=weekKey();return{key:k,n:save.wkKey===k?Math.max(0,+save.wkN||0):0}}
 function weekLabel(){const d=new Date(),day=(d.getDay()+6)%7,m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-day),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return 'Week of Mon '+mon[m.getMonth()]+' '+m.getDate()}
@@ -7194,7 +7217,7 @@ async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;r
  nameChecked=true;if(save.lbName)submitLeader()}
 function persistLocal(){writeSave()}
 (async()=>{try{if(window.claude&&window.claude.use){DB=await window.claude.use('db');USR=await window.claude.use('user');if(DB&&USR)cloudPull();else{DB=null;USR=null}}}catch(e){DB=null;USR=null}})();
-// the shared board on the GitHub version: Supabase, anonymous sign-in, no account needed (the same project Parkle 1 uses)
+
 const SB=(!window.claude&&window.PARKLE2_SB&&window.PARKLE2_SB.url&&window.PARKLE2_SB.key)?{url:String(window.PARKLE2_SB.url).replace(/\/+$/,''),key:window.PARKLE2_SB.key}:null;
 let sbSess=null;
 async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60)return sbSess;let st=sbSess;if(!st){try{st=JSON.parse(localStorage.getItem('parkle2.sb')||'null')}catch(e){}}
@@ -7271,7 +7294,7 @@ async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?selec
  // safety net: each name shows once, at its highest level (rows come sorted, so the first of a name is its best)
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
 // anonymous difficulty analytics: level/event/booster/version only, no name, no device id, no account id.
-// Events queue in the save and flush when public.parkle2_analytics exists (see README for the one-time table + policies).
+
 let anaBusy=false,anaNextTry=0,anaBackoff=0;
 // Batched, aggregate-only flushing: raw events coalesce into one row per level/event/booster/version.
 // Flush triggers: level end (win/dead end) and once per session start. Minimum 5 minutes between
@@ -7369,8 +7392,8 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // every restart, restarts are loop-guarded, and offline play is never
 // interrupted: a restart only happens when a newer build is proven to exist
 // or the game itself is broken.
-const BUILD='8c1bd2';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
-let updStandDownFor=null,pendingWinRender=null; // updStandDownFor: the newer build the player chose "Keep playing" on (never force it again); pendingWinRender: set by win() so dismissing an overlay at state 'won' can re-render the win panel
+const BUILD='f0525a';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
@@ -7522,7 +7545,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 8c1bd2';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · f0525a';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -17412,7 +17435,7 @@ function drawSlot(i){const sl=slots[i];if(END.on&&sl.k!=='open')return;const y=L
  else{const dst=lv?districtStyleFor(lv.n):null;ctx.fillStyle='rgba(255,255,255,.08)';rr(-sw/2,-sh/2,sw,sh,7);ctx.fill();ctx.strokeStyle=dst?dst.bay:'rgba(255,255,255,.95)';ctx.lineWidth=3;rr(-sw/2,-sh/2,sw,sh,7);ctx.stroke()}
  ctx.restore();
 }
-// garages: a light blue tunnel box with a dark mouth facing the way its vehicles roll out, and an orange count of who is still inside
+
 function drawGarages(){const u=L.u;for(const g of gars){const w=g.w*u,h=g.h*u,x=gpx(g.x+g.w/2)-w/2,y=gpy(g.y+g.h/2)-h/2,left=g.q.length-g.qi;
  ctx.fillStyle='rgba(20,24,40,.22)';rr(x+1,y+4,w,h,6);ctx.fill();ctx.fillStyle='#5aa9d6';rr(x,y+3,w,h,6);ctx.fill();ctx.fillStyle='#8fd0f2';rr(x,y,w,h,6);ctx.fill();
  ctx.fillStyle='rgba(255,255,255,.35)';rr(x+3,y+2,w-6,Math.min(6,h*.25),3);ctx.fill();
@@ -17420,7 +17443,7 @@ function drawGarages(){const u=L.u;for(const g of gars){const w=g.w*u,h=g.h*u,x=
  if(d===0)rr(x+4,y-1,mw,mt,4);else if(d===2)rr(x+4,y+h-mt+1,mw,mt,4);else if(d===1)rr(x+w-mt+1,y+4,mt,mw,4);else rr(x-1,y+4,mt,mw,4);ctx.fill();
  if(left>0){const bx=x+w/2,by=y+h/2+1;ctx.fillStyle='#d9661a';rr(bx-10,by-8,20,18,5);ctx.fill();ctx.fillStyle='#ff8a2a';rr(bx-10,by-10,20,18,5);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='700 13px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(left,bx,by)}}}
-// barriers: a red and white bar with a sign counting how many vehicles still have to leave; it swings up and fades when it opens
+
 function drawBars(){const u=L.u;for(const br of bars){if(br.ot>=1)continue;const xs=br.cells.map(c=>c[0]),ys=br.cells.map(c=>c[1]),[x0,y0,x1,y1]=cellBox(Math.min(...xs),Math.min(...ys),Math.max(...xs)+1,Math.max(...ys)+1);
  const cx=(x0+x1)/2,cy=(y0+y1)/2,hz=br.h,len=(hz?x1-x0:y1-y0)-2,th=Math.min(9,u*.8),lift=br.ot;ctx.save();ctx.globalAlpha=1-lift;ctx.translate(cx,cy-lift*10);
  ctx.fillStyle='rgba(20,24,40,.25)';if(hz)rr(-len/2,-th/2+3,len,th,th/2);else rr(-th/2+2,-len/2+2,th,len,th/2);ctx.fill();
@@ -17487,7 +17510,7 @@ function render(){
   pool(-bl/2-3,0,7,bw*.42,'255,60,50',.3*(b.brk||0));
   if(b.rv)pool(-bl/2-4,0,8,bw*.34,'255,255,255',.2)}
  dropPaint();
- if(END.on&&END.colDraw){ctx.save();ctx.globalAlpha=.3;ctx.fillStyle=END.colDraw;ctx.fillRect(-ox/s-4,0,408+2*ox/s,L.stripTop);ctx.restore()} // wave color (J's pick E, sky theme): the park above the road washes toward the wave color, bg layer only, under crowd/cars, so texture and petals stay; colDraw lerps ~0.6s per wave
+ if(END.on&&END.colDraw){ctx.save();ctx.globalAlpha=.3;ctx.fillStyle=END.colDraw;ctx.fillRect(-ox/s-4,0,408+2*ox/s,L.stripTop);ctx.restore()} 
  // the crowd: everyone on the loop walks round it; the feeder lines shuffle forward
  const vis=[],rp=RP.length===NR?RP:rowPos(),walk=reduced?0:1;
  for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);vis.push([q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),q,1])}
@@ -17661,7 +17684,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
