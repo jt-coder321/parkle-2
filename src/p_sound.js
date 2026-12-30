@@ -106,12 +106,17 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  // merge above, so it can only grow. The equipped badge is a choice, not
  // a max: keep the further-progress copy's pick when it is owned in the
  // merged set (or is Prism Star), else the other copy's pick, else none.
- // A merge can never equip a badge neither copy owned.
+ // A merge can never equip a badge neither copy owned. Name colors
+ // (same day) follow the identical rule on their own pair of fields.
  if(r.flair&&typeof r.flair==='object'){
   const owned=new Set(Array.isArray(r.flair.badges)?r.flair.badges:[]);
   const okEq=v=>typeof v==='string'&&(owned.has(v)||v==='prism');
   const altF=base===b?a.flair:b.flair,altEq=altF&&typeof altF==='object'?altF.badgeEq:null;
-  r.flair.badgeEq=okEq(r.flair.badgeEq)?r.flair.badgeEq:okEq(altEq)?altEq:null}
+  r.flair.badgeEq=okEq(r.flair.badgeEq)?r.flair.badgeEq:okEq(altEq)?altEq:null;
+  const ownedC=new Set(Array.isArray(r.flair.colors)?r.flair.colors:[]);
+  const okCEq=v=>typeof v==='string'&&(ownedC.has(v)||v==='prism');
+  const altCEq=altF&&typeof altF==='object'?altF.colorEq:null;
+  r.flair.colorEq=okCEq(r.flair.colorEq)?r.flair.colorEq:okCEq(altCEq)?altCEq:null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -164,18 +169,25 @@ function stkInit(){
  if(save.stkAt&&Date.now()-save.stkAt>600000)save.stkCur=0;
  return save}
 stkInit();
-// Flair badges (Dec 30, 2026): save.flair = {badges:[owned keys],
-// badgeEq:<equipped key or null>}. Fields only added, key unchanged.
-// Structural clean only: catalog validity is enforced where badges are
-// used (badgeOf/flairOwns in p_shop.js), and Prism Star ownership is
-// derived from the owned set there, never stored as bought.
+// Flair (Dec 30, 2026): save.flair = {badges:[owned keys],
+// badgeEq:<equipped key or null>, colors:[owned keys],
+// colorEq:<equipped key or null>}. Fields only added, key unchanged.
+// Structural clean only: catalog validity is enforced where the items
+// are used (badgeOf/flairOwns, colorOf/flairColorOwns in p_shop.js), and
+// Prism Star / Prism ownership is derived from the owned sets there,
+// never stored as bought.
 function flairInit(){
  const f=save.flair&&typeof save.flair==='object'&&!Array.isArray(save.flair)?save.flair:{};
- const seen=new Set(),bd=[];
- if(Array.isArray(f.badges))for(const k of f.badges){if(typeof k==='string'&&k.length<=24&&!seen.has(k)){seen.add(k);bd.push(k)}if(bd.length>=32)break}
+ const cleanList=v=>{const seen=new Set(),out=[];
+  if(Array.isArray(v))for(const k of v){if(typeof k==='string'&&k.length<=24&&!seen.has(k)){seen.add(k);out.push(k)}if(out.length>=32)break}
+  return out};
+ const bd=cleanList(f.badges),cl=cleanList(f.colors);
+ const bdSet=new Set(bd),clSet=new Set(cl);
  let eq=typeof f.badgeEq==='string'&&f.badgeEq.length<=24?f.badgeEq:null;
- if(eq&&eq!=='prism'&&!seen.has(eq))eq=null;
- save.flair={badges:bd,badgeEq:eq};return save.flair}
+ if(eq&&eq!=='prism'&&!bdSet.has(eq))eq=null;
+ let ceq=typeof f.colorEq==='string'&&f.colorEq.length<=24?f.colorEq:null;
+ if(ceq&&ceq!=='prism'&&!clSet.has(ceq))ceq=null;
+ save.flair={badges:bd,badgeEq:eq,colors:cl,colorEq:ceq};return save.flair}
 flairInit();
 // A readable-but-damaged save (NaN coins, level 0, wrong types) must never
 (function sanitizeSave(){

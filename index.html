@@ -430,6 +430,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bdcard button.eqd{background:#1f7a33;color:#fff;box-shadow:0 3px 0 #14532a}
 .bdgi{display:inline-flex;flex:none}.bdgi svg{display:block}
 .ldbdg{width:20px;height:20px}.ldbdg svg{width:20px;height:20px}
+.csample{font:700 17px var(--display);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.bdcard.locked .bicon .csample{opacity:.5}
 .pv{width:96px;height:48px;border-radius:10px;background:#e4e4f0}
 .tsw{position:relative;display:block;width:96px;height:48px;border-radius:10px;overflow:hidden}.tsw i{position:absolute;left:24px;top:12px;width:48px;height:24px;border-radius:50%;border:6px solid #c9cdda;box-sizing:border-box}
 .tsw b{position:absolute;width:14px;height:14px;border-radius:50%;left:6px;top:6px}.tsw b+b{left:auto;right:6px;top:28px}
@@ -1192,7 +1194,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='127821';window.__p2build=__P2_BUILD;
+const __P2_BUILD='43ce24';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1331,12 +1333,17 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  // merge above, so it can only grow. The equipped badge is a choice, not
  // a max: keep the further-progress copy's pick when it is owned in the
  // merged set (or is Prism Star), else the other copy's pick, else none.
- // A merge can never equip a badge neither copy owned.
+ // A merge can never equip a badge neither copy owned. Name colors
+ // (same day) follow the identical rule on their own pair of fields.
  if(r.flair&&typeof r.flair==='object'){
   const owned=new Set(Array.isArray(r.flair.badges)?r.flair.badges:[]);
   const okEq=v=>typeof v==='string'&&(owned.has(v)||v==='prism');
   const altF=base===b?a.flair:b.flair,altEq=altF&&typeof altF==='object'?altF.badgeEq:null;
-  r.flair.badgeEq=okEq(r.flair.badgeEq)?r.flair.badgeEq:okEq(altEq)?altEq:null}
+  r.flair.badgeEq=okEq(r.flair.badgeEq)?r.flair.badgeEq:okEq(altEq)?altEq:null;
+  const ownedC=new Set(Array.isArray(r.flair.colors)?r.flair.colors:[]);
+  const okCEq=v=>typeof v==='string'&&(ownedC.has(v)||v==='prism');
+  const altCEq=altF&&typeof altF==='object'?altF.colorEq:null;
+  r.flair.colorEq=okCEq(r.flair.colorEq)?r.flair.colorEq:okCEq(altCEq)?altCEq:null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  // a save that can't be read is set aside, never written over
@@ -1389,18 +1396,25 @@ function stkInit(){
  if(save.stkAt&&Date.now()-save.stkAt>600000)save.stkCur=0;
  return save}
 stkInit();
-// Flair badges (Dec 30, 2026): save.flair = {badges:[owned keys],
-// badgeEq:<equipped key or null>}. Fields only added, key unchanged.
-// Structural clean only: catalog validity is enforced where badges are
-// used (badgeOf/flairOwns in p_shop.js), and Prism Star ownership is
-// derived from the owned set there, never stored as bought.
+// Flair (Dec 30, 2026): save.flair = {badges:[owned keys],
+// badgeEq:<equipped key or null>, colors:[owned keys],
+// colorEq:<equipped key or null>}. Fields only added, key unchanged.
+// Structural clean only: catalog validity is enforced where the items
+// are used (badgeOf/flairOwns, colorOf/flairColorOwns in p_shop.js), and
+// Prism Star / Prism ownership is derived from the owned sets there,
+// never stored as bought.
 function flairInit(){
  const f=save.flair&&typeof save.flair==='object'&&!Array.isArray(save.flair)?save.flair:{};
- const seen=new Set(),bd=[];
- if(Array.isArray(f.badges))for(const k of f.badges){if(typeof k==='string'&&k.length<=24&&!seen.has(k)){seen.add(k);bd.push(k)}if(bd.length>=32)break}
+ const cleanList=v=>{const seen=new Set(),out=[];
+  if(Array.isArray(v))for(const k of v){if(typeof k==='string'&&k.length<=24&&!seen.has(k)){seen.add(k);out.push(k)}if(out.length>=32)break}
+  return out};
+ const bd=cleanList(f.badges),cl=cleanList(f.colors);
+ const bdSet=new Set(bd),clSet=new Set(cl);
  let eq=typeof f.badgeEq==='string'&&f.badgeEq.length<=24?f.badgeEq:null;
- if(eq&&eq!=='prism'&&!seen.has(eq))eq=null;
- save.flair={badges:bd,badgeEq:eq};return save.flair}
+ if(eq&&eq!=='prism'&&!bdSet.has(eq))eq=null;
+ let ceq=typeof f.colorEq==='string'&&f.colorEq.length<=24?f.colorEq:null;
+ if(ceq&&ceq!=='prism'&&!clSet.has(ceq))ceq=null;
+ save.flair={badges:bd,badgeEq:eq,colors:cl,colorEq:ceq};return save.flair}
 flairInit();
 // A readable-but-damaged save (NaN coins, level 0, wrong types) must never
 (function sanitizeSave(){
@@ -3003,21 +3017,6 @@ const slotOk=i=>slots[i].open&&slots[i].bus<0&&(slots[i].k!=='ferry'||(ferry&&fe
 function freeSlot(){for(let i=1;i<slots.length;i++)if(slotOk(i))return i;return-1}
 function freeCount(){let n=0;for(let i=1;i<slots.length;i++)if(slotOk(i))n++;return n}
 function slotCenter(i){return[SLOT_X(i)+(slots[i]&&slots[i].dx||0),L.slotY]}
-// ===== ENDLESS: JAM OUT (J, Dec 24, 2026) =====
-// One lot refills one car per departure and tangles until deadlock
-// (all 4 bays hold cars that cannot fill, no lot car can usefully
-// move). Nothing arrives while you think; no timer, ever. Score is
-// Cars Out, points break ties. The line is primary: rider groups
-// are appended ahead of their cars, a car enters only when 100% of
-// its riders exist in the line, boarding is one FIFO line, front at
-// the bays. Generation is verified per incoming car with ONE
-// bounded abstract solve (shared 5,000-node budget) plus a
-// blocking-depth score. Hard budgets (tests enforce): drawn+animated
-// riders <= 120, drawn waiting <= 48, logical riders <= 160, lot
-// cars <= 16. Difficulty is the tangle ramp, never speed. Pull does
-// not exist in Endless v1. Campaign progress is never touched: bests
-// live in a NEW side key (parkle2.endv5); endv4/3/2 stay readable as
-// Old rules; save.endless only gains a run count.
 const END={on:false,score:0,gone:0,lv:1,next:[],grace:0,jam:0,palette:[],seen:new Set(),over:false,refill:0,seed:0,rng:Math.random,opening:120,
  phase:'idle',qGroups:null,
  runT:0,walkMul:1,genMs:0,relaxed:false,drops:[],dropCapped:0,lastDrop:null,
@@ -3072,12 +3071,6 @@ const JAM_PHASES=[
  {colors:7,d0:3,d1:3,coach:.22,dbl:.12,split:.20,floor:2,w0:2,w1:3,sky:'#d96fd0'},
  {colors:8,d0:3,d1:4,coach:.25,dbl:.15,split:.20,floor:1,w0:2,w1:3,sky:'#6f7dff'}];
 const JAM_RING_CAP=56;   // feeder->ring gate: ring holds at most this many
-// the solver MUST use this exact cap: a larger window invents a
-// conveyor (free slots cycle fresh riders past a jammed ring)
-// The ring is the buffer that rescues careless play: a big ring
-// holds ~4 groups, so almost any bayed car finds its color. The
-// live cap shrinks phase over phase — late rings hold barely a
-// group and a half, so off-color bayings clog hard and together.
 const JAM_RING_CAPS=[28,24,20,16,14];
 function jamRingCap(){return END.jamOut?JAM_RING_CAPS[Math.min(END.phaseIdx||0,JAM_RING_CAPS.length-1)]:JAM_RING_CAP}
 // that the live gate does not have — verified by replica test
@@ -3089,23 +3082,10 @@ function jamPhaseIdx(gone){return gone<10?0:gone<20?1:gone<35?2:gone<55?3:4}
 function jamPhase(){return JAM_PHASES[END.phaseIdx]}
 function jamFi(){return END.fi>=0?END.fi:1}
 
-// ===== Jam Out: abstract solver =====
-// State mirrors the live boarding model: lot cars exit in peel
-// order; a bayed car draws colors FIFO from a ring window; a filled
-// bay car departs and frees its bay. Split cars need cap/2 of EACH
-// color. The solver answers: can play reach `goal` more departures,
-// and which first bayings survive? One shared node budget per call.
-// Workable moves are FULL-DRAIN survivors (see jamGenStep); on the
-// biggest late boards generation degrades to a 3-departure
-// certification instead of starving.
 function jamOcc(cars,mask,cols,rows){const o=new Array(cols*rows).fill(-1);
  for(let i=0;i<cars.length;i++)if(mask&(1<<i))cellsOf(cars[i]).forEach(([x,y])=>{o[y*cols+x]=i});return o}
 function jamExitable(ctx,cars,mask,cols,rows){
  const hit=ctx.cache.get(mask);if(hit)return hit;
- // pathCheck compares occ cell values against b.id, and jamOcc
- // writes ARRAY INDICES — so every abstract car must carry
- // id === its index (the wave solver's synthetic cars did; live
- // bus objects and spec objects do not). Normalize per call.
  const cs=cars.map((c,i)=>c.id===i?c:{...c,id:i});
  const o=jamOcc(cs,mask,cols,rows),out=[];
  for(let i=0;i<cs.length;i++)if((mask&(1<<i))&&canGo(cs[i],o,cols,rows)>=0)out.push(i);
@@ -3211,22 +3191,8 @@ function jamSpecColors(spec){const out=[];
  if(spec.sc!==undefined){for(let i=0;i<spec.cap/2;i++)out.push(spec.color);for(let i=0;i<spec.cap/2;i++)out.push(spec.sc)}
  else for(let i=0;i<spec.cap;i++)out.push(spec.color);
  return out}
-// a split car's riders form TWO blocks: the first half at the
-// group's line position, the second half at the very back of the
-// line. A split car bayed early fills halfway and then clogs its
-// bay until the whole line ahead of its second block has boarded —
-// that clog is the split difficulty lever.
 function jamBlock1(spec){return spec.sc!==undefined?jamSpecColors(spec).slice(0,spec.cap/2):jamSpecColors(spec)}
 function jamBlock2(spec){return spec.sc!==undefined?jamSpecColors(spec).slice(spec.cap/2):[]}
-// Rider arrivals are PACED, worm-free (J, Dec 24): minted riders
-// wait in an off-screen pool and are released into the back of the
-// line a few per second — the delivery pace the old coach-walker
-// stream produced, without anyone walking up the screen edge.
-// The lag is load-bearing: it is what lets the lot stay full long
-// enough to tangle (measured Dec 24: instant supply lets a strong
-// bot drain the lot to empty and the run never deadlocks). Pool
-// riders are never drawn and never counted as waiting; they join
-// the line on the feeder road, campaign-style, when released.
 const JAM_DRIP_IV=0.06; // seconds per released rider (~9/s)
 function jamMintBlock(gi,colors){
  if(!colors.length)return;
@@ -3322,13 +3288,6 @@ function jamPlace(spec,target,exitTarget){
  return best?best.car:null}
 
 
-// ===== Jam Out: groups (the line is primary) =====
-// A group is one car's riders, appended to the line as a block.
-// The line always holds every lot car's group plus JAM_LOOK
-// lookahead groups; a car enters the lot only after its group
-// exists in full (the doc's 100% rule holds by construction, and
-// the entering car comes from the front of the line, so the 60%
-// within-24 rule holds for every entry too).
 function jamLookahead(){let n=0;for(const g of END.jq)if(!g.car&&g.left>0)n++;return n}
 function jamAppendGroup(spec){
  // pending split tails join the back of the line before the new
@@ -3344,12 +3303,6 @@ function jamEnterNext(){
  const g=END.jq.find(g2=>!g2.car&&g2.left>0);if(!g)return false;
  jamFlushTail(END.jq.indexOf(g)); // 100% rule: both split blocks exist before the car appears
  const P=jamPhase(),target=P.d0+Math.floor(END.rng()*(P.d1-P.d0+1));
- // entry certification: the placement generation approved was
- // tentative; the REAL entry re-verifies the live board and, of
- // up to 4 placements, takes the one leaving the most workable
- // moves (before Car 40 it must leave at least 2 when any
- // placement can) — this is what keeps the doc's low-move rule
- // true in live play, not just at generation time
  let placed=null,bestSurv=-1;
  const want=END.gone<40?2:1;
  for(let t=0;t<4;t++){
@@ -3407,19 +3360,8 @@ function jamBuildInitial(){
   for(let i=0;i<occ.length;i++)occ[i]=occSave[i];buses.forEach((b,i)=>b.id=i);
   placed=placeAll([0,0,0,1,0,1,0,1,0])}
  const groups=specs.map((s,i)=>({spec:s,left:s.cap,car:i<placed.length?placed[i]:null,entered:i<placed.length}));
- // solver-chosen line order: workable first moves inside the
- // phase-1 band (5-7) with at least 5 departures reachable
- // exitable count is a property of the placement alone (same for
- // every line order): the phase-1 screen wants 4-6 tappable cars
  const exit0=placed.length?jamExitable({cache:new Map()},placed,(1<<placed.length)-1,lv.cols,lv.rows).length:0;
  END.openExit=exit0;
- // line order is the opening's trap structure: groups of DEEP
- // lot cars go first (their riders reach the ring early), groups
- // of shallow, tappable cars go last — so a tappable car bayed
- // carelessly clogs its bay for a long while, and the ring can
- // jam with front colors whose cars are still blocked in the
- // lot. Orders are scored by full-drain winnability and the
- // phase-1 workable band; random orders compete too.
  const peelR={};{const ctx={cache:new Map()};let mask=(1<<placed.length)-1,round=0;
   while(mask){const ex=jamExitable(ctx,placed,mask,lv.cols,lv.rows);if(!ex.length)break;
    for(const i of ex){peelR[i]=round;mask&=~(1<<i)}round++}}
@@ -3449,20 +3391,11 @@ function jamBuildInitial(){
  END.jq.forEach((g,gi)=>{const b2=jamBlock2(g.spec);if(b2.length)END.pendingTail.push({gi,colors:b2})});
  for(const t2 of END.pendingTail.splice(0))jamMintBlock(t2.gi,t2.colors)}
 
-// ===== Jam Out: verified generation (one bounded solve per car) =====
-// Generation runs SLICED (doc budget): one candidate per step,
-// steps spread across ticks during play, one shared 5,000-node
-// budget per incoming car. jamGenStep does a single candidate;
-// jamGenGroup loops steps synchronously (tests/tools only).
 function jamGenState(){return END.genState||null}
 function jamGenStep(){
  if(jamLookahead()>=JAM_LOOK){END.genState=null;return true}
  let gs=END.genState;
  if(!gs){
-  // early rescue ONLY (doc): before Car 15, if all four bays are
-  // stuck, the next group is forced toward a stuck bay car's color.
-  // After Car 15 generation never rescues — a starved bay car is
-  // the player's mistake to live with (or tow).
   const needCols=[];let bayCars=0,boardCars=0;
   for(const b of buses){if(b.st==='park')bayCars++;if(b.st==='lot'||b.st==='park'||b.st==='drive')boardCars++}
   if(END.gone<15&&bayCars>=4&&END.stuckSet.size>=4){
@@ -3482,20 +3415,9 @@ function jamGenStep(){
  let done=false;
  if(jamDemand()+spec.cap<=JAM_ALIVE){
   const extra=jamBlock1(spec);for(const tt of END.pendingTail)extra.push(...tt.colors);extra.push(...jamBlock2(spec));
-  // the check is "after this car ENTERS with its riders, does the
-  // whole board stay drainable?" — so the candidate car itself
-  // (tentatively placed) belongs in the snapshot; without it a
-  // thinning board can never approve a group again
   const snap=jamSnapshot(extra);
   const placedC=jamPlace(spec,gs.P.d0+Math.floor(END.rng()*(gs.P.d1-gs.P.d0+1)),JAM_EXIT_T[END.phaseIdx]);
   if(placedC)snap.cars.push({b:null,x:placedC.x,y:placedC.y,dir:placedC.dir,len:placedC.len,h:placedC.h||0,color:spec.color,sc:spec.sc,cap:spec.cap,loc:'lot',slotPos:-1,needA:0,needB:0});
-  // certification is FULL DRAIN of the board (every car departs):
-  // a first baying is workable only if the whole board stays
-  // drainable after it, so the band [w0,w1] guarantees real traps
-  // among the exitable cars — that is what kills random tapping.
-  // On the biggest late boards the search can cap out; then the
-  // candidate falls back to a 3-departure certification rather
-  // than starving generation (noted in the gate report).
   let sol=jamSolve(snap,{goal:'all',cap:2600,budget:gs.budget});
   if(sol.capped&&!sol.win)sol=jamSolve(snap,{goal:Math.min(3,snap.cars.length),cap:1200,budget:{left:1200}});
   const surv=sol.survivors.length;
@@ -3523,12 +3445,6 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  END.seed=seedOpt!==undefined&&seedOpt!==null?seedOpt:(globalThis.__endSeed!==undefined?globalThis.__endSeed:(Date.now()^Math.floor(Math.random()*1e9))>>>0);
  END.rng=mulberry32(hashStr('endless:'+END.seed));
  const base=genLevel(120);
- // the board is the campaign board, unmodified (J, Dec 24): the lot
- // fit is campaign fitLot and the loop is sized by ovalTarget from
- // the scaffold level's real queue length, so both match the single
- // player level this board comes from. The clean board below keeps
- // queue:[] (Jam Out mints its own line), so the count is carried
- // on END for fitOval to read.
  END.scaffoldQ=base.queue.length;
  // hard stays the scaffold's own (J, Dec 24): it selects the loop's
  // arch curve in loopPt, so clearing it changed the loop's shape.
@@ -3550,10 +3466,6 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  if(keepEndlessLevel&&save.level<120)save.level=120;
  $('bar').style.display='none';
  jamBuildInitial();
- // open formed, like a campaign level: fast-forward the march-in
- // off screen (the same presim startLevel runs for its queue), so
- // at GO the line already stands inside the loop instead of
- // streaming in from the road while the player watches
  if(!globalThis.__noPresim){const st=state;state='presim';let t=0,lastN=-1,quiet=0;const PD=1/15;
   while(t<60&&quiet<3){jamDrip(PD);updateCrowd(PD);t+=PD;if(ringN!==lastN){lastN=ringN;quiet=0}else quiet+=PD}
   state=st;crowdGather(0)}
@@ -3588,11 +3500,6 @@ function jamAfterDeparture(towed){
  if(jamLookahead()<JAM_LOOK){END.genPending=Math.min(2,END.genPending+1);END.genAt=END.runT+0.4}
  if(!towed){const snap=jamSnapshot(),sol=jamSolve(snap,{goal:'all',cap:1500});
   END.lastWork=sol.survivors.length;
-  // the low-move streak counts DECISION boards: the refilled lot
-  // the player is actually looking at. A post-departure board
-  // with a hole (entry still driving in) is transient, a thin
-  // board is not badly played, and a capped solve undercounts
-  // survivors — none of those feed the streak.
   const lotN=snap.cars.reduce((n,c)=>n+(c.loc==='lot'?1:0),0);
   if(lotN>=JAM_LOT&&!sol.capped){if(sol.survivors.length<=1)END.lowMoves++;else END.lowMoves=0}}}
 function jamDepartureScan(){
@@ -3704,10 +3611,6 @@ function endJamOverlay(){if(!END.on||!END.jamOut||END.over||typeof ctx==='undefi
   if(on&&fi>0){const[cx,cy]=slotCenter(fi);
    ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#14161f';ctx.lineWidth=3;rr(cx-24,cy-30,48,60,8);ctx.stroke();ctx.restore()}}}
 
-// ===== Jam Out: tap hooks (called from busTap / pointer handler) =====
-// Layer 3: with 3 bays stuck, a tap that would stick the 4th bay
-// pulses the car and the last bay dark twice; a second tap on the
-// same car inside the window confirms the move.
 function jamWarnTap(b){
  if(!END.on||!END.jamOut||END.over||END.rescueMode)return false;
  if(END.stuckSet.size<3)return false;
@@ -3741,19 +3644,6 @@ function endNoteBoard(q){if(!END.on||!END.jamOut||q.wg===undefined)return;
  const g=END.jq[q.wg];if(g&&g.left>0)g.left--;
  END.score+=10}
 
-// ===== Bus drop-off (J, Dec 23): campaign waves + Endless arrivals =====
-// Presentation only: generation, wave timing (wt), rider counts/colors/
-// groups, feeder assignment and queue order are exactly as before; no
-// level RNG is consumed and nothing is saved. A long coach drives in
-// from the right along the south lane below the bays (its body never
-// crosses a bay, a parking spot, a parked car, the queue or the crowd),
-// their queue line, the coach exits left along the same lane, and only
-// then does the arrival car drive in and park on a route that avoids
-// every parked car / garage / barrier (campArrivalRoute). If no
-// avoiding route exists when the coach leaves, the car waits
-// off-board (dropWaitTick) and drives in once one opens; it never
-// pops into its spot during play. Only motion-off players get the
-// in-place pop (DROP_STATS.fallback): no drive-in exists for them.
 let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0,held:0};
 // Cars held off-board until a route opens. A held car keeps
 // dropWait=1: undrawn, untappable, spot cells reserved, checkEnd
@@ -3826,11 +3716,6 @@ function dropReleaseCar(d){
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
   if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null})}
  refreshLot()}
-// Held cars retry on a slow beat, one per beat round-robin, with a
-// deeper A* sliced across beats so play never hitches. A search
-// snapshot is kept until it resolves or the board's obstacle count
-// changes (a departure/arrival), and any route found is
-// re-validated against the live board before release.
 const DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
 function dropWaitTick(dt){
  if(!DROP_WAIT.length)return;
@@ -3908,10 +3793,6 @@ function dropDraw(){
  for(const d of DROPS)if(d.phase>=0)drawVehicle(d.veh,d.x,L.laneY+3,Math.PI,54,21,{});
  ctx.restore()}
 function endDrawDrops(){dropDraw()}
-// ---- avoiding route for a campaign arrival car ----
-// Obstacles: every parked lot car (incl. other reserved wave spots),
-// garage boxes and closed barriers. Bay cars / queue / crowd are kept
-// out by the pose bound: the body top never rises above the south lane.
 function dropObstacles(self){
  const obs=[];
  for(const o of buses){
@@ -3977,11 +3858,6 @@ function campDubinsTry(ctx,starts){
     const pts=[...c.pts,[cx,cy]];
     const rt=campFinish(ctx,pts,sgn>0?pts.length-2:-1);if(rt)return rt}}}
  return null}
- // A* over (x,y,heading) with car-like arcs, multi-start from the south
- // lane and the bottom/side grass; weaves through genuinely empty lanes.
- // Stateful so dropWaitTick can slice it across beats: campAstarStep
- // returns a route, null (exhausted) or undefined (more slices needed).
- // campArrivalRoute runs it to the standard cap in one call, as before.
 function campAstarKey(n){return Math.round(n.x/6)+','+Math.round(n.y/6)+','+(((Math.round(n.a/(Math.PI/8))%16)+16)%16)}
 function campAstarInit(ctx,starts,cap){
  const st={ctx,open:[],seen:new Map(),exp:0,cap};
@@ -4041,11 +3917,6 @@ function campArrivalRoute(b){
  const rt=campDubinsTry(ctx,starts);if(rt)return rt;
  return campAstarStep(campAstarInit(ctx,starts,3600),Infinity)||null}
 
-// ===== Jam Out bests: NEW side key parkle2.endv5 =====
-// Whole tuple from the best-Cars-Out run (never mixed across
-// runs). endv4 (queue waves), endv3 and endv2 stay readable and
-// surface as Old rules in Ranks; save.endless.best is old rules
-// too and Jam Out never writes it.
 const ENDV_KEY='parkle2.endv5';
 const ENDV4_KEY='parkle2.endv4';
 const ENDV3_KEY='parkle2.endv3';
@@ -4072,11 +3943,6 @@ function endOver(why){if(!END.on||END.over)return;END.over=true;END.rescueMode=f
  modal(`<div class="pmhead"><h2>${why}</h2></div><div class="pmbody"><div class="pmrows"><div class="pmrow"><span class="pmname">🚗 Cars</span><span class="pmlv">${END.gone}</span></div><div class="pmrow"><span class="pmname">⭐ Score</span><span class="pmlv">${END.score.toLocaleString()}</span></div><div class="pmrow"><span class="pmname">✨ Perfect</span><span class="pmlv">${pct}%</span></div><div class="pmrow"><span class="pmname">🔥 Streak</span><span class="pmlv">${END.bestStreak}</span></div><div class="pmrow you best"><span class="pmrank">∞</span><span class="pmname">Your best</span><span class="pmlv pmstats"><span>🚗 ${best.cars}</span><span>⭐ ${best.score.toLocaleString()}</span><span>🌈 ${JAM_PHASES[best.phase-1].colors}</span></span></div></div></div>${bbFoot('home','⌂ Home','again','↻ Again')}`,
   a=>{closeModal();if(a==='again')startEndless();else goHome()},'pmc')}
 
-// ===== Jam Out crowd draw plan =====
-// Waiting riders draw where they stand: ring spots, or the feeder
-// road at their line position (the back of the line is off-screen).
-// Only the FRONT 48 waiting riders draw; ring riders all draw (the
-// ring is capped), so drawn+animated stays <= 48 + 28 + jumpers.
 function endDrawPlan(){
  const plan=new Map();
  const F=feeders[jamFi()];if(!F)return plan;
@@ -6805,6 +6671,55 @@ function badgeCard(k){const b=badgeOf(k),eq=flairEqKey()===k,own=flairOwns(k),lo
   :own?`<button data-a="beq:${k}" class="eq">Use</button>`
   :priceBtn('badge:'+k,b.p);
  return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${badgeImg(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${b.n}</b>${btn}</div>`}
+// ===== Flair shop: name colors (Dec 30, 2026) =====
+// J approved the set from ~/workspace/parkle-preview/flair-colors/catalog.md:
+// 20 buyable colors at a flat 300 (full set 6,000) plus Prism, which is
+// NEVER sold: it unlocks on owning all 20 and is equippable only while
+// the set stays complete. One color equipped at a time; it recolors the
+// player's name on Ranks. Ownership lives in save.flair.colors / colorEq
+// (additive; see flairInit in p_sound.js). Every hex was fitted by WCAG
+// contrast math to pass 4.5:1 on the board's light rows on color alone;
+// each darkHex is the same fitting against the dark navy surface (the
+// catalog's dark-surface fix). Rows: [key, name, hex, darkHex].
+const FLAIR_COLORS=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','#BC3321','#E57B6D'],['vermilion','Vermilion','#AF3D19','#E87D5B'],['tangerine','Tangerine','#995100','#EB7C00'],['amber','Amber','#835D00','#CA9000'],['lime','Lime','#407100','#63AE00'],['kelly','Kelly','#147535','#1EB251'],['forest','Forest','#14632F','#24B455'],['emerald','Emerald','#0A754E','#0FB277'],['teal','Teal','#0A6F6D','#0FACA9'],['cyan','Deep Cyan','#0B6CA3','#1AA2F0'],['sky','Sky','#1C65BD','#629EE8'],['royal','Royal','#1D4ED8','#7897ED'],['navy','Deep Navy','#1B3A6B','#729BDB'],['indigo','Indigo','#4F33C0','#A191E2'],['purple','Purple','#7E22B8','#C081E8'],['magenta','Magenta','#B01286','#EF66CB'],['raspberry','Raspberry','#C2255C','#E5779E'],['burgundy','Burgundy','#8E1F3C','#E27994'],['cocoa','Cocoa','#7A4A21','#D08B50']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
+const COLOR_KEYS=FLAIR_COLORS.map(c=>c.k);
+const COLOR_PRICE=300;
+const PRISM_STOPS=['#C8102E','#AF3D19','#835D00','#147535','#0A6F6D','#1C65BD','#7E22B8'];
+const PRISM_DARK_STOPS=['#F47388','#E87D5B','#CA9000','#1EB251','#0FACA9','#629EE8','#C081E8'];
+const NC_SHADOW_LIGHT='0 1px 2px rgba(18,32,58,.5)';
+const NC_PRISM_SHADOW_LIGHT='drop-shadow(0 1px 1.5px rgba(18,32,58,.5))';
+const NC_OUTLINE='#0A1120';
+const NC_SHADOW_DARK='0 2px 3px rgba(0,0,0,.45)';
+const NC_PRISM_OUTLINE_DARK='drop-shadow(1px 0 0 #0A1120) drop-shadow(-1px 0 0 #0A1120) drop-shadow(0 1px 0 #0A1120) drop-shadow(0 -1px 0 #0A1120) drop-shadow(0 2px 3px rgba(0,0,0,.45))';
+function colorOf(k){if(k==='prism')return{k:'prism',n:'Prism',p:0};return FLAIR_COLORS.find(c=>c.k===k)||null}
+function colorOk(k){return typeof k==='string'&&(k==='prism'||FLAIR_COLORS.some(c=>c.k===k))}
+function flairColorComplete(){return COLOR_KEYS.every(k=>save.flair.colors.includes(k))}
+function flairColorOwns(k){return k==='prism'?flairColorComplete():save.flair.colors.includes(k)}
+function flairColorEqKey(){const k=save.flair&&save.flair.colorEq;return k&&colorOk(k)&&flairColorOwns(k)?k:null}
+// The treatment a colored name wears, as CSS text. Light surfaces (the
+// board's white rows, the gold "you" row, the cream shop cards) take the
+// fitted hex + the soft dark shadow; Prism takes a same-toned
+// drop-shadow() filter because a text-shadow would show through its
+// transparent gradient-clipped glyphs. Dark surfaces take the darkHex
+// variant + a crisp dark outline drawn behind the fill, never a halo:
+// the old light halo read as a fuzzy glow and the base colors drowned
+// under it (catalog, "Dark surface fix"). No name surface in the current
+// UI is dark, so the board and the shop pass dark=false; the dark branch
+// is the standing treatment for any dark surface that ever carries a
+// colored name, and the test suite pins both branches.
+function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
+ if(k==='prism'){const g='linear-gradient(92deg,'+(dark?PRISM_DARK_STOPS:PRISM_STOPS).join(',')+')';
+  return 'background:'+g+';-webkit-background-clip:text;background-clip:text;color:transparent;filter:'+(dark?NC_PRISM_OUTLINE_DARK:NC_PRISM_SHADOW_LIGHT)}
+ if(dark)return 'color:'+c.darkHex+';-webkit-text-stroke:3px '+NC_OUTLINE+';paint-order:stroke fill;text-shadow:'+NC_SHADOW_DARK;
+ return 'color:'+c.hex+';text-shadow:'+NC_SHADOW_LIGHT}
+function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
+function colorCard(k){const c=colorOf(k);if(!c)return''; // unknown stored keys (damaged saves) render no card; catalog validity is enforced here, at use
+ const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
+ const btn=locked?`<button disabled class="need lockb">Own all 20 colors</button>`
+  :eq?`<button data-a="ceq:${k}" class="eqd">Using</button>`
+  :own?`<button data-a="ceq:${k}" class="eq">Use</button>`
+  :priceBtn('color:'+k,COLOR_PRICE);
+ return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${colorSample(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${c.n}</b>${btn}</div>`}
 // today's deal: one item at 40% off, picked by the date, bought once
 function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day){
   const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!owns(cat,it.k))pool.push({t:'look',cat,k:it.k});
@@ -6814,7 +6729,7 @@ function dealInfo(d){if(d.t==='pack'){const full=SHOP_BOOST[d.k].one*3;return{na
  const it=lookOf(d.cat,d.k);return{name:it.n+' ('+LOOKS[d.cat].title.toLowerCase().replace(/s$/,'')+')',full:it.p,price:Math.round(it.p*(1-DEAL_OFF)/5)*5,icon:prevImg(d.cat,d.k)}}
 const msToMidnight=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);return m-n};
 function priceBtn(a,cost,label,cls){const short=cost-save.coins;return short>0?`<button data-a="${a}" disabled class="need${cls?' '+cls:''}"><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`:`<button data-a="${a}"${cls?` class="${cls}"`:''}><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`}
-let shopTab='boost',shopFrom='hud',lookCat='style';
+let shopTab='boost',shopFrom='hud',lookCat='style',flairCat='badges';
 function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.shop'),keep=list&&/shopc/.test($('mcard').className)?list.scrollTop:0;let body='';
  if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d),showStar=!save.starter&&save.max>=BOOST[0].lv;
   body+='<div class="blist">';
@@ -6829,10 +6744,14 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
    body+=`<div class="lcard${on?' on':''}">${prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`}
   body+='</div>'}
- else if(shopTab==='flair'){const n=save.flair.badges.length;
-  body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}
+ else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
+  if(flairCat==='colors'){const n=save.flair.colors.length;
+   body+=`<h3>Colors <small>${n} of 20 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
+  else{const n=save.flair.badges.length;
+   body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
+  const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 20${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
@@ -6843,24 +6762,30 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){anaQueue(0,'shop_view',a.slice(4),0,0,{id:1});const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
  if(a.startsWith('cat:')){lookCat=a.slice(4);anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
+ if(a.startsWith('fcat:')){flairCat=a.slice(5);anaQueue(0,'shop_view','fcat:'+flairCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
   else if(flairOwns(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairBadgeSync()}catch(e){}shopMenu();return}
+ if(a.startsWith('ceq:')){const k=a.slice(4);if(flairColorEqKey()===k){save.flair.colorEq=null;toast('Color off',1200)}
+  else if(flairColorOwns(k)){save.flair.colorEq=k;toast(colorOf(k).n+' is on',1400)}else return;
+  persist();leaderSoon();try{flairColorSync()}catch(e){}shopMenu();return}
  const it=buyItem(a);if(!it)return;doBuy(it)} // no confirm prompt: a tap buys (J, Dec 22)
 function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;const di=dealInfo(d);return{a,name:di.name,cost:di.price}}
  if(a==='starter')return save.starter?null:{a,name:'the starter bundle',cost:STARTER.price};
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
  if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}
- if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}return null}
+ if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}
+ if(t==='color'){if(flairColorOwns(x))return null;const c=colorOf(x);return c&&c.k!=='prism'?{a,name:c.n+' color',cost:COLOR_PRICE}:null}return null}
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';const balBefore=save.coins;save.coins-=it.cost;
- const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):'shop:'+a;
+ const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):a.startsWith('color:')?'flair:color:'+a.slice(6):'shop:'+a;
  anaEco(0,'coin_spend',spendKey,it.cost);
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
  else if(a==='starter'){save.starter=1;for(const k of['lift','spot','pull','mix'])save.ch[k]=(save.ch[k]||0)+1;msg='Starter bundle added to your boosters'}
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else if(t==='badge'){save.flair.badges.push(x);save.flair.badgeEq=x;leaderSoon();try{flairBadgeSync()}catch(e){}msg=badgeOf(x).n+' is yours, and it is on';if(flairComplete())msg+=' · Prism Star unlocked!'}
+  else if(t==='color'){save.flair.colors.push(x);save.flair.colorEq=x;leaderSoon();try{flairColorSync()}catch(e){}msg=colorOf(x).n+' is yours, and it is on';if(flairColorComplete())msg+=' · Prism unlocked!'}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
  persist();sfx('coin');barKey='';updateBar();toast(msg,1800);shopMenu();coinSpendFx(balBefore,it.cost)}
 
@@ -6901,7 +6826,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 127821</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 43ce24</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 // One-time gift code (Dec 27, 2026): a single code, redeemed once per save,
 // grants 10 of each booster + 1,000 coins. Nothing is applied until the
@@ -6972,7 +6897,8 @@ function anaPinMenu(shake){
   if(anaPinBuf===ANA_PIN){anaPinBuf='';anaPinOk=true;anaView={kind:'home'};anaStack=[];anaMenu();return}
   anaPinBuf='';anaPinMenu(1);setTimeout(()=>{if(!anaPinOk)settingsMenu()},520)},'pmc'+(shake?' pinshake':''))}
 const ANA_EARN_L={win_base:'Level wins',spin:'Daily spin',supply:'Free supply',route:'District Route',objective:'Goal sets',mastery:'Mastery sets',request:'Requests',momentum:'Momentum',bonus_mult:'Bonus multiplier',redeem:'Code redemption'};
-function anaSpendLabel(k){if(k.startsWith('flair:badge:')){const b=badgeOf(k.slice(12));return 'Flair · Badge '+(b?b.n:k.slice(12))}
+function anaSpendLabel(k){if(k.startsWith('flair:color:')){const c=colorOf(k.slice(12));return 'Flair · Color '+(c?c.n:k.slice(12))}
+ if(k.startsWith('flair:badge:')){const b=badgeOf(k.slice(12));return 'Flair · Badge '+(b?b.n:k.slice(12))}
  if(k.startsWith('boost:'))return 'Booster · '+k.slice(6)+' (coins)';
  if(k==='spot_unlock')return 'Extra spots';if(k==='spot_continue')return 'Continue spots';if(k==='rescue')return 'Rescues';
  if(k.startsWith('shop:')){const p=k.slice(5);if(p==='deal')return 'Shop · Daily deal';if(p==='starter')return 'Shop · Starter bundle';
@@ -7473,6 +7399,14 @@ async function flairBadgeSync(){if(!SB)return;const bd=(save.flair&&save.flair.b
  try{const a=await sbAuth();if(!a||!a.token)return;
  await fetch(SB.url+'/rest/v1/rpc/parkle2_set_badge',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_badge:bd})})}catch(e){}}
 let badgeHealDone=false;
+// Color sync (Dec 30, 2026): the exact mirror of the badge sync — the
+// equipped name color reaches the board through its own tiny RPC,
+// parkle2_set_color, never through parkle2_submit. Fire-and-forget,
+// silent on failure, healed once per session on board load.
+async function flairColorSync(){if(!SB)return;const cl=(save.flair&&save.flair.colorEq)||''; // captured at call time, same reason as the badge sync
+ try{const a=await sbAuth();if(!a||!a.token)return;
+ await fetch(SB.url+'/rest/v1/rpc/parkle2_set_color',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_color:cl})})}catch(e){}}
+let colorHealDone=false;
 function playerCloudSoon(){if(!SB||(save.max||1)<2)return;clearTimeout(pcT);pcT=setTimeout(()=>{pcT=0;playerCloudPut()},4000)}
 async function playerCloudPut(){if(!SB||pcBusy||(save.max||1)<2)return;pcBusy=true;
  try{const pid=playerKey(),up=Object.assign({},save);delete up.pid; // the pid travels as the p_pid parameter and comes back as the row's pid column on restore; it no longer rides inside the backup JSON, where anyone holding the code could read it
@@ -7483,7 +7417,8 @@ async function playerCloudFind(code){const c=String(code||'').toUpperCase().repl
  const rows=await sbRpc('parkle2_cloud_get',{p_code:c});const r=rows&&rows[0];if(!r)return{none:1};let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:{none:1}}
 async function playerCloudByDevice(){const d=await devHash();if(!d)return null;const rows=await sbRpc('parkle2_cloud_device',{p_device:d});const r=rows&&rows[0];if(!r)return null;let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:null}
 function adoptFound(f){const keepName=save.lbName;save=mergeSave(save,f.save);if(/^[0-9a-f]{32}$/.test(f.pid))save.pid=f.pid;if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;persist();try{submitLeader(true)}catch(e){}}
-async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok){r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status)}
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
@@ -7611,19 +7546,21 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
 async function loadLeaders(){const list=$('ldList');if(!list)return;
  const wk=wkNow();
- const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname">'+save.lbName.replace(/</g,'&lt;')+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
+ const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>'},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
-  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,at:+v.at||0}})
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
+  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,at:+v.at||0}})
    .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
   // badge self-heal: once per session, if our own board row disagrees
   // with the equipped badge (an earlier sync was missed), send it again
   if(!badgeHealDone){badgeHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.badge||'')!==((save.flair&&save.flair.badgeEq)||'')))flairBadgeSync()}catch(e){}}
+  // color self-heal: same rule, once per session
+  if(!colorHealDone){colorHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.color||'')!==((save.flair&&save.flair.colorEq)||'')))flairColorSync()}catch(e){}}
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML=ownRow+'<div class="pmrow muted">Nobody is on the board yet. Save your name to be first!</div>';return}
   L_.innerHTML=ldMode==='week'?'<div class="pmrow ldhead"><span class="pmrank"></span><span class="pmname">Player</span><span class="pmlv">This week</span></div>':'';
-  rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.name;const l=document.createElement('span');l.className='pmlv';
+  rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.name;if(r.color)n.style.cssText=colorNameStyle(r.color,false);const l=document.createElement('span');l.className='pmlv';
    const bg=r.badge?document.createElement('span'):null;if(bg){bg.className='bdgi ldbdg';bg.setAttribute('aria-hidden','true');bg.innerHTML=BADGE_SVG[r.badge]}
    if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';if(bg)row.append(a,n,bg,l);else row.append(a,n,l)}
    else{l.textContent=String(r.level);const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);if(bg)row.append(a,n,bg,l,st);else row.append(a,n,l,st)}
@@ -7633,7 +7570,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
 // into the newest build with progress intact. Progress is persisted before
 // every restart, restarts are loop-guarded, and offline play is never
 // or the game itself is broken.
-const BUILD='127821';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='43ce24';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7773,7 +7710,7 @@ const NOTES=[
 
 // Version label (top-right, every screen): same version + build the
 // Settings line shows (Parkle 2 · version X · build Y), set once at boot.
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 127821';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 43ce24';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -17809,7 +17746,7 @@ layout();init3d();updateBar();pregen(save.level||1);bootSet(96,'Ready');requestA
 try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}
 window.claude?.hot?.snapshot?.(()=>save);
 // test hook for automated checks
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
 // ===== weather: drawn over the board in world space, so it scrolls with the ground between levels =====
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));

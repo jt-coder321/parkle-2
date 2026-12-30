@@ -27,6 +27,7 @@ const SUITES = [
   {id: 'district-juice', name: 'District Juice (dressing/landmark/chain)', cmd: [node, ['tests/district-juice.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'shop', name: 'Shop/settings flow', cmd: [node, ['shop.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'flair-badges', name: 'Flair badges shop + name rule', cmd: [node, ['flair-badges.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'flair-colors', name: 'Flair name colors shop + Prism + set_color sync', cmd: [node, ['flair-colors.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'pull-booster', name: 'Pull replaces Sort (inventory conversion, tap a bay car)', cmd: [node, ['tests/pull-booster.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'backup', name: 'Backup/restore flow', cmd: [node, ['bak.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'frontier-play', name: 'Play opens frontier, update never stale home', cmd: [node, ['tests/frontier-play.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
