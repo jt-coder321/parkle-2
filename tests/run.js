@@ -45,6 +45,7 @@ const SUITES = [
   {id: 'instructions', name: 'Instructions (splash once, no teaching)', cmd: [node, ['tests/instructions.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'level-browser', name: 'Level Browser + loading screen', cmd: [node, ['tests/level-browser.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'split-car', name: 'Split Car replaces belt (halves/boarding/census)', cmd: [node, ['tests/split-car.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'fill-priority', name: 'Fill priority (same color fills first-parked car, never splits)', cmd: [node, ['tests/fill-priority.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'route-fork', name: 'Route Fork destinations/merge', cmd: [node, ['tests/route-fork.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'install-metadata', name: 'Home-screen icon/install metadata', cmd: [node, ['tests/install-metadata.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'speed', name: 'Boarding/driving speed', cmd: [node, ['tests/speed.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},

@@ -92,14 +92,14 @@ function badgeCard(k){const b=badgeOf(k);if(!b)return''; // unknown stored keys 
 // ===== Flair shop: name colors (Dec 30, 2026) =====
 // J approved the set from ~/workspace/parkle-preview/flair-colors/catalog.md:
 // 20 buyable colors at a flat 300 (full set 6,000) plus Prism, which is
-// NEVER sold: it unlocks on owning all 13 and is equippable only while
+// NEVER sold: it unlocks on owning all 20 and is equippable only while
 // the set stays complete. One color equipped at a time; it recolors the
 // player's name on Ranks. Ownership lives in save.flair.colors / colorEq
 // (additive; see flairInit in p_sound.js). Every hex was fitted by WCAG
 // contrast math to pass 4.5:1 on the board's light rows on color alone;
 // each darkHex is the same fitting against the dark navy surface (the
 // catalog's dark-surface fix). Rows: [key, name, hex, darkHex].
-const FLAIR_COLORS=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#800000','#FF6B6B'],['orange','Orange','#B44200','#FF6F1B'],['brown','Brown','#8E5C21','#D18D3B'],['olive','Olive','#6A6A00','#A0A100'],['green','Green','#277531','#3BB14A'],['teal','Teal','#007563','#00AF94'],['royal','Royal','#3B5CD6','#8398E5'],['navy','Navy','#000075','#8F8FFF'],['purple','Purple','#911EB4','#CF79E9'],['magenta','Magenta','#B70DAF','#F35CEC'],['hotpink','Hot Pink','#CA0065','#FF60AF'],['grey','Grey','#676767','#9B9B9B']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
+const FLAIR_COLORS=[['crimson','Crimson','#C8102E','#F47388'],['coral','Coral Red','#BC3321','#E57B6D'],['vermilion','Vermilion','#AF3D19','#E87D5B'],['tangerine','Tangerine','#995100','#EB7C00'],['amber','Amber','#835D00','#CA9000'],['lime','Lime','#407100','#63AE00'],['kelly','Kelly','#147535','#1EB251'],['forest','Forest','#14632F','#24B455'],['emerald','Emerald','#0A754E','#0FB277'],['teal','Teal','#0A6F6D','#0FACA9'],['cyan','Deep Cyan','#0B6CA3','#1AA2F0'],['sky','Sky','#1C65BD','#629EE8'],['royal','Royal','#1D4ED8','#7897ED'],['navy','Deep Navy','#1B3A6B','#729BDB'],['indigo','Indigo','#4F33C0','#A191E2'],['purple','Purple','#7E22B8','#C081E8'],['magenta','Magenta','#B01286','#EF66CB'],['raspberry','Raspberry','#C2255C','#E5779E'],['burgundy','Burgundy','#8E1F3C','#E27994'],['cocoa','Cocoa','#7A4A21','#D08B50']].map(([k,n,hex,darkHex])=>({k,n,hex,darkHex}));
 const COLOR_KEYS=FLAIR_COLORS.map(c=>c.k);
 const COLOR_PRICE=300;
 const PRISM_STOPS=['#C8102E','#AF3D19','#835D00','#147535','#0A6F6D','#1C65BD','#7E22B8'];
@@ -133,7 +133,7 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
 function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
 function colorCard(k){const c=colorOf(k);if(!c)return''; // unknown stored keys (damaged saves) render no card; catalog validity is enforced here, at use
  const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
- const btn=locked?`<button disabled class="need lockb">Own all 13 colors</button>`
+ const btn=locked?`<button disabled class="need lockb">Own all 20 colors</button>`
   :eq?`<button data-a="ceq:${k}" class="eqd">Using</button>`
   :own?`<button data-a="ceq:${k}" class="eq">Use</button>`
   :priceBtn('color:'+k,COLOR_PRICE);
@@ -164,12 +164,12 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   body+='</div>'}
  else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
   if(flairCat==='colors'){const n=save.flair.colors.length;
-   body+=`<h3>Colors <small>${n} of 13 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
+   body+=`<h3>Colors <small>${n} of 20 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
   else{const n=save.flair.badges.length;
    body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
-  const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 13${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
+  const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 20${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
@@ -337,8 +337,6 @@ function anaMenu(){
  const arow=(icon,bg,title,lines,right)=>`<div class="sgrp anac"><div class="setr"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}</div></div>`;
  const arowT=(icon,bg,title,lines,right,act)=>`<button class="anarow" data-a="${esc(act)}"><span class="si" style="--sc:${bg}">${icon}</span><span class="st"><b>${esc(title)}</b>${(Array.isArray(lines)?lines:lines==null?[]:[lines]).map(s=>`<small>${s}</small>`).join('')}</span>${right!==undefined?`<b class="anawr">${esc(right)}</b>`:''}<span class="anachev">›</span></button>`;
  const tiles=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></div>`).join('')}</div>`;
- const tiles2=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,sub])=>`<div class="anasum"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b>${sub?`<small>${sub}</small>`:''}</span></div>`).join('')}</div>`;
- const fmtDur=s=>{s=Math.max(0,Math.round(+s||0));return s>=3600?Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m':Math.max(1,Math.round(s/60))+'m'};
  const tilesT=t=>`<div class="anagrid">${t.map(([ic,bg,lb,v,act])=>`<button class="anasum anatile" data-a="${act}"><span class="si" style="--sc:${bg}">${ic}</span><span><small>${lb}</small><b>${v}</b></span></button>`).join('')}</div>`;
  const fresh=what=>arow('🆕','#ffe3ec','Collecting since today',[what+' was not recorded before this build. Totals grow from now.']);
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
@@ -468,52 +466,15 @@ function anaMenu(){
   const P=g.players.find(p=>p.pid===V.pid),T=g.trails.find(t=>t.pid===V.pid);
   title=P?nm(P):'Player';
   if(!P)body=arow('🧑','#dcfce7','Player not in shared data',['They may not have played on this build yet.']);
-  else{const PR=g.prof?g.prof[P.pid]:null;
-   let sit7=0;if(P.sessDays&&typeof sessDay==='function')for(let i=0;i<7;i++)sit7+=P.sessDays[sessDay(Date.now()-i*864e5)]||0;
-   let bestDay='',bestDayN=0;for(const d in(P.sessDays||{}))if((P.sessDays[d]||0)>bestDayN){bestDayN=P.sessDays[d];bestDay=d}
-   const arowV=(ic,bg,lb,v)=>v?arow(ic,bg,lb,[esc(v)]):'';
-   const srcTxt=!PR?null:PR.src==='search'?'Search'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='social'?'Social'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='other'?'Another site'+(PR.ref_host?' — '+PR.ref_host:''):PR.src==='message'?'A message link':'A link or typed address';
-   body=tiles2([['🏦','#dcfce7','BALANCE',P.bal!==null&&P.bal!==undefined?fmtN(P.bal):'—'],['⚡','#fff0b3','BOOSTERS',fmtN(P.boost)],['💸','#fee2e2','SPENT',fmtN(P.spend)],['🪙','#fef9c3','EARNED',fmtN(P.earn)],['🪑','#bfe0ff','SITTINGS',fmtN(P.sessN),sit7+' this week'],['⏱️','#f3e8ff','PLAY TIME',fmtDur(P.sessSec),P.sessN?'avg '+fmtDur(P.sessSec/P.sessN)+' a sitting':'']])
+  else body=tiles([['🏦','#dcfce7','BALANCE',P.bal!==null&&P.bal!==undefined?fmtN(P.bal):'—'],['⚡','#fff0b3','BOOSTERS',fmtN(P.boost)],['💸','#fee2e2','SPENT',fmtN(P.spend)],['🪙','#fef9c3','EARNED',fmtN(P.earn)]])
    +(P.balAt?arow('🏦','#dcfce7','Balance snapshot',['From the sitting received '+String(P.balAt).slice(0,10)+'. Balances before this build are not in analytics.']):'')
    +'<h3>Earned by source</h3>'
    +(Object.keys(P.earnBy).length?byAmt(P.earnBy).map(([k,v])=>arowT('🪙','#fef9c3',ANA_EARN_L[k]||k,['Share '+pct(v,P.earn)+'% of their earned'],fmtN(v),'aitm:earn:'+k)).join(''):arow('🪙','#fef9c3','No earnings yet',['Sources land here as they earn.']))
    +'<h3>Spent by item</h3>'
    +(Object.keys(P.spendBy).length?byAmt(P.spendBy).map(([k,v])=>arowT('💸','#fee2e2',anaSpendLabel(k),['Share '+pct(v,P.spend)+'% of their spent'],fmtN(v),'aitm:spend:'+k)).join(''):arow('💸','#fee2e2','No spending yet',['Items land here as they spend.']))
-   +'<h3>Play pattern</h3>'
-   +(T?arow('🚪','#ffedd5','Quit level',['Stopped at '+T.last+' · ▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends']):arow('🚪','#ffedd5','Quit level',['No level trail yet']))
-   +arow('🪑','#bfe0ff','Sittings this week',[sit7+' in the last 7 days · '+Object.keys(P.days).length+' days played'])
-   +arow('⏱️','#dcfce7','Average sitting',[P.sessN?fmtDur(P.sessSec/P.sessN)+' · '+P.sessN+' sittings · '+fmtDur(P.sessSec)+' total':'No sittings recorded'])
-   +(bestDay?arow('📅','#e0e7ff','Best day',[esc(bestDay)+' · '+bestDayN+' sitting'+(bestDayN===1?'':'s')]):'')
-   +(T&&T.lv&&Object.keys(T.lv).length?arowT('🎯','#ffe3ec','Level detail',['Attempts, wins and average win time per level'],'','alvp:'+P.pid):'')
-   +(PR?'<h3>About this player</h3>'
-    +arowV('📱','#e0e7ff','Device',PR.model)
-    +arowV('🖥️','#dbeafe','System',PR.os)
-    +arowV('🌐','#dcfce7','Browser',PR.browser)
-    +arowV('🎮','#fef9c3','Plays in',PR.app===true?'App':PR.app===false?'Web':null)
-    +arowV('📐','#f3e8ff','Screen',PR.screen)
-    +arowV('🗣️','#ffe3ec','Language',PR.lang)
-    +arowV('🕐','#ffedd5','Timezone',PR.tz)
-    +arowV('🌱','#dcfce7','First seen',PR.first_seen?String(PR.first_seen).slice(0,16).replace('T',' '):null)
-    +arowV('👋','#e0e7ff','Last active',PR.last_active?String(PR.last_active).slice(0,16).replace('T',' '):null)
-    +(srcTxt?'<h3>How they arrived</h3>'+arow('🔗','#e0e7ff',srcTxt,[]):'')
-    :arow('🆕','#ffe3ec','Device details',['Device details start collecting the next time this player opens the updated game.']))
-   +(P.errN?'<h3>Errors</h3>'+arowT('🐞','#fee2e2','Errors: '+fmtN(P.errN),['Last '+esc(P.errLast||'js:other')+(P.errAt?' · '+String(P.errAt).slice(0,10):'')],'','aerr:'+P.pid):'')
-   +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')}
- }
- else if(V.kind==='plevels'){
-  const P=g.players.find(p=>p.pid===V.pid),T=g.trails.find(t=>t.pid===V.pid);
-  title='Level detail';
-  if(!T||!T.lv||!Object.keys(T.lv).length)body=arow('🎯','#ffe3ec','No level detail yet',['Attempts, wins and win times land here as they play.']);
-  else{const ns=Object.keys(T.lv).map(n=>({n:+n,...T.lv[n]})).sort((a,b)=>a.n-b.n);
-   body=(P?arow('🧑','#dcfce7',nm(P),['Attempts, wins and average win time per level']):'')
-   +ns.map(L=>arow('🎯','#ffe3ec','Level '+L.n,['▶ '+L.starts+' attempts · 🏆 '+L.wins+' wins'+(L.wins?' · avg win '+Math.round(L.winSec/L.wins)+'s':'')],fmtN(L.starts))).join('')}
- }
- else if(V.kind==='perrors'){
-  const P=g.players.find(p=>p.pid===V.pid);
-  title='Errors';
-  if(!P||!P.errN)body=arow('🐞','#fee2e2','No errors recorded',['Errors land here if the game hits one.']);
-  else body=arow('🧑','#dcfce7',nm(P),[fmtN(P.errN)+' errors'+(P.errLast?' · last '+esc(P.errLast)+(P.errAt?' · '+String(P.errAt).slice(0,10):''):'')])
-   +byAmt(P.err).map(([k,v])=>arow('🐞','#fee2e2',k,['Errors with this label'],fmtN(v))).join('');
+   +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')
+   +'<h3>Sessions</h3>'
+   +arow('🪑','#bfe0ff','Sittings',[Object.keys(P.days).length+' days played · '+P.sessN+' sittings · '+Math.round(P.sessSec/60)+'m total'+(P.sessN?' · avg '+Math.round(P.sessSec/P.sessN/60)+'m':'')]);
  }
  else if(V.kind==='item'){
   const side=V.side,key=V.key,tot=side==='earn'?g.earn[key]||0:g.spend[key]||0,sideTot=side==='earn'?eT:sT,cnt=(side==='earn'?g.earnN:g.spendN)[key]||0;
@@ -565,8 +526,6 @@ function anaMenu(){
   if(a.startsWith('aview:')){anaGo({kind:a.slice(6)});return}
   if(a.startsWith('alvl:')){anaGo({kind:'level',n:+a.slice(5)});return}
   if(a.startsWith('aplr:')){anaGo({kind:'player',pid:a.slice(5)});return}
-  if(a.startsWith('alvp:')){anaGo({kind:'plevels',pid:a.slice(5)});return}
-  if(a.startsWith('aerr:')){anaGo({kind:'perrors',pid:a.slice(5)});return}
   if(a.startsWith('aitm:')){const r=a.slice(5),i=r.indexOf(':');anaGo({kind:'item',side:r.slice(0,i),key:r.slice(i+1)});return}
   if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
   if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
