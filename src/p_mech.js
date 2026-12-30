@@ -222,20 +222,61 @@ async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?selec
  if(!r.ok){r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status)}
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
 
-let anaBusy=false,anaNextTry=0,anaBackoff=0;
+let anaBusy=false,anaNextTry=0,anaBackoff=0,anaNoEid=false;
 function anaKeyOf(e){return[e.event==='session'?0:e.level,e.event,e.booster||'',e.version,e.pid||''].join('|')}
-function anaAggregateQueue(q){const m={};for(const e of q){const k=anaKeyOf(e);
+// A folded row's server event_id is a deterministic hash of its member
+// entries' ids (sorted), so re-folding and re-sending the same entries
+// reproduces the SAME event_id and the server's unique index absorbs
+// the duplicate instead of double-counting it (Dec 30, 2026 fix).
+function anaFoldId(ids){let h=0x811c9dc5;const s=ids.slice().sort().join(',');for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return 'f'+h.toString(16)+'x'+ids.length}
+function anaAggregateQueue(q){const m={},em={};for(const e of q){const k=anaKeyOf(e);
  const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,pid:e.pid||null,pname:e.pname||null,moves:0,sec:0,amount:0,count:0};
+ (em[k]=em[k]||[]).push(e.eid||'legacy');
  if(e.event==='session'&&r.count)r.level+=e.level||0; // session rows fold per player+day: level sums the sittings' wins
- r.moves+=e.moves||0;r.sec+=e.sec||0;if(e.event==='session'){if(e.amount!==undefined&&e.amount!==null)r.amount=e.amount}else r.amount+=e.amount||0;if(!r.pname&&e.pname)r.pname=e.pname;r.count++}return Object.values(m)}
+ r.moves+=e.moves||0;r.sec+=e.sec||0;if(e.event==='session'){if(e.amount!==undefined&&e.amount!==null)r.amount=e.amount}else r.amount+=e.amount||0;if(!r.pname&&e.pname)r.pname=e.pname;r.count++}
+ return Object.values(m).map(r=>{r.event_id=anaFoldId(em[anaKeyOf(r)]||[]);return r})}
+// One POST attempt. Resolves {ok:true} on success (duplicates absorbed
+// by the server count as success), {ok:false,rej:true} on a payload
+// rejection (HTTP 400/422: a constraint or guard said no to THIS row
+// shape — permanent for the payload), and {ok:false,rej:false} on
+// network/5xx/429/401/403 (transient or config: keep the queue and
+// retry later, never dead-letter over an auth or outage problem).
+// Until the server gains the event_id column (dashboard SQL step), a
+// rejection naming event_id flips this session to legacy posts without
+// the column, so the client never dead-letters good rows over a
+// not-yet-applied server step.
+async function anaPost(rows){try{
+  if(anaNoEid){const r0=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows.map(r=>{const o={...r};delete o.event_id;return o}))});
+   return r0.ok?{ok:true}:{ok:false,rej:r0.status===400||r0.status===422,status:r0.status}}
+  const r=await fetch(SB.url+'/rest/v1/parkle2_analytics?on_conflict=event_id',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(rows)});
+  if(r.ok)return{ok:true};
+  let txt='';try{txt=await r.text()}catch(e){}
+  if(/event_id|on_conflict|unique or exclusion/.test(txt)){anaNoEid=true;return anaPost(rows)}
+  return{ok:false,rej:r.status===400||r.status===422,status:r.status}}
+ catch(e){return{ok:false,rej:false}}}
+// A row the server permanently rejects is parked here (capped, newest
+// 30 kept) and removed from the queue: counted, inspectable on the
+// device, and never re-sent in a loop (Dec 30, 2026 fix).
+function anaDeadLetter(row,status){try{save.anaDead=Array.isArray(save.anaDead)?save.anaDead:[];save.anaDead.push({e:row.event,l:row.level,b:row.booster||null,m:row.moves||0,s:row.sec||0,a:row.amount||0,c:row.count||0,eid:row.event_id||null,st:status||0,at:Date.now()});if(save.anaDead.length>30)save.anaDead=save.anaDead.slice(-30);save.anaDeadN=(+save.anaDeadN||0)+(row.count||0)}catch(e){}}
+function anaBackoffStep(){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
 async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()<anaNextTry)return;anaBusy=true;
- try{const rows=anaAggregateQueue(save.anaQ).slice(0,50);
+ try{let dirty=false;for(const e of save.anaQ)if(!e.eid){e.eid=(typeof anaNewEid==='function'?anaNewEid():'e'+Date.now().toString(36));dirty=true} // pre-fix queue entries get a persistent id once, before their first folded send
+  const rows=anaAggregateQueue(save.anaQ).slice(0,50);
   const sentKeys=new Set(rows.map(r=>anaKeyOf(r)));
-  const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
-  if(r.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has(anaKeyOf(e)));persistLocal();
+  const res=await anaPost(rows);
+  if(res.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has(anaKeyOf(e)));persistLocal();
    anaBackoff=0;anaNextTry=Date.now()+5*60*1000}
-  else{anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}}
- catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
+  else if(res.rej){ // the batch was rejected: isolate the poison rows one by one so the rest of the queue still lands
+   const done=new Set();let trans=false;
+   for(const row of rows){const one=await anaPost([row]);
+    if(one.ok)done.add(anaKeyOf(row));
+    else if(one.rej){anaDeadLetter(row,one.status);done.add(anaKeyOf(row))}
+    else{trans=true;break}}
+   if(done.size){save.anaQ=save.anaQ.filter(e=>!done.has(anaKeyOf(e)));persistLocal()}
+   if(dirty)persistLocal();
+   if(!trans){anaBackoff=0;anaNextTry=Date.now()+5*60*1000}else anaBackoffStep()}
+  else{if(dirty)persistLocal();anaBackoffStep()}}
+ catch(e){anaBackoffStep()}
  finally{anaBusy=false}}
 async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
  const a=await sbAuth();
@@ -244,8 +285,8 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
   const pg=await r.json();for(const x of pg)rows.push(x);if(pg.length<1000)break;off+=1000}
  const lv={},earn={},spend={},earnN={},spendN={},ecoDays={},pl={},tr={},sd={},sp={},bn={offers:0,offerAmt:0,claims:0,granted:0,tapMs:0,pos:0,byMult:{}},
   spin={n:0,amt:0,jack:0,seg:{},pow:{},ord:{}},rel={offers:0,takes:{}},shop={open:0,views:{}};
- let total=0,pidNames={};
- for(const x of rows){const c=x.count||1;total+=c;if(x.pid&&x.pname)pidNames[x.pid]=x.pname}
+ let total=0,pidNames={},firstDay='';
+ for(const x of rows){const c=x.count||1;total+=c;if(x.pid&&x.pname)pidNames[x.pid]=x.pname;const fd=String(x.created_at||'').slice(0,10);if(fd&&(!firstDay||fd<firstDay))firstDay=fd}
  for(const x of rows){const c=x.count||1,amt=x.amount||0,L=lv[x.level]=lv[x.level]||{starts:0,wins:0,dead:0,restarts:0,boosters:0,clean:0,boostWins:0,fc:0,reliefOff:0,reliefTake:0,rescues:0,unlocks:0,restartMoves:0,winMoves:0,winSec:0};
   if(x.event==='start')L.starts+=c;else if(x.event==='win'){L.wins+=c;L.winMoves+=x.moves||0;L.winSec+=x.sec||0;if(x.booster)L.boostWins+=c;else L.clean+=c}
   else if(x.event==='dead_end')L.dead+=c;else if(x.event==='restart'){L.restarts+=c;L.restartMoves+=x.moves||0}
@@ -260,21 +301,26 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
   else if(x.event==='spin'&&x.booster){const m=/^s(\d+):seg(\d+)$/.exec(x.booster);spin.n+=c;spin.amt+=amt;
    if(m){const sg=+m[2];spin.seg[sg]=(spin.seg[sg]||0)+c;if(sg===0)spin.jack+=c;spin.ord[m[1]]=(spin.ord[m[1]]||0)+c;
     const pw=Math.round((x.moves||0)/c),bk=pw>=100?'100':pw>=80?'80-99':pw>=60?'60-79':'<60',b=spin.pow[bk]=spin.pow[bk]||{n:0,j:0};b.n+=c;if(sg===0)b.j+=c}}
-  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',days:{},sessN:0,sessSec:0,sessDays:{},err:{},errN:0,errLast:'',errAt:''};
-   if(x.pname)P.name=x.pname;else if(!P.name&&pidNames[x.pid])P.name=pidNames[x.pid];
+  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',nameAt:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',balDay:'',days:{},sessN:0,sessSec:0,sessDays:{},err:{},errN:0,errLast:'',errAt:''};
+   if(x.pname&&String(x.created_at||'')>=String(P.nameAt||'')){P.name=x.pname;P.nameAt=x.created_at||''}else if(!P.name&&pidNames[x.pid])P.name=pidNames[x.pid];
    if(x.event==='booster')P.boost+=c;
    else if(x.event==='coin_spend'){P.spend+=amt;P.spendBy[x.booster||'?']=(P.spendBy[x.booster||'?']||0)+amt}
    else if(x.event==='coin_earn'){P.earn+=amt;P.earnBy[x.booster||'?']=(P.earnBy[x.booster||'?']||0)+amt}
    if(x.event==='error'){const k=x.booster||'js:other';P.err[k]=(P.err[k]||0)+c;P.errN+=c;if(String(x.created_at||'')>=String(P.errAt||'')){P.errAt=x.created_at||'';P.errLast=k}}
    if(x.event==='session'){const D=sd[x.booster||'']=sd[x.booster||'']||{n:0,sec:0,starts:0,wins:0};D.n+=c;D.sec+=x.sec||0;D.starts+=x.moves||0;D.wins+=x.level||0;
     P.days[x.booster||'']=1;P.sessDays[x.booster||'']=(P.sessDays[x.booster||'']||0)+c;P.sessN+=c;P.sessSec+=x.sec||0;
-    if(String(x.created_at||'')>=String(P.balAt||'')){P.bal=amt;P.balAt=x.created_at||''}}
+    // Balance freshness (Dec 30, 2026 fix): the balance belongs to the
+    // sitting's own day (the booster day string), NOT to the row's
+    // insert time. A backlog sitting flushed late carries a fresh
+    // created_at but an old day, and must never overwrite a newer
+    // day's balance; within one day, the latest insert wins.
+    const sday=String(x.booster||'');if(sday>String(P.balDay||'')||(sday===String(P.balDay||'')&&String(x.created_at||'')>String(P.balAt||''))){P.bal=amt;P.balAt=x.created_at||'';P.balDay=sday}}
    if(x.event==='start'||x.event==='win'||x.event==='dead_end'||x.event==='restart'){const T=tr[x.pid]=tr[x.pid]||{pid:x.pid,last:0,starts:0,wins:0,dead:0,lv:{}};
     if(x.level>T.last)T.last=x.level;if(x.event==='start')T.starts+=c;else if(x.event==='win')T.wins+=c;else if(x.event==='dead_end')T.dead+=c;
     if(x.event==='start'||x.event==='win'){const A=T.lv[x.level]=T.lv[x.level]||{starts:0,wins:0,winSec:0};if(x.event==='start')A.starts+=c;else{A.wins+=c;A.winSec+=x.sec||0}}}}}
  const quit={};for(const id in tr)quit[tr[id].last]=(quit[tr[id].last]||0)+1;
  const prof={};try{const prow=await anaPlayerRead();if(prow)for(const r of prow)if(r&&r.pid)prof[r.pid]=r}catch(e){}
- return{rows:total,lv,earn,spend,earnN,spendN,ecoDays,players:Object.values(pl),trails:Object.values(tr),quit,sessDays:sd,spin,bonus:bn,relief:rel,shop,prof}}catch(e){return null}}
+ return{rows:total,firstDay,lv,earn,spend,earnN,spendN,ecoDays,players:Object.values(pl),trails:Object.values(tr),quit,sessDays:sd,spin,bonus:bn,relief:rel,shop,prof}}catch(e){return null}}
 if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush();playerTouch()},1500);
 function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
