@@ -955,9 +955,11 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc.ranks .ldsort{width:48px;padding-top:3px;padding-bottom:3px}
 .card.pmc.ranks .ldsort.st{width:58px}
 .card.pmc.ranks .pmrows{gap:5px;margin-top:8px}
-.card.pmc.ranks .pmrow{min-height:44px;padding:0 10px;gap:8px}
+.card.pmc.ranks .pmrow{min-height:44px;max-height:44px;overflow:hidden;padding:0 10px;gap:8px}
 .card.pmc.ranks .pmrow.ldhead{min-height:32px}
-.card.pmc.ranks .pmname{font-size:17px}
+.card.pmc.ranks .pmname{font-size:17px;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.pmc.ranks .pmrow .bdgi,.card.pmc.ranks .pmrow .pmrank,.card.pmc.ranks .pmrow .pmlv,.card.pmc.ranks .pmrow .pmstreak{flex:none}
+.card.pmc.ranks .pmrow.muted{max-height:none;overflow:visible}
 .card.pmc.ranks .pmlv{width:48px}
 .card.pmc.ranks .pmrow.ldhead .pmlv{width:auto}
 .card.pmc.ranks .pmstreak{width:58px;font-size:15px}
