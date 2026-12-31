@@ -541,6 +541,10 @@ function addNew(P,F,buses,o3,r,lvl){const{cols,rows}=P;
 function clearNew(buses,lvl){buses.forEach(b=>{delete b.lt;delete b.tan;delete b.heavy;delete b.pc});lvl.arches=[]}
 
 function planRun(P,F,buses,gars,bars,split,r){const it=planRunG(P,F,buses,gars,bars,split,r);let x;do x=it.next();while(!x.done);return x.value}
+// Past 500 the line comes in blocks of 8-16 riders, and a must-ride-together group that big often fits no car of its color,
+// so it never boards and the loop jams (levels 517/520/537/540...). Released 100 levels at a time: 501-600 first.
+// The board and cars are unchanged; only the rider line differs (no groups, so luggage riders may land elsewhere).
+const GRP_OFF_FROM=501,GRP_OFF_TO=600;
 function planSeq(P,buses,gars,bars,split,r){
  const D=drain(P,buses,gars,bars,split,false),queue=[],fc=[0,0];
  while(D.gone.length<buses.length){
@@ -580,7 +584,7 @@ function* planRunG(P,F,buses,gars,bars,split,r){
    if(!p.left){parked.splice(parked.indexOf(p),1);used-=p.w;fulls++}continue}
   const k=Math.min(p.left,P.nl*ri(r,P.rmin,P.rmax));
   const f=P.nf>1&&fc[1]<fc[0]?1:0;fc[f]+=k;
-  const g=F.grp&&k>=6&&r()<.3?++gid:0,lug=lugLeft>0&&fulls>=1&&!g&&r()<.35;if(lug)lugLeft--;
+  const g=(F.grp&&k>=6&&r()<.3)&&!(P.n>=GRP_OFF_FROM&&P.n<=GRP_OFF_TO)?++gid:0,lug=lugLeft>0&&fulls>=1&&!g&&r()<.35;if(lug)lugLeft--;
   for(let i=0;i<k;i++){const q={c:buses[p.id].color,f};if(g)q.g=g;if(lug)q.lug=1;if(buses[p.id].wt)q.wv=p.id;queue.push(q)}
   p.left-=k;if(!p.left){parked.splice(parked.indexOf(p),1);used-=p.w;fulls++}
  }

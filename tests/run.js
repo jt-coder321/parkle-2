@@ -79,6 +79,7 @@ const SUITES = [
   {id: 'home-redesign', name: 'VP home redesign (gear/Market chip/Play/Endless live/dock)', cmd: [node, ['tests/home-redesign.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'polished-menus', name: 'Polished menus (one sheet system, pause trim, one name each)', cmd: [node, ['tests/polished-menus.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'held-arrival', name: 'Held wave arrivals pop in within 1.5 s (no invisible car blocks the lot)', cmd: [node, ['tests/held-arrival.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
+  {id: 'rider-groups', name: 'No oversized must-ride-together rider groups in levels 501-600', cmd: [node, ['tests/rider-groups.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
   {id: 'inbound-cars', name: 'Inbound wave cars leave no ghost cells and never pop in (levels 201-300)', cmd: [node, ['tests/inbound-cars.js']], cwd: root, timeout: 400000, tiers: ['quick', 'full', 'all']},
   {id: 'wave-arrival', name: 'Wave arrivals: slow cars, capped riders, back of line', cmd: [node, ['tests/wave-arrival.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'bus-lane', name: 'BUS LANE marking: fixed anchor all levels, layering, no blue pad', cmd: [node, ['tests/bus-lane.js']], cwd: root, timeout: 1200000, tiers: ['full', 'all']},
