@@ -1805,14 +1805,28 @@ const WIN_DESIGNS=[
  {k:'rocket',hero:'🚀',scene:'🪐 ✨ 🌟',label:'Rocket route'},
  {k:'crown',hero:'👑',scene:'💎 ✨ 💎',label:'Royal crown'},
  {k:'beach',hero:'🏖️',scene:'🌴 ☀️ 🌊',label:'Beach day'},
- {k:'rainbow',hero:'🌈',scene:'☁️ 🚌 ☁️',label:'Rainbow riders'}];
+ {k:'rainbow',hero:'🌈',scene:'☁️ 🚌 ☁️',label:'Rainbow riders'},
+ {k:'houston',hero:'❤️',scene:'🚌 ❤️ 🚌',label:'Houston heart'},
+ {k:'california',hero:'❤️',scene:'🚌 🌴 🚌',label:'California heart'}];
 let lastWinDesign=-1,lastWinPhrase=-1;
 try{const lw=JSON.parse(sessionStorage.getItem('parkle2.lastWin')||'null');if(lw){lastWinDesign=lw.d;lastWinPhrase=lw.p}}catch(e){}
 function pickWin(){const pick=(len,last)=>{let i=Math.floor(Math.random()*len);if(len>1&&i===last)i=(i+1+Math.floor(Math.random()*(len-1)))%len;return i};
- const d=pick(WIN_DESIGNS.length,lastWinDesign),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
+ const d=pickWinDesign(),p=pick(WIN_PHRASES.length,lastWinPhrase);lastWinDesign=d;lastWinPhrase=p;
  try{sessionStorage.setItem('parkle2.lastWin',JSON.stringify({d,p}))}catch(e){}
  return{design:WIN_DESIGNS[d],designIndex:d,phrase:WIN_PHRASES[p],phraseIndex:p}}
-try{if(typeof fetch!=='undefined'&&typeof Image!=='undefined'){fetch('win-houston.b64').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const u='data:image/webp;base64,'+t.replace(/\s+/g,'');const hi=new Image();hi.onload=()=>{WIN_DESIGNS.push({k:'houston',hero:'❤️',scene:'🚌 ❤️ 🚌',label:'Houston heart'});WIN_BG.push(u)};hi.src=u}).catch(()=>{})}}catch(e){}
+// Victory designs rotate as a shuffle-bag: each design appears exactly once per
+// cycle of N wins, order shuffled inside the cycle, so every design has exactly
+// equal odds and none can starve. The remaining bag persists in its own
+// localStorage key (never in the parkle2 save) and resumes across sessions.
+const WIN_BAG_KEY='parkle2.winBag';
+let winBag=[];
+function winDesignOk(i){return typeof WIN_BG==='string'||!!WIN_BG[i]}
+function winBagPool(){const pool=[];for(let i=0;i<WIN_DESIGNS.length;i++)if(winDesignOk(i))pool.push(i);return pool}
+function winBagRefill(){winBag=winBagPool();for(let i=winBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),t=winBag[i];winBag[i]=winBag[j];winBag[j]=t}
+ if(winBag.length>1&&winBag[winBag.length-1]===lastWinDesign){const t=winBag[winBag.length-1];winBag[winBag.length-1]=winBag[0];winBag[0]=t}}
+function winBagSave(){try{localStorage.setItem(WIN_BAG_KEY,JSON.stringify(winBag))}catch(e){}}
+try{const savedBag=JSON.parse(localStorage.getItem(WIN_BAG_KEY)||'null');if(Array.isArray(savedBag)){const poolSet=new Set(winBagPool());winBag=[...new Set(savedBag.filter(i=>poolSet.has(i)))]}}catch(e){winBag=[]}
+function pickWinDesign(){if(!winBag.length)winBagRefill();const d=winBag.pop();winBagSave();return d}
 let winShownAt=0;
 function arcDots(cur,next){if(!next||!next.pos)return'';let h='<span class="arcdotsw" aria-label="Arc stop '+next.pos+' of 5">';for(let i=1;i<=5;i++)h+='<i class="'+(i<next.pos?'done':i===next.pos?'next':'')+'"></i>';return h+'</span>'}
 
