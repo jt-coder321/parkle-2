@@ -431,10 +431,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bdgi{display:inline-flex;flex:none}.bdgi svg{display:block}
 .ldbdg{width:20px;height:20px}.ldbdg svg{width:20px;height:20px}
 .rbCard{margin-bottom:10px}.rbCard .bicon{width:100%}.rbCard button{min-width:130px}
-.rbCard .bicon{max-width:200px}.rbCard .bnrname{left:10px;right:10px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.rbCard .bicon{max-width:200px}.rbCard .bnrname{left:9px;right:9px;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .rbCard .rankBorder{top:9px;bottom:9px}
 .rankBorder{display:block;position:absolute;inset:0;pointer-events:none;z-index:2}
-.pmname:has(.rankBorder){position:relative;box-sizing:border-box;padding:7px 10px;height:34px;text-align:center}
+.pmname:has(.rankBorder){position:relative;box-sizing:border-box;margin-inline:-5px;padding:0 5px;height:34px;line-height:34px;text-align:left}
 .shop .chips:has([data-a="fcat:borders"]) button{min-width:0;padding-inline:3px}
 @media(max-width:360px){.shop .chips:has([data-a="fcat:borders"]){display:grid;grid-template-columns:1fr 1fr}}
 .rankBorder svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
@@ -994,6 +994,7 @@ button.pmrow:active{transform:translateY(2px)}
 .card.pmc.ranks .pmlv{width:48px}
 .card.pmc.ranks .pmrow.ldhead .pmlv{width:auto}
 .card.pmc.ranks .pmstreak{width:58px;font-size:15px}
+@media(max-width:350px){.card.pmc.ranks .pmrow{padding-inline:5px;gap:7px}.card.pmc.ranks .pmrank{width:28px;height:28px;font-size:14px}.card.pmc.ranks .pmname{font-size:15px}}
 .card.pmc.ranks .ldfl{width:15px;height:15px}
 .card.pmc.ranks .pmfoot{margin-top:6px}
 .card.pmc.ranks .pmfoot .bbexit,.card.pmc.ranks .pmfoot .bbprim{height:54px}
@@ -1220,7 +1221,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 
 
-const __P2_BUILD='910324';window.__p2build=__P2_BUILD;
+const __P2_BUILD='f47205';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -7182,7 +7183,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 910324</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f47205</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7934,12 +7935,13 @@ function bannerPlates(scope){try{
   row.style.position='relative';
   const el=document.createElement('i');el.className='bnrel';el.setAttribute('aria-hidden','true');
   el.innerHTML=BANNER_SVG[k];
-  el.style.cssText='position:absolute;left:'+(nm.offsetLeft-5)+'px;top:5px;width:'+(nm.offsetWidth+10)+'px;height:34px;pointer-events:none;z-index:0'+(k==='aurora'?';filter:drop-shadow(0 2px 5px rgba(123,47,247,.45))':'');
+  const pad=nm.querySelectorAll&&nm.querySelectorAll('.rankBorder').length?0:5;
+  el.style.cssText='position:absolute;left:'+(nm.offsetLeft-pad)+'px;top:5px;width:'+(nm.offsetWidth+2*pad)+'px;height:34px;pointer-events:none;z-index:0'+(k==='aurora'?';filter:drop-shadow(0 2px 5px rgba(123,47,247,.45))':'');
   row.insertBefore(el,row.firstChild);
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='910324';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='f47205';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -8156,7 +8158,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 910324';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · f47205';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

@@ -372,7 +372,8 @@ function bannerPlates(scope){try{
   row.style.position='relative';
   const el=document.createElement('i');el.className='bnrel';el.setAttribute('aria-hidden','true');
   el.innerHTML=BANNER_SVG[k];
-  el.style.cssText='position:absolute;left:'+(nm.offsetLeft-5)+'px;top:5px;width:'+(nm.offsetWidth+10)+'px;height:34px;pointer-events:none;z-index:0'+(k==='aurora'?';filter:drop-shadow(0 2px 5px rgba(123,47,247,.45))':'');
+  const pad=nm.querySelectorAll&&nm.querySelectorAll('.rankBorder').length?0:5;
+  el.style.cssText='position:absolute;left:'+(nm.offsetLeft-pad)+'px;top:5px;width:'+(nm.offsetWidth+2*pad)+'px;height:34px;pointer-events:none;z-index:0'+(k==='aurora'?';filter:drop-shadow(0 2px 5px rgba(123,47,247,.45))':'');
   row.insertBefore(el,row.firstChild);
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
