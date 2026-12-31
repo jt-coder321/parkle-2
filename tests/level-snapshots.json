@@ -1037,7 +1037,7 @@
     },
     {
       "level": 1000,
-      "hash": "587f9481b123893abe7e25955f518e63b64c776fafa93b7f2fb86429a427cb05",
+      "hash": "8ceaff7a1fd2d49664b9ad8181cd5d7768bfd372e881e9761649c80664e3a4ed",
       "tier": "x",
       "hard": true,
       "super": true,
@@ -1087,7 +1087,7 @@
         "8": 104,
         "9": 136
       },
-      "queueRuns": 76,
+      "queueRuns": 77,
       "garages": 1,
       "barriers": 0,
       "split": false,
