@@ -285,7 +285,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .wheel .stand{position:absolute;left:50%;bottom:14px;width:34%;height:64px;transform:translateX(-50%);background:linear-gradient(90deg,#5fa1ff 0 50%,#2f6fd8 50% 100%);clip-path:polygon(32% 0,68% 0,100% 100%,0 100%)}
 .wheel .stand::after{content:"";position:absolute;left:50%;bottom:-14px;width:190%;height:20px;transform:translateX(-50%);border-radius:10px;background:linear-gradient(#3a84f0,#1f55b6);box-shadow:0 4px 0 #173f86}
 .wheel .rim{position:absolute;left:0;top:0;width:var(--ws);height:var(--ws);border-radius:50%;background:radial-gradient(circle,#ffd25a 62%,#f5b82e 78%,#d99a16 92%,#b98410);box-shadow:0 7px 0 #9a6a0c,0 14px 22px rgba(90,55,10,.35),inset 0 3px 5px rgba(255,255,255,.75),inset 0 -5px 8px rgba(120,70,10,.45)}
-.wheel .bulb{position:absolute;left:50%;top:50%;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe0,#ffe9a8 55%,#f5b82e);border:2px solid #b98410;transform:rotate(var(--a)) translateY(calc(13px - var(--ws)/2));animation:bulbchase .96s linear infinite;animation-delay:calc(var(--i)*-.12s);z-index:3}
+.wheel .bulb{position:absolute;left:50%;top:calc(var(--ws)/2);width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe0,#ffe9a8 55%,#f5b82e);border:2px solid #b98410;transform:rotate(var(--a)) translateY(calc(13px - var(--ws)/2));animation:bulbchase .96s linear infinite;animation-delay:calc(var(--i)*-.12s);z-index:3}
 .wheel.spinning .bulb{animation-duration:.36s;animation-delay:calc(var(--i)*-.045s)}
 @keyframes bulbchase{0%,49%{filter:brightness(1.35);box-shadow:0 0 12px 4px rgba(255,230,140,.9)}50%,100%{filter:brightness(.72);box-shadow:none}}
 .wheel .disc{position:absolute;left:17px;top:17px;width:calc(var(--ws) - 34px);height:calc(var(--ws) - 34px);border-radius:50%;border:5px solid #fff;box-shadow:inset 0 0 0 3px rgba(120,70,10,.25),inset 0 -14px 24px rgba(0,0,0,.22),inset 0 12px 20px rgba(255,255,255,.28);will-change:transform;overflow:hidden}
@@ -1232,7 +1232,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 
 
-const __P2_BUILD='013504';window.__p2build=__P2_BUILD;
+const __P2_BUILD='42031f';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -6597,7 +6597,7 @@ function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
  const grad=PRIZES.map((_,i)=>`${PCOL[i]} ${i*seg}deg ${(i+1)*seg-1.6}deg,#fff ${(i+1)*seg-1.6}deg ${(i+1)*seg}deg`).join(',');
  const labels=PRIZES.map((p,i)=>`<span class="wlab${p.c===100?' jlab':''}" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===100?'<span class="jstar">★</span>':''}</span>`).join('');
  const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
- const bulbs=Array.from({length:16},(_,i)=>`<span class="bulb" style="--a:${i*22.5}deg;--i:${i}"></span>`).join('');
+ const bulbs=PRIZES.map((_,i)=>`<span class="bulb" style="--a:${i*seg+seg/2}deg;--i:${i}"></span>`).join('');
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">${spinUsed()?'Spin 2 of 2':'Spin 1 of 2'}</p><div class="pmbody"><div class="wheel${n>8?' dense':''}" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
  (a,btn)=>{if(a==='back'){cancelAnimationFrame(raf);rewardsMenu();return}
   if(a!=='go')return;
@@ -7266,7 +7266,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 013504</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 42031f</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -8024,7 +8024,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='013504';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='42031f';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -8241,7 +8241,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 013504';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 42031f';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

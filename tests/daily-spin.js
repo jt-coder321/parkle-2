@@ -28,7 +28,7 @@ ok(/class="wlab\$\{p\.c===100\?' jlab':''\}" style="--a:/.test(g2) && /rotate\(v
 ok(/wheel\$\{n>8\?' dense':''\}/.test(g2) && /\.wheel\.dense \.wlab\{/.test(head) && /\.wheel \.wlab\.jlab\{color:#ffdf5e\}/.test(head), 'dense label rules and gold jackpot label on the 12-segment wheel');
 ok(/p\.c===100\?'<span class="jstar">★<\/span>'/.test(g2), 'jackpot segment carries a star');
 ok(/class="peg" style="--a:/.test(g2) && /\.wheel \.peg\{/.test(head), 'pegs on every divider');
-ok(/Array\.from\(\{length:16\}/.test(g2) && /@keyframes bulbchase/.test(head), '16 chasing marquee bulbs');
+ok(/const bulbs=PRIZES\.map\(\(_,i\)=>`<span class="bulb" style="--a:\$\{i\*seg\+seg\/2\}deg;--i:\$\{i\}"><\/span>`\)\.join\(''\)/.test(g2) && /@keyframes bulbchase/.test(head), 'one chasing marquee bulb centered on each segment');
 ok(/\.wheel\.spinning \.bulb\{animation-duration:\.36s/.test(head), 'bulbs chase faster while spinning');
 ok(/class="stand"/.test(g2) && /\.wheel \.stand\{/.test(head), 'blue carnival stand');
 ok(/class="hub">★</.test(g2), 'star hub');
