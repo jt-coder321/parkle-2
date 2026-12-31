@@ -35,7 +35,7 @@ global.document = {getElementById: id => els[id] || (els[id] = el(id)),
   body: {appendChild: noop, style: {}}, documentElement: {style: {setProperty: noop}}};
 global.window = global;
 global.matchMedia = () => ({matches: false});
-const store = {};
+const store = {'parkle2.tinfix3': '1'}; // Isolate the original offer from the later 10-streak prompt.
 if (SCEN === 'flagged') store['parkle2.tinfix1'] = '1'; // flag already spent
 global.localStorage = {getItem: k => store[k] || null,
   setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; }};

@@ -77,9 +77,7 @@ ok(G.brkTest().stage===0,'breaker escalation never armed on the clean level');
 // Repaint every lot car on 238 to a color no rider has. The board is
 // then mathematically dead: the whole crowd waiting, bays empty, and
 // every remaining car unusable — the same trap Tin's bb504d screenshot
-// shows in miniature (one unusable car left). Idled, it must escalate
-// through the breaker's stages and end in the designed loss, not sit
-// frozen in play forever.
+// shows in miniature (one unusable car left). checkEnd now detects this before the breaker timer.
 G.startLevel(238);
 const usedC=new Set();for(const q of G.ring)if(q)usedC.add(q.c);for(const F of G.feeders)for(const q of F.q)usedC.add(q.c);
 let ncC=0;while(usedC.has(ncC))ncC++;
@@ -87,7 +85,7 @@ for(const b of G.buses)if(b)b.color=ncC;
 ok(G.state==='play'&&G.crowd>0,'dead board sits in play with the crowd waiting (crowd '+G.crowd+')');
 let lostAt=-1;
 for(let s=0;s<280;s+=1){step(1000);if(G.state==='lost'){lostAt=s;break}if(G.state!=='play')break}
-ok(lostAt>=40,'dead board ends in the designed loss instead of freezing (lost after '+(lostAt+1)+' s of idling; a quick checkEnd loss would land in ~3 s)');
+ok(lostAt===0,'checkEnd resolves a color-dead board as a loss within the first second');
 ok(G.brkTest().sends===0,'no auto-send was possible on the dead board (no car matched the crowd)');
 
 // ---------- D: an idle board with a usable car gets an auto-send ----------
