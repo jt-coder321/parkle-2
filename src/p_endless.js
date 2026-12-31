@@ -42,22 +42,22 @@ function mixHex(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),1
  const r=Math.round(((pa>>16)&255)+(((pb>>16)&255)-((pa>>16)&255))*t),g=Math.round(((pa>>8)&255)+(((pb>>8)&255)-((pa>>8)&255))*t),bl=Math.round((pa&255)+((pb&255)-(pa&255))*t);
  return '#'+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1)}
 
-// ===== Jam Out: phases (difficulty = tangle, never speed) =====
-// By Cars Out: colors in play, blocking-depth band, coach/double
-// share, split share, workable-move floor and target band.
+
+
+
 const JAM_PHASES=[
  {colors:4,d0:1,d1:2,coach:.10,dbl:0,split:0,floor:3,w0:5,w1:7,sky:'#ffd23c'},
  {colors:5,d0:2,d1:2,coach:.15,dbl:.05,split:.10,floor:2,w0:3,w1:5,sky:'#ffab4a'},
  {colors:6,d0:2,d1:3,coach:.20,dbl:.08,split:.15,floor:2,w0:3,w1:4,sky:'#ff7e5e'},
  {colors:7,d0:3,d1:3,coach:.22,dbl:.12,split:.20,floor:2,w0:2,w1:3,sky:'#d96fd0'},
  {colors:8,d0:3,d1:4,coach:.25,dbl:.15,split:.20,floor:1,w0:2,w1:3,sky:'#6f7dff'}];
-const JAM_RING_CAP=56;   // feeder->ring gate: ring holds at most this many
+const JAM_RING_CAP=56;   
 const JAM_RING_CAPS=[28,24,20,16,14];
 function jamRingCap(){return END.jamOut?JAM_RING_CAPS[Math.min(END.phaseIdx||0,JAM_RING_CAPS.length-1)]:JAM_RING_CAP}
-// that the live gate does not have — verified by replica test
-const JAM_ALIVE=158;     // logical riders alive hard ceiling (spec: 160)
-const JAM_LOT=9;         // lot cars held constant (spec cap: 16)
-const JAM_LOOK=2;        // lookahead groups generated ahead of entry
+
+const JAM_ALIVE=158;     
+const JAM_LOT=9;         
+const JAM_LOOK=2;        
 const JAM_MILES={10:{name:'Rolling',coins:10},20:{name:'Good Run',coins:15},30:{name:'Great Run',coins:25},45:{name:'Elite Run',coins:40},60:{name:'Legendary Run',coins:60}};
 function jamPhaseIdx(gone){return gone<10?0:gone<20?1:gone<35?2:gone<55?3:4}
 function jamPhase(){return JAM_PHASES[END.phaseIdx]}
@@ -93,9 +93,9 @@ function jamSolve(snap,o){
   const re=[...st.ring.entries()].filter(e=>e[1]>0).sort((a,b)=>a[0]-b[0]);for(const e of re)k+=e[0]+'x'+e[1]+',';
   return k}
  function clone(st){return{lot:new Set(st.lot),bays:st.bays.map(by=>by?{ci:by.ci,needA:by.needA,needB:by.needB}:null),linePos:st.linePos,ring:new Map(st.ring),ringN:st.ringN,dep:st.dep}}
- // move ordering: bay the cars that can fill soonest first —
- // drains are usually found down that path, which keeps the
- // full-drain search inside its node budget on big boards
+ 
+ 
+ 
  function fillScore(st,ci){const car=cars[ci],nA=car.sc!==undefined?car.cap/2:car.cap;
   let s=Math.min(nA,st.ring.get(car.color)||0)/Math.max(1,nA);
   if(car.sc!==undefined)s+=Math.min(car.cap/2,st.ring.get(car.sc)||0)/Math.max(1,car.cap/2);
@@ -126,8 +126,8 @@ function jamSolve(snap,o){
  else if(win){let mask=0;for(const gi of root.lot)mask|=1<<gi;
   if(root.bays.indexOf(null)>=0)for(const gi of jamExitable(ctx,geo,mask,cols,rows))survivors.push(geoIdx[gi])}
  return{win,survivors,dep:root.dep,nodes:(o.cap||5000)-budget.left,capped:budget.left<=0}}
-// random-tap sample on the abstract model (gates only; the runtime
-// generation budget allows at most 200 trials and Jam Out uses 0)
+
+
 function jamRandom(snap,trials,rng,goal){
  goal=goal==='all'?snap.cars.length:(goal||3);const cars=snap.cars,cols=lv.cols,rows=lv.rows,ctx={cache:new Map()};const deps=[];
  for(let t=0;t<trials;t++){
@@ -147,7 +147,7 @@ function jamRandom(snap,trials,rng,goal){
  deps.sort((a,b)=>a-b);
  return{deps,median:deps[Math.floor(deps.length/2)]||0,reachGoal:deps.filter(d=>d>=goal).length/trials}}
 
-// ===== Jam Out: snapshots of the live board =====
+
 function jamSnapCars(list){return list.map(b=>({b,x:b.x,y:b.y,dir:b.dir,len:b.len,h:b.h||0,color:b.color,sc:b.sc,cap:b.cap,loc:'lot',slotPos:-1,needA:0,needB:0}))}
 function jamSnapshot(extraLine){
  const openIdx=[];slots.forEach((s,i)=>{if(i>0&&s.k==='open')openIdx.push(i)});
@@ -163,7 +163,7 @@ function jamSnapshot(extraLine){
  const fr=[];for(const F of feeders)for(const q of F.q)fr.push(q);
  fr.sort((a,b)=>a.seq-b.seq);const line=fr.map(q=>q.c);
  for(const d of DROPS)if(d.riders)for(const q of d.riders)line.push(q.c);
- if(END.pool)for(const p of END.pool)line.push(p.c); // in-transit riders are the line's tail, as with the old drops
+ if(END.pool)for(const p of END.pool)line.push(p.c); 
  if(extraLine)for(const c of extraLine)line.push(c);
  return{cars,line,ring0,ringCap:jamRingCap()}}
 function jamSnapFromCars(carObjs,line){
@@ -174,7 +174,7 @@ function jamSpecColors(spec){const out=[];
  return out}
 function jamBlock1(spec){return spec.sc!==undefined?jamSpecColors(spec).slice(0,spec.cap/2):jamSpecColors(spec)}
 function jamBlock2(spec){return spec.sc!==undefined?jamSpecColors(spec).slice(spec.cap/2):[]}
-const JAM_DRIP_IV=0.06; // seconds per released rider (~9/s)
+const JAM_DRIP_IV=0.06; 
 function jamMintBlock(gi,colors){
  if(!colors.length)return;
  if(!END.pool)END.pool=[];
@@ -198,7 +198,7 @@ function jamFlushTail(gi){
  if(i>=0){const t=END.pendingTail.splice(i,1)[0];jamMintBlock(t.gi,t.colors)}}
 function jamDemand(){let n=jumpers.length;for(const g of END.jq)n+=g.left;return n}
 
-// ===== Jam Out: vehicle picker (phase mix, budget-aware) =====
+
 function jamPickSpec(rng,forceColor){
  const P=jamPhase(),gone=END.gone;let len;const r=rng();
  if(gone>=8&&r<P.dbl)len=7;else if(r<P.dbl+P.coach)len=6;else len=rng()<.5?4:5;
@@ -211,18 +211,18 @@ function jamShrink(spec,demand){
  while(demand+s.cap>JAM_ALIVE&&s.len>4){const s2={len:s.len-1,color:s.color};if(s.sc!==undefined)s2.sc=s.sc;s2.cap=capOf(s2);s=s2}
  return s}
 
-// ===== Jam Out: placement (peel-depth targeted, drain-verified) =====
+
 const JAM_EXT={};
 function jamParkOk(c){
- // endParkBox with cached extents: the heading depends only on
- // dir, so the box half-extents depend only on (len,dir,color,cap)
+ 
+ 
  const key=c.len+'|'+c.dir+'|'+c.color+'|'+c.cap;let e=JAM_EXT[key];
  if(!e){const probe={...c,x:0,y:0},q=endParkBox(probe),[pcx,pcy]=busCenter(probe);
   e=[(q.x1-q.x0)/2,(q.y1-q.y0)/2,q.cx-pcx,q.cy-pcy];JAM_EXT[key]=e}
  const[cx,cy]=busCenter(c);
- // Jam Out cars park inside the campaign road rect, like any level car
+ 
  return cx+e[2]-e[0]>=L.rx0&&cx+e[2]+e[0]<=L.rx1&&cy+e[3]-e[1]>=L.ry0&&cy+e[3]+e[1]<=L.ry1}
-const JAM_EXIT_T=[5,4,3,3,2]; // target exitable-car count after a placement, by phase
+const JAM_EXIT_T=[5,4,3,3,2]; 
 function jamPlace(spec,target,exitTarget){
  const rng=END.rng,cand={color:spec.color,len:spec.len,cap:spec.cap};if(spec.sc!==undefined)cand.sc=spec.sc;
  const lotCars=buses.filter(b=>b.st==='lot');
@@ -238,7 +238,7 @@ function jamPlace(spec,target,exitTarget){
    for(let j=0;j<fh&&!bad;j++)for(let i=0;i<fw;i++){const cx=x+i,cy=y+j;
     if(cx<0||cy<0||cx>=lv.cols||cy>=lv.rows||occ[cy*lv.cols+cx]>=0){bad=true;break}}
    if(bad)continue;
-   // depth proxy: distinct lot cars swept by the straight exit path
+   
    const blk=new Set();
    for(let s2=1;s2<Math.max(lv.cols,lv.rows);s2++){let done=true;
     for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){const nx=x+i+dx*s2,ny=y+j+dy*s2;
@@ -261,9 +261,9 @@ function jamPlace(spec,target,exitTarget){
    if(depth<0&&ex.includes(ciOf))depth=round;
    for(const i of ex)mask&=~(1<<i);round++;if(!mask)drained=true}
   if(!drained||depth<0)continue;
-  // tangle steering: prefer placements that leave the whole lot
-  // with about the phase's exitable-car count — that count, not
-  // speed, is what tightens as the run goes on
+  
+  
+  
   const score=-Math.abs(depth-target)*30+cand2.open*2+rng()*6-(exitTarget!==undefined&&rootExit>=0?Math.abs(rootExit-exitTarget)*10:0);
   if(!best||score>best.score)best={car:cand2.c,score,depth}}
  return best?best.car:null}
@@ -271,8 +271,8 @@ function jamPlace(spec,target,exitTarget){
 
 function jamLookahead(){let n=0;for(const g of END.jq)if(!g.car&&g.left>0)n++;return n}
 function jamAppendGroup(spec){
- // pending split tails join the back of the line before the new
- // group, so a tail always lands behind everything already lined up
+ 
+ 
  for(const t of END.pendingTail.splice(0))jamMintBlock(t.gi,t.colors);
  const gi=END.jq.length,g={spec,left:spec.cap,car:null,entered:false};
  END.jq.push(g);
@@ -282,7 +282,7 @@ function jamAppendGroup(spec){
  return g}
 function jamEnterNext(){
  const g=END.jq.find(g2=>!g2.car&&g2.left>0);if(!g)return false;
- jamFlushTail(END.jq.indexOf(g)); // 100% rule: both split blocks exist before the car appears
+ jamFlushTail(END.jq.indexOf(g)); 
  const P=jamPhase(),target=P.d0+Math.floor(END.rng()*(P.d1-P.d0+1));
  let placed=null,bestSurv=-1;
  const want=END.gone<40?2:1;
@@ -300,13 +300,13 @@ function jamEnterNext(){
  b.sz=boardSize(b);
  buses.push(b);cellsOf(b).forEach(([x,y])=>{occ[y*lv.cols+x]=b.id});
  g.car=b;g.entered=true;
- // visual drive-in from the park edge when a route exists
+ 
  try{const rt=endArrivalRoute(b);if(rt&&rt.pts&&rt.pts.length>1){b.drv=1;b.drvRt=rt;b.drvT=0;b.drvDur=clamp(rt.tot/165,1.5,4.4);
   const ap=arrivalPose(b,rt);b.px=ap[0];b.py=ap[1];b.ph=ap[2]}}catch(e){}
  fx.push({k:'ring',x:200,y:L.boardTop+8,t:0,life:.45,c:'#ffffff'});
  return true}
 function jamPeelGroups(carObjs,groups){
- // fallback line order: groups sorted by their car's peel round
+ 
  const n=carObjs.length,ctx={cache:new Map()};let mask=(1<<n)-1;const roundOf=new Array(n).fill(99);let round=0;
  while(mask){const ex=jamExitable(ctx,carObjs,mask,lv.cols,lv.rows);if(!ex.length)break;
   for(const i of ex){roundOf[i]=round;mask&=~(1<<i)}round++}
@@ -315,9 +315,9 @@ function jamPeelGroups(carObjs,groups){
   return ra-rb})}
 function jamBuildInitial(){
  const rng=END.rng;END.phaseIdx=0;END.lv=1;
- // exactly JAM_LOT+JAM_LOOK groups inside the opening budget:
- // pick the natural mix first, then downgrade the largest
- // vehicles until the total fits (never drop a group)
+ 
+ 
+ 
  const specs=[];
  for(let i=0;i<JAM_LOT+JAM_LOOK;i++)specs.push(jamPickSpec(rng));
  let demand=specs.reduce((n,s)=>n+s.cap,0);
@@ -334,8 +334,8 @@ function jamBuildInitial(){
    b.sz=boardSize(b);buses.push(b);cellsOf(b).forEach(([x,y])=>{occ[y*lv.cols+x]=b.id});out.push(b)}
   return out};
  let placed=placeAll([0,0,1,0,1,0,2,1,0]);
- // the phase-1 screen needs at least 4 tappable cars; if this
- // placement came out deep, scrap it and re-place shallow
+ 
+ 
  if(placed.length>=7&&jamExitable({cache:new Map()},placed,(1<<placed.length)-1,lv.cols,lv.rows).length<4){
   for(const b of placed){const ix=buses.indexOf(b);if(ix>=0)buses.splice(ix,1)}
   for(let i=0;i<occ.length;i++)occ[i]=occSave[i];buses.forEach((b,i)=>b.id=i);
@@ -352,7 +352,7 @@ function jamBuildInitial(){
  for(let t=0;t<12;t++){
   let ord;
   if(t===0)ord=revPeel;
-  else if(t<5){ord=revPeel.slice(); // adjacent-swap variants of reverse peel
+  else if(t<5){ord=revPeel.slice(); 
    for(let s2=0;s2<3;s2++){const i=Math.floor(rng()*(ord.length-1));const tmp=ord[i];ord[i]=ord[i+1];ord[i+1]=tmp}}
   else ord=shuffle(rng,groups.slice());
   const line=[];for(const g of ord)line.push(...jamBlock1(g.spec));
@@ -365,9 +365,9 @@ function jamBuildInitial(){
  if(!bestOrder||bestScore<500)bestOrder=jamPeelGroups(placed,groups);
  END.jq=bestOrder;END.qGroups=END.jq;
  END.jq.forEach((g,gi)=>{if(g.car)g.car.jamGroup=gi});
- // opening riders join the line directly (campaign-style feeder
- // queue, see jamMintBlock); the march-in presim in startEndless
- // then walks them down the road and into the loop before GO
+ 
+ 
+ 
  END.jq.forEach((g,gi)=>jamMintBlock(gi,jamBlock1(g.spec)));
  END.jq.forEach((g,gi)=>{const b2=jamBlock2(g.spec);if(b2.length)END.pendingTail.push({gi,colors:b2})});
  for(const t2 of END.pendingTail.splice(0))jamMintBlock(t2.gi,t2.colors)}
@@ -385,9 +385,9 @@ function jamGenStep(){
     if((b.sc!==undefined?b.cap/2:b.cap)-resA>0)needCols.push(b.color);
     if(b.sc!==undefined&&b.cap/2-(b.res2||0)>0)needCols.push(b.sc)}}
   const P=jamPhase();
-  // the workable floor can never demand more moves than the board
-  // has cars: on a thin board a floor of 2 makes generation
-  // impossible and the lot starves (the lowMoves ratchet included)
+  
+  
+  
   const floorEff=Math.min(Math.max(P.floor,END.lowMoves>=2?2:0),Math.max(1,boardCars+1));
   gs=END.genState={tries:0,best:null,budget:{left:5000},needCols,floorEff,boardCars,P}}
  const t=gs.tries++;
@@ -414,12 +414,12 @@ function jamGenGroup(){let guard=0;
  while(jamLookahead()<JAM_LOOK&&guard++<8){if(jamGenStep())return true;if(!END.genState)return false}
  return jamLookahead()>=JAM_LOOK}
 function jamNoteWork(surv,boardCars,capped){END.lastWork=surv;
- // the low-move streak only counts boards rich enough to offer
- // moves; a 1-2 car board is thin, not badly played. A capped
- // solve undercounts survivors, so it never feeds the streak.
+ 
+ 
+ 
  if(boardCars>=4&&!capped){if(surv<=1)END.lowMoves++;else END.lowMoves=0}}
 
-// ===== Jam Out: run start / HUD =====
+
 function startEndless(seedOpt){ensureAudio();sfx('ui');
  const keepScene=scene;
  const keepEndlessLevel=save.level>=120;
@@ -427,9 +427,9 @@ function startEndless(seedOpt){ensureAudio();sfx('ui');
  END.rng=mulberry32(hashStr('endless:'+END.seed));
  const base=genLevel(120);
  END.scaffoldQ=base.queue.length;
- // hard stays the scaffold's own (J, Dec 24): it selects the loop's
- // arch curve in loopPt, so clearing it changed the loop's shape.
- // The arch mechanic itself stays off — arches:[] below is its data.
+ 
+ 
+ 
  const clean={...base,n:120,buses:[],gars:[],bars:[],split:false,arches:[],super:false,tilt:false,beach:false,letter:null,
   feats:{gar:0,belt:0,hid:0,turn:0,bar:0,limo:0,split:false,tilt:false,lock:0,grp:0,lug:0,paint:0,tan:0,lt:0,heavy:0,ferry:0,gates:0},
   queue:[]};
@@ -473,11 +473,11 @@ function endHud(){if(!END.on)return;
    for(let i=0;i<pips.children.length;i++){const on=i<stuckN;pips.children[i].className=on?(END.rescueMode?'on rescue':'on'):''}}}
  const o=$('obj');if(o)o.hidden=true;const rq=$('req');if(rq)rq.hidden=true;const rb=$('reliefBtn');if(rb)rb.hidden=true}
 
-// ===== Jam Out: departures, tick, deadlock =====
+
 function jamAfterDeparture(towed){
- // entry itself runs only through the tick's lot-count retry:
- // a departure-time entry plus the retry entry would compensate
- // the same baying twice and push the lot past JAM_LOT
+ 
+ 
+ 
  if(jamLookahead()<JAM_LOOK){END.genPending=Math.min(2,END.genPending+1);END.genAt=END.runT+0.4}
  if(!towed){const snap=jamSnapshot(),sol=jamSolve(snap,{goal:'all',cap:1500});
   END.lastWork=sol.survivors.length;
@@ -502,9 +502,9 @@ function jamDepartureScan(){
   jamAfterDeparture(false)}
  endHud()}
 function jamRefreshStuck(){
- // reachable supply: the ring plus only as much of the line as
- // can still enter the ring — a bay car whose riders sit deeper
- // than that behind an undrainable ring can no longer fill
+ 
+ 
+ 
  const supply={};
  for(const q of ring)if(q)supply[q.c]=(supply[q.c]||0)+1;
  const fr=[];for(const F of feeders)for(const q of F.q)fr.push(q);
@@ -525,7 +525,7 @@ function jamQuiet(){
   if(b.st==='drive'||b.st==='back'||b.st==='leave')return false;
   if(b.st==='park'&&b.load>=b.cap)return false}
  for(const F of feeders)for(const q of F.q)if(q.wk!==undefined)return false;
- if(END.pool&&END.pool.length)return false; // riders still arriving: not quiet (the walker rule, pool form)
+ if(END.pool&&END.pool.length)return false; 
  return true}
 function jamSig(){
  const lot=[],bay=[];
@@ -545,8 +545,8 @@ function endlessTick(dt){if(!END.on||END.over)return;END.runT+=dt;
   if(jamGenStep())END.genPending--;
   const ms=(typeof performance!=='undefined'&&performance.now?performance.now():0)-t0;
   if(ms>END.genMs)END.genMs=ms;
-  // one candidate per step, steps a breath apart; a finished
-  // failure (no state left) backs off before the next sweep
+  
+  
   END.genAt=END.runT+(END.genState?0.05:1.2)}
  if(jamLookahead()<JAM_LOOK&&END.genPending===0){END.genPending=1;END.genAt=END.runT+0.2}
  END.entryT+=dt;
@@ -563,9 +563,9 @@ function endlessCheck(){if(!END.on||END.over||END.phase!=='play')return;
  if(sig!==END.deadSig||END.runT-END.deadAt>0.5){
   END.deadSig=sig;END.deadAt=END.runT;
   END.deadWin=jamSolve(jamSnapshot(),{goal:1,cap:5000}).win}
- // the doc's deadlock is exact: ALL FOUR bays hold cars. With a
- // bay free the player can still act (bay a lot car, free lot
- // space, take an entry) — a solver-dead board is not over yet.
+ 
+ 
+ 
  let baysFull=true,bayCars=0;
  for(let i=1;i<slots.length;i++){if(slots[i].k!=='open')continue;
   if(slots[i].bus>=0)bayCars++;else baysFull=false}
@@ -576,7 +576,7 @@ function endlessCheck(){if(!END.on||END.over||END.phase!=='play')return;
    else endOver('Run Over')}}
  else END.deadSince=-1}
 
-// ===== Jam Out: deadlock presentation (visual only, no words) =====
+
 function endJamOverlay(){if(!END.on||!END.jamOut||END.over||typeof ctx==='undefined'||!ctx)return;
  const t=time;
  for(const id of END.stuckSet){const b=buses[id];if(!b||b.st!=='park')continue;
@@ -605,9 +605,9 @@ function jamWarnTap(b){
  if(jamSolve(snap,{goal:1,cap:2000}).win)return false;
  END.pulse={carId:b.id,t0:END.runT,until:END.runT+1.6};
  sfx('blocked');buzz('blocked');return true}
-// Rescue: with a confirmed deadlock and rescues left, tapping a
-// stuck bay car tows it (departs unfilled, no credit) and frees
-// its bay. Returns true when the tap was consumed.
+
+
+
 function jamTowTap(b){
  if(!END.on||!END.jamOut||END.over||!END.rescueMode)return false;
  if(!b||b.st!=='park')return false;
@@ -618,29 +618,29 @@ function jamTowTap(b){
  if(b.sc!==undefined){b.load2=b.cap/2;b.res2=b.cap/2}
  b.wait=0;END.rescues--;END.rescueMode=false;END.deadSince=-1;END.deadSig='';
  sfx('lift');buzz('tap');endHud();return true}
-// END.on tap gate for the ring: Jam Out feeds the ring FIFO from
-// the single line, capped so the drawn+animated budget holds.
+
+
 function endGroupActive(gi){return ringN<jamRingCap()}
 function endNoteBoard(q){if(!END.on||!END.jamOut||q.wg===undefined)return;
  const g=END.jq[q.wg];if(g&&g.left>0)g.left--;
  END.score+=10}
 
 let DROPS=[];const DROP_STATS={routed:0,fallback:0,buses:0,held:0};
-// Cars held off-board until a route opens. A held car keeps
-// dropWait=1: undrawn, untappable, spot cells reserved, checkEnd
-// busy — exactly as during the coach ride, only longer.
+
+
+
 let DROP_WAIT=[];let dropWaitBeat=0;
 const DROP_X=343;
 const LANE_X=175.5; 
 function dropRiderObjs(b,riders){
- // endless riders are minted here; campaign riders arrive pre-made with
- // their feeder (fi), group (g) and luggage tags intact
+ 
+ 
  if(riders)return riders;
  const fi=feeders.findIndex(f=>f.side>0);
  if(!END.on){const out=[];for(let k=0;k<b.cap;k++)out.push({c:b.color,fi,j:END.rng(),mv:0});return out}
- // Jam Out: a drop always carries its group's riders pre-made
- // (passed in above, returned untouched). This fallback mints one
- // plain color group and is unreachable in Jam Out.
+ 
+ 
+ 
  const out=[];for(let k=0;k<b.cap;k++){const o={c:b.color,fi,j:END.rng(),mv:0};if(b.wgGroup!==undefined)o.wg=b.wgGroup;out.push(o)}return out}
 function spawnDropRiders(d){
  const rid=d.riders||[];
@@ -648,11 +648,11 @@ function spawnDropRiders(d){
  for(const o of ring)if(o&&o.seq>seqMax)seqMax=o.seq;
  rid.forEach((q,k)=>{
   const F=feeders[q.fi]||feeders[feeders.length-1]||feeders[0];
-  const px=(d.stopX===undefined?DROP_X:d.stopX)-18+(k%5)*9; // spread along the coach door side
+  const px=(d.stopX===undefined?DROP_X:d.stopX)-18+(k%5)*9; 
   q.seq=++seqMax;q.wk=0;q.wdel=k*.13;q.wstage=0;
   q.wx=384;q.wy=L.laneY-26;q.sx=px;q.sy=L.laneY-9;
   q.wpx=px;q.wpy=L.laneY-9;q.x=px;q.y=L.laneY-9;
-  F.q.push(q)}); // very back of the line, original order preserved
+  F.q.push(q)}); 
  d.riders=[]}
 function endDropRiders(b,px){spawnDropRiders({b,riders:dropRiderObjs(b,null)})}
 function dropQueue(b,riders,preRouted){
@@ -663,8 +663,8 @@ function dropQueue(b,riders,preRouted){
  DROPS.push(d);END.drops=DROPS;DROP_STATS.buses++;
  return d}
 function dropLaneClear(d){
- // one coach at a time, and never head-on with a departing car in the
- // south lane or a tapped car crossing it into a bay
+ 
+ 
  for(const o of DROPS)if(o!==d&&o.phase>=0&&o.phase<3)return false;
  for(const o of DROPS)if(o!==d&&o.carPark&&o.b.drv>0&&o.b.py!==undefined&&o.b.py<L.boardTop+16)return false;
  for(const o of buses){
@@ -672,8 +672,8 @@ function dropLaneClear(d){
   if(o.st==='drive'&&!o.lift&&o.py!==undefined&&o.py<L.boardTop+6&&o.px>270)return false}
  return true}
 function endLateReady(b){
- // a wave car's held spot: free by construction (nothing else writes it);
- // just wait until no moving car is passing through it
+ 
+ 
  const q=endParkBox(b);
  for(const o of buses){if(o===b||o.st==='lot'||o.st==='park'||o.st==='gone'||o.px===undefined)continue;
   const[bl,bw]=vehDrawSize(o,...boardSize(o));
@@ -681,12 +681,12 @@ function endLateReady(b){
  return true}
 function routeInCar(b,rt){b.dropWait=0;b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
-function dropPopIn(b){ // settle directly in the reserved cell
+function dropPopIn(b){ 
  b.dropWait=0;b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'});refreshLot()}
-// Logical cells are reserved before unloading. At compact scales even
-// adjacent reservations can overlap in the routing geometry forever.
+
+
 function campaignReserved(b){return !END.on&&b.wt&&b.st==='lot'&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===b.id)}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
@@ -696,7 +696,7 @@ function dropReleaseCar(d){
  const rt=motionStill()?null:campArrivalRoute(b);
  if(rt)routeInCar(b,rt);
  else if(motionStill()||(campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
- else{ // no route yet: hold off-board and drive in when one opens
+ else{ 
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
   if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null})}
  refreshLot()}
@@ -709,17 +709,17 @@ function dropWaitTick(dt){
  if(dropWaitBeat>0)return;
  dropWaitBeat=DROP_BEAT;
  const w=DROP_WAIT[0],b=w.b,shift=()=>{DROP_WAIT.push(DROP_WAIT.shift())};
- if(motionStill()){DROP_WAIT.shift();dropPopIn(b);return} // motion turned off mid-wait
- if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; // board changed under the search
+ if(motionStill()){DROP_WAIT.shift();dropPopIn(b);return} 
+ if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; 
  if(!w.st){
   const ctx=campRouteCtx(b);
-  if(!ctx){if(campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b)}else shift();return} // spot pose blocked right now; cheap recheck next round
+  if(!ctx){if(campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b)}else shift();return} 
   ctx.deep=1;
   const rt=campDubinsTry(ctx,DROP_STARTS());
   if(rt){DROP_WAIT.shift();routeInCar(b,rt);refreshLot();return}
   w.st=campAstarInit(ctx,DROP_STARTS().concat([[110,LH+46,-Math.PI/2],[290,LH+46,-Math.PI/2]]),DEEP_CAP)}
  const r=campAstarStep(w.st,DEEP_SLICE,DEEP_TRIES);
- if(r){ // found against the snapshot: prove it against the live board
+ if(r){ 
   const c=w.st.ctx,obsNow=dropObstacles(b),ri=r.revFrom!==undefined?r.len.indexOf(r.revFrom):-1;
   const ok=!dropPoseHit(c.cx,c.cy,c.endA,c.bl,c.bw,obsNow,-.5)&&dropPathClear(r.pts,c.bl,c.bw,obsNow,.5,ri>=0?ri:undefined,c.endA);
   DROP_WAIT.shift();
@@ -728,7 +728,7 @@ function dropWaitTick(dt){
   else DROP_WAIT.push({b,st:null})
   return}
  if(r===null&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
- if(r===null)w.st=null; // exhausted on that board; fresh retry next round
+ if(r===null)w.st=null; 
  shift()}
 function dropTick(dt){
  dropWaitTick(dt);
@@ -742,7 +742,7 @@ function dropTick(dt){
     sfx('tap');spawnDropRiders(d)}
    else{d.x-=dt*340;continue}}
   if(d.phase===1){d.veh.brk=Math.max(0,d.veh.brk-dt*3);
-   if(d.t>.3+d.cap*.015){if(d.b.endLate&&!endLateReady(d.b)){d.t+=dt;continue} // coach holds a beat until the held spot is clear to enter
+   if(d.t>.3+d.cap*.015){if(d.b.endLate&&!endLateReady(d.b)){d.t+=dt;continue} 
     d.t-=.3+d.cap*.015;d.phase=2;d.veh.brk=0;dropReleaseCar(d)}
    else{d.t+=dt;continue}}
   if(d.phase===2){d.t+=dt;const k=Math.min(1,d.t/.6);
@@ -764,7 +764,7 @@ function busLanePaint(cx,cy,w,h,bright){
    ctx.strokeStyle=`rgba(246,247,242,${a*(.45+.55*Math.abs(frac))})`;
    ctx.beginPath();ctx.moveTo(x0+ux*d,y0+uy*d);ctx.lineTo(x0+ux*(d+e),y0+uy*(d+e));ctx.stroke()}
   d0+=len}
- // yellow curb line along the bottom inside edge
+ 
  ctx.strokeStyle=`rgba(255,196,44,${a})`;ctx.lineWidth=2.5;
  ctx.beginPath();ctx.moveTo(x+4,y+h-3.5);ctx.lineTo(x+w-4,y+h-3.5);ctx.stroke();
  ctx.fillStyle=`rgba(246,247,242,${a*.92})`;ctx.font='700 11px Fredoka,Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('BUS LANE',cx,cy-1);
@@ -800,7 +800,7 @@ function dropObstacles(self){
  return obs}
 function dropPoseHit(x,y,a,bl,bw,obs,pad){
  const ey=Math.abs(Math.sin(a))*bl/2+Math.abs(Math.cos(a))*bw/2;
- if(y-ey<L.laneY-12)return true; // never over bays / badges / queue / crowd
+ if(y-ey<L.laneY-12)return true; 
  if(y>LH+86)return true;
  const A={c:[x,y],a,hl:bl/2+(pad||0),hw:bw/2+(pad||0)},rr=Math.hypot(A.hl,A.hw);
  for(const o of obs){const dx=x-o.x,dy=y-o.y;
@@ -821,7 +821,7 @@ function campRouteCtx(b){
  const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2;
  const endA=hAng(b)+(b.jit||0),[bl,bw]=vehDrawSize(b,...boardSize(b));
  const obs=dropObstacles(b);
- if(dropPoseHit(cx,cy,endA,bl,bw,obs,-.5))return null; // spot itself enclosed/overlapped
+ if(dropPoseHit(cx,cy,endA,bl,bw,obs,-.5))return null; 
  return{b,cx,cy,endA,bl,bw,obs,fx:Math.cos(endA),fy:Math.sin(endA)}}
 function campFinish(ctx,pts,revIdx){
  if(!pts||pts.length<2)return null;
@@ -829,8 +829,8 @@ function campFinish(ctx,pts,revIdx){
  const rt=makeRoute(pts);
  if(revIdx!==undefined&&revIdx>=0)rt.revFrom=rt.len[revIdx];
  return rt}
-// cheap first: direct Dubins from each entry, and straight-in /
-// reverse-in staging along the car's own axis
+
+
 function campDubinsTry(ctx,starts){
  const{cx,cy,endA,bl,bw,obs,fx,fy}=ctx;
  for(const[sx,sy,sa]of starts){
@@ -912,8 +912,8 @@ function endJamBestClean(v){return{cars:endInt(v.cars),score:endInt(v.score),pct
 function endSideBest(key){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?(key===ENDV_KEY?endJamBestClean(v):endBestClean(v)):null}catch(e){return null}}
 function endJamBest(){return endSideBest(ENDV_KEY)}
 function endNewBest(){return endJamBest()}
-// previous-rules bests (queue waves in endv4, earlier in
-// endv3/endv2): the better whole tuple, shown as Old rules
+
+
 function endPrevBest(){const cands=[endSideBest(ENDV2_KEY),endSideBest(ENDV3_KEY),endSideBest(ENDV4_KEY)].filter(Boolean);
  return cands.reduce((a,b)=>!a||b.score>a.score||(b.score===a.score&&(b.cars>a.cars||(b.cars===a.cars&&b.lv>a.lv)))?b:a,null)}
 function endDisplayBest(){const j=endJamBest();if(j&&(j.cars||j.score))return{score:j.score,cars:j.cars,lv:j.phase};
@@ -923,7 +923,7 @@ function endNoteRun(){try{const prev=endJamBest()||{cars:0,score:0,pct:0,streak:
  const better=cand.cars>prev.cars||(cand.cars===prev.cars&&(cand.score>prev.score||(cand.score===prev.score&&cand.pct>prev.pct)));
  localStorage.setItem(ENDV_KEY,JSON.stringify(better?cand:prev))}catch(e){}}
 function endOver(why){if(!END.on||END.over)return;END.over=true;END.rescueMode=false;END.pulse=null;state='lost';resetHold();sfx('lose');buzz('lose');
- const E=endInit();E.runs=endInt(E.runs)+1;E.lastAt=Date.now(); // run count only; the old-rules best tuple stays untouched
+ const E=endInit();E.runs=endInt(E.runs)+1;E.lastAt=Date.now(); 
  save.coins+=END.coinsEarned+Math.floor(END.ridersOut/15);persist();endNoteRun();
  const best=endJamBest()||{cars:0,score:0,pct:0,streak:0,phase:1};
  const pct=END.gone?Math.round(100*END.perfects/END.gone):0;
@@ -944,9 +944,9 @@ END._jam={phases:JAM_PHASES,phaseIdx:jamPhaseIdx,solve:jamSolve,random:jamRandom
  lookahead:jamLookahead,quiet:jamQuiet,stuck:()=>END.stuckSet,tow:jamTowTap,warn:jamWarnTap,best:endJamBest,displayBest:endDisplayBest,
  constants:{RING_CAP:JAM_RING_CAP,ALIVE:JAM_ALIVE,LOT:JAM_LOT,LOOK:JAM_LOOK}};
 
-// Endless driving: parked cars stay in the beige interior, side lanes
-// clear; a moving car may use a side lane and overlap another moving
-// car, but its body never passes through a parked car.
+
+
+
 function endObstacles(self,includeBays){
  const obs=[];
  for(const o of buses){
@@ -998,7 +998,7 @@ function endArrivalRoute(b,cxArg,cyArg,opts){
    const rt=makeRoute(pts),score=rt.tot+(extra||0);
    if(!best||score<best.score)best={score,rt};
   };
-  // Drive up the clear side lane, stage behind the spot, then straight in.
+  
   for(const dist of[64,88,116]){
    const sx=cx-Math.cos(endA)*dist,sy=cy-Math.sin(endA)*dist;
    if(sx<22||sx>378||sy<L.boardTop+14||sy>LH-8)continue;
@@ -1011,7 +1011,7 @@ function endArrivalRoute(b,cxArg,cyArg,opts){
     }
    }
   }
-  // Direct Dubins from the side lane into the spot (other approach angles).
+  
   for(const off of[-92,-58,58,92]){
    const wayY=clamp(cy+off,L.boardTop+34,LH-18);
    for(const R of[28,38]){
@@ -1025,8 +1025,8 @@ function endArrivalRoute(b,cxArg,cyArg,opts){
  if(opts&&opts.astar)return endArrivalAstar(b,cx,cy,endA,bl,bw,obs,sides);
  return null;
 }
-// A* over (x,y,heading) with car-like arc primitives: weaves through gaps
-// around parked cars when no simple side-lane staging route is clear.
+
+
 function endArrivalAstar(b,cx,cy,endA,bl,bw,obs,sides){
  const startY=LH+42;
  for(const sideX of sides){
@@ -1056,7 +1056,7 @@ function endArrivalAstar(b,cx,cy,endA,bl,bw,obs,sides){
     if(endPoseHit(mx,my,n.a+k*step/4,bl,bw,obs,1))continue;
     if(endPoseHit(x2,y2,a2,bl,bw,obs,1))continue;
     let cost=step+Math.abs(k)*step*22;
-    if(x2>52&&x2<348&&Math.abs(y2-cy)>72)cost+=7; // prefer the clear side lanes until near the spot row
+    if(x2>52&&x2<348&&Math.abs(y2-cy)>72)cost+=7; 
     const node={x:x2,y:y2,a:wrapA(a2),g:n.g+cost,parent:n};
     node.f=node.g+Math.hypot(cx-x2,cy-y2)+Math.abs(wrapA(endA-node.a))*14;
     const kk=key(node);
@@ -1086,8 +1086,8 @@ function endDispatchRoute(b,si){
  };
  for(let sidx=0;sidx<sides.length;sidx++){
   const sideX=sides[sidx];
-  // Straight out along the arrow to the side lane / clear of the lot, up the
-  // side lane, then a Dubins curve into the bay.
+  
+  
   let ex=cx,ey=cy,exitA=a;
   if(Math.abs(fx)>.7){ex=sideX;ey=cy+(sideX-cx)*fy/fx}
   else if(fy<-.7){ex=cx+(L.boardTop-48-cy)*fx/fy;ey=L.boardTop-48}
@@ -1117,9 +1117,9 @@ function arrivalPose(b){
 }
 function doorExit(b,cx,cy,side,k,cap){
  const[bl,bw]=vehDrawSize(b,...boardSize(b)),a=hAng(b),fx=Math.cos(a),fy=Math.sin(a);
- let nx=-fy,ny=fx; // one side normal
+ let nx=-fy,ny=fx; 
  if(Math.abs(nx)>.3){if(Math.sign(nx)!==side){nx=-nx;ny=-ny}}
- else if(ny<0){nx=-nx;ny=-ny} // horizontal car: viewer-side door
+ else if(ny<0){nx=-nx;ny=-ny} 
  const along=cap>1?(k/(cap-1)-.5)*bl*.52:0;
  const dx=cx+fx*along,dy=cy+fy*along;
  return{ix:dx+nx*(bw/2-7),iy:dy+ny*(bw/2-7),ox:dx+nx*(bw/2+8),oy:dy+ny*(bw/2+8)};
