@@ -133,19 +133,26 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
 // Add a stable key, price, palette, period and closed 160x36 SVG path per style.
 // Keep keys in sync with the leaderboard migration.
 const RANK_BORDERS=[
- {key:'stormline',name:'Stormline',price:800,edge:'#4345df',spark:'#00e4ff',period:2.4,
- emblem:'M14 9 7 19 11 19 9 27 17 15 13 15Z',
- path:'M12 5 L25 5 31 2 29 6 43 4 52 5 62 3 67 6 82 4 96 5 104 2 102 6 118 4 130 5 141 3 148 5 Q156 6 155 14 L158 20 154 19 Q156 30 146 31 L135 31 129 34 131 30 117 32 108 31 98 33 93 30 78 32 64 31 56 34 58 30 42 32 30 31 19 33 12 31 Q4 30 5 22 L2 16 6 17 Q4 6 12 5Z'}];
+ {key:'stormline',name:'Stormline',price:800,edge:'#376aff',spark:'#4cffff',period:2.4,
+ emblem:'M12 7H19L13 16H18L7 29L10 20H5Z',
+ path:'M5 13 12 4 31 4 36 2 45 5 55 4 60 6 68 3 78 4 86 2 94 5 105 3 114 5 128 3 134 4 148 4 155 13 155 23 148 32 129 32 124 34 115 31 105 32 100 30 92 33 82 32 74 34 66 31 55 33 46 31 32 33 26 32 12 32 5 23Z'}];
 const borderOf=k=>RANK_BORDERS.find(b=>b.key===k);
 function borderKey(){const f=save.flair;return (f.borders||[]).includes(f.borderEq)&&borderOf(f.borderEq)?f.borderEq:null}
 function borderArt(k){
  const b=borderOf(k);if(!b)return '';
  return `<span class="rankBorder" aria-hidden="true" style="--edge:${b.edge};--spark:${b.spark};--lap:${b.period}s">
- <svg aria-hidden="true" viewBox="0 0 160 36" preserveAspectRatio="none">${['rail','arc','core'].map(c=>`<path class="${c}" pathLength="100" d="${b.path}"/>`).join('')}${b.emblem?`<path class="rbBolt" d="${b.emblem}"/><path class="rbBolt" transform="translate(136 0)" d="${b.emblem}"/>`:''}</svg></span>`}
+ <svg viewBox="0 0 160 36" preserveAspectRatio="none">
+ <path class="rbRim" d="M1 12 11 1H149L159 12V24L149 35H11L1 24Z"/>
+ ${['rail','arc','core'].map(c=>`<path class="${c}" pathLength="100" d="${b.path}"/>`).join('')}
+ ${[0,1].map(i=>`<g transform="${i?'rotate(180 80 18)':''}">
+ <path class="rbFork" d="M17 12 26 7 25 11 37 5 M23 9 29 13 34 12 M139 5 131 10 129 7 121 11"/>
+ <path class="rbFlash" d="M43 2 44 6 49 7 44 8 43 13 42 8 37 7 42 6Z"/>
+ </g>`).join('')}
+ ${b.emblem?[0,136].map(x=>`<g transform="translate(${x} 0)"><path class="rbBolt" d="${b.emblem}"/><path class="rbGlint" d="M12 8H17L8 18Z"/></g>`).join(''):''}</svg></span>`}
 function borderCard(b){
  const k=b.key,eq=borderKey()===k,owned=(save.flair.borders||[]).includes(k);
  const button=owned?`<button class="${eq?'eqd':'eq'}" data-a="bequip:${k}">${eq?'Using':'Use'}</button>`:priceBtn('border:'+k,b.price);
- return `<div class="bdcard rbCard${eq?' on':''}"><div class="bicon">${bannerSample(flairBannerEqKey())}${borderArt(k)}</div><b class="bname">${b.name}</b>${button}</div>`}
+ return `<div class="bdcard rbCard${!flairBannerEqKey()&&!flairColorEqKey()?' rbNight':''}${eq?' on':''}"><div class="bicon">${bannerSample(flairBannerEqKey())}${borderArt(k)}</div><b class="bname">${b.name}</b>${button}</div>`}
 function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
 function colorCard(k){const c=colorOf(k);if(!c)return''; 
  const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;

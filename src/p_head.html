@@ -432,13 +432,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:360px){.shop .chips:has([data-a="fcat:borders"]){display:grid;grid-template-columns:1fr 1fr}}
 .rankBorder svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .rankBorder path{stroke-linejoin:round;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
-.rankBorder .rail{stroke:var(--edge);stroke-width:3.5}
-.rankBorder .arc,.rankBorder .core{stroke:var(--spark);stroke-width:3;stroke-dasharray:19 31;animation:rankCharge var(--lap) linear infinite}
-.rankBorder .core{stroke:white;stroke-width:1.4;stroke-dasharray:10 40;animation-delay:calc(var(--lap)*-.09)}
-.rankBorder .rbBolt{fill:#ffdd47;stroke:#34268d;stroke-width:1.2}
-.rankBorder .arc{filter:drop-shadow(0 0 1.2px var(--spark))}
+.rbNight .bnrpv,.pmname.rbNight{background:linear-gradient(165deg,#244b98,#081744 48%,#171557 70%,#4233bc);border-radius:11px}
+.rbNight .bnrname,.pmname.rbNight{color:#fff!important;font-weight:800;text-shadow:0 1px 2px #050f43,0 0 6px #55aaff}
+.rankBorder .rbRim{stroke:#11236a;stroke-width:2.4}
+.rankBorder .rail{stroke:var(--edge);stroke-width:2.4}
+.rankBorder .arc,.rankBorder .core{stroke:var(--spark);stroke-width:2.6;stroke-dasharray:16 34;animation:rankCharge var(--lap) linear infinite}
+.rankBorder .core{stroke:white;stroke-width:1.2;stroke-dasharray:8 42;animation-delay:calc(var(--lap)*-.08)}
+.rankBorder .rbBolt{fill:#ffbf14;stroke:#25135d;stroke-width:1.6;paint-order:stroke}
+.rankBorder .rbGlint{fill:#fffca1}
+.rankBorder .arc{filter:drop-shadow(0 0 1.6px var(--spark))}
+.rankBorder .rbFork{stroke:var(--spark);stroke-width:1;animation:rbPulse var(--lap) ease-in-out infinite}
+.rankBorder .rbFlash{fill:white;animation:rbPulse var(--lap) -.22s ease-in-out infinite}
+@keyframes rbPulse{0%,37%,62%,100%{opacity:.1}45%,53%{opacity:1}49%{opacity:.45}}
 @keyframes rankCharge{to{stroke-dashoffset:-100}}
-@media(prefers-reduced-motion:reduce){.rankBorder .arc,.rankBorder .core{animation:none}}
+@media(prefers-reduced-motion:reduce){.rankBorder path{animation:none!important}}
 .csample{font:700 17px var(--display);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .bdcard.locked .bicon .csample{opacity:.5}
 .bngrid{grid-template-columns:repeat(2,1fr)}
