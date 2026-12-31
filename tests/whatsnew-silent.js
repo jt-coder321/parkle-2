@@ -41,10 +41,13 @@ ok(/newsUnread\(\)\?' \\u00b7 NEW':''/.test(game2) && /newsBadgeHtml\(\)/.test(s
 ok(/\.newsdot\{[^}]*position:absolute/.test(head) && /\.newsdot\[hidden\]\{display:none\}/.test(head),
   'badge is a small overlay pill, hidden when read');
 // Audit: the only auto-opening overlays left are safety/gameplay states, not
-// forced reading. Recovery/stale/crash/stuck may interrupt; win/lose/relief
-// are gameplay results. No load-time informational modal remains.
-ok(/recoverOverlay\('Updating Parkle 2'/.test(mech) && /recoverOverlay\('Parkle hit a snag'/.test(mech),
-  'audit: stale/crash recovery overlays remain (safety exception)');
+// forced reading. Recovery/crash/stuck may interrupt; win/lose/relief
+// are gameplay results. No load-time informational modal remains. A stale
+// build is NOT an overlay any more (J, Dec 30 2026): it force-updates
+// silently, so the stale path must never open a recovery overlay.
+const fuBody = mech.slice(mech.indexOf('function forceUpdate'), mech.indexOf('function checkUpdate'));
+ok(!/recoverOverlay/.test(fuBody) && /recoverOverlay\('Parkle hit a snag'/.test(mech),
+  'audit: stale build force-updates silently (no overlay); crash recovery overlay remains (safety exception)');
 ok(!/setTimeout\(\(\)=>\{[^}]*modal\(/.test(mech), 'audit: no timer opens an informational modal in mech');
 ok(/verCmp/.test(sound) && /r\.seenVer=/.test(sound),
   'merge keeps newest read version, old copy cannot resurrect badge');
