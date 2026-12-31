@@ -5923,7 +5923,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build ddd4ac</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build db1fdd</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6668,12 +6668,13 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='ddd4ac';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='db1fdd';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
 function restartGuard(){try{return JSON.parse(sessionStorage.getItem('parkle2.restartTry')||'null')}catch(e){return null}}
 function setRestartGuard(g){try{sessionStorage.setItem('parkle2.restartTry',JSON.stringify(g))}catch(e){}}
+function updTry(){try{return JSON.parse(sessionStorage.getItem('parkle2.updTry')||'null')}catch(e){return null}}
 function staleDecision(build,latest,guard,now,online){
  if(!online||!latest||latest===build)return'none';
  if(guard&&guard.build===latest&&now-guard.at<10*60*1000)return'blocked';
@@ -6707,22 +6708,28 @@ function recoverOverlay(title,body,actions){
 function updateSafePoint(){return state==='title'||state==='won'}
 function forceUpdate(latest,blocked){
  newBuild=latest;
- if(blocked){
-  if(blockedShownFor===latest)return;blockedShownFor=latest;
-  recoverOverlay('Update is stuck','A newer Parkle 2 is out, but this copy is still loading the old one. Your progress is saved either way.',
-   [['Clear cache and restart',()=>hardRestart('stale',newBuild)],['Keep playing',()=>{updStandDownFor=newBuild;if(state==='won'&&pendingWinRender)pendingWinRender()}]]);
-  return}
- if(updForcedFor===latest)return;updForcedFor=latest;
+ if(updForcedFor===latest)return;
+ const now=Date.now(),g=updTry(),rg=restartGuard();
+ // Loop safety (J, Dec 30 2026: stale web copies just force-update, silently — no
+ // overlay, no keep-playing choice): never reload twice toward the same build
+ // inside 10 minutes, and never more than 3 forced update reloads in a session.
+ // Attempts live in sessionStorage only; the save is never touched by a reload.
+ if(rg&&rg.build===latest&&now-rg.at<10*60*1000)return;
+ if(g&&g.build===latest&&now-g.at<10*60*1000)return;
+ if(g&&g.n>=3)return;
+ updForcedFor=latest;
+ try{sessionStorage.setItem('parkle2.updTry',JSON.stringify({build:latest,at:now,n:(g?g.n||0:0)+1}))}catch(e){}
  try{persist()}catch(e){} // progress/rewards saved before any restart
- recoverOverlay('Updating Parkle 2','Newest version found. Restarting now — progress saved.',
-  [['Restart now',()=>hardRestart('stale',newBuild)]]);
- setTimeout(()=>{if(updForcedFor===newBuild)hardRestart('stale',newBuild)},3000)}
+ const go=()=>{try{
+   if(location.protocol==='file:')location.replace(P2_HOME+'?v='+latest+'-'+now);
+   else location.replace(location.pathname+'?v='+latest+'-'+now);
+  }catch(e){try{location.reload()}catch(e2){}}};
+ clearStaleCache().then(go);setTimeout(go,1200)}
 function checkUpdate(reason){
  if(window.claude||typeof location==='undefined'||typeof fetch!=='function')return;
  if(!['https:','http:','file:'].includes(location.protocol))return;
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
  if(newBuild&&newBuild!==BUILD&&updateSafePoint()){
-  if(updStandDownFor===newBuild)return; // player already chose Keep playing on this build: never force it again
   const d0=staleDecision(BUILD,newBuild,restartGuard(),Date.now(),true);
   if(d0!=='none'){if(reason==='open'||reason==='win')blockedShownFor=null;forceUpdate(newBuild,d0==='blocked');return}}
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
@@ -6734,17 +6741,18 @@ function checkUpdate(reason){
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
   if(d==='none'){if(j.build===BUILD)newBuild=null;return}
   newBuild=j.build; // queued if mid-level; forced below only at safe points
-  if(updStandDownFor===j.build)return; // player already chose Keep playing on this build: do not force it again
   if(!updateSafePoint())return;
   if(reason==='open'||reason==='win')blockedShownFor=null;
   forceUpdate(j.build,d==='blocked');
  }).catch(()=>{})} // fetch failed (offline/server): keep playing, no restart
 function askUpdate(){checkUpdate('win')}
 checkUpdate('open');setTimeout(()=>checkUpdate('open'),2500);setTimeout(()=>checkUpdate('open'),10000);
-setInterval(()=>checkUpdate('tick'),60*1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshPlayLabel();checkUpdate('return')}});
+setInterval(()=>checkUpdate('tick'),30*60*1000); // slow backstop while the game stays open
+let updHiddenAt=0,updBlurAt=0;const UPD_AWAY_MIN=3*60*1000; // "left and came back, after a while": a return re-checks only after >=3 min away
+document.addEventListener('visibilitychange',()=>{if(document.hidden){updHiddenAt=Date.now()}else{const away=updHiddenAt?Date.now()-updHiddenAt:0;updHiddenAt=0;refreshPlayLabel();if(away>=UPD_AWAY_MIN)checkUpdate('return')}});
 addEventListener('pageshow',()=>{refreshPlayLabel();checkUpdate('open')});
-addEventListener('focus',()=>{refreshPlayLabel();checkUpdate('return')});
+addEventListener('blur',()=>{updBlurAt=Date.now()});
+addEventListener('focus',()=>{const away=updBlurAt?Date.now()-updBlurAt:0;updBlurAt=0;refreshPlayLabel();if(away>=UPD_AWAY_MIN)checkUpdate('return')});
 addEventListener('online',()=>checkUpdate('return'));
 window.__p2recover=function(){
  recBump('crashes');
@@ -6835,7 +6843,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · ddd4ac';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · db1fdd';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
