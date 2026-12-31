@@ -39,6 +39,7 @@ const SUITES = [
   {id: 'settings-scroll', name: 'Settings scroll', cmd: [node, ['tests/settings-scroll.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory', name: 'Victory rotation/art', cmd: [node, ['tests/victory.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'recovery', name: 'Recovery (stale/crash/stuck/defaults audit)', cmd: [node, ['tests/recovery.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'force-update', name: 'Force update (silent stale reload, away-return check, loop guards)', cmd: [node, ['tests/force-update.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'whatsnew-silent', name: 'Silent What\'s New (tap-to-open only)', cmd: [node, ['tests/whatsnew-silent.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory-words', name: 'Victory words + hold ramp', cmd: [node, ['tests/victory-words.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'hud-budget', name: 'HUD words budget (compact chips)', cmd: [node, ['tests/hud-budget.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
