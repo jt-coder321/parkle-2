@@ -799,6 +799,8 @@ Object.assign(SALT,{406:7,499:1});
 Object.assign(SALT,{143:3,178:8,182:0});
 // Dec 31: 637 (Harbor Market 412x915 lost) and 677 (Signal Yards 412x915 lost) get new rider orders; same cars, all 10 boards win.
 Object.assign(SALT,{637:2,677:5});
+// Dec 31: 842 (Ferry Pier 412x760 always waited ~12 s) gets a new rider order; same cars, all 10 boards win.
+Object.assign(SALT,{842:1});
 const LAYOUTCACHE=new Map(); 
 function* genSteps(n){
  const P=params(n),F=feats(n);let best=null,bs=-1;
