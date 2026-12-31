@@ -130,17 +130,17 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
   return 'background:'+g+';-webkit-background-clip:text;background-clip:text;color:transparent;filter:'+(dark?NC_PRISM_OUTLINE_DARK:NC_PRISM_SHADOW_LIGHT)}
  if(dark)return 'color:'+c.darkHex+';-webkit-text-stroke:3px '+NC_OUTLINE+';paint-order:stroke fill;text-shadow:'+NC_SHADOW_DARK;
  return 'color:'+c.hex+';text-shadow:'+NC_SHADOW_LIGHT}
-// Add a stable key, price, palette, period and closed 160x36 SVG path per style.
+// Add a stable key, price, palette, period and closed 200x36 SVG path per style.
 // Keep keys in sync with the leaderboard migration.
 const RANK_BORDERS=[
- {key:'stormline',name:'Stormline',price:800,edge:'#376aff',spark:'#4cffff',period:2.4,
- path:'M2 11 Q2 2 12 2 L29 2 34 1.5 39 3.5 48 1.6 59 2 69 1.5 73 3 83 1.5 100 2 111 1.5 116 3.6 125 1.5 148 2 Q158 2 158 11 L157 15 158.4 19 158 25 Q158 34 148 34 L131 34 126 34.5 121 32.5 112 34.4 101 34 91 34.5 87 33 77 34.5 60 34 49 34.5 44 32.4 35 34.5 12 34 Q2 34 2 25 L3 21 1.6 17Z'}];
+ {key:'stormline',name:'Stormline',price:800,edge:'#3866d6',spark:'#22dcff',period:3.2,
+ path:'M10 1.25H190A8.75 8.75 0 0 1 198.75 10V26A8.75 8.75 0 0 1 190 34.75H10A8.75 8.75 0 0 1 1.25 26V10A8.75 8.75 0 0 1 10 1.25Z'}];
 const borderOf=k=>RANK_BORDERS.find(b=>b.key===k);
 function borderKey(){const f=save.flair;return (f.borders||[]).includes(f.borderEq)&&borderOf(f.borderEq)?f.borderEq:null}
 function borderArt(k){
  const b=borderOf(k);if(!b)return '';
  return `<span class="rankBorder" aria-hidden="true" style="--edge:${b.edge};--spark:${b.spark};--lap:${b.period}s">
- <svg viewBox="0 0 160 36" preserveAspectRatio="none">
+ <svg viewBox="0 0 200 36" preserveAspectRatio="none">
  ${['rail','arc','core'].map(c=>`<path class="${c}" pathLength="100" d="${b.path}"/>`).join('')}
  </svg></span>`}
 function borderCard(b){

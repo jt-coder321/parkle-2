@@ -439,10 +439,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:360px){.shop .chips:has([data-a="fcat:borders"]){display:grid;grid-template-columns:1fr 1fr}}
 .rankBorder svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .rankBorder path{stroke-linejoin:round;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
-.rankBorder .rail{stroke:var(--edge);stroke-width:2.4}
-.rankBorder .arc,.rankBorder .core{stroke:var(--spark);stroke-width:2.6;stroke-dasharray:16 34;animation:rankCharge var(--lap) linear infinite}
-.rankBorder .core{stroke:white;stroke-width:1.2;stroke-dasharray:8 42;animation-delay:calc(var(--lap)*-.08)}
-.rankBorder .arc{filter:drop-shadow(0 0 1.6px var(--spark))}
+.rankBorder .rail{stroke:var(--edge);stroke-width:1.5}
+.rankBorder .arc,.rankBorder .core{stroke:var(--spark);stroke-width:1.5;stroke-dasharray:12 38;animation:rankCharge var(--lap) linear infinite}
+.rankBorder .core{stroke:#eaffff;stroke-width:.85;stroke-dasharray:4 46;animation-delay:calc(var(--lap)*-.08)}
 @keyframes rankCharge{to{stroke-dashoffset:-100}}
 @media(prefers-reduced-motion:reduce){.rankBorder path{animation:none!important}}
 .csample{font:700 17px var(--display);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -1221,7 +1220,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 
 
-const __P2_BUILD='f47205';window.__p2build=__P2_BUILD;
+const __P2_BUILD='0ef026';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -6727,17 +6726,17 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
   return 'background:'+g+';-webkit-background-clip:text;background-clip:text;color:transparent;filter:'+(dark?NC_PRISM_OUTLINE_DARK:NC_PRISM_SHADOW_LIGHT)}
  if(dark)return 'color:'+c.darkHex+';-webkit-text-stroke:3px '+NC_OUTLINE+';paint-order:stroke fill;text-shadow:'+NC_SHADOW_DARK;
  return 'color:'+c.hex+';text-shadow:'+NC_SHADOW_LIGHT}
-// Add a stable key, price, palette, period and closed 160x36 SVG path per style.
+// Add a stable key, price, palette, period and closed 200x36 SVG path per style.
 // Keep keys in sync with the leaderboard migration.
 const RANK_BORDERS=[
- {key:'stormline',name:'Stormline',price:800,edge:'#376aff',spark:'#4cffff',period:2.4,
- path:'M2 11 Q2 2 12 2 L29 2 34 1.5 39 3.5 48 1.6 59 2 69 1.5 73 3 83 1.5 100 2 111 1.5 116 3.6 125 1.5 148 2 Q158 2 158 11 L157 15 158.4 19 158 25 Q158 34 148 34 L131 34 126 34.5 121 32.5 112 34.4 101 34 91 34.5 87 33 77 34.5 60 34 49 34.5 44 32.4 35 34.5 12 34 Q2 34 2 25 L3 21 1.6 17Z'}];
+ {key:'stormline',name:'Stormline',price:800,edge:'#3866d6',spark:'#22dcff',period:3.2,
+ path:'M10 1.25H190A8.75 8.75 0 0 1 198.75 10V26A8.75 8.75 0 0 1 190 34.75H10A8.75 8.75 0 0 1 1.25 26V10A8.75 8.75 0 0 1 10 1.25Z'}];
 const borderOf=k=>RANK_BORDERS.find(b=>b.key===k);
 function borderKey(){const f=save.flair;return (f.borders||[]).includes(f.borderEq)&&borderOf(f.borderEq)?f.borderEq:null}
 function borderArt(k){
  const b=borderOf(k);if(!b)return '';
  return `<span class="rankBorder" aria-hidden="true" style="--edge:${b.edge};--spark:${b.spark};--lap:${b.period}s">
- <svg viewBox="0 0 160 36" preserveAspectRatio="none">
+ <svg viewBox="0 0 200 36" preserveAspectRatio="none">
  ${['rail','arc','core'].map(c=>`<path class="${c}" pathLength="100" d="${b.path}"/>`).join('')}
  </svg></span>`}
 function borderCard(b){
@@ -7183,7 +7182,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f47205</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0ef026</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7941,7 +7940,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='f47205';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='0ef026';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -8158,7 +8157,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · f47205';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 0ef026';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

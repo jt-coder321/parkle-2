@@ -432,10 +432,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:360px){.shop .chips:has([data-a="fcat:borders"]){display:grid;grid-template-columns:1fr 1fr}}
 .rankBorder svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .rankBorder path{stroke-linejoin:round;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
-.rankBorder .rail{stroke:var(--edge);stroke-width:2.4}
-.rankBorder .arc,.rankBorder .core{stroke:var(--spark);stroke-width:2.6;stroke-dasharray:16 34;animation:rankCharge var(--lap) linear infinite}
-.rankBorder .core{stroke:white;stroke-width:1.2;stroke-dasharray:8 42;animation-delay:calc(var(--lap)*-.08)}
-.rankBorder .arc{filter:drop-shadow(0 0 1.6px var(--spark))}
+.rankBorder .rail{stroke:var(--edge);stroke-width:1.5}
+.rankBorder .arc,.rankBorder .core{stroke:var(--spark);stroke-width:1.5;stroke-dasharray:12 38;animation:rankCharge var(--lap) linear infinite}
+.rankBorder .core{stroke:#eaffff;stroke-width:.85;stroke-dasharray:4 46;animation-delay:calc(var(--lap)*-.08)}
 @keyframes rankCharge{to{stroke-dashoffset:-100}}
 @media(prefers-reduced-motion:reduce){.rankBorder path{animation:none!important}}
 .csample{font:700 17px var(--display);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
