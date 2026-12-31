@@ -2,12 +2,11 @@
 // must-ride-together group. Up to 500 every rider-line chunk is one rider, so no group ever formed.
 // Past 500 the line comes in chunks of 8-16, so groups of 8-16 formed, often too big for any car of
 // their color: they never boarded and the middle loop jammed (517, 520, 537, 540, ... lost on every
-// board). From 501 to 900 no group forms now (501-800 shipped Dec 31 in 100-level chunks, then 801-900); the board and cars are unchanged. Later chunks keep
-// the old rule until they ship, 100 levels at a time.
+// board). From 501 to 1000 no group forms now (shipped Dec 31 in 100-level chunks); the board and cars are unchanged. Levels up to 500 never formed groups.
 const fs=require('fs'),path=require('path');
 let fail=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fail++};
 const g1=fs.readFileSync(path.join(__dirname,'..','src','p_game1.js'),'utf8');
-ok(/const GRP_OFF_FROM=501,GRP_OFF_TO=900;/.test(g1),'groups are off for levels 501-900');
+ok(/const GRP_OFF_FROM=501,GRP_OFF_TO=1000;/.test(g1),'groups are off for levels 501-1000');
 ok(g1.includes('(F.grp&&k>=6&&r()<.3)&&!(P.n>=GRP_OFF_FROM&&P.n<=GRP_OFF_TO)?++gid:0'),'the group draw still happens, so cars are unchanged');
 (function(){const h=760;
  const noop=()=>{};
@@ -26,10 +25,10 @@ ok(g1.includes('(F.grp&&k>=6&&r()<.3)&&!(P.n>=GRP_OFF_FROM&&P.n<=GRP_OFF_TO)?++g
  let inChunk=0,grpIn=0,outGroups=0,grpOut=0;
  for(let n=501;n<=1000;n++){const P=G.params(n);if(!(P.arc&&P.arc.feats&&P.arc.feats.grp))continue;
   const lv=G.genLevel(n),groups=new Set(lv.queue.filter(q=>q.g).map(q=>q.g));
-  if(n<=900){grpIn++;if(groups.size){inChunk++;ok(false,'L'+n+' still has '+groups.size+' rider groups')}}
+  if(n<=1000){grpIn++;if(groups.size){inChunk++;ok(false,'L'+n+' still has '+groups.size+' rider groups')}}
   else{grpOut++;outGroups+=groups.size}}
- ok(grpIn===100,'100 group levels in 501-900 ('+grpIn+')');
+ ok(grpIn===125,'125 group levels in 501-1000 ('+grpIn+')');
  ok(inChunk===0,'no rider group in any of them');
- ok(outGroups>0,'levels 901-1000 keep the old rule until their chunk ships ('+outGroups+' groups over '+grpOut+' levels)');
+ ok(grpOut===0,'no group levels left past 1000 ('+grpOut+')');
 })();
 console.log(fail?fail+' failed':'rider groups all passed');process.exit(fail?1:0);

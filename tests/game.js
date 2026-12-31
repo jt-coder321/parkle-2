@@ -1151,9 +1151,9 @@ function clearNew(buses,lvl){buses.forEach(b=>{delete b.lt;delete b.tan;delete b
 
 function planRun(P,F,buses,gars,bars,split,r){const it=planRunG(P,F,buses,gars,bars,split,r);let x;do x=it.next();while(!x.done);return x.value}
 // Past 500 the line comes in blocks of 8-16 riders, and a must-ride-together group that big often fits no car of its color,
-// so it never boards and the loop jams (levels 517/520/537/540...). Released 100 levels at a time: 501-600, 601-700 and 701-800 (Dec 31), then 801-900.
+// so it never boards and the loop jams (levels 517/520/537/540...). Released 100 levels at a time on Dec 31: 501-600, 601-700, 701-800, 801-900, then 901-1000.
 // The board and cars are unchanged; only the rider line differs (no groups, so luggage riders may land elsewhere).
-const GRP_OFF_FROM=501,GRP_OFF_TO=900;
+const GRP_OFF_FROM=501,GRP_OFF_TO=1000;
 function planSeq(P,buses,gars,bars,split,r){
  const D=drain(P,buses,gars,bars,split,false),queue=[],fc=[0,0];
  while(D.gone.length<buses.length){
@@ -6020,7 +6020,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d23367</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build dd92d5</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6778,7 +6778,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='d23367';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='dd92d5';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6995,7 +6995,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d23367';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · dd92d5';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
