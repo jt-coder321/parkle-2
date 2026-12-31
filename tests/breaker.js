@@ -24,7 +24,7 @@ global.window=global;global.matchMedia=()=>({matches:false});global.localStorage
 global.innerWidth=412;global.innerHeight=915;global.devicePixelRatio=2.6;global.addEventListener=(t,f)=>{if(t==='error')global.__err=f};
 let raf=null;global.requestAnimationFrame=f=>{raf=f};global.performance={now:()=>T};let T=0;
 global.navigator={};global.setTimeout=(f,ms)=>{timers.push([T+ms,f])};global.clearTimeout=noop;const timers=[];
-eval(require('fs').readFileSync(require('path').join(__dirname,'game.js'),'utf8'));
+eval(require('fs').readFileSync(require('path').join(__dirname,'game.js'),'utf8').replace('const SKIP_LEVELS={238:true}', 'const SKIP_LEVELS={}'));
 const G=window.__p2;
 function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;if(f)f(T);for(const x of timers.slice())if(x[0]<=T){timers.splice(timers.indexOf(x),1);x[1]()}}}
 let bad=0;const ok=(c,m)=>{console.log((c?'ok  ':'FAIL')+' '+m);if(!c)bad++};

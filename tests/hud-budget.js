@@ -23,7 +23,7 @@ const hudMarkup = head.slice(head.indexOf('id="hud"'), head.indexOf('id="toast"'
 for (const gone of ['id="face"', 'id="shopBtn"', 'id="coins"', 'menulab']) {
   ok(!hudMarkup.includes(gone), `gameplay HUD has no ${gone} (Midnight Confetti)`);
 }
-for (const kept of ['id="btnPause"', 'id="lvl"', 'id="hard"', 'id="wave"', 'id="obj"', 'id="req"', 'id="mast"', 'id="reliefBtn"', 'class="dot"']) {
+for (const kept of ['id="btnPause"', 'id="lvl"', 'id="stk"', 'id="wave"', 'id="obj"', 'id="req"', 'id="mast"', 'id="reliefBtn"', 'class="dot"']) {
   ok(hudMarkup.includes(kept), `gameplay HUD keeps ${kept}`);
 }
 ok(hudMarkup.includes('class="confetti" aria-hidden="true"'), 'confetti dots are decorative (aria-hidden)');
@@ -111,12 +111,12 @@ const par0 = G.mastRun.par;
 ok(G.masteryChipText() === `⭐ 0/${par0}`, 'par chip starts at 0 taps');
 G.mastTap(); G.mastTap();
 ok(G.masteryChipText() === `⭐ 2/${par0}` &&
-   G.__els.mast.textContent === `⭐ 2/${par0}`,
-  'counted taps increment the par chip live');
+   G.__els.mast.textContent === "",
+  'counted taps update mastery while the campaign pill stays empty');
 G.mastBlocked(); G.objBlocked();
 ok(G.masteryChipText() === `⭐ 2/${par0}`, 'blocked taps do not count toward par');
-ok(G.__els.mast.hidden === false && G.__els.reliefBtn.hidden === true,
-  'par chip shows when relief is not offered');
+ok(G.__els.mast.hidden === true && G.__els.reliefBtn.hidden === true,
+  'par chip stays hidden when relief is not offered');
 S.rel = {lv: {110: {f: 2, seq: 2, dseq: 0, oseq: 0}}, scenic: {}, bay: {}};
 G.startLevel(110);
 ok(G.reliefShowing() === true && G.__els.reliefBtn.hidden === false,

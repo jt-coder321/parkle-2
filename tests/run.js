@@ -47,6 +47,7 @@ const SUITES = [
   {id: 'split-car', name: 'Split Car replaces belt (halves/boarding/census)', cmd: [node, ['tests/split-car.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'fill-priority', name: 'Fill priority (same color fills first-parked car, never splits)', cmd: [node, ['tests/fill-priority.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'breaker', name: 'No-progress breaker (238 sealed ring resolves; clean level never fires)', cmd: [node, ['tests/breaker.js']], cwd: root, timeout: 180000, tiers: ['quick', 'full', 'all']},
+  ...['tinpack','skip238'].map(id=>({id,name:id,cmd:[node,['tests/'+id+'.js']],cwd:root,timeout:60000,tiers:['quick','full','all']})),
   {id: 'tinfix', name: 'Tin streak restore prompt (one player, one time, home only)', cmd: [node, ['tests/tinfix.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'route-fork', name: 'Route Fork destinations/merge', cmd: [node, ['tests/route-fork.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'install-metadata', name: 'Home-screen icon/install metadata', cmd: [node, ['tests/install-metadata.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
