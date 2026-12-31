@@ -457,14 +457,14 @@ function waveChip(){if(END.on)return;const el=$('wave');if(!el)return;let nx=nul
   txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.style.background='';el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
 let waveNextAt=0;
-function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; 
+function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!inboundCell(x,y,b)&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; 
   
   
   
   
-  b.st='lot';b.drv=1;b.drvT=0;b.sz=boardSize(b);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);
+  b.st='lot';b.drv=1;b.drvT=0;b.sz=boardSize(b);b.bump=null;b.hd=hAng(b);if(inboundRule())b.inc=1;else cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);
   const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
-  if(motionStill()){b.drv=0;b.pop=0;spawnDropRiders({b,riders:rid})}
+  if(motionStill()){claimCells(b);b.drv=0;b.pop=0;spawnDropRiders({b,riders:rid})}
   else dropQueue(b,rid,false);
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
