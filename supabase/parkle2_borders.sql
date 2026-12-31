@@ -5,7 +5,7 @@ alter table public.parkle2_leaders drop constraint if exists parkle2_leaders_nam
 alter table public.parkle2_leaders add constraint parkle2_leaders_name_border_check
  check (name_border in ('stormline','rosewater','matchday','blacktie','nightdrive','spectrum',
  'evergreen','candycane','holly','frost','yuletide','polarnight',
- 'soda','pepper','runway','fireflies','limelight','eclipse'));
+ 'soda','pepper','runway','fireflies','limelight','eclipse','halo'));
 grant select (name_border) on public.parkle2_leaders to anon, authenticated;
 create or replace function public.parkle2_set_border(p_border text)
 returns void language sql security definer set search_path = '' as $$

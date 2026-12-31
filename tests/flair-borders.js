@@ -48,6 +48,15 @@ const G=window.__p2,sv=G.save,act=G.shopAct;
  const offers=[...G.mcard.matchAll(/data-a="border:([a-z]+)"[^>]*><span class="coin"><\/span>(\d+)/g)];
  assert.equal(offers.length,17);
  for(const [,key,amount] of offers){
+  if(sv.flair.borders.length===17){
+   assert.match(G.mcard,/17 of 18/);assert.match(G.mcard,/Own all 18 frames/);
+   assert(!G.mcard.includes('data-a="border:halo"'));
+   const before=sv.flair.borderEq;
+   sv.flair.borders.push(key+'fake','halo','stormline');
+   sv.coins=5000;act('border:halo');act('bequip:halo');
+   assert.equal(sv.coins,5000);assert.equal(sv.flair.borderEq,before);
+   sv.flair.borders.splice(17);
+  }
   const price=Number(amount);assert(price>=400&&price<=1000);
   assert(sql.includes("'"+key+"'"));
   sv.coins=price-1;act('border:'+key);assert.equal(sv.coins,price-1);
@@ -55,6 +64,14 @@ const G=window.__p2,sv=G.save,act=G.shopAct;
   sv.coins=1000;act('border:'+key);assert.equal(sv.coins,1000);
  }
  assert.equal(new Set(sv.flair.borders).size,18);
+ assert.match(G.mcard,/18 of 18 · Unlocked/);
+ assert(sql.includes("'halo'"));assert(!G.mcard.includes('data-a="border:halo"'));
+ act('border:halo');assert.equal(sv.coins,1000);assert.equal(sv.flair.borders.length,18);
+ act('bequip:halo');assert.equal(sv.flair.borderEq,'halo');
+ G.sbTest().flairInit();assert.equal(sv.flair.borderEq,'halo');
+ act('tab:mine');assert.match(G.mcard,/Prism Halo/);assert.match(G.mcard,/class="eqd" data-a="bequip:halo"/);
+ act('bequip:halo');assert.equal(sv.flair.borderEq,null);assert.equal(sv.coins,1000);
+ act('tab:flair');
  sv.fx=false;act('fcat:borders');assert(!G.mcard.includes('animation:rb'));
  console.log('PASS border price, ownership, toggle, merge, sync, remote and invalid keys');
  process.exit(0)
