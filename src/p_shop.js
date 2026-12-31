@@ -130,6 +130,54 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
   return 'background:'+g+';-webkit-background-clip:text;background-clip:text;color:transparent;filter:'+(dark?NC_PRISM_OUTLINE_DARK:NC_PRISM_SHADOW_LIGHT)}
  if(dark)return 'color:'+c.darkHex+';-webkit-text-stroke:3px '+NC_OUTLINE+';paint-order:stroke fill;text-shadow:'+NC_SHADOW_DARK;
  return 'color:'+c.hex+';text-shadow:'+NC_SHADOW_LIGHT}
+// Frame layers: stroke, dash pattern (100 units per lap), motion, phase.
+// Use stable save keys. Add new keys to the leaderboard SQL allowlist too.
+const beam=(colors,motion)=>colors.map((c,i)=>[c,['24 76','14 86','6 94','2 98'][i],motion,(motion==='lap'?-1:1)*[0,.05,.09,.11][i]]);
+const FRAME_SETS={
+ Signature:[
+ ['rosewater','Rosewater',400,'#c83b74',['#ffab82','','fade']],
+ ['matchday','Matchday',550,'#532590',['#ffb600','25 25','swap']],
+ ['blacktie','Black Tie',700,'#182237',['#e7ac24','30 70','lap'],['#fff4af','5 95','lap',-.24]],
+ ['stormline','Volt',800,'#3866d6',['#22dcff','12 38','lap'],['#eaffff','4 46','lap',-.08]],
+ ['nightdrive','Night Drive',900,'#432384',['#ff329b','20 30','lap'],['#00dbe7','14 36','back'],['#fff','2 48','back',-.12]],
+ ['spectrum','Spectrum',1000,'#6453de',...['#fe4167','#ff9922','#ffda29','#17c784','#00b9fd','#8142e5'].map((c,i)=>[c,'16.7 83.3','lap',-i/6])],
+ ], Holiday:[
+ ['evergreen','Evergreen',400,'#00764d',['#d92142','','fade']],
+ ['candycane','Candy Cane',550,'#e41a3e',['#ffd9d8','3 2','stripe']],
+ ['holly','Holly Gold',700,'#007446',['#db123a','12.5 12.5','sway'],['#ffc428','1 11.5','blink']],
+ ['frost','First Snow',800,'#3971ab',['#6cdffe','18 7','sway'],['#fff','0.6 4.4','drift'],['#fff','3 47','back']],
+ ['yuletide','Yule Lights',900,'#14503f',...['#ff253f','#ffcc1e','#10d387','#39baff'].map((c,i)=>[c,'2 8','bulb',i/4])],
+ ['polarnight','Polar Night',1000,'#282070',['#963bff','34 16','lap'],['#00bdda','25 25','back'],['#6affbb','10 40','sway'],['#fff','1 24','blink']]
+ ], 'Dots & Spotlights':[
+ ['soda','Soda Pop',450,null,['#ed3066','0.06 2.44','stripe']],
+ ['pepper','Peppermint',600,null,['#c91735','0.1 4.9','bulb'],['#008259','0.1 4.9','bulb',.25]],
+ ['runway','Runway',750,null,['#153878','0.08 2.42','stripe'],['#03bfdc','0.08 9.92','lap']],
+ ['fireflies','Fireflies',850,null,...['#6139c7','#a73092','#ea8226','#f4b916'].map((c,i)=>[c,'0.12 9.88','chase',i/4])],
+ ['limelight','Limelight',900,'#382557',...beam(['#844322','#ff9d14','#ffe367','#fffde2'],'lap')],
+ ['eclipse','Eclipse',1000,'#162451',...beam(['#3e3798','#486ffd','#72d9ff','#fff'],'lap'),...beam(['#482e96','#9d45d3','#ff94e5','#fff'],'back')]
+ ]};
+const RANK_BORDERS=Object.entries(FRAME_SETS).flatMap(([group,items])=>items.map(([key,name,price,edge,...layers])=>({group,key,name,price,edge,layers})));
+// Collection rewards are derived, never inventory entries or offers.
+const HALO={key:'halo',name:'Prism Halo',edge:'#8547ff',layers:[['#fff','2 48','lap'],['#fff','0.5 24.5','back']]};
+const borderOf=k=>k===HALO.key?HALO:RANK_BORDERS.find(b=>b.key===k);
+const frameCount=()=>RANK_BORDERS.filter(b=>save.flair.borders?.includes(b.key)).length;
+const frameComplete=()=>frameCount()===RANK_BORDERS.length;
+const frameOwned=k=>k===HALO.key?frameComplete():!!borderOf(k)&&save.flair.borders?.includes(k);
+function borderKey(){const k=save.flair.borderEq;return frameOwned(k)?k:null}
+let haloId=0;
+function borderArt(k){
+ const b=borderOf(k);if(!b)return '';
+ const id=b===HALO?'halo'+(++haloId):'';
+ const foil=id?`<defs><linearGradient id="${id}" x2="100%" y2="22%">${['#8847ff','#00daff','#00bb94','#ffe059','#ff508a','#913dff','#62ecff','#4771ff','#ef54ff'].map((c,i)=>`<stop offset="${i/8}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`:'';
+ const stroke=([color,dash,motion,phase=0])=>{
+  const timing=motion==='chase'?-phase/4:motion==='bulb'?-phase:phase>0?phase-1:phase;
+  const anim=id&&!motion&&!motionStill()?'animation:rbFoil 3.2s linear infinite':motion&&!motionStill()?'animation:rb'+motion+' 3.2s linear '+(3.2*timing)+'s infinite':'';
+  return `<path pathLength="100" stroke="${color}" stroke-dasharray="${dash||'none'}" stroke-dashoffset="${phase*(motion==='bulb'||motion==='chase'?10:motion==='back'?-100:100)}" style="${anim}" d="M10 1.25H190A8.75 8.75 0 0 1 198.75 10V26A8.75 8.75 0 0 1 190 34.75H10A8.75 8.75 0 0 1 1.25 26V10A8.75 8.75 0 0 1 10 1.25Z"/>`};
+ return `<span class="rankBorder${id?' rbHalo':''}${b.edge?'':' rbDots'}" aria-hidden="true"><svg viewBox="0 0 200 36" preserveAspectRatio="none">${foil}${b.edge?stroke([id?'url(#'+id+')':b.edge]):''}${b.layers.map(stroke).join('')}</svg></span>`}
+function borderCard(b){
+ const k=b.key,eq=borderKey()===k,owned=frameOwned(k);
+ const button=b===HALO&&!owned?`<button disabled class="need">Own all ${RANK_BORDERS.length} frames</button>`:owned?`<button class="${eq?'eqd':'eq'}" data-a="bequip:${k}">${eq?'Using':'Use'}</button>`:priceBtn('border:'+k,b.price);
+ return `<div class="bdcard rbCard${eq?' on':''}"><div class="bicon">${bannerSample(flairBannerEqKey())}${borderArt(k)}</div><b class="bname">${b.name}</b>${button}</div>`}
 function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
 function colorCard(k){const c=colorOf(k);if(!c)return''; 
  const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
@@ -472,8 +520,11 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
    body+=`<div class="lcard${on?' on':''}">${prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`}
   body+='</div>'}
- else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors'],['banners','Banners']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
-  if(flairCat==='colors'){const n=save.flair.colors.length;
+ else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors'],['banners','Banners'],['borders','Frames']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
+  if(flairCat==='borders'){for(const group of Object.keys(FRAME_SETS))body+='<h3>'+group+'</h3><div class="frameGrid">'+RANK_BORDERS.filter(b=>b.group===group).map(borderCard).join('')+'</div>';
+   body+=`<h3>Collection reward <small>${frameCount()} of ${RANK_BORDERS.length}${frameComplete()?' · Unlocked':''}</small></h3>`+borderCard(HALO)}
+
+  else if(flairCat==='colors'){const n=save.flair.colors.length;
    body+=`<h3>Colors <small>${n} of 13 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
   else if(flairCat==='banners'){const n=save.flair.banners.length;
    body+=`<h3>Banners <small>${n} of 20 · behind your name on Ranks</small></h3><div class="bdgrid bngrid">`+BANNER_KEYS.map(bannerCard).join('')+bannerCard('aurora')+'</div>'}
@@ -481,6 +532,9 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
    body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
+  const frames=RANK_BORDERS.filter(b=>(save.flair.borders||[]).includes(b.key));
+  if(frameComplete())frames.push(HALO);
+  if(frames.length)body+='<h3>Frames</h3><div class="frameGrid">'+frames.map(borderCard).join('')+'</div>';
   const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 13${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   const fn=save.flair.banners;body+=`<h3>Banners <small>${fn.length} of 20${flairBannerComplete()?' · Prism Aurora unlocked':''}</small></h3>`+(fn.length||flairBannerComplete()?`<div class="bdgrid bngrid">`+fn.map(bannerCard).join('')+(flairBannerComplete()?bannerCard('aurora'):'')+'</div>':'<p class="fine">No banners yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
@@ -498,6 +552,8 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
   else if(flairOwns(k)&&badgeOk(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairBadgeSync()}catch(e){}shopMenu();return}
+ if(a.startsWith('bequip:')){const k=a.slice(7);if(!frameOwned(k))return;
+  save.flair.borderEq=borderKey()===k?null:k;persist();syncBorder();shopMenu();return}
  if(a.startsWith('ceq:')){const k=a.slice(4);if(flairColorEqKey()===k){save.flair.colorEq=null;toast('Color off',1200)}
   else if(flairColorOwns(k)&&colorOk(k)){save.flair.colorEq=k;toast(colorOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairColorSync()}catch(e){}shopMenu();return}
@@ -510,16 +566,18 @@ function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;con
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
  if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}
  if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}
+ if(t==='border'){const b=RANK_BORDERS.find(it=>it.key===x);return b&&!frameOwned(x)?{a,name:b.name+' border',cost:b.price}:null}
  if(t==='color'){if(flairColorOwns(x))return null;const c=colorOf(x);return c&&c.k!=='prism'?{a,name:c.n+' color',cost:COLOR_PRICE}:null}
  if(t==='banner'){if(flairBannerOwns(x))return null;const b=bannerOf(x);return b&&b.p?{a,name:b.n+' banner',cost:b.p}:null}return null}
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';const balBefore=save.coins;save.coins-=it.cost;
- const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):a.startsWith('color:')?'flair:color:'+a.slice(6):a.startsWith('banner:')?'flair:banner:'+a.slice(7):'shop:'+a;
+ const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):a.startsWith('color:')?'flair:color:'+a.slice(6):a.startsWith('border:')?'flair:border:'+a.slice(7):a.startsWith('banner:')?'flair:banner:'+a.slice(7):'shop:'+a;
  anaEco(0,'coin_spend',spendKey,it.cost);
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
  else if(a==='starter'){save.starter=1;for(const k of['lift','spot','pull','mix'])save.ch[k]=(save.ch[k]||0)+1;msg='Starter bundle added to your boosters'}
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else if(t==='badge'){save.flair.badges.push(x);save.flair.badgeEq=x;leaderSoon();try{flairBadgeSync()}catch(e){}msg=badgeOf(x).n+' is yours, and it is on';if(flairComplete())msg+=' · Prism Star unlocked!'}
+  else if(t==='border'){(save.flair.borders??=[]).push(x);save.flair.borderEq=x;syncBorder();msg=frameComplete()?'Prism Halo unlocked!':borderOf(x).name+' equipped'}
   else if(t==='color'){save.flair.colors.push(x);save.flair.colorEq=x;leaderSoon();try{flairColorSync()}catch(e){}msg=colorOf(x).n+' is yours, and it is on';if(flairColorComplete())msg+=' · Prism unlocked!'}
   else if(t==='banner'){save.flair.banners.push(x);save.flair.bannerEq=x;leaderSoon();try{flairBannerSync()}catch(e){}msg=bannerOf(x).n+' is yours, and it is on';if(flairBannerComplete())msg+=' · Prism Aurora unlocked!'}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
