@@ -76,7 +76,11 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ownedC=new Set(Array.isArray(r.flair.colors)?r.flair.colors:[]);
   const okCEq=v=>typeof v==='string'&&(ownedC.has(v)||v==='prism');
   const altCEq=altF&&typeof altF==='object'?altF.colorEq:null;
-  r.flair.colorEq=okCEq(r.flair.colorEq)?r.flair.colorEq:okCEq(altCEq)?altCEq:null}
+  r.flair.colorEq=okCEq(r.flair.colorEq)?r.flair.colorEq:okCEq(altCEq)?altCEq:null;
+  const ownedN=new Set(Array.isArray(r.flair.banners)?r.flair.banners:[]);
+  const okNEq=v=>typeof v==='string'&&(ownedN.has(v)||v==='aurora');
+  const altNEq=altF&&typeof altF==='object'?altF.bannerEq:null;
+  r.flair.bannerEq=okNEq(r.flair.bannerEq)?r.flair.bannerEq:okNEq(altNEq)?altNEq:null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
@@ -115,13 +119,15 @@ function flairInit(){
  const cleanList=v=>{const seen=new Set(),out=[];
   if(Array.isArray(v))for(const k of v){if(typeof k==='string'&&k.length<=24&&!seen.has(k)){seen.add(k);out.push(k)}if(out.length>=32)break}
   return out};
- const bd=cleanList(f.badges),cl=cleanList(f.colors);
- const bdSet=new Set(bd),clSet=new Set(cl);
+ const bd=cleanList(f.badges),cl=cleanList(f.colors),bn=cleanList(f.banners);
+ const bdSet=new Set(bd),clSet=new Set(cl),bnSet=new Set(bn);
  let eq=typeof f.badgeEq==='string'&&f.badgeEq.length<=24?f.badgeEq:null;
  if(eq&&eq!=='prism'&&!bdSet.has(eq))eq=null;
  let ceq=typeof f.colorEq==='string'&&f.colorEq.length<=24?f.colorEq:null;
  if(ceq&&ceq!=='prism'&&!clSet.has(ceq))ceq=null;
- save.flair={badges:bd,badgeEq:eq,colors:cl,colorEq:ceq};return save.flair}
+ let beq=typeof f.bannerEq==='string'&&f.bannerEq.length<=24?f.bannerEq:null;
+ if(beq&&beq!=='aurora'&&!bnSet.has(beq))beq=null;
+ save.flair={badges:bd,badgeEq:eq,colors:cl,colorEq:ceq,banners:bn,bannerEq:beq};return save.flair}
 flairInit();
 (function sanitizeSave(){
  const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};

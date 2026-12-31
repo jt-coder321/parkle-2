@@ -1,6 +1,6 @@
-// Floor art: purely aesthetic (J, Dec 28, 2026: "no impact to the game").
-// Render-only pixels in the cached background canvas; deterministic from
-// the level number; no save writes, no solver/difficulty interaction.
+
+
+
 
 
 function floorPolar(cx,cy,r,a){return[cx+r*Math.cos(a),cy+r*Math.sin(a)]}
@@ -77,7 +77,7 @@ const FLOOR_SUBJECTS=(function(){
  const CROWN_D='M40 172 L34 82 Q33 70 43 75 L80 106 Q84 110 88 105 L111 54 Q120 40 129 54 '+
   'L152 105 Q156 110 160 106 L197 75 Q207 70 206 82 L200 172 Q200 180 192 180 L48 180 Q40 180 40 172 Z';
 
- // approved samples (J, Dec 28, 2026)
+ 
  SVG.gear=
  '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 240 240">'+
  '<defs>'+
@@ -2704,7 +2704,7 @@ const FLOOR_SUBJECTS=(function(){
      '<path d="M94 112 L146 82" stroke="#ffffff" stroke-width="6" opacity="0.4" stroke-linecap="round"/>',
    extra: '<path d="M188 168 L193 182 L207 184 L195 193 L199 207 L188 198 L177 207 L181 184 L167 184 L179 175 Z" fill="#ffd21f" stroke="#c99700" stroke-width="3" stroke-linejoin="round"/>'
  });
- // 24 subjects drawn only for the district pools, never claimed by any
+ 
  
  
  
@@ -4596,7 +4596,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // sprayer — L364 Chain Lane (trigger sprayer, never a plain bottle)
+   
    SVG.sprayer = floorStd4({
      d: floorSmoothClosed([[94, 108], [146, 108], [158, 140], [156, 196], [144, 210], [96, 210], [84, 196], [82, 140]]),
      c0: '#a8d8de', c1: '#7fc4de', c2: '#57a8c4', outline: '#2c6e8a', shadeC: '#1d4d63',
@@ -5271,7 +5271,7 @@ const FLOOR_SUBJECTS=(function(){
      });
    })();
 
-   // paddle — L392 Mystery Pier (one blade, one hand — never a pair)
+   
    SVG.paddle = floorStd4({
      d: 'M112 66 L126 66 L124 120 Q138 138 136 168 Q134 204 119 206 Q104 204 102 168 Q100 138 114 120 Z',
      c0: '#e8b06a', c1: '#d99a4a', c2: '#b57a2e', outline: '#6e4c1e', shadeC: '#6e4c1e',
@@ -5661,7 +5661,7 @@ const FLOOR_SUBJECTS=(function(){
 
 
 
-// Terminus + Old Town; general = no strong district theme (J's categories:
+
 
 
 
@@ -5687,16 +5687,16 @@ function floorPoolFor(n){
  return avail;
 }
 
-// step inside the pool whenever it would repeat the previous level's final
+
 
 const FLOOR_FINAL={};
 
-// Per-level UNIQUE overrides (unique-per-level program, J, Dec 28, 2026):
 
 
 
 
-// and pool-drawn levels can never show it. Later batches append here.
+
+
 const FLOOR_UNIQUE={1:'sun',2:'kite',3:'balloon',4:'pinwheel',5:'magnifier',6:'house',7:'ghost',8:'steeringwheel',9:'trafficcone',10:'toolbox',11:'scissors',12:'limo',13:'ufo',14:'puzzle',15:'oilcan',16:'owl',17:'padlock',18:'zipper',19:'camera',20:'tire',21:'moon',22:'compass',23:'footprints',24:'peapod',25:'fuelpump',26:'paintpalette',27:'spiral',28:'mittens',29:'bat',30:'car',31:'trafficlight',32:'cat',33:'truck',34:'telescope',35:'van',36:'barrier',37:'seagull',38:'cherries',39:'gate',40:'bus',41:'apple',42:'cheese',43:'carrot',44:'grapes',45:'honeypot',46:'train',47:'lightbulb',48:'magnet',49:'hammer',50:'gantry',51:'sailboat',52:'crab',53:'starfish',54:'octopus',55:'shell',56:'teacup',57:'tophat',58:'lamppost',59:'suitcase',60:'clock',61:'croissant',62:'shoppingbag',63:'strawberry',64:'sausages',65:'cart',66:'wrench',67:'chain',68:'spring',69:'crane',70:'lightning',71:'lifebuoy',72:'seahorse',73:'pelican',74:'turtle',75:'shipwheel',76:'umbrella',77:'icecream',78:'map',79:'clapperboard',80:'fountain',81:'lemon',82:'watermelon',83:'peach',84:'corn',85:'stall',86:'hardhat',87:'clamp',88:'piston',89:'anvil',90:'beacon',91:'buoy',92:'jellyfish',93:'seal',94:'submarine',95:'wave',96:'scarf',97:'boomerang',98:'postbox',99:'guitar',100:'torii',101:'milkbottle',102:'bread',103:'jamjar',104:'eggcarton',105:'cupcake',106:'screwdriver',107:'pliers',108:'saw',109:'drill',110:'rocket',111:'dolphin',112:'treasurechest',113:'flippers',114:'tugboat',115:'tallship',116:'envelope',117:'hourglass',118:'phonebooth',119:'gramophone',120:'eiffeltower',121:'coffee',122:'teapot',123:'blueberries',124:'butter',125:'cake',126:'forklift',127:'mixer',128:'excavator',129:'roller',130:'semaphore',131:'kayak',132:'bottle',133:'surfboard',134:'cargoship',135:'cruiseship',136:'ring',137:'yoyo',138:'newspaper',139:'violin',140:'carousel',141:'pear',142:'banana',143:'orange',144:'avocado',145:'pineapple',146:'battery',147:'plug',148:'chip',149:'robot',150:'radiotower',151:'penguin',152:'divinghelmet',153:'snorkel',154:'lobster',155:'narwhal',156:'handbag',157:'dominoes',158:'windmill',159:'trumpet',160:'ferriswheel',161:'tomato',162:'mushroom',163:'chili',164:'pumpkin',165:'wheat',166:'tapemeasure',167:'spiritlevel',168:'blueprint',169:'blowtorch',170:'gauge',171:'stingray',172:'pearl',173:'flipflops',174:'squid',175:'palmtree',176:'wallet',177:'weathervane',178:'elephant',179:'book',180:'pyramid',181:'candy',182:'lollipop',183:'donut',184:'popcorn',185:'star',186:'pulley',187:'bolt',188:'valve',189:'weldingmask',190:'gear',191:'anchor',192:'lighthouse',193:'fishpair',194:'whale',195:'ferry',196:'key',197:'pretzel',198:'bicycle',199:'moviecamera',200:'crown',201:'printingpress',202:'sunflower',203:'wateringcan',204:'flowerpot',205:'basket',206:'ciderpress',207:'gondola',208:'switchstand',209:'handtruck',210:'pickup',211:'boxcar',212:'bollard',213:'foghorn',214:'ropecoil',215:'trawler',216:'lifeboat',217:'shoelast',218:'spinningwheel',219:'easel',220:'quill',221:'loom',222:'beehive',223:'scarecrow',224:'gardenfork',225:'hoe',226:'greenhouse',227:'container',228:'palletjack',229:'cablereel',230:'towtruck',231:'turntable',232:'capstan',233:'tideboard',234:'oars',235:'pilotboat',236:'drydock',237:'mannequin',238:'sewingmachine',239:'scales',240:'abacus',241:'kiln',242:'grapevine',243:'seedpacket',244:'herbs',245:'garlic',246:'appletree',247:'tanker',248:'fueldrum',249:'steelbeam',250:'cementpipe',251:'bufferstop',252:'propeller',253:'windsock',254:'gangway',255:'crabtrap',256:'telegraph',257:'bellows',258:'potterswheel',259:'bucket',260:'soap',261:'forge',262:'olivebranch',263:'birdhouse',264:'plum',265:'chestnut',266:'wheelbarrow',267:'snowplow',268:'milestone',269:'lantern',270:'streetsweeper',271:'signalbox',272:'winch',273:'portholes',274:'slipway',275:'icecrate',276:'harborbell',277:'hideframe',278:'trowel',279:'chimneys',280:'candledip',281:'well',282:'fig',283:'almond',284:'honeydipper',285:'ladder',286:'gnome',287:'garbagetruck',288:'barrierarm',289:'crossbuck',290:'loadingdock',291:'paver',292:'cranehook',293:'dryingrack',294:'ferryramp',295:'rowboat',296:'boathouse',297:'sundial',298:'typewriter',299:'brooms',300:'bootsign',301:'bouquet',302:'rose',303:'tulips',304:'daisy',305:'flowercart',306:'engineblock',307:'sparkplug',308:'fanbelt',309:'carhorn',310:'differential',311:'sextant',312:'barometer',313:'cleat',314:'shackle',315:'spinnaker',316:'kettle',317:'clothesiron',318:'washboard',319:'mortar',320:'dutchoven',321:'wreath',322:'lavender',323:'daffodil',324:'violetpot',325:'trellisheart',326:'radiator',327:'sidemirror',328:'wiperblade',329:'muffler',330:'axle',331:'mainsail',332:'boathook',333:'tiller',334:'sailbag',335:'rudder',336:'butterchurn',337:'ladle',338:'colander',339:'grater',340:'icebox',341:'lily',342:'iris',343:'poppy',344:'fern',345:'orchidpot',346:'headlight',347:'oilfilter',348:'airfilter',349:'fuelcan',350:'alloywheel',351:'jibsail',352:'bosunchair',353:'marlinspike',354:'sailcloth',355:'keel',356:'rollingpin',357:'whisk',358:'eggbeater',359:'coffeegrinder',360:'copperpot',361:'garland',362:'ribbonspool',363:'seedlingtray',364:'sprayer',365:'vase',366:'carseat',367:'jackstand',368:'creeper',369:'towstrap',370:'brakedisc',371:'mast',372:'charttube',373:'dividers',374:'logline',375:'binnacle',376:'toaster',377:'coalscuttle',378:'dishrack',379:'spoonjar',380:'breadbin',381:'blossom',382:'wateringjug',383:'corsage',384:'driedflowers',385:'petalbasket',386:'grille',387:'jumpercables',388:'shockabsorber',389:'exhaustpipe',390:'driveshaft',391:'binoculars',392:'paddle',393:'telltales',394:'burgee',395:'racingmark',396:'waffleiron',397:'cuttingboard',398:'apron',399:'butterdish',400:'samovar'};
 function floorFinalKey(n){
  if(FLOOR_FINAL[n])return FLOOR_FINAL[n];
@@ -5715,7 +5715,6 @@ function floorFor(n){
  return{key,rot:((floorHash(n^0x51ab)%100)/100-0.5)*0.09,scl:0.90+((floorHash(n^0x9e37)%100)/100)*0.12};
 }
 
-// ---------- block murals (direction change, J, Dec 28, 2026) ----------
 
 
 
@@ -5724,19 +5723,20 @@ function floorFor(n){
 
 
 
-// cropped symmetrically, never stretched, so a wide, short gate lot
-// cannot squash a portrait scene into a frieze (wave A note, Dec 28,
 
 
 
 
 
 
-// from the preview on Dec 28, 2026: a 1,467-element rail-yard scene,
 
 
 
-// the mural clip in floorPaintBg to J's three rules of Dec 28, 2026:
+
+
+
+
+
 
 
 
@@ -5830,19 +5830,19 @@ const FLOOR_MURALS=(function(){
 
  
  add('<rect x="0" y="462" width="800" height="738" fill="url(#ground)"/>');
- //soft ground shading patches
+ 
  for(let i=0;i<26;i++){
  add('<ellipse cx="' +rr(20,780).toFixed(0)+ '" cy="' +rr(500,1180).toFixed(0)+ '" rx="' +rr(40,130).toFixed(0)+ '" ry="' +rr(10,30).toFixed(0)+ '" fill="#5d4630" opacity="' +rr(0.05,0.13).toFixed(2)+ '"/>');
  }
 
- //=================TRACKS=================
+ 
  const VP=[400,474];
  function track(bx,hw,n,seedSkip){
  let g= '';
- //ballast bed
+ 
  g+= '<path d="M' +(bx-hw*1.62)+ ' 1200 L' +(VP[0]-13)+ ' ' +VP[1]+ ' L' +(VP[0]+13)+ ' ' +VP[1]+ ' L' +(bx+hw*1.62)+ ' 1200 Z" fill="#7d6242"/>';
  g+= '<path d="M' +(bx-hw*1.4)+ ' 1200 L' +(VP[0]-9)+ ' ' +VP[1]+ ' L' +(VP[0]+9)+ ' ' +VP[1]+ ' L' +(bx+hw*1.4)+ ' 1200 Z" fill="#86694a"/>';
- //sleepers
+ 
  for(let i=0;i<n;i++){
  const t=Math.pow(i/n,1.32),y=1200-(1200-VP[1])*t;
  const x=bx+(VP[0]-bx)*t,halfW=hw*(1-t)+3,hgt=Math.max(2.4,15*(1-t)+2);
@@ -5850,7 +5850,7 @@ const FLOOR_MURALS=(function(){
  g+= '<rect x="' +(x-w).toFixed(1)+ '" y="' +(y-hgt/2).toFixed(1)+ '" width="' +(2*w).toFixed(1)+ '" height="' +hgt.toFixed(1)+ '" rx="' +(hgt*0.3).toFixed(1)+ '" fill="#6e4f30"/>';
  g+= '<rect x="' +(x-w).toFixed(1)+ '" y="' +(y-hgt/2).toFixed(1)+ '" width="' +(2*w).toFixed(1)+ '" height="' +(hgt*0.38).toFixed(1)+ '" rx="' +(hgt*0.3).toFixed(1)+ '" fill="#86643f" opacity="0.8"/>';
  }
- //rails(tapered quads)+top highlight
+ 
  for(const sgn of[-1,1]){
  const bxr=bx+sgn*hw,vxr=VP[0]+sgn*5;
  const wBot=8.5,wTop=1.6;
@@ -5862,7 +5862,7 @@ const FLOOR_MURALS=(function(){
  add(track(52,74,15));
  add(track(748,74,15));
  add(track(400,92,17));
- //ballast speckle texture over the beds
+ 
  {
  let g= '';
  for(let i=0;i<750;i++){
@@ -5872,7 +5872,7 @@ const FLOOR_MURALS=(function(){
  }
  add(g);
  }
- //distant fence rows converging to VP(posts+one wire each side)
+ 
  for(const sgn of[-1,1]){
  let g= '',prev=null;
  for(let i=0;i<7;i++){
@@ -5884,7 +5884,7 @@ const FLOOR_MURALS=(function(){
  }
  add(g);
  }
- //telegraph poles receding along the right track
+ 
  {
  let g= '';
  const poles=[[668,668,128],[572,556,88],[516,500,58]];
@@ -5906,11 +5906,11 @@ const FLOOR_MURALS=(function(){
  add(g);
  }
 
- //=================FREIGHT WAGON(left,behind loco)=================
+ 
  {
  let g= '<g>';
- g+= '<path d="M52 596 L232 584 L244 700 L64 712 Z" fill="url(#wagon)"/>';//body
- g+= '<path d="M40 592 Q146 552 252 580 L246 600 Q146 574 46 610 Z" fill="#7d5027"/>';//tarp roof
+ g+= '<path d="M52 596 L232 584 L244 700 L64 712 Z" fill="url(#wagon)"/>';
+ g+= '<path d="M40 592 Q146 552 252 580 L246 600 Q146 574 46 610 Z" fill="#7d5027"/>';
  for(let i=0;i<5;i++){const y=616+i*19;g+= '<path d="M58 ' +y+ ' L238 ' +(y-11)+ '" stroke="#5d3a1a" stroke-width="3" opacity="0.55"/>';}
  for(const x of[66,142,222])g+= '<path d="M' +x+ ' 592 L' +(x+8)+ ' 706" stroke="#5d3a1a" stroke-width="6" opacity="0.6"/>';
  g+= '<rect x="128" y="618" width="34" height="52" rx="4" fill="none" stroke="#5d3a1a" stroke-width="4" opacity="0.7"/>';
@@ -5920,7 +5920,7 @@ const FLOOR_MURALS=(function(){
  add(g);
  }
 
- //=================SIGNAL GANTRY=================
+ 
  {
  let g= '<g stroke="#3c4a50" stroke-linecap="round">';
  for(const px of[86,714]){
@@ -5932,9 +5932,9 @@ const FLOOR_MURALS=(function(){
  }
  g+= '<path d="M73 448 L727 448 M73 420 L727 420" stroke-width="8"/>';
  for(let x=92;x<720;x+=36)g+= '<path d="M' +x+ ' 448 L' +(x+34)+ ' 420" stroke-width="3.2" opacity="0.85"/>';
- g+= '<path d="M73 462 L727 462" stroke-width="4" opacity="0.7"/>';//walkway
+ g+= '<path d="M73 462 L727 462" stroke-width="4" opacity="0.7"/>';
  g+= '</g>';
- //signal heads:left green lit,centre+right red lit
+ 
  const heads=[[238, '#39d353',2],[400, '#e5484d',0],[562, '#e5484d',0]];
  for(const hd of heads){
  const[hx,lit,li]=hd;
@@ -5951,31 +5951,31 @@ const FLOOR_MURALS=(function(){
  add(g);
  }
 
- //=================SIGNAL BOX(right)=================
+ 
  {
  let g= '<g>';
- g+= '<rect x="600" y="756" width="164" height="14" rx="4" fill="#5d4630"/>';//base
- g+= '<rect x="606" y="668" width="152" height="92" fill="#e8cf9e"/>';//lower storey
+ g+= '<rect x="600" y="756" width="164" height="14" rx="4" fill="#5d4630"/>';
+ g+= '<rect x="606" y="668" width="152" height="92" fill="#e8cf9e"/>';
  g+= '<rect x="606" y="668" width="152" height="92" fill="none" stroke="' +INK+ '" stroke-width="4"/>';
  for(let i=1;i<4;i++)g+= '<path d="M606 ' +(668+i*23)+ ' L758 ' +(668+i*23)+ '" stroke="#c8a468" stroke-width="2.4" opacity="0.6"/>';
- g+= '<rect x="596" y="576" width="172" height="98" fill="#f3e3bd" stroke="' +INK+ '" stroke-width="4"/>';//glazed upper
+ g+= '<rect x="596" y="576" width="172" height="98" fill="#f3e3bd" stroke="' +INK+ '" stroke-width="4"/>';
  g+= '<rect x="608" y="588" width="148" height="74" fill="url(#winGlow)"/>';
  for(let i=0;i<=4;i++)g+= '<rect x="' +(608+i*37)+ '" y="588" width="5" height="74" fill="' +TEAL+ '"/>';
  g+= '<rect x="608" y="620" width="148" height="5" fill="' +TEAL+ '"/>';
- //tiny lever silhouettes inside the glass
+ 
  for(let i=0;i<4;i++)g+= '<path d="M' +(626+i*30)+ ' 660 L' +(632+i*30)+ ' 632" stroke="#7a4d16" stroke-width="4" stroke-linecap="round"/><circle cx="' +(633+i*30)+ '" cy="630" r="4.4" fill="#b4482e"/>';
- g+= '<path d="M586 580 L682 540 L778 580 L764 596 L682 562 L600 596 Z" fill="' +TEAL+ '" stroke="' +TEAL_D+ '" stroke-width="4" stroke-linejoin="round"/>';//roof
- g+= '<rect x="672" y="520" width="20" height="30" rx="4" fill="' +TEAL_D+ '"/>';//chimney pot
- //gear emblem on the lower-storey wall,right of the door
+ g+= '<path d="M586 580 L682 540 L778 580 L764 596 L682 562 L600 596 Z" fill="' +TEAL+ '" stroke="' +TEAL_D+ '" stroke-width="4" stroke-linejoin="round"/>';
+ g+= '<rect x="672" y="520" width="20" height="30" rx="4" fill="' +TEAL_D+ '"/>';
+ 
  g+= '<path d="' +gearD(716,716,16,11.8,8,0.3)+ '" fill="url(#brass)" stroke="' +BRASS_INK+ '" stroke-width="3"/>';
  g+= '<circle cx="716" cy="716" r="5.2" fill="#e8cf9e" stroke="' +BRASS_INK+ '" stroke-width="2.4"/>';
- //door+lantern+steps(lower left of the box)
+ 
  g+= '<rect x="618" y="700" width="30" height="60" rx="4" fill="' +TEAL+ '" stroke="' +TEAL_D+ '" stroke-width="3"/>';
  g+= '<circle cx="642" cy="732" r="3" fill="' +BRASS_0+ '"/>';
  g+= '<circle cx="668" cy="706" r="17" fill="#ffd98a" opacity="0.3"/>';
  g+= '<rect x="660" y="696" width="16" height="21" rx="4" fill="#26333a"/><rect x="664" y="700" width="8" height="10" fill="#ffd98a"/>';
  g+= '<path d="M612 760 L652 760 L646 770 L618 770 Z" fill="#86643f"/>';
- //notice board on two posts,blank papers(no letters)
+ 
  g+= '<rect x="540" y="748" width="7" height="42" fill="#5d3f1f"/><rect x="578" y="748" width="7" height="42" fill="#5d3f1f"/>';
  g+= '<g transform="rotate(-2 560 742)"><rect x="528" y="700" width="66" height="50" rx="5" fill="#f8efdb" stroke="' +INK+ '" stroke-width="3.4"/>';
  g+= '<rect x="537" y="709" width="20" height="26" rx="2" fill="#ffffff" stroke="#cbb894" stroke-width="1.6"/>';
@@ -5985,55 +5985,55 @@ const FLOOR_MURALS=(function(){
  add(g);
  }
 
- //=================LOCOMOTIVE(hero,front view)=================
+ 
  {
  let g= '<g>';
- //ground shadow
+ 
  g+= '<ellipse cx="400" cy="1006" rx="215" ry="30" fill="#3d2c16" opacity="0.30"/>';
- //side tanks
+ 
  for(const sgn of[-1,1]){
  const x=sgn<0?210:538;
  g+= '<rect x="' +x+ '" y="646" width="54" height="192" rx="12" fill="url(#teal)" stroke="' +TEAL_D+ '" stroke-width="5"/>';
  g+= '<rect x="' +(x+9)+ '" y="660" width="36" height="120" rx="8" fill="none" stroke="' +TEAL_D+ '" stroke-width="3" opacity="0.65"/>';
  for(let i=0;i<4;i++)g+= '<circle cx="' +(x+27)+ '" cy="' +(672+i*34)+ '" r="3" fill="' +TEAL_D+ '" opacity="0.8"/>';
  }
- //wheels peeking behind the pilot
+ 
  for(const wx of[272,528]){
  g+= '<circle cx="' +wx+ '" cy="958" r="60" fill="#2c3438" stroke="#171d20" stroke-width="5"/>';
  for(let i=0;i<8;i++){const p=polar(wx,958,50,i*Math.PI/4+0.2);g+= '<path d="M' +wx+ ' 958 L' +p[0].toFixed(1)+ ' ' +p[1].toFixed(1)+ '" stroke="#7e8c93" stroke-width="7"/>';}
  g+= '<circle cx="' +wx+ '" cy="958" r="15" fill="#66757c" stroke="#171d20" stroke-width="4"/>';
  }
- //chimney+dome(behind boiler face)
- g+= '<path d="M400 560 m-34 0 a34 30 0 0 1 68 0 Z" fill="url(#brass)" stroke="' +BRASS_INK+ '" stroke-width="4"/>';//dome
+ 
+ g+= '<path d="M400 560 m-34 0 a34 30 0 0 1 68 0 Z" fill="url(#brass)" stroke="' +BRASS_INK+ '" stroke-width="4"/>';
  g+= '<path d="M372 512 L428 512 L420 566 L380 566 Z" fill="#20565e" stroke="#0b3238" stroke-width="5" stroke-linejoin="round"/>';
  g+= '<ellipse cx="400" cy="510" rx="36" ry="10" fill="#2c6a72" stroke="#0b3238" stroke-width="4"/>';
  g+= '<ellipse cx="400" cy="508" rx="24" ry="6" fill="#10181c"/>';
- //boiler/smokebox front
+ 
  g+= '<circle cx="400" cy="716" r="136" fill="#2c4a52" stroke="#16323a" stroke-width="6"/>';
  g+= '<circle cx="400" cy="716" r="112" fill="url(#teal)"/>';
  g+= '<circle cx="400" cy="716" r="112" fill="none" stroke="' +TEAL_D+ '" stroke-width="5"/>';
- //door rivets
+ 
  for(let i=0;i<28;i++){const p=polar(400,716,122,i*Math.PI*2/28);g+= '<circle cx="' +p[0].toFixed(1)+ '" cy="' +p[1].toFixed(1)+ '" r="3.4" fill="#0b3238"/><circle cx="' +(p[0]-1).toFixed(1)+ '" cy="' +(p[1]-1).toFixed(1)+ '" r="1.2" fill="#9fd8dc" opacity="0.8"/>';}
- //door dart+spokes
+ 
  g+= '<circle cx="400" cy="716" r="21" fill="url(#brass)" stroke="' +BRASS_INK+ '" stroke-width="4"/>';
  for(let i=0;i<3;i++){const p=polar(400,716,44,i*Math.PI*2/3-Math.PI/2);g+= '<path d="M400 716 L' +p[0].toFixed(1)+ ' ' +p[1].toFixed(1)+ '" stroke="' +BRASS_1+ '" stroke-width="7" stroke-linecap="round"/>';}
  g+= '<circle cx="400" cy="716" r="9" fill="' +BRASS_2+ '" stroke="' +BRASS_INK+ '" stroke-width="3"/>';
- //hinges(right of door)
+ 
  for(const hy of[664,768])g+= '<rect x="496" y="' +hy+ '" width="26" height="15" rx="5" fill="#20565e" stroke="#0b3238" stroke-width="3.4"/>';
- //handrail across the door
+ 
  g+= '<path d="M302 716 L498 716" stroke="#d7e3e8" stroke-width="5" stroke-linecap="round" opacity="0.9"/>';
  for(const hx of[302,498])g+= '<circle cx="' +hx+ '" cy="716" r="6" fill="#9fb3ba" stroke="#0b3238" stroke-width="2.6"/>';
- //blank brass oval plate(no numbers,ever)
+ 
  g+= '<ellipse cx="400" cy="796" rx="31" ry="18" fill="url(#brass)" stroke="' +BRASS_INK+ '" stroke-width="3.6"/>';
  g+= '<ellipse cx="400" cy="796" rx="22" ry="11" fill="none" stroke="' +BRASS_INK+ '" stroke-width="2" opacity="0.7"/>';
- //headlamp on top of the smokebox
+ 
  g+= '<circle cx="400" cy="586" r="46" fill="#ffd98a" opacity="0.30"/>';
  g+= '<rect x="374" y="556" width="52" height="58" rx="10" fill="url(#brass)" stroke="' +BRASS_INK+ '" stroke-width="4.4"/>';
  g+= '<circle cx="400" cy="585" r="17" fill="url(#lampGlow)"/>';
  g+= '<circle cx="400" cy="585" r="17" fill="none" stroke="' +BRASS_INK+ '" stroke-width="3"/>';
  g+= '<circle cx="394" cy="579" r="5.4" fill="#ffffff" opacity="0.9"/>';
  g+= '<rect x="388" y="544" width="24" height="12" rx="5" fill="' +BRASS_2+ '" stroke="' +BRASS_INK+ '" stroke-width="3"/>';
- //running board+buffer beam
+ 
  g+= '<rect x="192" y="830" width="416" height="20" rx="6" fill="#37474e" stroke="#1d292e" stroke-width="4"/>';
  g+= '<rect x="206" y="850" width="388" height="42" rx="8" fill="url(#rust)" stroke="' +RUST_INK+ '" stroke-width="5"/>';
  for(const bx of[266,534]){
@@ -6041,12 +6041,12 @@ const FLOOR_MURALS=(function(){
  g+= '<circle cx="' +bx+ '" cy="870" r="16" fill="#8d9aa0" stroke="#26333a" stroke-width="4"/>';
  g+= '<circle cx="' +(bx-4)+ '" cy="865" r="5" fill="#e8f0f2"/>';
  }
- //small side lamps on the beam ends
+ 
  for(const lx of[212,588]){
  g+= '<rect x="' +(lx-10)+ '" y="838" width="20" height="24" rx="5" fill="url(#brass)" stroke="' +BRASS_INK+ '" stroke-width="3"/>';
  g+= '<circle cx="' +lx+ '" cy="850" r="5.6" fill="#fff3cf"/>';
  }
- //cowcatcher/pilot:frame+slats
+ 
  g+= '<path d="M246 892 L554 892 L406 1008 L394 1008 Z" fill="' +RUST_2+ '" opacity="0.28"/>';
  for(let i=0;i<=8;i++){
  const tx=262+i*34.5,bx2=400+(tx-400)*0.16;
@@ -6054,11 +6054,11 @@ const FLOOR_MURALS=(function(){
  }
  g+= '<path d="M240 890 L560 890 L560 904 L240 904 Z" fill="' +RUST_1+ '"/>';
  g+= '<path d="M388 1000 L412 1000 L406 1014 L394 1014 Z" fill="' +RUST_INK+ '"/>';
- //cylinder steam wisps
+ 
  for(const sgn of[-1,1]){
  for(let i=0;i<4;i++)g+= '<circle cx="' +(400+sgn*(168+i*17))+ '" cy="' +(884+i*13)+ '" r="' +(9+i*3.4)+ '" fill="#ffffff" opacity="' +(0.5-i*0.09)+ '"/>';
  }
- //main steam plume from the chimney
+ 
  {
  const puffs=[[388,464,21,.78],[408,440,27,.72],[382,408,33,.66],[352,372,26,.6],[368,332,38,.52],[322,298,30,.45],[338,256,36,.37],[296,222,27,.3]];
  for(const p of puffs)g+= '<circle cx="' +p[0]+ '" cy="' +p[1]+ '" r="' +p[2]+ '" fill="#fffaf0" opacity="' +p[3]+ '"/>';
@@ -6067,23 +6067,23 @@ const FLOOR_MURALS=(function(){
  add(g);
  }
 
- //=================FOREGROUND=================
+ 
  {
  let g= '';
- //spare rail lying diagonally,bottom-left
+ 
  g+= '<path d="M18 1172 L306 1096 L312 1112 L24 1190 Z" fill="#66757c"/>';
  g+= '<path d="M22 1176 L308 1101" stroke="#d7e3e8" stroke-width="3.4" opacity="0.8"/>';
  for(const fx of[70,218]){
  g+= '<rect x="' +fx+ '" y="' +(1152-fx*0.09)+ '" width="34" height="17" rx="4" fill="#4c5a60" transform="rotate(-14 ' +fx+ ' 1155)"/>';
  for(const b of[[0,0],[22,-3]])g+= '<circle cx="' +(fx+7+b[0])+ '" cy="' +(1158-fx*0.09+b[1])+ '" r="3.2" fill="#26333a"/>';
  }
- //stacked spare sleepers,bottom-left
+ 
  for(let i=0;i<4;i++){
  const y=1012+i*27,x=38+(i%2)*14;
  g+= '<rect x="' +x+ '" y="' +y+ '" width="176" height="24" rx="5" fill="' +(i%2? '#77572f' : '#86643f')+ '" stroke="#543e20" stroke-width="3"/>';
  g+= '<ellipse cx="' +(x+164)+ '" cy="' +(y+12)+ '" rx="6" ry="8" fill="none" stroke="#543e20" stroke-width="2.2" opacity="0.7"/>';
  }
- //switch stand,right of the centre track
+ 
  g+= '<rect x="566" y="1052" width="34" height="18" rx="4" fill="#37474e"/>';
  g+= '<rect x="579" y="986" width="8" height="70" fill="#37474e"/>';
  g+= '<circle cx="583" cy="968" r="19" fill="' +CREAM+ '" stroke="#26333a" stroke-width="4"/>';
@@ -6091,17 +6091,17 @@ const FLOOR_MURALS=(function(){
  g+= '<circle cx="583" cy="968" r="4" fill="#26333a"/>';
  g+= '<path d="M583 986 L612 1032" stroke="#37474e" stroke-width="6" stroke-linecap="round"/>';
  g+= '<circle cx="614" cy="1036" r="7" fill="' +RUST_1+ '" stroke="' +RUST_INK+ '" stroke-width="3"/>';
- //crates+barrel+cat,bottom-right
+ 
  g+= '<rect x="636" y="1024" width="118" height="92" rx="6" fill="#a9743f" stroke="#5d3a1a" stroke-width="4"/>';
  g+= '<path d="M636 1070 L754 1070 M695 1024 L695 1116" stroke="#5d3a1a" stroke-width="3.4" opacity="0.65"/>';
  g+= '<path d="M642 1030 L748 1110 M748 1030 L642 1110" stroke="#5d3a1a" stroke-width="3" opacity="0.4"/>';
  g+= '<rect x="656" y="944" width="100" height="82" rx="6" fill="#b5854e" stroke="#5d3a1a" stroke-width="4"/>';
  g+= '<path d="M656 985 L756 985 M706 944 L706 1026" stroke="#5d3a1a" stroke-width="3.4" opacity="0.65"/>';
- //barrel
+ 
  g+= '<path d="M560 1046 Q548 1090 560 1134 L612 1134 Q624 1090 612 1046 Z" fill="#8a5a2e" stroke="#543e20" stroke-width="4"/>';
  for(const by of[1064,1090,1116])g+= '<path d="M' +(by===1090?550:554)+ ' ' +by+ ' L' +(by===1090?622:618)+ ' ' +by+ '" stroke="#3f2c12" stroke-width="5"/>';
  for(let i=0;i<4;i++)g+= '<path d="M' +(568+i*12)+ ' 1050 L' +(568+i*12)+ ' 1130" stroke="#543e20" stroke-width="2.2" opacity="0.55"/>';
- //the cat,asleep on the top crate
+ 
  g+= '<g fill="#33565e">'
  + '<ellipse cx="706" cy="934" rx="30" ry="13"/>'
  + '<circle cx="680" cy="926" r="12.5"/>'
@@ -6109,26 +6109,26 @@ const FLOOR_MURALS=(function(){
  + '<path d="M734 938 Q752 934 748 920" fill="none" stroke="#33565e" stroke-width="6.5" stroke-linecap="round"/>'
  + '</g>';
  g+= '<path d="M674 926 Q679 929 684 926" fill="none" stroke="#12262b" stroke-width="2.2" stroke-linecap="round"/>';
- //scattered gears+bolts on the ballast
+ 
  g+= '<path d="' +gearD(298,1112,27,20,8,0.4)+ '" fill="url(#brass)" stroke="' +BRASS_INK+ '" stroke-width="3.6"/>';
  g+= '<circle cx="298" cy="1112" r="8.6" fill="#86643f" stroke="' +BRASS_INK+ '" stroke-width="3"/>';
  g+= '<path d="' +gearD(352,1140,17,12.5,8,0.9)+ '" fill="#7e8c93" stroke="#4c5a60" stroke-width="3"/>';
  g+= '<circle cx="352" cy="1140" r="5.2" fill="#86643f" stroke="#4c5a60" stroke-width="2.4"/>';
  for(const b of[[392,1126],[420,1152],[262,1158]])g+= '<circle cx="' +b[0]+ '" cy="' +b[1]+ '" r="5.6" fill="#4c5a60"/><circle cx="' +b[0]+ '" cy="' +b[1]+ '" r="2.2" fill="#26333a"/>';
- //puddle with a sun glint,lower-left centre
+ 
  g+= '<ellipse cx="292" cy="1080" rx="72" ry="17" fill="#ffe1a0" opacity="0.30"/>';
  g+= '<ellipse cx="278" cy="1076" rx="38" ry="8" fill="#fff3cf" opacity="0.4"/>';
  add(g);
  }
- //grass tufts along the beds and around the yard furniture
+ 
  {
  let g= '<g stroke="#3e7d4c" stroke-linecap="round" fill="none">';
  const spots=[];
  for(let i=0;i<90&&spots.length<30;i++){
  const x=rr(16,784),y=rr(520,1180);
- if(x>190&&x<615&&y>500&&y<1030)continue;//keep the hero clear
- if(x>590&&x<790&&y>520&&y<800)continue;//keep the signal box clear
- if(x>30&&x<265&&y>545&&y<745)continue;//keep the wagon clear
+ if(x>190&&x<615&&y>500&&y<1030)continue;
+ if(x>590&&x<790&&y>520&&y<800)continue;
+ if(x>30&&x<265&&y>545&&y<745)continue;
  spots.push([x,y]);
  }
  for(const sp of spots){
@@ -6137,7 +6137,7 @@ const FLOOR_MURALS=(function(){
  }
  add(g+ '</g>');
  }
- //unify:soft top light+gentle vignette
+ 
  add('<rect x="0" y="0" width="800" height="1200" fill="url(#vig)"/>');
 
  const DEFS=
@@ -9077,7 +9077,7 @@ M['mural-291-300']=scene291().svg;
 })();
  return M;
 })();
-// Block index -> mural key. Block b covers levels 10b+1 .. 10b+10.
+
 const FLOOR_MURAL_BLOCKS={0:'mural-1-10',1:'mural-11-20',2:'mural-21-30',3:'mural-31-40',4:'mural-41-50',5:'mural-51-60',6:'mural-61-70',7:'mural-71-80',8:'splitworks',9:'mural-91-100',10:'mural-101-110',11:'mural-111-120',12:'mural-121-130',13:'mural-131-140',14:'mural-141-150',15:'mural-151-160',16:'mural-161-170',17:'mural-171-180',18:'mural-181-190',19:'mural-191-200',20:'mural-201-210',21:'mural-211-220',22:'mural-221-230',23:'mural-231-240',24:'mural-241-250',25:'mural-251-260',26:'mural-261-270',27:'mural-271-280',28:'mural-281-290',29:'mural-291-300'};
 function floorMuralFor(n){
  if(!n||n<1)return null;
@@ -9085,13 +9085,13 @@ function floorMuralFor(n){
  return(k&&FLOOR_MURALS[k])?k:null;
 }
 
-// ---- illustration -> worn floor paint, rasterized once at boot ----
+
 const FLOOR_PAINTS={};let FLOOR_READY=false;
 function floorBuildPaint(key,img){
  const S=720,cv=document.createElement('canvas');cv.width=S;cv.height=S;
  const g=cv.getContext('2d');g.drawImage(img,0,0,S,S);
- // wear: erode speckles and a few scratches so it reads as worn paint,
- // then chalk dust back over the top (seeded per subject, deterministic)
+ 
+ 
  let seed=4000+key.length*131+key.charCodeAt(0);for(let i=1;i<key.length;i++)seed=(seed*31+key.charCodeAt(i))>>>0;
  const r=mulberry32(seed);
  g.globalCompositeOperation='destination-out';
@@ -9117,13 +9117,13 @@ function floorBuildPaint(key,img){
  }catch(e){}
 })();
 
-// ---- mural -> worn floor paint, rasterized once at boot ----
-// Murals rasterize at their authored 1200x1800 (the lot is portrait,
-// about 2:3) with the wear counts scaled by canvas area, so the speckle
-// density matches the icon paints; the recipe and its seed are the
-// approved preview's own, so the shipped paint is the previewed paint.
-// One rasterization per mural per session, at boot; the per-level cost
-// stays a single drawImage inside drawBg, exactly like the icons.
+
+
+
+
+
+
+
 const FLOOR_MURAL_PAINTS={};
 function floorBuildMuralPaint(key,img){
  const W=1200,H=1800,cv=document.createElement('canvas');cv.width=W;cv.height=H;
@@ -9149,8 +9149,8 @@ function floorBuildMuralPaint(key,img){
  }catch(e){}
 })();
 
-// Paint the current level's design into the background canvas. Called from
-// transformed into game coordinates, exactly like the rest of drawBg.
+
+
 function floorPaintBg(g){
  try{
   if(!lv||!lv.n)return;
@@ -9158,14 +9158,14 @@ function floorPaintBg(g){
   if(mk){
    const mcv=FLOOR_MURAL_PAINTS[mk];
    if(mcv){
-    // J's mural rules (Dec 28, 2026, binding on every mural PR):
-    // (1) FULL FILL: the scene paints the whole lot rect, edge to edge
-    //     (the old +6 inset left a plain band of lot at every edge);
-    // (2) NO DISTORTION: cover-fit only (the drawImage crop below);
-    // (3) BUTTONS ON TOP: no mural paint under or behind the booster
-    //     bar. The bottom is clamped at paint time to the visible
-    //     board bottom, re-measured from the real DOM bar exactly as
-    //     layout() measures it, not just the fitted lot rect.
+    
+    
+    
+    
+    
+    
+    
+    
     let visBot=L.ry1;
     if(L.boardBot!=null&&L.boardBot<visBot)visBot=L.boardBot;
     try{const br=$('bar').getBoundingClientRect();let bh=100/s;if(br&&br.height>100)bh=br.height/s;const vb=LH-bh-4;if(vb<visBot)visBot=vb}catch(e){}
@@ -9173,8 +9173,8 @@ function floorPaintBg(g){
     if(mx1-mx0>=80&&my1-my0>=80){
      g.save();g.beginPath();g.rect(mx0,my0,mx1-mx0,my1-my0);g.clip();
      g.globalAlpha=0.66;
-     // cover-fit: fill the lot rect, crop the overflow symmetrically;
-     // never stretch (see the block-murals section comment above)
+     
+     
      const mw=mcv.width,mh=mcv.height,la=(mx1-mx0)/(my1-my0);
      let sw=mw,sh=mh,sx=0,sy=0;
      if(la>mw/mh){sh=mw/la;sy=(mh-sh)/2}else{sw=mh*la;sx=(mw-sw)/2}
