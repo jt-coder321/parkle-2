@@ -29,11 +29,11 @@ const G=window.__p2,sv=G.save,act=G.shopAct;
  sv.lbName='Jonathan';sv.coins=799;sv.flair={badges:[],colors:[],banners:['stripe'],bannerEq:'stripe'};
  G.sbTest().flairInit();
  G.openShop('title','flair');act('fcat:borders');
- assert.match(G.mcard,/Stormline/);assert.match(G.mcard,/border:stormline" disabled/);
+ assert.match(G.mcard,/Volt/);assert.match(G.mcard,/border:stormline" disabled/);
  act('border:stormline');act('bequip:stormline');assert.equal(sv.coins,799);assert.equal(sv.flair.borderEq,null);
  sv.coins=900;act('border:bogus');act('border:stormline');act('border:stormline');
  assert.equal(sv.coins,100);assert.deepEqual(sv.flair.borders,['stormline']);assert.equal(sv.flair.borderEq,'stormline');
- assert.equal(sv.flair.bannerEq,'stripe');act('tab:mine');assert.match(G.mcard,/Stormline/);
+ assert.equal(sv.flair.bannerEq,'stripe');act('tab:mine');assert.match(G.mcard,/Volt/);
  act('bequip:stormline');assert.equal(sv.flair.borderEq,null);act('bequip:stormline');
  assert.equal(sv.coins,100);assert.equal(sv.flair.borderEq,'stormline');
  const merged=G.mergeSave({max:30,flair:{borders:[]}},JSON.parse(JSON.stringify(sv)));
@@ -43,6 +43,19 @@ const G=window.__p2,sv=G.save,act=G.shopAct;
  const names=els.ldList.querySelectorAll('.pmname');
  assert.match(names.find(n=>n.textContent==='Ana').innerHTML,/rankBorder/);
  assert(!names.find(n=>n.textContent==='Max').innerHTML.includes('rankBorder'));
+ const sql=fs.readFileSync('../supabase/parkle2_borders.sql','utf8');
+ act('tab:flair');act('fcat:borders');
+ const offers=[...G.mcard.matchAll(/data-a="border:([a-z]+)"[^>]*><span class="coin"><\/span>(\d+)/g)];
+ assert.equal(offers.length,17);
+ for(const [,key,amount] of offers){
+  const price=Number(amount);assert(price>=400&&price<=1000);
+  assert(sql.includes("'"+key+"'"));
+  sv.coins=price-1;act('border:'+key);assert.equal(sv.coins,price-1);
+  sv.coins=price;act('border:'+key);assert.equal(sv.coins,0);assert.equal(sv.flair.borderEq,key);
+  sv.coins=1000;act('border:'+key);assert.equal(sv.coins,1000);
+ }
+ assert.equal(new Set(sv.flair.borders).size,18);
+ sv.fx=false;act('fcat:borders');assert(!G.mcard.includes('animation:rb'));
  console.log('PASS border price, ownership, toggle, merge, sync, remote and invalid keys');
  process.exit(0)
 })().catch(e=>{console.error(e);process.exit(1)});

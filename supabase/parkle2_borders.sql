@@ -1,7 +1,11 @@
 -- Apply before publishing the Borders client. Ownership follows client-side Flair.
 begin;
-alter table public.parkle2_leaders add column if not exists name_border text
- check (name_border in ('stormline'));
+alter table public.parkle2_leaders add column if not exists name_border text;
+alter table public.parkle2_leaders drop constraint if exists parkle2_leaders_name_border_check;
+alter table public.parkle2_leaders add constraint parkle2_leaders_name_border_check
+ check (name_border in ('stormline','rosewater','matchday','blacktie','nightdrive','spectrum',
+ 'evergreen','candycane','holly','frost','yuletide','polarnight',
+ 'soda','pepper','runway','fireflies','limelight','eclipse'));
 grant select (name_border) on public.parkle2_leaders to anon, authenticated;
 create or replace function public.parkle2_set_border(p_border text)
 returns void language sql security definer set search_path = '' as $$
