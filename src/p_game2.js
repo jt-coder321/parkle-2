@@ -2185,9 +2185,9 @@ function entrySplashes(n){
 function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;END.rescueMode=false;END.pulse=null;{const pp=$('pips');if(pp)pp.style.display='none'}$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
  if(!wasEnd)persist(); // endless exit never writes campaign save (best saved at endOver)
- closeModal();started=false;state='title';
+ closeModal();started=false;state='title';tinSkipApply();
  $('title').hidden=false;refreshPlayLabel();
- updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{tinSkipApply()}catch(e){}try{if(!maybeTinFix()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
+ updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeTinFix()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
  modal('<div class="pmhead"><h2>How to Play</h2></div><p class="pmsub">Tap \u00b7 Park \u00b7 Clear</p><div class="pmbody"><div class="pmstack">'
   +'<div class="pmcard pmstep"><span class="pmic s1" aria-hidden="true">1</span><span class="pmgrow"><span class="pmt">Tap a vehicle</span><span class="pmd">It drives where its arrow points, if the road is clear.</span></span><span class="art" aria-hidden="true">\u{1F697}</span></div>'
@@ -2412,7 +2412,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 refreshPlayLabel();decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
-setTimeout(()=>{try{tinSkipApply()}catch(e){}try{if(!maybeTinFix()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
+setTimeout(()=>{try{if(!maybeTinFix()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 

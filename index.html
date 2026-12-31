@@ -1198,7 +1198,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='28d187';window.__p2build=__P2_BUILD;
+const __P2_BUILD='2a0fe7';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -2766,6 +2766,9 @@ function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fil
 function startLevel(n,opt){try{resetHold()}catch(e){}
  if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
  const endless=!!(opt&&opt.endless);
+ // Next and replay can bypass the home screen.
+ if(!endless&&SKIP_LEVELS[n]&&frontierLevel()>=n){
+  tinSkipApply();n=Math.min(n+1,frontierLevel())}
  if(!endless){save.level=n;anaStart(n)}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
@@ -6238,9 +6241,9 @@ function entrySplashes(n){
 function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;END.rescueMode=false;END.pulse=null;{const pp=$('pips');if(pp)pp.style.display='none'}$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
  if(!wasEnd)persist(); // endless exit never writes campaign save (best saved at endOver)
- closeModal();started=false;state='title';
+ closeModal();started=false;state='title';tinSkipApply();
  $('title').hidden=false;refreshPlayLabel();
- updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{tinSkipApply()}catch(e){}try{if(!maybeTinFix()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
+ updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeTinFix()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
 function howToMenu(back){
  modal('<div class="pmhead"><h2>How to Play</h2></div><p class="pmsub">Tap \u00b7 Park \u00b7 Clear</p><div class="pmbody"><div class="pmstack">'
   +'<div class="pmcard pmstep"><span class="pmic s1" aria-hidden="true">1</span><span class="pmgrow"><span class="pmt">Tap a vehicle</span><span class="pmd">It drives where its arrow points, if the road is clear.</span></span><span class="art" aria-hidden="true">\u{1F697}</span></div>'
@@ -6465,7 +6468,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 refreshPlayLabel();decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
-setTimeout(()=>{try{tinSkipApply()}catch(e){}try{if(!maybeTinFix()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
+setTimeout(()=>{try{if(!maybeTinFix()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 
@@ -6790,7 +6793,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 28d187</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 2a0fe7</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7510,7 +7513,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
    L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>'}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='28d187';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='2a0fe7';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7645,28 +7648,13 @@ function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
    if(a==='tinkeep'){save.stkCur=TIN_FIX_STREAK;save.stkAt=Date.now();persist();try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
    closeModal();$('title').hidden=false},'pmc tinc');return true}
 
-// ===== Tin level-238 skip (one-time, one player) =====
-// J's order, Dec 30, 2026: Tin cannot proceed past the stranded level
-// 238, so on his next home load this writes exactly the per-level
-// records a perfect win on 238 writes in win() — won flag, frontier
-// advance (max/level), the win_base coins through anaEco, the mastery
-// star and a perfect best (minTaps, 0 blocked) with the set-completion
-// grant if his stars complete the set, the clean-win record and the
-// relief win record — and nothing else. Streak and weekly are NOT
-// ticked (trackBoardWin is never called): the streak prompt above owns
-// his streak restore. Session-evaluated systems (objective, request,
-// momentum, fork, route) are not per-level records and are not
-// fabricated. Silent: no modal, so the streak prompt still fires on the
-// same home load. Flag lives in localStorage (parkle2.tinfix2),
-// outside the save, so a save merge can never re-run it.
-const TIN_SKIP_LEVEL=238;
-let tinSkipDone=false;
-function tinSkipDue(){try{if(localStorage.getItem('parkle2.tinfix2'))return false}catch(e){}
- return typeof save.pid==='string'&&save.pid===TIN_FIX_PID
-  &&!((save.won||{})[TIN_SKIP_LEVEL])&&frontierLevel()===TIN_SKIP_LEVEL}
-function tinSkipApply(){if(tinSkipDone||!tinSkipDue())return false;tinSkipDone=true;
- try{localStorage.setItem('parkle2.tinfix2','1')}catch(e){}
- const n=TIN_SKIP_LEVEL,board=genLevel(n);
+// Disable a campaign level until repaired. The merged won record is
+// the durable receipt, independent of device, pid or Tin's local flags.
+const SKIP_LEVELS={238:true};
+tinSkipApply(); // synchronous boot, after initialization
+function tinSkipDue(){const n=frontierLevel();return !!SKIP_LEVELS[n]&&!(save.won||{})[n]}
+function tinSkipApply(){if(!tinSkipDue())return false;
+ const n=frontierLevel(),board=genLevel(n);
  const base=board.super?15:board.hard?10:5; // win(): frontier win_base
  save.coins=(+save.coins||0)+base;anaEco(n,'coin_earn','win_base',base);
  save.max=Math.max(save.max||1,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
@@ -7692,7 +7680,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 28d187';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 2a0fe7';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

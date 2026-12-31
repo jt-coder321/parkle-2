@@ -476,28 +476,13 @@ function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
    if(a==='tinkeep'){save.stkCur=TIN_FIX_STREAK;save.stkAt=Date.now();persist();try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
    closeModal();$('title').hidden=false},'pmc tinc');return true}
 
-// ===== Tin level-238 skip (one-time, one player) =====
-// J's order, Dec 30, 2026: Tin cannot proceed past the stranded level
-// 238, so on his next home load this writes exactly the per-level
-// records a perfect win on 238 writes in win() — won flag, frontier
-// advance (max/level), the win_base coins through anaEco, the mastery
-// star and a perfect best (minTaps, 0 blocked) with the set-completion
-// grant if his stars complete the set, the clean-win record and the
-// relief win record — and nothing else. Streak and weekly are NOT
-// ticked (trackBoardWin is never called): the streak prompt above owns
-// his streak restore. Session-evaluated systems (objective, request,
-// momentum, fork, route) are not per-level records and are not
-// fabricated. Silent: no modal, so the streak prompt still fires on the
-// same home load. Flag lives in localStorage (parkle2.tinfix2),
-// outside the save, so a save merge can never re-run it.
-const TIN_SKIP_LEVEL=238;
-let tinSkipDone=false;
-function tinSkipDue(){try{if(localStorage.getItem('parkle2.tinfix2'))return false}catch(e){}
- return typeof save.pid==='string'&&save.pid===TIN_FIX_PID
-  &&!((save.won||{})[TIN_SKIP_LEVEL])&&frontierLevel()===TIN_SKIP_LEVEL}
-function tinSkipApply(){if(tinSkipDone||!tinSkipDue())return false;tinSkipDone=true;
- try{localStorage.setItem('parkle2.tinfix2','1')}catch(e){}
- const n=TIN_SKIP_LEVEL,board=genLevel(n);
+// Disable a campaign level until repaired. The merged won record is
+// the durable receipt, independent of device, pid or Tin's local flags.
+const SKIP_LEVELS={238:true};
+tinSkipApply(); // synchronous boot, after initialization
+function tinSkipDue(){const n=frontierLevel();return !!SKIP_LEVELS[n]&&!(save.won||{})[n]}
+function tinSkipApply(){if(!tinSkipDue())return false;
+ const n=frontierLevel(),board=genLevel(n);
  const base=board.super?15:board.hard?10:5; // win(): frontier win_base
  save.coins=(+save.coins||0)+base;anaEco(n,'coin_earn','win_base',base);
  save.max=Math.max(save.max||1,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;

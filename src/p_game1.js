@@ -952,6 +952,9 @@ function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fil
 function startLevel(n,opt){try{resetHold()}catch(e){}
  if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
  const endless=!!(opt&&opt.endless);
+ // Next and replay can bypass the home screen.
+ if(!endless&&SKIP_LEVELS[n]&&frontierLevel()>=n){
+  tinSkipApply();n=Math.min(n+1,frontierLevel())}
  if(!endless){save.level=n;anaStart(n)}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
  // a fresh set of colors every run: the same board, relabelled, so it plays the same and stays winnable
