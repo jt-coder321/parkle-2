@@ -19,11 +19,12 @@ const list=[{id:'u-2',name:'Ana',level:30,name_border:'stormline',banner:'stripe
 global.fetch=async(url,opts)=>{
  let data=[];
  if(url.includes('signup'))data={access_token:'t',expires_in:3600,user:{id:'u-1'}};
- if(url.includes('set_border'))writes.push(JSON.parse(opts.body).p_border);
+ if(url.includes('set_border')){const b=JSON.parse(opts.body);assert.match(b.p_pid,/^[0-9a-f]{32}$/);writes.push(b.p_border);data=true}
  if(url.includes('select=id'))data=list;
  if(url.includes('parkle2_submit'))data=40;
  return {ok:true,json:async()=>data}};
-eval(fs.readFileSync('game.js','utf8'));
+const errors=[];
+eval(fs.readFileSync('game.js','utf8').replace('function anaError(label){','function anaError(label){errors.push(label);'));
 const G=window.__p2,sv=G.save,act=G.shopAct;
 (async()=>{
  sv.lbName='Jonathan';sv.coins=799;sv.flair={badges:[],colors:[],banners:['stripe'],bannerEq:'stripe'};
@@ -73,6 +74,21 @@ const G=window.__p2,sv=G.save,act=G.shopAct;
  act('bequip:halo');assert.equal(sv.flair.borderEq,null);assert.equal(sv.coins,1000);
  act('tab:flair');
  sv.fx=false;act('fcat:borders');assert(!G.mcard.includes('animation:rb'));
+ const savedFetch=global.fetch;
+ for(const mode of ['http','network','missing']){
+  global.fetch=async(url,opts)=>{
+   if(!url.includes('set_border'))return savedFetch(url,opts);
+   if(mode==='missing')return {ok:true,json:async()=>false};
+   if(mode==='network')throw Error('offline');
+   return {ok:false,status:404}};
+  act('bequip:stormline');
+  for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r));
+  assert(errors.includes(mode==='missing'?'frame:no_row':mode==='network'?'frame:network':'frame:http:404'));
+ }
+ global.fetch=savedFetch;
+ const before=writes.length;act('bequip:stormline');
+ for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r));
+ assert(writes.length>before);
  console.log('PASS border price, ownership, toggle, merge, sync, remote and invalid keys');
  process.exit(0)
 })().catch(e=>{console.error(e);process.exit(1)});

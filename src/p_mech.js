@@ -224,9 +224,12 @@ let borderSync=Promise.resolve();
 function syncBorder(){
  if(!SB||!save.lbName)return;
  borderSync=borderSync.then(async()=>{
-  const a=await sbAuth();if(!a||!a.token)return;
-  await fetch(SB.url+'/rest/v1/rpc/parkle2_set_border',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_border:borderKey()})})
- }).catch(()=>{})}
+  const a=await sbAuth();if(!a||!a.token)return anaError("frame:auth");
+  const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_set_border',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_border:borderKey()})})
+  if(!r.ok)return anaError('frame:http:'+r.status)
+  if(await r.json()!==true)anaError('frame:no_row')
+ }).catch(()=>anaError('frame:network'))}
+
 async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,name_border,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
