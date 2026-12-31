@@ -698,12 +698,17 @@ function dropReleaseCar(d){
  else if(motionStill()||(campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ 
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
-  if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null})}
+  if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null,t0:time})}
  refreshLot()}
-const DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
+// A campaign wave car reserves its lot cells the moment it arrives, so while it is held (invisible and
+// untappable, waiting for a drive-in route) it blocks every car whose exit crosses those cells. When the
+// route can only clear after those cars leave, the hold never ends (levels 238-300, Dec 30). Cap the hold:
+// after DROP_HOLD_MAX seconds the car pops into its reserved spot and is tappable like any other car.
+const DROP_HOLD_MAX=1.5,DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
 function dropWaitTick(dt){
  if(!DROP_WAIT.length)return;
  DROP_WAIT=DROP_WAIT.filter(w=>buses.includes(w.b)&&w.b.st==='lot'&&w.b.dropWait);
+ for(const h of DROP_WAIT.slice())if(campaignReserved(h.b)&&time-(h.t0??time)>DROP_HOLD_MAX){DROP_WAIT.splice(DROP_WAIT.indexOf(h),1);dropPopIn(h.b)}
  if(!DROP_WAIT.length)return;
  dropWaitBeat-=dt;
  if(dropWaitBeat>0)return;
@@ -725,7 +730,7 @@ function dropWaitTick(dt){
   DROP_WAIT.shift();
   if(ok){routeInCar(b,r);refreshLot()}
   else if(campaignReserved(b))dropPopIn(b);
-  else DROP_WAIT.push({b,st:null})
+  else DROP_WAIT.push({b,st:null,t0:w.t0})
   return}
  if(r===null&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
  if(r===null)w.st=null; 
