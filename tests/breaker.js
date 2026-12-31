@@ -74,21 +74,26 @@ ok(G.brkTest().fires===firesA,'breaker never fired on the clean level');
 ok(G.brkTest().stage===0,'breaker escalation never armed on the clean level');
 
 // ---------- C: a dead board ends as a loss, never an eternal freeze ----------
-// Repaint every lot car on 238 to a color no rider has. The board is
-// then mathematically dead: the whole crowd waiting, bays empty, and
-// every remaining car unusable — the same trap Tin's bb504d screenshot
-// shows in miniature (one unusable car left). Idled, it must escalate
-// through the breaker's stages and end in the designed loss, not sit
-// frozen in play forever.
+// The direct color check must end impossible boards before escalation.
 G.startLevel(238);
 const usedC=new Set();for(const q of G.ring)if(q)usedC.add(q.c);for(const F of G.feeders)for(const q of F.q)usedC.add(q.c);
 let ncC=0;while(usedC.has(ncC))ncC++;
 for(const b of G.buses)if(b)b.color=ncC;
 ok(G.state==='play'&&G.crowd>0,'dead board sits in play with the crowd waiting (crowd '+G.crowd+')');
+step(5000);
+ok(G.state==='lost'&&G.brkTest().sends===0,'no remaining color: normal loss within five seconds');
+
+// Keep the 75s gate independent. A permanently locked matching bus
+// defeats the color proof but cannot be sent, even by the breaker.
+G.startLevel(238);
+const real=G.buses[0].color,colors=new Set(G.buses.map(b=>b.color));
+let absent=0;while(colors.has(absent))absent++;
+for(const b of G.buses)b.color=absent;
+G.buses[0].color=real;G.buses[0].lock=999;
 let lostAt=-1;
 for(let s=0;s<280;s+=1){step(1000);if(G.state==='lost'){lostAt=s;break}if(G.state!=='play')break}
 ok(lostAt>=40,'dead board ends in the designed loss instead of freezing (lost after '+(lostAt+1)+' s of idling; a quick checkEnd loss would land in ~3 s)');
-ok(G.brkTest().sends===0,'no auto-send was possible on the dead board (no car matched the crowd)');
+ok(G.brkTest().sends===0,'no auto-send was possible on the dead board (only matching car locked)');
 
 // ---------- D: an idle board with a usable car gets an auto-send ----------
 G.startLevel(3);

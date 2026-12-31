@@ -41,6 +41,7 @@ global.clearTimeout = noop;
 global.PARKLE2_SB = {url: 'https://x.supabase.co', key: 'k'};
 global.fetch = async () => ({ok: true, json: async () => ({})});
 eval(fs.readFileSync(__dirname + '/game.js', 'utf8')
+  .replace('const SKIP_LEVELS={238:false}', 'const SKIP_LEVELS={238:true}')
   .replace('window.PARKLE2_SB={', 'window.PARKLE2_SB_X={'));
 const G = window.__p2, S = G.save;
 if(tin){
