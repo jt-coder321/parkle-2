@@ -2369,12 +2369,17 @@ function dropReleaseCar(d){
  else if(motionStill()||(campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ 
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
-  if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null})}
+  if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null,t0:time})}
  refreshLot()}
-const DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
+// A campaign wave car reserves its lot cells the moment it arrives, so while it is held (invisible and
+// untappable, waiting for a drive-in route) it blocks every car whose exit crosses those cells. When the
+// route can only clear after those cars leave, the hold never ends (levels 238-300, Dec 30). Cap the hold:
+// after DROP_HOLD_MAX seconds the car pops into its reserved spot and is tappable like any other car.
+const DROP_HOLD_MAX=1.5,DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
 function dropWaitTick(dt){
  if(!DROP_WAIT.length)return;
  DROP_WAIT=DROP_WAIT.filter(w=>buses.includes(w.b)&&w.b.st==='lot'&&w.b.dropWait);
+ for(const h of DROP_WAIT.slice())if(campaignReserved(h.b)&&time-(h.t0??time)>DROP_HOLD_MAX){DROP_WAIT.splice(DROP_WAIT.indexOf(h),1);dropPopIn(h.b)}
  if(!DROP_WAIT.length)return;
  dropWaitBeat-=dt;
  if(dropWaitBeat>0)return;
@@ -2396,7 +2401,7 @@ function dropWaitTick(dt){
   DROP_WAIT.shift();
   if(ok){routeInCar(b,r);refreshLot()}
   else if(campaignReserved(b))dropPopIn(b);
-  else DROP_WAIT.push({b,st:null})
+  else DROP_WAIT.push({b,st:null,t0:w.t0})
   return}
  if(r===null&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
  if(r===null)w.st=null; 
@@ -5923,7 +5928,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build cc59b6</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 3fe598</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6668,7 +6673,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='cc59b6';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='3fe598';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6885,7 +6890,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · cc59b6';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 3fe598';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
