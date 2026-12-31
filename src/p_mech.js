@@ -505,7 +505,7 @@ function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
  if(typeof recoverShown!=='undefined'&&recoverShown)return false;tinFixShown=true;
  modal(`<div class="pmhead"><h2>Your streak</h2></div><div class="pmbody"><p class="pmsub">A bug stopped your streak at ${TIN_FIX_STREAK}.<br>Want to pick it back up?</p></div>${bbFoot('tinno','No thanks','tinkeep','Continue streak')}`,
   a=>{try{localStorage.setItem('parkle2.tinfix1','1')}catch(e){}
-   if(a==='tinkeep'){save.stkCur=TIN_FIX_STREAK;save.stkAt=Date.now();persist();try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
+   if(a==='tinkeep'){save.stkCur=TIN_FIX_STREAK;save.stkAt=Date.now();stkAwaySince=0;persist();try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
    closeModal();$('title').hidden=false},'pmc tinc');return true}
 
 // Disable a campaign level until repaired. The merged won record is
@@ -513,8 +513,16 @@ function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
 const SKIP_LEVELS={238:false};
 tinSkipApply(); // synchronous boot, after initialization
 function tinSkipDue(){const n=frontierLevel();return !!SKIP_LEVELS[n]&&!(save.won||{})[n]}
-function tinSkipApply(){if(!tinSkipDue())return false;
- const n=frontierLevel(),board=genLevel(n);
+function tinSkipApply(){if(!tinSkipDue())return false;return applyFrontierSkip(frontierLevel())}
+// A perfect frontier win's records for level n, written without playing
+// it: the exact writes a no-booster frontier clear makes (win_base by
+// tier, won record, mastery star with the perfect best, clean record,
+// set-completion grant evaluated on the real save, relief win). Shared
+// by the 238 emergency skip above and Tin's fixup-3 passage below.
+// Streak and weekly counters are NOT ticked: those are session-evaluated
+// and a granted passage must not fake them.
+function applyFrontierSkip(n){
+ const board=genLevel(n);
  const base=board.super?15:board.hard?10:5; // win(): frontier win_base
  save.coins=(+save.coins||0)+base;anaEco(n,'coin_earn','win_base',base);
  save.max=Math.max(save.max||1,n+1);save.won=save.won||{};save.won[n]=1;save.level=n+1;
@@ -528,6 +536,40 @@ function tinSkipApply(){if(!tinSkipDue())return false;
  try{leaderSoon()}catch(e){}
  try{updateBar();updateHomeProgress();refreshPlayLabel()}catch(e){}
  return true}
+
+// ===== Tin fixup 3: passage + streak continuation at 10 (one-time, one player) =====
+// Dec 30, 2026 evening: the 239+ wave levels stranded Tin again near
+// level 250, and the stall cost him his live streak run (10, per J).
+// One home-screen offer, his pid only, once: the flag lives in
+// localStorage (parkle2.tinfix3), outside the save, so a save merge can
+// never resurrect it. Continue applies both parts: passage past the
+// frontier level he is stuck on (only while that frontier is 239-280,
+// via applyFrontierSkip) and his streak continued at 10. stkBest (12)
+// is never touched. The streak clock restarts at the tap (stkAt=now
+// and the in-memory away clock reset), after load, so the stale-streak
+// zeroing cannot wipe the restored value in the same session — the
+// ordering tinfix1 proved, with the away-clock reset its handler also
+// gained here (a save already at stkCur 0 never trips the zeroing
+// branch that refreshes that clock, so without the reset the first
+// idle tick after the tap would re-zero the restore).
+const TIN_FIX3_STREAK=10,TIN_FIX3_MIN=239,TIN_FIX3_MAX=280;
+let tinFix3Shown=false;
+function tinFix3Frontier(){const n=frontierLevel();
+ return n>=TIN_FIX3_MIN&&n<=TIN_FIX3_MAX&&!(save.won||{})[n]?n:0}
+function tinFix3Due(){try{if(localStorage.getItem('parkle2.tinfix3'))return false}catch(e){}
+ return typeof save.pid==='string'&&save.pid===TIN_FIX_PID&&
+  ((+save.stkCur||0)<TIN_FIX3_STREAK||!!tinFix3Frontier())}
+function maybeTinFix3(){if(tinFix3Shown||!tinFix3Due())return false;
+ if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
+ if(typeof recoverShown!=='undefined'&&recoverShown)return false;tinFix3Shown=true;
+ const skipN=tinFix3Frontier();
+ const body=skipN?'A bug in these levels broke your run.<br>Want to skip this level and pick your streak back up at 10?':'A bug broke your streak.<br>Want to pick it back up at 10?';
+ modal(`<div class="pmhead"><h2>Your streak</h2></div><div class="pmbody"><p class="pmsub">${body}</p></div>${bbFoot('tin3no','No thanks','tin3keep','Continue streak')}`,
+  a=>{try{localStorage.setItem('parkle2.tinfix3','1')}catch(e){}
+   if(a==='tin3keep'){if(skipN)applyFrontierSkip(skipN);
+    if((+save.stkCur||0)<TIN_FIX3_STREAK){save.stkCur=TIN_FIX3_STREAK;save.stkAt=Date.now();stkAwaySince=0;persist()}
+    try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
+   closeModal();$('title').hidden=false},'pmc tinc');return true}
 
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
