@@ -86,13 +86,16 @@ const thirteenth = ctxB.pickWin().designIndex;
 if (thirteenth === bPicks[bPicks.length - 1]) throw new Error('cycle boundary repeat after reload');
 
 // Built file: WIN_BG is a real 12-entry array of embedded webp data URLs, the
-// last two being the Houston and California art (each > 1 MB of base64).
+// last two being the Houston and California art (quality-80 WebP re-encodes,
+// 78,004 and 103,832 bytes decoded; the lossless originals were ~0.8/1.0 MB).
 const built = fs.readFileSync('index.html', 'utf8');
 const bgAt = built.indexOf('const WIN_BG=');
 const bgArr = JSON.parse(built.slice(built.indexOf('[', bgAt), built.indexOf('];', bgAt) + 1));
 if (bgArr.length !== N) throw new Error('built WIN_BG has ' + bgArr.length + ' entries');
 for (let i = 0; i < N; i++) if (!bgArr[i].startsWith('data:image/webp;base64,')) throw new Error('WIN_BG[' + i + '] not an embedded webp data URL');
-if (bgArr[10].length < 1000000 || bgArr[11].length < 1000000) throw new Error('houston/california art suspiciously small in build');
+const decH = Buffer.from(bgArr[10].split(',')[1], 'base64'), decC = Buffer.from(bgArr[11].split(',')[1], 'base64');
+const isWebp = b => b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP';
+if (!isWebp(decH) || !isWebp(decC) || decH.length < 50000 || decC.length < 50000) throw new Error('houston/california art missing or stub-sized in build');
 if (built.includes('win-houston')) throw new Error('built file still references the sibling houston file');
 
 console.log('designs', ctx.WIN_DESIGNS.length, keys.join(','));
