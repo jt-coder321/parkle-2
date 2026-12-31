@@ -146,7 +146,8 @@ function flairInit(){
  if(ceq&&ceq!=='prism'&&!clSet.has(ceq))ceq=null;
  let beq=typeof f.bannerEq==='string'&&f.bannerEq.length<=24?f.bannerEq:null;
  if(beq&&beq!=='aurora'&&!bnSet.has(beq))beq=null;
- save.flair={badges:bd,badgeEq:eq,colors:cl,colorEq:ceq,banners:bn,bannerEq:beq};return save.flair}
+ const borders=cleanList(f.borders).filter(k=>k!=='halo'),borderEq=f.borderEq==='halo'||borders.includes(f.borderEq)?f.borderEq:null;
+ save.flair={borders,borderEq,badges:bd,badgeEq:eq,colors:cl,colorEq:ceq,banners:bn,bannerEq:beq};return save.flair}
 flairInit();
 (function sanitizeSave(){
  const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
@@ -1379,7 +1380,7 @@ const SALTW={105:1,168:23,225:3,285:1,295:1,325:1,402:7,408:1,420:1,425:1,442:1,
  
 const SALTP2={11:6,12:0,13:3,15:7,16:8,17:7,18:0,19:0,20:3,21:3,22:5,23:0,24:3,25:1,26:4,27:7,28:8,29:1,30:3,31:1,32:1,33:8,34:5,35:0,36:8,37:5,38:6,39:5,40:0,41:4,42:0,43:1,44:5,45:0,47:1,48:0,49:3,50:3,52:8,53:7,54:2,55:4,56:4,57:0,58:0,59:3,60:1,61:2,62:5,63:8,64:2,65:6,66:6,67:1,68:1,69:0,70:0,71:0,72:8,73:8,74:0,75:2,76:3,77:1,78:3,79:2,80:1,81:0,82:8,83:6,84:9,85:3,86:5,87:0,88:2,89:0,90:7,91:7,92:8,93:0,94:0,95:0,96:2,97:3,98:7,99:2,100:7};
 const SALTP3={168:28,102:4,105:1,106:9,107:5,108:3,109:1,111:2,112:1,113:8,115:8,116:1,119:2,120:6,121:4,122:5,124:2,126:7,127:1,129:1,130:6,132:5,133:5,134:7,135:9,136:8,137:9,138:6,139:9,140:3,141:7,142:5,144:8,145:3,146:1,147:3,149:9,150:2,151:4,152:6,153:2,154:8,155:5,156:7,157:3,158:1,159:3,161:7,162:3,163:2,164:4,166:8,167:1,171:4,172:2,173:3,174:8,176:9,177:3,178:7,179:9,180:4,181:6,182:1,184:5,186:6,187:8,190:7,191:2,192:2,193:9,194:5,195:1,196:1,198:7,199:1,200:5}; 
-const SALTP4={201:2,202:9,204:1,205:7,207:2,208:1,211:9,212:2,213:8,216:9,218:2,219:7,220:6,222:7,223:6,225:8,226:4,227:1,228:12,229:2,231:4,232:3,233:7,234:7,235:6,236:2,237:6,238:8,240:1,241:3,242:9,243:2,244:3,246:5,247:2,248:3,250:1,252:1,253:2,254:6,255:6,258:2,259:6,260:2,261:5,262:1,263:1,264:9,266:3,267:5,268:2,269:4,270:1,271:2,272:3,273:2,274:7,275:4,276:5,277:8,281:4,283:6,284:8,285:7,286:1,287:8,288:5,289:6,292:5,294:4,295:1,296:1,297:3,299:3,300:2}; 
+const SALTP4={201:2,202:9,204:1,205:7,207:2,208:1,211:9,212:2,213:8,216:9,218:2,219:7,220:6,222:7,223:6,225:8,226:4,227:1,228:12,229:2,231:4,232:3,233:7,234:6,235:6,236:2,237:6,238:8,240:1,241:3,242:9,243:2,244:3,246:5,247:2,248:3,250:1,252:1,253:2,254:6,255:6,258:2,259:6,260:2,261:5,262:1,263:1,264:9,266:3,267:5,268:2,269:4,270:1,271:2,272:3,273:2,274:7,275:4,276:5,277:8,281:4,283:6,284:8,285:7,286:1,287:8,288:5,289:6,292:5,294:4,295:1,296:1,297:3,299:3,300:2}; 
 const SALTP5={308:8,325:2,328:13,338:4,348:3,355:14,358:5,362:4,365:2,368:11,375:2,378:3,388:16,395:1,398:4}; 
 const SALTP6={435:1,340:3,402:1,404:3,408:3,410:3,411:4,414:4,415:1,416:3,417:4,418:3,419:1,422:2,423:4,424:7,451:2,452:2,453:2,455:4,456:6,458:5,459:2,460:1,476:3,477:2,479:6,481:5,483:5,488:8}; 
 const SALTFIX={20:1,32:26,43:12,44:9,49:33,53:6,57:26,59:13,60:0,78:3,80:17,83:34,90:10,95:0,98:0,105:0,110:0,122:3,125:3,130:0,138:0,140:10,142:2,157:7,158:0,160:0,165:0,185:7,190:1,198:0,200:0,210:12,213:0,218:0,225:17,230:0,237:0,240:2,242:1,245:2,247:1,253:39,255:6,257:3,258:23,265:12,270:15,280:0,284:28,285:1,290:0,293:35,295:30,298:0,305:0,315:26,317:0,318:17,320:23,325:27,327:31,328:2,330:0,333:5,345:2,350:8,351:0,358:1,360:13,362:2,364:12,365:0,375:4,377:12,378:2,380:1,385:26,390:0,392:2,397:9,400:20,410:6,420:19,430:19,437:0,440:0,445:0,450:1,458:3,459:0,460:6,462:9,472:0,477:1,478:16,480:12,481:2,485:1,498:11,500:12}; 
@@ -2350,23 +2351,39 @@ function endLateReady(b){
   const[bl,bw]=vehDrawSize(o,...boardSize(o));
   if(Math.abs(o.px-q.cx)<(q.x1-q.x0)/2+bl/2&&Math.abs(o.py-q.cy)<(q.y1-q.y0)/2+bw/2)return false}
  return true}
-function routeInCar(b,rt){b.dropWait=0;b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
+function routeInCar(b,rt){claimCells(b);b.dropWait=0;b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
 function dropPopIn(b){ 
- b.dropWait=0;b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
+ claimCells(b);b.dropWait=0;b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'});refreshLot()}
 
 
 function campaignReserved(b){return !END.on&&b.wt&&b.st==='lot'&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===b.id)}
+// an inbound car's private reservation: blocks other wave cars from the same spot, never lot cars' exits
+function inboundCell(x,y,self){for(const o of buses)if(o!==self&&o.inc&&o.st==='lot'&&cellsOf(o).some(([a,c])=>a===x&&c===y))return true;return false}
+// an inbound car starts driving in only onto free cells, with no other car still driving across the board
+function inboundReady(b){if(!b.inc)return true;
+ if(!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1))return false;
+ for(const o of buses)if(o!==b&&o.st==='drive'&&o.rt&&o.d<o.rt.tot){const p=routeAt(o.rt,o.d);if(p.y>L.boardTop-12)return false}
+ return true}
+function claimCells(b){if(!b.inc)return;b.inc=0;cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)}
+// boxed-in spot: back in along the car's own exit lane (the lane it will leave by), once that lane is clear
+function laneArrivalRoute(b){if(!b.inc||motionStill()||canGo(b,occ,lv.cols,lv.rows)<0)return null;
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2,a=hAng(b)+(b.jit||0),fx=Math.cos(a),fy=Math.sin(a),{rx0,ry0,rx1,ry1}=L;
+ let t=1e9;if(fx>1e-6)t=Math.min(t,(rx1-cx)/fx);if(fx<-1e-6)t=Math.min(t,(rx0-cx)/fx);if(fy>1e-6)t=Math.min(t,(ry1-cy)/fy);if(fy<-1e-6)t=Math.min(t,(ry0-cy)/fy);
+ t=Math.max(0,t);
+ // start where the car can be delivered: the bus lane for an upward exit, otherwise off the screen edge
+ if(fy<-.5)t=Math.max(t,(L.laneY+3-cy)/fy);else{let k=t;while(k<900){const x=cx+fx*k,y=cy+fy*k;if(x<-40||x>440||y>LH+60)break;k+=10}t=k}
+ const rt=makeRoute([[cx+fx*t,cy+fy*t],[cx,cy]]);rt.revFrom=0;rt.lane=1;DROP_STATS.lane=(DROP_STATS.lane||0)+1;return rt}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
  if(b.endLate){b.endLate=0;
   if(buses.includes(b)){cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot()}}
  if(d.preRouted){b.dropWait=0;b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
- const rt=motionStill()?null:campArrivalRoute(b);
+ const rt=motionStill()||!inboundReady(b)?null:campArrivalRoute(b)||laneArrivalRoute(b);
  if(rt)routeInCar(b,rt);
- else if(motionStill()||(campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
+ else if(motionStill()||(!b.inc&&campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ 
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
   if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null,t0:time})}
@@ -2376,20 +2393,31 @@ function dropReleaseCar(d){
 // route can only clear after those cars leave, the hold never ends (levels 238-300, Dec 30). Cap the hold:
 // after DROP_HOLD_MAX seconds the car pops into its reserved spot and is tappable like any other car.
 const DROP_HOLD_MAX=1.5,DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
+// Inbound wave cars, no ghost cells (Dec 30, his call: "don't let the cars teleport"; released 100 levels
+// at a time, his pick). In levels GHOST_FROM..GHOST_TO a due wave car keeps only a private reservation of
+// its spot (b.inc): other wave cars cannot claim it, but it is NOT written into occ, so lot cars whose way
+// out crosses the empty spot can still leave. The car takes its cells only when it starts to drive in
+// (claimCells in routeInCar), along a free route from the bus lane or, when its spot is boxed in, by
+// backing in along its own exit lane once that lane is clear. It never pops into its spot (except with
+// motion effects off, where every car appears in place). Other levels keep the reserve-and-pop-in rule.
+const GHOST_FROM=201,GHOST_TO=300;
+function inboundRule(){return !END.on&&!!lv&&lv.n>=GHOST_FROM&&lv.n<=GHOST_TO}
 function dropWaitTick(dt){
  if(!DROP_WAIT.length)return;
  DROP_WAIT=DROP_WAIT.filter(w=>buses.includes(w.b)&&w.b.st==='lot'&&w.b.dropWait);
- for(const h of DROP_WAIT.slice())if(campaignReserved(h.b)&&time-(h.t0??time)>DROP_HOLD_MAX){DROP_WAIT.splice(DROP_WAIT.indexOf(h),1);dropPopIn(h.b)}
+ for(const h of DROP_WAIT.slice())if(!inboundRule()&&campaignReserved(h.b)&&time-(h.t0??time)>DROP_HOLD_MAX){DROP_WAIT.splice(DROP_WAIT.indexOf(h),1);dropPopIn(h.b)}
  if(!DROP_WAIT.length)return;
  dropWaitBeat-=dt;
  if(dropWaitBeat>0)return;
  dropWaitBeat=DROP_BEAT;
  const w=DROP_WAIT[0],b=w.b,shift=()=>{DROP_WAIT.push(DROP_WAIT.shift())};
  if(motionStill()){DROP_WAIT.shift();dropPopIn(b);return} 
+ if(b.inc){if(!inboundReady(b)){w.st=null;shift();return}
+  const lr=laneArrivalRoute(b);if(lr){DROP_WAIT.shift();routeInCar(b,lr);refreshLot();return}}
  if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; 
  if(!w.st){
   const ctx=campRouteCtx(b);
-  if(!ctx){if(campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b)}else shift();return} 
+  if(!ctx){if(!b.inc&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b)}else shift();return} 
   ctx.deep=1;
   const rt=campDubinsTry(ctx,DROP_STARTS());
   if(rt){DROP_WAIT.shift();routeInCar(b,rt);refreshLot();return}
@@ -2399,11 +2427,12 @@ function dropWaitTick(dt){
   const c=w.st.ctx,obsNow=dropObstacles(b),ri=r.revFrom!==undefined?r.len.indexOf(r.revFrom):-1;
   const ok=!dropPoseHit(c.cx,c.cy,c.endA,c.bl,c.bw,obsNow,-.5)&&dropPathClear(r.pts,c.bl,c.bw,obsNow,.5,ri>=0?ri:undefined,c.endA);
   DROP_WAIT.shift();
-  if(ok){routeInCar(b,r);refreshLot()}
-  else if(campaignReserved(b))dropPopIn(b);
+  if(ok&&inboundReady(b)){routeInCar(b,r);refreshLot()}
+  else if(!b.inc&&campaignReserved(b))dropPopIn(b);
   else DROP_WAIT.push({b,st:null,t0:w.t0})
   return}
- if(r===null&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
+ if(r===null&&b.inc){const lr=laneArrivalRoute(b);if(lr){DROP_WAIT.shift();routeInCar(b,lr);refreshLot();return}}
+ if(r===null&&!b.inc&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
  if(r===null)w.st=null; 
  shift()}
 function dropTick(dt){
@@ -2461,6 +2490,7 @@ function dropObstacles(self){
  for(const o of buses){
   if(o===self)continue;
   if(o.st==='lot'||o.st==='belt'){
+   if(o.inc)continue; // an inbound car is not on the board yet
    const[cx,cy]=busCenter(o),[bl,bw]=vehDrawSize(o,...boardSize(o));
    obs.push({x:cx+(o.jx||0),y:cy+(o.jy||0)-2,a:hAng(o)+(o.jit||0),hl:bl/2,hw:bw/2})}
   else if(o.st==='park'){
@@ -3318,14 +3348,14 @@ function waveChip(){if(END.on)return;const el=$('wave');if(!el)return;let nx=nul
   txt=left?'🚗 +'+k+'·'+left:'🚗 +'+k;lab=left?k+' more '+(k>1?'cars drive':'car drives')+' in after '+left+' more '+(left>1?'vehicles leave':'vehicle leaves'):k+' more '+(k>1?'cars':'car')+' waiting for a free spot'}
  if(txt===waveChipTxt)return;waveChipTxt=txt;el.style.background='';el.hidden=!txt;el.textContent=txt;el.setAttribute('aria-label',lab);el.title=lab}
 let waveNextAt=0;
-function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; 
+function waveTick(){for(const b of buses){if(b.st!=='wave'||dep<b.wt||!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!inboundCell(x,y,b)&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))continue; 
   
   
   
   
-  b.st='lot';b.drv=1;b.drvT=0;b.sz=boardSize(b);b.bump=null;b.hd=hAng(b);cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);
+  b.st='lot';b.drv=1;b.drvT=0;b.sz=boardSize(b);b.bump=null;b.hd=hAng(b);if(inboundRule())b.inc=1;else cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);b.jit=undefined;settleJit(b);
   const rid=(waveRid[b.id]||[]).slice(0,b.cap);delete waveRid[b.id];
-  if(motionStill()){b.drv=0;b.pop=0;spawnDropRiders({b,riders:rid})}
+  if(motionStill()){claimCells(b);b.drv=0;b.pop=0;spawnDropRiders({b,riders:rid})}
   else dropQueue(b,rid,false);
   refreshLot()}}
 function update(dt){const sp=holdSpeed(),steps=Math.max(1,Math.ceil(sp));for(let i=0;i<steps;i++)updateStep(dt*sp/steps,dt/steps)}
@@ -5496,6 +5526,54 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
   return 'background:'+g+';-webkit-background-clip:text;background-clip:text;color:transparent;filter:'+(dark?NC_PRISM_OUTLINE_DARK:NC_PRISM_SHADOW_LIGHT)}
  if(dark)return 'color:'+c.darkHex+';-webkit-text-stroke:3px '+NC_OUTLINE+';paint-order:stroke fill;text-shadow:'+NC_SHADOW_DARK;
  return 'color:'+c.hex+';text-shadow:'+NC_SHADOW_LIGHT}
+// Frame layers: stroke, dash pattern (100 units per lap), motion, phase.
+// Use stable save keys. Add new keys to the leaderboard SQL allowlist too.
+const beam=(colors,motion)=>colors.map((c,i)=>[c,['24 76','14 86','6 94','2 98'][i],motion,(motion==='lap'?-1:1)*[0,.05,.09,.11][i]]);
+const FRAME_SETS={
+ Signature:[
+ ['rosewater','Rosewater',400,'#c83b74',['#ffab82','','fade']],
+ ['matchday','Matchday',550,'#532590',['#ffb600','25 25','swap']],
+ ['blacktie','Black Tie',700,'#182237',['#e7ac24','30 70','lap'],['#fff4af','5 95','lap',-.24]],
+ ['stormline','Volt',800,'#3866d6',['#22dcff','12 38','lap'],['#eaffff','4 46','lap',-.08]],
+ ['nightdrive','Night Drive',900,'#432384',['#ff329b','20 30','lap'],['#00dbe7','14 36','back'],['#fff','2 48','back',-.12]],
+ ['spectrum','Spectrum',1000,'#6453de',...['#fe4167','#ff9922','#ffda29','#17c784','#00b9fd','#8142e5'].map((c,i)=>[c,'16.7 83.3','lap',-i/6])],
+ ], Holiday:[
+ ['evergreen','Evergreen',400,'#00764d',['#d92142','','fade']],
+ ['candycane','Candy Cane',550,'#e41a3e',['#ffd9d8','3 2','stripe']],
+ ['holly','Holly Gold',700,'#007446',['#db123a','12.5 12.5','sway'],['#ffc428','1 11.5','blink']],
+ ['frost','First Snow',800,'#3971ab',['#6cdffe','18 7','sway'],['#fff','0.6 4.4','drift'],['#fff','3 47','back']],
+ ['yuletide','Yule Lights',900,'#14503f',...['#ff253f','#ffcc1e','#10d387','#39baff'].map((c,i)=>[c,'2 8','bulb',i/4])],
+ ['polarnight','Polar Night',1000,'#282070',['#963bff','34 16','lap'],['#00bdda','25 25','back'],['#6affbb','10 40','sway'],['#fff','1 24','blink']]
+ ], 'Dots & Spotlights':[
+ ['soda','Soda Pop',450,null,['#ed3066','0.06 2.44','stripe']],
+ ['pepper','Peppermint',600,null,['#c91735','0.1 4.9','bulb'],['#008259','0.1 4.9','bulb',.25]],
+ ['runway','Runway',750,null,['#153878','0.08 2.42','stripe'],['#03bfdc','0.08 9.92','lap']],
+ ['fireflies','Fireflies',850,null,...['#6139c7','#a73092','#ea8226','#f4b916'].map((c,i)=>[c,'0.12 9.88','chase',i/4])],
+ ['limelight','Limelight',900,'#382557',...beam(['#844322','#ff9d14','#ffe367','#fffde2'],'lap')],
+ ['eclipse','Eclipse',1000,'#162451',...beam(['#3e3798','#486ffd','#72d9ff','#fff'],'lap'),...beam(['#482e96','#9d45d3','#ff94e5','#fff'],'back')]
+ ]};
+const RANK_BORDERS=Object.entries(FRAME_SETS).flatMap(([group,items])=>items.map(([key,name,price,edge,...layers])=>({group,key,name,price,edge,layers})));
+// Collection rewards are derived, never inventory entries or offers.
+const HALO={key:'halo',name:'Prism Halo',edge:'#8547ff',layers:[['#fff','2 48','lap'],['#fff','0.5 24.5','back']]};
+const borderOf=k=>k===HALO.key?HALO:RANK_BORDERS.find(b=>b.key===k);
+const frameCount=()=>RANK_BORDERS.filter(b=>save.flair.borders?.includes(b.key)).length;
+const frameComplete=()=>frameCount()===RANK_BORDERS.length;
+const frameOwned=k=>k===HALO.key?frameComplete():!!borderOf(k)&&save.flair.borders?.includes(k);
+function borderKey(){const k=save.flair.borderEq;return frameOwned(k)?k:null}
+let haloId=0;
+function borderArt(k){
+ const b=borderOf(k);if(!b)return '';
+ const id=b===HALO?'halo'+(++haloId):'';
+ const foil=id?`<defs><linearGradient id="${id}" x2="100%" y2="22%">${['#8847ff','#00daff','#00bb94','#ffe059','#ff508a','#913dff','#62ecff','#4771ff','#ef54ff'].map((c,i)=>`<stop offset="${i/8}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`:'';
+ const stroke=([color,dash,motion,phase=0])=>{
+  const timing=motion==='chase'?-phase/4:motion==='bulb'?-phase:phase>0?phase-1:phase;
+  const anim=id&&!motion&&!motionStill()?'animation:rbFoil 3.2s linear infinite':motion&&!motionStill()?'animation:rb'+motion+' 3.2s linear '+(3.2*timing)+'s infinite':'';
+  return `<path pathLength="100" stroke="${color}" stroke-dasharray="${dash||'none'}" stroke-dashoffset="${phase*(motion==='bulb'||motion==='chase'?10:motion==='back'?-100:100)}" style="${anim}" d="M10 1.25H190A8.75 8.75 0 0 1 198.75 10V26A8.75 8.75 0 0 1 190 34.75H10A8.75 8.75 0 0 1 1.25 26V10A8.75 8.75 0 0 1 10 1.25Z"/>`};
+ return `<span class="rankBorder${id?' rbHalo':''}${b.edge?'':' rbDots'}" aria-hidden="true"><svg viewBox="0 0 200 36" preserveAspectRatio="none">${foil}${b.edge?stroke([id?'url(#'+id+')':b.edge]):''}${b.layers.map(stroke).join('')}</svg></span>`}
+function borderCard(b){
+ const k=b.key,eq=borderKey()===k,owned=frameOwned(k);
+ const button=b===HALO&&!owned?`<button disabled class="need">Own all ${RANK_BORDERS.length} frames</button>`:owned?`<button class="${eq?'eqd':'eq'}" data-a="bequip:${k}">${eq?'Using':'Use'}</button>`:priceBtn('border:'+k,b.price);
+ return `<div class="bdcard rbCard${eq?' on':''}"><div class="bicon">${bannerSample(flairBannerEqKey())}${borderArt(k)}</div><b class="bname">${b.name}</b>${button}</div>`}
 function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
 function colorCard(k){const c=colorOf(k);if(!c)return''; 
  const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
@@ -5838,8 +5916,11 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
    body+=`<div class="lcard${on?' on':''}">${prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`}
   body+='</div>'}
- else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors'],['banners','Banners']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
-  if(flairCat==='colors'){const n=save.flair.colors.length;
+ else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors'],['banners','Banners'],['borders','Frames']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
+  if(flairCat==='borders'){for(const group of Object.keys(FRAME_SETS))body+='<h3>'+group+'</h3><div class="frameGrid">'+RANK_BORDERS.filter(b=>b.group===group).map(borderCard).join('')+'</div>';
+   body+=`<h3>Collection reward <small>${frameCount()} of ${RANK_BORDERS.length}${frameComplete()?' · Unlocked':''}</small></h3>`+borderCard(HALO)}
+
+  else if(flairCat==='colors'){const n=save.flair.colors.length;
    body+=`<h3>Colors <small>${n} of 13 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
   else if(flairCat==='banners'){const n=save.flair.banners.length;
    body+=`<h3>Banners <small>${n} of 20 · behind your name on Ranks</small></h3><div class="bdgrid bngrid">`+BANNER_KEYS.map(bannerCard).join('')+bannerCard('aurora')+'</div>'}
@@ -5847,6 +5928,9 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
    body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
+  const frames=RANK_BORDERS.filter(b=>(save.flair.borders||[]).includes(b.key));
+  if(frameComplete())frames.push(HALO);
+  if(frames.length)body+='<h3>Frames</h3><div class="frameGrid">'+frames.map(borderCard).join('')+'</div>';
   const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 13${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   const fn=save.flair.banners;body+=`<h3>Banners <small>${fn.length} of 20${flairBannerComplete()?' · Prism Aurora unlocked':''}</small></h3>`+(fn.length||flairBannerComplete()?`<div class="bdgrid bngrid">`+fn.map(bannerCard).join('')+(flairBannerComplete()?bannerCard('aurora'):'')+'</div>':'<p class="fine">No banners yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
@@ -5864,6 +5948,8 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
   else if(flairOwns(k)&&badgeOk(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairBadgeSync()}catch(e){}shopMenu();return}
+ if(a.startsWith('bequip:')){const k=a.slice(7);if(!frameOwned(k))return;
+  save.flair.borderEq=borderKey()===k?null:k;persist();syncBorder();shopMenu();return}
  if(a.startsWith('ceq:')){const k=a.slice(4);if(flairColorEqKey()===k){save.flair.colorEq=null;toast('Color off',1200)}
   else if(flairColorOwns(k)&&colorOk(k)){save.flair.colorEq=k;toast(colorOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairColorSync()}catch(e){}shopMenu();return}
@@ -5876,16 +5962,18 @@ function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;con
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
  if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}
  if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}
+ if(t==='border'){const b=RANK_BORDERS.find(it=>it.key===x);return b&&!frameOwned(x)?{a,name:b.name+' border',cost:b.price}:null}
  if(t==='color'){if(flairColorOwns(x))return null;const c=colorOf(x);return c&&c.k!=='prism'?{a,name:c.n+' color',cost:COLOR_PRICE}:null}
  if(t==='banner'){if(flairBannerOwns(x))return null;const b=bannerOf(x);return b&&b.p?{a,name:b.n+' banner',cost:b.p}:null}return null}
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';const balBefore=save.coins;save.coins-=it.cost;
- const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):a.startsWith('color:')?'flair:color:'+a.slice(6):a.startsWith('banner:')?'flair:banner:'+a.slice(7):'shop:'+a;
+ const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):a.startsWith('color:')?'flair:color:'+a.slice(6):a.startsWith('border:')?'flair:border:'+a.slice(7):a.startsWith('banner:')?'flair:banner:'+a.slice(7):'shop:'+a;
  anaEco(0,'coin_spend',spendKey,it.cost);
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
  else if(a==='starter'){save.starter=1;for(const k of['lift','spot','pull','mix'])save.ch[k]=(save.ch[k]||0)+1;msg='Starter bundle added to your boosters'}
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else if(t==='badge'){save.flair.badges.push(x);save.flair.badgeEq=x;leaderSoon();try{flairBadgeSync()}catch(e){}msg=badgeOf(x).n+' is yours, and it is on';if(flairComplete())msg+=' · Prism Star unlocked!'}
+  else if(t==='border'){(save.flair.borders??=[]).push(x);save.flair.borderEq=x;syncBorder();msg=frameComplete()?'Prism Halo unlocked!':borderOf(x).name+' equipped'}
   else if(t==='color'){save.flair.colors.push(x);save.flair.colorEq=x;leaderSoon();try{flairColorSync()}catch(e){}msg=colorOf(x).n+' is yours, and it is on';if(flairColorComplete())msg+=' · Prism unlocked!'}
   else if(t==='banner'){save.flair.banners.push(x);save.flair.bannerEq=x;leaderSoon();try{flairBannerSync()}catch(e){}msg=bannerOf(x).n+' is yours, and it is on';if(flairBannerComplete())msg+=' · Prism Aurora unlocked!'}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
@@ -5928,7 +6016,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 3fe598</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 279159</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6528,7 +6616,15 @@ async function playerCloudFind(code){const c=String(code||'').toUpperCase().repl
  const rows=await sbRpc('parkle2_cloud_get',{p_code:c});const r=rows&&rows[0];if(!r)return{none:1};let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:{none:1}}
 async function playerCloudByDevice(){const d=await devHash();if(!d)return null;const rows=await sbRpc('parkle2_cloud_device',{p_device:d});const r=rows&&rows[0];if(!r)return null;let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:null}
 function adoptFound(f){const keepName=save.lbName;save=mergeSave(save,f.save);if(/^[0-9a-f]{32}$/.test(f.pid))save.pid=f.pid;if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;persist();try{submitLeader(true)}catch(e){}}
-async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+let borderSync=Promise.resolve();
+function syncBorder(){
+ if(!SB||!save.lbName)return;
+ borderSync=borderSync.then(async()=>{
+  const a=await sbAuth();if(!a||!a.token)return;
+  await fetch(SB.url+'/rest/v1/rpc/parkle2_set_border',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_border:borderKey()})})
+ }).catch(()=>{})}
+async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,name_border,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
@@ -6595,7 +6691,7 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
  if((!DB||!USR)&&!SB)return;ldBusy=true;
  try{const lvl=myLevel(),stk=Math.max(0,Math.floor(+save.stkBest||0)),wk=wkNow();
   if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
-   const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
+   const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);if(borderKey()&&!save.lbSent)syncBorder();save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
   else{const id=await USR.id();if(!id)return;
    if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
    const cur=await DB.doc('leaders/'+id).get();const old=cur&&cur.exists&&cur.data()?Math.floor(+cur.data().level||0):0;const sent=Math.max(lvl,old);
@@ -6636,19 +6732,23 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
 async function loadLeaders(){const list=$('ldList');if(!list)return;
  const wk=wkNow();
- const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
+ const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+borderArt(borderKey())+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';bannerPlates(list);return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>';bannerPlates(el)}},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
-  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0}})
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,border:x.name_border,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
+  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,border:borderOf(v.border)?v.border:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0}})
    .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
   if(!badgeHealDone){badgeHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.badge||'')!==((save.flair&&save.flair.badgeEq)||'')))flairBadgeSync()}catch(e){}}
   if(!colorHealDone){colorHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.color||'')!==((save.flair&&save.flair.colorEq)||'')))flairColorSync()}catch(e){}}
+  const mine=rows.find(r=>r.id===me);if(mine&&mine.border!==borderKey())syncBorder();
   if(!bannerHealDone){bannerHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.banner||'')!==((save.flair&&save.flair.bannerEq)||'')))flairBannerSync()}catch(e){}}
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML=ownRow+'<div class="pmrow muted">Nobody is on the board yet. Save your name to be first!</div>';bannerPlates(L_);return}
   L_.innerHTML=ldMode==='week'?'<div class="pmrow ldhead"><span class="pmrank"></span><span class="pmname">Player</span><span class="pmlv">This week</span></div>':'';
-  rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.name;if(r.color)n.style.cssText=colorNameStyle(r.color,false);if(r.banner)n.dataset.banner=r.banner;const l=document.createElement('span');l.className='pmlv';
+  rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.name;if(r.color)n.style.cssText=colorNameStyle(r.color,false);if(r.banner)n.dataset.banner=r.banner;
+   const frame=r.id===me?borderKey():r.border;
+   if(frame){n.insertAdjacentHTML('beforeend',borderArt(frame))}
+   const l=document.createElement('span');l.className='pmlv';
    const bg=r.badge?document.createElement('span'):null;if(bg){bg.className='bdgi ldbdg';bg.setAttribute('aria-hidden','true');bg.innerHTML=BADGE_SVG[r.badge]}
    if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';if(bg)row.append(a,n,bg,l);else row.append(a,n,l)}
    else{l.textContent=String(r.level);const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);if(bg)row.append(a,n,bg,l,st);else row.append(a,n,l,st)}
@@ -6668,12 +6768,13 @@ function bannerPlates(scope){try{
   row.style.position='relative';
   const el=document.createElement('i');el.className='bnrel';el.setAttribute('aria-hidden','true');
   el.innerHTML=BANNER_SVG[k];
-  el.style.cssText='position:absolute;left:'+(nm.offsetLeft-5)+'px;top:5px;width:'+(nm.offsetWidth+10)+'px;height:34px;pointer-events:none;z-index:0'+(k==='aurora'?';filter:drop-shadow(0 2px 5px rgba(123,47,247,.45))':'');
+  const pad=nm.querySelectorAll&&nm.querySelectorAll('.rankBorder').length?0:5;
+  el.style.cssText='position:absolute;left:'+(nm.offsetLeft-pad)+'px;top:5px;width:'+(nm.offsetWidth+2*pad)+'px;height:34px;pointer-events:none;z-index:0'+(k==='aurora'?';filter:drop-shadow(0 2px 5px rgba(123,47,247,.45))':'');
   row.insertBefore(el,row.firstChild);
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='3fe598';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='279159';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -6890,7 +6991,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 3fe598';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 279159';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

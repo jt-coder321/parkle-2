@@ -679,23 +679,39 @@ function endLateReady(b){
   const[bl,bw]=vehDrawSize(o,...boardSize(o));
   if(Math.abs(o.px-q.cx)<(q.x1-q.x0)/2+bl/2&&Math.abs(o.py-q.cy)<(q.y1-q.y0)/2+bw/2)return false}
  return true}
-function routeInCar(b,rt){b.dropWait=0;b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
+function routeInCar(b,rt){claimCells(b);b.dropWait=0;b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
 function dropPopIn(b){ 
- b.dropWait=0;b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
+ claimCells(b);b.dropWait=0;b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'});refreshLot()}
 
 
 function campaignReserved(b){return !END.on&&b.wt&&b.st==='lot'&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===b.id)}
+// an inbound car's private reservation: blocks other wave cars from the same spot, never lot cars' exits
+function inboundCell(x,y,self){for(const o of buses)if(o!==self&&o.inc&&o.st==='lot'&&cellsOf(o).some(([a,c])=>a===x&&c===y))return true;return false}
+// an inbound car starts driving in only onto free cells, with no other car still driving across the board
+function inboundReady(b){if(!b.inc)return true;
+ if(!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1))return false;
+ for(const o of buses)if(o!==b&&o.st==='drive'&&o.rt&&o.d<o.rt.tot){const p=routeAt(o.rt,o.d);if(p.y>L.boardTop-12)return false}
+ return true}
+function claimCells(b){if(!b.inc)return;b.inc=0;cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)}
+// boxed-in spot: back in along the car's own exit lane (the lane it will leave by), once that lane is clear
+function laneArrivalRoute(b){if(!b.inc||motionStill()||canGo(b,occ,lv.cols,lv.rows)<0)return null;
+ const[cx0,cy0]=busCenter(b),cx=cx0+(b.jx||0),cy=cy0+(b.jy||0)-2,a=hAng(b)+(b.jit||0),fx=Math.cos(a),fy=Math.sin(a),{rx0,ry0,rx1,ry1}=L;
+ let t=1e9;if(fx>1e-6)t=Math.min(t,(rx1-cx)/fx);if(fx<-1e-6)t=Math.min(t,(rx0-cx)/fx);if(fy>1e-6)t=Math.min(t,(ry1-cy)/fy);if(fy<-1e-6)t=Math.min(t,(ry0-cy)/fy);
+ t=Math.max(0,t);
+ // start where the car can be delivered: the bus lane for an upward exit, otherwise off the screen edge
+ if(fy<-.5)t=Math.max(t,(L.laneY+3-cy)/fy);else{let k=t;while(k<900){const x=cx+fx*k,y=cy+fy*k;if(x<-40||x>440||y>LH+60)break;k+=10}t=k}
+ const rt=makeRoute([[cx+fx*t,cy+fy*t],[cx,cy]]);rt.revFrom=0;rt.lane=1;DROP_STATS.lane=(DROP_STATS.lane||0)+1;return rt}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
  if(b.endLate){b.endLate=0;
   if(buses.includes(b)){cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot()}}
  if(d.preRouted){b.dropWait=0;b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
- const rt=motionStill()?null:campArrivalRoute(b);
+ const rt=motionStill()||!inboundReady(b)?null:campArrivalRoute(b)||laneArrivalRoute(b);
  if(rt)routeInCar(b,rt);
- else if(motionStill()||(campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
+ else if(motionStill()||(!b.inc&&campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ 
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
   if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null,t0:time})}
@@ -705,20 +721,31 @@ function dropReleaseCar(d){
 // route can only clear after those cars leave, the hold never ends (levels 238-300, Dec 30). Cap the hold:
 // after DROP_HOLD_MAX seconds the car pops into its reserved spot and is tappable like any other car.
 const DROP_HOLD_MAX=1.5,DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6;
+// Inbound wave cars, no ghost cells (Dec 30, his call: "don't let the cars teleport"; released 100 levels
+// at a time, his pick). In levels GHOST_FROM..GHOST_TO a due wave car keeps only a private reservation of
+// its spot (b.inc): other wave cars cannot claim it, but it is NOT written into occ, so lot cars whose way
+// out crosses the empty spot can still leave. The car takes its cells only when it starts to drive in
+// (claimCells in routeInCar), along a free route from the bus lane or, when its spot is boxed in, by
+// backing in along its own exit lane once that lane is clear. It never pops into its spot (except with
+// motion effects off, where every car appears in place). Other levels keep the reserve-and-pop-in rule.
+const GHOST_FROM=201,GHOST_TO=300;
+function inboundRule(){return !END.on&&!!lv&&lv.n>=GHOST_FROM&&lv.n<=GHOST_TO}
 function dropWaitTick(dt){
  if(!DROP_WAIT.length)return;
  DROP_WAIT=DROP_WAIT.filter(w=>buses.includes(w.b)&&w.b.st==='lot'&&w.b.dropWait);
- for(const h of DROP_WAIT.slice())if(campaignReserved(h.b)&&time-(h.t0??time)>DROP_HOLD_MAX){DROP_WAIT.splice(DROP_WAIT.indexOf(h),1);dropPopIn(h.b)}
+ for(const h of DROP_WAIT.slice())if(!inboundRule()&&campaignReserved(h.b)&&time-(h.t0??time)>DROP_HOLD_MAX){DROP_WAIT.splice(DROP_WAIT.indexOf(h),1);dropPopIn(h.b)}
  if(!DROP_WAIT.length)return;
  dropWaitBeat-=dt;
  if(dropWaitBeat>0)return;
  dropWaitBeat=DROP_BEAT;
  const w=DROP_WAIT[0],b=w.b,shift=()=>{DROP_WAIT.push(DROP_WAIT.shift())};
  if(motionStill()){DROP_WAIT.shift();dropPopIn(b);return} 
+ if(b.inc){if(!inboundReady(b)){w.st=null;shift();return}
+  const lr=laneArrivalRoute(b);if(lr){DROP_WAIT.shift();routeInCar(b,lr);refreshLot();return}}
  if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; 
  if(!w.st){
   const ctx=campRouteCtx(b);
-  if(!ctx){if(campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b)}else shift();return} 
+  if(!ctx){if(!b.inc&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b)}else shift();return} 
   ctx.deep=1;
   const rt=campDubinsTry(ctx,DROP_STARTS());
   if(rt){DROP_WAIT.shift();routeInCar(b,rt);refreshLot();return}
@@ -728,11 +755,12 @@ function dropWaitTick(dt){
   const c=w.st.ctx,obsNow=dropObstacles(b),ri=r.revFrom!==undefined?r.len.indexOf(r.revFrom):-1;
   const ok=!dropPoseHit(c.cx,c.cy,c.endA,c.bl,c.bw,obsNow,-.5)&&dropPathClear(r.pts,c.bl,c.bw,obsNow,.5,ri>=0?ri:undefined,c.endA);
   DROP_WAIT.shift();
-  if(ok){routeInCar(b,r);refreshLot()}
-  else if(campaignReserved(b))dropPopIn(b);
+  if(ok&&inboundReady(b)){routeInCar(b,r);refreshLot()}
+  else if(!b.inc&&campaignReserved(b))dropPopIn(b);
   else DROP_WAIT.push({b,st:null,t0:w.t0})
   return}
- if(r===null&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
+ if(r===null&&b.inc){const lr=laneArrivalRoute(b);if(lr){DROP_WAIT.shift();routeInCar(b,lr);refreshLot();return}}
+ if(r===null&&!b.inc&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
  if(r===null)w.st=null; 
  shift()}
 function dropTick(dt){
@@ -790,6 +818,7 @@ function dropObstacles(self){
  for(const o of buses){
   if(o===self)continue;
   if(o.st==='lot'||o.st==='belt'){
+   if(o.inc)continue; // an inbound car is not on the board yet
    const[cx,cy]=busCenter(o),[bl,bw]=vehDrawSize(o,...boardSize(o));
    obs.push({x:cx+(o.jx||0),y:cy+(o.jy||0)-2,a:hAng(o)+(o.jit||0),hl:bl/2,hw:bw/2})}
   else if(o.st==='park'){
