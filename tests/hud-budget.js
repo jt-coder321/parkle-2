@@ -1,7 +1,7 @@
 'use strict';
 // HUD words budget + Midnight Confetti (v5.38): words almost never appear
-// during gameplay. Navy borderless pills (menu, level, hard flame, wave,
-// star taps/par, relief Help) sit in the center island between the feeder
+// during gameplay. Navy borderless pills (menu, level, streak flame, wave,
+// relief Help) sit in the center island between the feeder
 // roads; both queue corners stay clear. No coins or mood face chip during
 // play. Goal/task chips were restored Dec 27 (J): the #obj/#req elements
 // exist again, but only as icon+number pills inside the same capped row;
@@ -23,7 +23,7 @@ const hudMarkup = head.slice(head.indexOf('id="hud"'), head.indexOf('id="toast"'
 for (const gone of ['id="face"', 'id="shopBtn"', 'id="coins"', 'menulab']) {
   ok(!hudMarkup.includes(gone), `gameplay HUD has no ${gone} (Midnight Confetti)`);
 }
-for (const kept of ['id="btnPause"', 'id="lvl"', 'id="hard"', 'id="wave"', 'id="obj"', 'id="req"', 'id="mast"', 'id="reliefBtn"', 'class="dot"']) {
+for (const kept of ['id="btnPause"', 'id="lvl"', 'id="stk"', 'id="wave"', 'id="obj"', 'id="req"', 'id="mast"', 'id="reliefBtn"', 'class="dot"']) {
   ok(hudMarkup.includes(kept), `gameplay HUD keeps ${kept}`);
 }
 ok(hudMarkup.includes('class="confetti" aria-hidden="true"'), 'confetti dots are decorative (aria-hidden)');
@@ -108,28 +108,61 @@ S.seenSys = {goal:1,req:1,par:1,route:1,mom:1};
 S.rel = {lv: {}, scenic: {}, bay: {}};
 G.startLevel(110);
 const par0 = G.mastRun.par;
-ok(G.masteryChipText() === `⭐ 0/${par0}`, 'par chip starts at 0 taps');
+ok(G.masteryChipText() === `⭐ 0/${par0}`, 'mastery taps/par text starts at 0 taps (pause/win detail)');
 G.mastTap(); G.mastTap();
 ok(G.masteryChipText() === `⭐ 2/${par0}` &&
-   G.__els.mast.textContent === `⭐ 2/${par0}`,
-  'counted taps increment the par chip live');
+   G.__els.mast.hidden === true && G.__els.mast.textContent === '',
+  'counted taps still counted for mastery; the top-bar chip itself is gone (streak flame replaced it, Dec 29)');
 G.mastBlocked(); G.objBlocked();
 ok(G.masteryChipText() === `⭐ 2/${par0}`, 'blocked taps do not count toward par');
-ok(G.__els.mast.hidden === false && G.__els.reliefBtn.hidden === true,
-  'par chip shows when relief is not offered');
+ok(G.__els.mast.hidden === true && G.__els.reliefBtn.hidden === true,
+  'mastery chip stays out of the top bar when relief is not offered');
 S.rel = {lv: {110: {f: 2, seq: 2, dseq: 0, oseq: 0}}, scenic: {}, bay: {}};
 G.startLevel(110);
 ok(G.reliefShowing() === true && G.__els.reliefBtn.hidden === false,
   'relief Help shows after two fails');
 ok(G.__els.mast.hidden === true,
-  'relief replaces par in the island (wave+relief fit the 204px cap, never clipped)');
+  'relief Help shows in the island; mastery chip remains out of the top bar');
 G.mastTap();
 ok(G.__els.mast.hidden === true && G.masteryChipText() === `⭐ 1/${G.mastRun.par}`,
   'taps still count while par is replaced by Help');
 // Levels under 41: no par chip, HUD collapses to menu+level(+flame).
 S.rel = {lv: {}, scenic: {}, bay: {}};
 G.startLevel(20);
-ok(G.mastRun === null && G.__els.mast.hidden === true, 'no par chip under level 41');
+ok(G.mastRun === null && G.__els.mast.hidden === true, 'no mastery run or top-bar chip under level 41');
+
+// Streak flame beside the level pill (Dec 29, 2026): shows the CURRENT
+// streak in the boards' tier colors with the number inside the flame,
+// hidden at 0. It replaced the mastery chip in the top bar's lineup;
+// mastery tracking and its pause/win text are untouched (checked above).
+const SB2 = G.sbTest();
+S.stkCur = 105; SB2.updateStreakHud();
+ok(G.__els.stk.hidden === false && G.__els.stk.innerHTML.includes('>105<') &&
+   G.__els.stk.innerHTML.includes('url(#stkRB)'),
+  'streak flame: rainbow tier with 105 inside at a 3-digit current streak');
+S.stkCur = 7; SB2.updateStreakHud();
+ok(G.__els.stk.hidden === false && G.__els.stk.innerHTML.includes('#ff8a1e') &&
+   G.__els.stk.innerHTML.includes('>7<'),
+  'streak flame colors by CURRENT streak (7 = orange tier), not best');
+S.stkCur = 0; SB2.updateStreakHud();
+ok(G.__els.stk.hidden === true, 'streak flame hidden at 0');
+// Legibility on the cream lot (J, Dec 29): every tier carries a dark edge
+// (stronger on white), plus the layered drop shadow in the #stk CSS.
+ok(SB2.hudFlameSvg(95).includes('fill="#ffffff"') && SB2.hudFlameSvg(95).includes('stroke="#8fa2b8"'),
+  'streak flame: white tier carries a dark edge against the cream lot');
+ok(SB2.hudFlameSvg(35).includes('stroke="rgba(24,18,48,.38)"'),
+  'streak flame: yellow tier carries the subtle dark edge');
+ok(/#stk svg\{[^}]*drop-shadow\(0 1px 1px rgba\(11,16,48,\.55\)\)[^}]*drop-shadow\(0 3px 4px/.test(head),
+  'streak flame: layered drop shadow in CSS');
+// Pause menu: Ranks entry directly above Shop (Dec 29, 2026), same pmrow
+// style; the Rewards entry below is untouched.
+G.startLevel(50);
+G.pauseMenu();
+const pmHtml = G.mcard;
+ok(pmHtml.includes('data-a="ranks"') && pmHtml.indexOf('data-a="ranks"') < pmHtml.indexOf('data-a="shop"'),
+  'pause menu: Ranks entry directly above Shop');
+ok(pmHtml.includes('data-a="rew"') && pmHtml.includes('Rewards'),
+  'pause menu: Rewards entry intact below');
 
 // Toast strings during play stay short: scan gameplay sources.
 const src = ['p_game1.js', 'p_game2.js', 'p_game3.js', 'p_mech.js', 'p_3d.js', 'p_shop.js', 'p_route.js', 'p_endless.js']
