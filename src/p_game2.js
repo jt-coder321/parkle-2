@@ -532,6 +532,17 @@ function sendableExists(tappable){
   if(b.st==='belt'){if(beltCol(occ,lv.cols,lv.rows)>=0&&bayFree(b))return true;continue}
   if((pathCheck(b,occ,lv.cols,lv.rows).ok||(b.turn&&pathCheck(b,occ,lv.cols,lv.rows,(b.dir+2)%4).ok))&&bayFree(b))return true}
  return false}
+// Conservative impossibility check. Count hidden, locked, split and
+// garage colors too. Future waves may bring their own riders.
+function noRemainingColor(){
+ const colors=new Set();
+ for(const b of buses){
+  if(b.st==='wave')return false;
+  if(b.st==='gone'||b.st==='leave')continue;
+  colors.add(b.color);if(b.sc!==undefined)colors.add(b.sc)}
+ for(const q of ring)if(q&&colors.has(q.c))return false;
+ for(const F of feeders)for(const q of F.q)if(colors.has(q.c))return false;
+ return true}
 function checkEnd(dt){if(END.on){endlessCheck(dt);return}
  // Faster end detection (J, Dec 22): a leaving car cannot change the
  // outcome once its bay is freed, so it only counts as busy while it still
@@ -546,6 +557,7 @@ function checkEnd(dt){if(END.on){endlessCheck(dt);return}
  const need=needColors();if(ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)))){stuckT=0;warnT=-1;return} // riders a parked car wants are still filing in: not stuck
  if(buses.some(b=>b.st==='wave'&&dep>=b.wt&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))){stuckT=0;warnT=-1;return}
  const sendable=sendableExists();
+ if(sendable&&noRemainingColor()){stuckT+=dt;if(stuckT>.35)lose();return}
  if(sendable){stuckT=0;warnT=-1;return}
  if(ferry&&!ferry.dock){const v=slots[7].bus>=0?buses[slots[7].bus]:null;
   if(v&&v.st==='park'&&wantsMore(v)){stuckT=0;warnT=-1;return}

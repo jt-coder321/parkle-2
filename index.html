@@ -1198,7 +1198,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 // Crash/boot markers run before anything else, so a build that dies while loading
 // is noticed on the next open and routed to recovery instead of a frozen page.
-const __P2_BUILD='2a0fe7';window.__p2build=__P2_BUILD;
+const __P2_BUILD='7fea18';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -3558,10 +3558,13 @@ function endLateReady(b){
  return true}
 function routeInCar(b,rt){b.dropWait=0;b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
-function dropPopIn(b){ // motion-off placement only: no drive-in exists to wait for
+function dropPopIn(b){ // settle directly in the reserved cell
  b.dropWait=0;b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'});refreshLot()}
+// Logical cells are reserved before unloading. At compact scales even
+// adjacent reservations can overlap in the routing geometry forever.
+function campaignReserved(b){return !END.on&&b.wt&&b.st==='lot'&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===b.id)}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
  if(b.endLate){b.endLate=0;
@@ -3569,7 +3572,7 @@ function dropReleaseCar(d){
  if(d.preRouted){b.dropWait=0;b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
  const rt=motionStill()?null:campArrivalRoute(b);
  if(rt)routeInCar(b,rt);
- else if(motionStill())dropPopIn(b);
+ else if(motionStill()||(campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ // no route yet: hold off-board and drive in when one opens
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
   if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null})}
@@ -3587,7 +3590,7 @@ function dropWaitTick(dt){
  if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; // board changed under the search
  if(!w.st){
   const ctx=campRouteCtx(b);
-  if(!ctx){shift();return} // spot pose blocked right now; cheap recheck next round
+  if(!ctx){if(campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b)}else shift();return} // spot pose blocked right now; cheap recheck next round
   ctx.deep=1;
   const rt=campDubinsTry(ctx,DROP_STARTS());
   if(rt){DROP_WAIT.shift();routeInCar(b,rt);refreshLot();return}
@@ -3598,7 +3601,10 @@ function dropWaitTick(dt){
   const ok=!dropPoseHit(c.cx,c.cy,c.endA,c.bl,c.bw,obsNow,-.5)&&dropPathClear(r.pts,c.bl,c.bw,obsNow,.5,ri>=0?ri:undefined,c.endA);
   DROP_WAIT.shift();
   if(ok){routeInCar(b,r);refreshLot()}
+  else if(campaignReserved(b))dropPopIn(b);
+  else DROP_WAIT.push({b,st:null})
   return}
+ if(r===null&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
  if(r===null)w.st=null; // exhausted on that board; fresh retry next round
  shift()}
 function dropTick(dt){
@@ -4588,6 +4594,17 @@ function sendableExists(tappable){
   if(b.st==='belt'){if(beltCol(occ,lv.cols,lv.rows)>=0&&bayFree(b))return true;continue}
   if((pathCheck(b,occ,lv.cols,lv.rows).ok||(b.turn&&pathCheck(b,occ,lv.cols,lv.rows,(b.dir+2)%4).ok))&&bayFree(b))return true}
  return false}
+// Conservative impossibility check. Count hidden, locked, split and
+// garage colors too. Future waves may bring their own riders.
+function noRemainingColor(){
+ const colors=new Set();
+ for(const b of buses){
+  if(b.st==='wave')return false;
+  if(b.st==='gone'||b.st==='leave')continue;
+  colors.add(b.color);if(b.sc!==undefined)colors.add(b.sc)}
+ for(const q of ring)if(q&&colors.has(q.c))return false;
+ for(const F of feeders)for(const q of F.q)if(colors.has(q.c))return false;
+ return true}
 function checkEnd(dt){if(END.on){endlessCheck(dt);return}
  // Faster end detection (J, Dec 22): a leaving car cannot change the
  // outcome once its bay is freed, so it only counts as busy while it still
@@ -4602,6 +4619,7 @@ function checkEnd(dt){if(END.on){endlessCheck(dt);return}
  const need=needColors();if(ringN<ring.length&&need.size&&feeders.some(F=>F.q.some(q=>q.wk===undefined&&need.has(q.c)))){stuckT=0;warnT=-1;return} // riders a parked car wants are still filing in: not stuck
  if(buses.some(b=>b.st==='wave'&&dep>=b.wt&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1&&!gars.some(g=>g.lane.some(([a,c])=>a===x&&c===y))))){stuckT=0;warnT=-1;return}
  const sendable=sendableExists();
+ if(sendable&&noRemainingColor()){stuckT+=dt;if(stuckT>.35)lose();return}
  if(sendable){stuckT=0;warnT=-1;return}
  if(ferry&&!ferry.dock){const v=slots[7].bus>=0?buses[slots[7].bus]:null;
   if(v&&v.st==='park'&&wantsMore(v)){stuckT=0;warnT=-1;return}
@@ -6793,7 +6811,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 2a0fe7</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 7fea18</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7513,7 +7531,7 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
    L_.appendChild(row)})}
  catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted'))el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>'}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='2a0fe7';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='7fea18';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7650,7 +7668,7 @@ function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
 
 // Disable a campaign level until repaired. The merged won record is
 // the durable receipt, independent of device, pid or Tin's local flags.
-const SKIP_LEVELS={238:true};
+const SKIP_LEVELS={238:false};
 tinSkipApply(); // synchronous boot, after initialization
 function tinSkipDue(){const n=frontierLevel();return !!SKIP_LEVELS[n]&&!(save.won||{})[n]}
 function tinSkipApply(){if(!tinSkipDue())return false;
@@ -7680,7 +7698,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 2a0fe7';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 7fea18';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

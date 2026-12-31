@@ -478,7 +478,7 @@ function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
 
 // Disable a campaign level until repaired. The merged won record is
 // the durable receipt, independent of device, pid or Tin's local flags.
-const SKIP_LEVELS={238:true};
+const SKIP_LEVELS={238:false};
 tinSkipApply(); // synchronous boot, after initialization
 function tinSkipDue(){const n=frontierLevel();return !!SKIP_LEVELS[n]&&!(save.won||{})[n]}
 function tinSkipApply(){if(!tinSkipDue())return false;

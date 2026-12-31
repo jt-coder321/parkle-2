@@ -681,10 +681,13 @@ function endLateReady(b){
  return true}
 function routeInCar(b,rt){b.dropWait=0;b.drvRt=rt;b.drvDur=clamp(rt.tot/205,1.15,3.4);b.drv=1;b.hd=Math.PI;
  const p0=arrivalPose(b);b.px=p0.x;b.py=p0.y;DROP_STATS.routed++}
-function dropPopIn(b){ // motion-off placement only: no drive-in exists to wait for
+function dropPopIn(b){ // settle directly in the reserved cell
  b.dropWait=0;b.drvRt=null;b.drv=0;b.pop=0;b.hd=hAng(b);DROP_STATS.fallback++;
  const[cx,cy]=busCenter(b);b.px=cx;b.py=cy;
  fx.push({k:'ring',x:cx,y:cy,t:0,life:.45,c:'#7db4ff'});refreshLot()}
+// Logical cells are reserved before unloading. At compact scales even
+// adjacent reservations can overlap in the routing geometry forever.
+function campaignReserved(b){return !END.on&&b.wt&&b.st==='lot'&&cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===b.id)}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
  if(b.endLate){b.endLate=0;
@@ -692,7 +695,7 @@ function dropReleaseCar(d){
  if(d.preRouted){b.dropWait=0;b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
  const rt=motionStill()?null:campArrivalRoute(b);
  if(rt)routeInCar(b,rt);
- else if(motionStill())dropPopIn(b);
+ else if(motionStill()||(campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ // no route yet: hold off-board and drive in when one opens
   b.dropWait=1;b.drv=1;DROP_STATS.held++;
   if(!DROP_WAIT.some(w=>w.b===b))DROP_WAIT.push({b,st:null})}
@@ -710,7 +713,7 @@ function dropWaitTick(dt){
  if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; // board changed under the search
  if(!w.st){
   const ctx=campRouteCtx(b);
-  if(!ctx){shift();return} // spot pose blocked right now; cheap recheck next round
+  if(!ctx){if(campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b)}else shift();return} // spot pose blocked right now; cheap recheck next round
   ctx.deep=1;
   const rt=campDubinsTry(ctx,DROP_STARTS());
   if(rt){DROP_WAIT.shift();routeInCar(b,rt);refreshLot();return}
@@ -721,7 +724,10 @@ function dropWaitTick(dt){
   const ok=!dropPoseHit(c.cx,c.cy,c.endA,c.bl,c.bw,obsNow,-.5)&&dropPathClear(r.pts,c.bl,c.bw,obsNow,.5,ri>=0?ri:undefined,c.endA);
   DROP_WAIT.shift();
   if(ok){routeInCar(b,r);refreshLot()}
+  else if(campaignReserved(b))dropPopIn(b);
+  else DROP_WAIT.push({b,st:null})
   return}
+ if(r===null&&campaignReserved(b)){DROP_WAIT.shift();dropPopIn(b);return}
  if(r===null)w.st=null; // exhausted on that board; fresh retry next round
  shift()}
 function dropTick(dt){
