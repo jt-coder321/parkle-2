@@ -424,26 +424,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bdgi{display:inline-flex;flex:none}.bdgi svg{display:block}
 .ldbdg{width:20px;height:20px}.ldbdg svg{width:20px;height:20px}
 .rbCard{margin-bottom:10px}.rbCard .bicon{width:100%}.rbCard button{min-width:130px}
-.rbCard .bicon{max-width:200px}.rbCard .bnrname{left:20px;right:20px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.rbCard .bicon{max-width:200px}.rbCard .bnrname{left:10px;right:10px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 .rbCard .rankBorder{top:9px;bottom:9px}
 .rankBorder{display:block;position:absolute;inset:0;pointer-events:none;z-index:2}
-.pmname:has(.rankBorder){position:relative;box-sizing:border-box;padding:7px 18px;height:34px;text-align:center}
+.pmname:has(.rankBorder){position:relative;box-sizing:border-box;padding:7px 10px;height:34px;text-align:center}
 .shop .chips:has([data-a="fcat:borders"]) button{min-width:0;padding-inline:3px}
 @media(max-width:360px){.shop .chips:has([data-a="fcat:borders"]){display:grid;grid-template-columns:1fr 1fr}}
 .rankBorder svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .rankBorder path{stroke-linejoin:round;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
 .rbNight .bnrpv,.pmname.rbNight{background:linear-gradient(165deg,#244b98,#081744 48%,#171557 70%,#4233bc);border-radius:11px}
 .rbNight .bnrname,.pmname.rbNight{color:#fff!important;font-weight:800;text-shadow:0 1px 2px #050f43,0 0 6px #55aaff}
-.rankBorder .rbRim{stroke:#11236a;stroke-width:2.4}
 .rankBorder .rail{stroke:var(--edge);stroke-width:2.4}
 .rankBorder .arc,.rankBorder .core{stroke:var(--spark);stroke-width:2.6;stroke-dasharray:16 34;animation:rankCharge var(--lap) linear infinite}
 .rankBorder .core{stroke:white;stroke-width:1.2;stroke-dasharray:8 42;animation-delay:calc(var(--lap)*-.08)}
-.rankBorder .rbBolt{fill:#ffbf14;stroke:#25135d;stroke-width:1.6;paint-order:stroke}
-.rankBorder .rbGlint{fill:#fffca1}
 .rankBorder .arc{filter:drop-shadow(0 0 1.6px var(--spark))}
-.rankBorder .rbFork{stroke:var(--spark);stroke-width:1;animation:rbPulse var(--lap) ease-in-out infinite}
-.rankBorder .rbFlash{fill:white;animation:rbPulse var(--lap) -.22s ease-in-out infinite}
-@keyframes rbPulse{0%,37%,62%,100%{opacity:.1}45%,53%{opacity:1}49%{opacity:.45}}
 @keyframes rankCharge{to{stroke-dashoffset:-100}}
 @media(prefers-reduced-motion:reduce){.rankBorder path{animation:none!important}}
 .csample{font:700 17px var(--display);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
