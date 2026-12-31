@@ -542,9 +542,9 @@ function clearNew(buses,lvl){buses.forEach(b=>{delete b.lt;delete b.tan;delete b
 
 function planRun(P,F,buses,gars,bars,split,r){const it=planRunG(P,F,buses,gars,bars,split,r);let x;do x=it.next();while(!x.done);return x.value}
 // Past 500 the line comes in blocks of 8-16 riders, and a must-ride-together group that big often fits no car of its color,
-// so it never boards and the loop jams (levels 517/520/537/540...). Released 100 levels at a time: 501-600 first.
+// so it never boards and the loop jams (levels 517/520/537/540...). Released 100 levels at a time: 501-600 (Dec 31), then 601-700.
 // The board and cars are unchanged; only the rider line differs (no groups, so luggage riders may land elsewhere).
-const GRP_OFF_FROM=501,GRP_OFF_TO=600;
+const GRP_OFF_FROM=501,GRP_OFF_TO=700;
 function planSeq(P,buses,gars,bars,split,r){
  const D=drain(P,buses,gars,bars,split,false),queue=[],fc=[0,0];
  while(D.gone.length<buses.length){
