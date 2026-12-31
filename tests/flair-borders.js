@@ -1,0 +1,48 @@
+const {createCanvas}=require('@napi-rs/canvas');const fs=require('fs');
+const noop=()=>{};const handlers={},els={},created=[];
+function qsa(root,cls,out){for(const c of root.children){if(typeof c.className==='string'&&c.className.split(' ').includes(cls))out.push(c);qsa(c,cls,out)}return out}
+function el(id){const o={id,insertAdjacentHTML(pos,html){this.innerHTML=html},style:{},children:[],value:'',offsetLeft:40,offsetWidth:90,setAttribute:noop,classList:{add:noop,remove:noop,toggle:noop},addEventListener:(t,f)=>{handlers[id+':'+t]=f},appendChild(k){o.children.push(k);return k},append(...ks){o.children.push(...ks)},insertBefore(k,ref){const ix=ref?o.children.indexOf(ref):-1;if(ix<0)o.children.push(k);else o.children.splice(ix,0,k);return k},querySelector:sel=>qsa(o,sel.slice(1),[])[0]||{focus:noop,appendChild:noop,style:{},classList:{add:noop,remove:noop,toggle:noop},setAttribute:noop},querySelectorAll:sel=>qsa(o,sel.slice(1),[]),hidden:true,textContent:'',innerHTML:'',dataset:{}};
+ Object.defineProperty(o,'firstChild',{get:()=>o.children[0]||null});
+ Object.defineProperty(o,'onclick',{set(f){handlers[id+':click']=f}});return o}
+let cvs=createCanvas(10,10);const cvEl=el('cv');
+Object.defineProperty(cvEl,'width',{get:()=>cvs.width,set:v=>{cvs.width=v}});Object.defineProperty(cvEl,'height',{get:()=>cvs.height,set:v=>{cvs.height=v}});
+cvEl.getContext=()=>cvs.getContext('2d');els.cv=cvEl;
+global.document={body:{appendChild:noop},getElementById:id=>els[id]||(els[id]=el(id)),createElement:t=>{if(t==='canvas'){const c=createCanvas(10,10);c.appendChild=()=>{};return c}const e=el('c'+created.length);created.push(e);return e},addEventListener:noop,hidden:false,querySelector:()=>null,querySelectorAll:()=>[]};
+global.window=global;global.matchMedia=()=>({matches:false});global.localStorage={getItem:()=>null,setItem:noop};
+global.innerWidth=412;global.innerHeight=915;global.devicePixelRatio=2;global.addEventListener=(t,f)=>{};
+let raf=null,T=0;global.requestAnimationFrame=f=>{raf=f};global.performance={now:()=>T};
+global.navigator={};const timers=[];global.setTimeout=(f,ms)=>{timers.push([T+ms,f])};global.clearTimeout=noop;
+global.PARKLE2_SB={url:'https://x.supabase.co',key:'k'};
+const assert=require('node:assert/strict'),writes=[];
+const list=[{id:'u-2',name:'Ana',level:30,name_border:'stormline',banner:'stripe'},
+ {id:'u-3',name:'Max',level:20,name_border:'<invalid>'}];
+global.fetch=async(url,opts)=>{
+ let data=[];
+ if(url.includes('signup'))data={access_token:'t',expires_in:3600,user:{id:'u-1'}};
+ if(url.includes('set_border'))writes.push(JSON.parse(opts.body).p_border);
+ if(url.includes('select=id'))data=list;
+ if(url.includes('parkle2_submit'))data=40;
+ return {ok:true,json:async()=>data}};
+eval(fs.readFileSync('game.js','utf8'));
+const G=window.__p2,sv=G.save,act=G.shopAct;
+(async()=>{
+ sv.lbName='Jonathan';sv.coins=799;sv.flair={badges:[],colors:[],banners:['stripe'],bannerEq:'stripe'};
+ G.sbTest().flairInit();
+ G.openShop('title','flair');act('fcat:borders');
+ assert.match(G.mcard,/Stormline/);assert.match(G.mcard,/border:stormline" disabled/);
+ act('border:stormline');act('bequip:stormline');assert.equal(sv.coins,799);assert.equal(sv.flair.borderEq,null);
+ sv.coins=900;act('border:bogus');act('border:stormline');act('border:stormline');
+ assert.equal(sv.coins,100);assert.deepEqual(sv.flair.borders,['stormline']);assert.equal(sv.flair.borderEq,'stormline');
+ assert.equal(sv.flair.bannerEq,'stripe');act('tab:mine');assert.match(G.mcard,/Stormline/);
+ act('bequip:stormline');assert.equal(sv.flair.borderEq,null);act('bequip:stormline');
+ assert.equal(sv.coins,100);assert.equal(sv.flair.borderEq,'stormline');
+ const merged=G.mergeSave({max:30,flair:{borders:[]}},JSON.parse(JSON.stringify(sv)));
+ assert(merged.flair.borders.includes('stormline'));
+ G.leaderMenu('title');for(let i=0;i<12;i++)await new Promise(r=>setImmediate(r));
+ assert.equal(writes.at(-1),'stormline');
+ const names=els.ldList.querySelectorAll('.pmname');
+ assert.match(names.find(n=>n.textContent==='Ana').innerHTML,/rankBorder/);
+ assert(!names.find(n=>n.textContent==='Max').innerHTML.includes('rankBorder'));
+ console.log('PASS border price, ownership, toggle, merge, sync, remote and invalid keys');
+ process.exit(0)
+})().catch(e=>{console.error(e);process.exit(1)});

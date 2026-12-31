@@ -430,6 +430,22 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bdcard button.eqd{background:#1f7a33;color:#fff;box-shadow:0 3px 0 #14532a}
 .bdgi{display:inline-flex;flex:none}.bdgi svg{display:block}
 .ldbdg{width:20px;height:20px}.ldbdg svg{width:20px;height:20px}
+.rbCard{margin-bottom:10px}.rbCard .bicon{width:100%}.rbCard button{min-width:130px}
+.rbCard .bicon{max-width:200px}.rbCard .bnrname{left:20px;right:20px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.rbCard .rankBorder{top:9px;bottom:9px}
+.rankBorder{display:block;position:absolute;inset:0;pointer-events:none;z-index:2}
+.pmname:has(.rankBorder){position:relative;box-sizing:border-box;padding:7px 18px;height:34px;text-align:center}
+.shop .chips:has([data-a="fcat:borders"]) button{min-width:0;padding-inline:3px}
+@media(max-width:360px){.shop .chips:has([data-a="fcat:borders"]){display:grid;grid-template-columns:1fr 1fr}}
+.rankBorder svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.rankBorder path{stroke-linejoin:round;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
+.rankBorder .rail{stroke:var(--edge);stroke-width:3.5}
+.rankBorder .arc,.rankBorder .core{stroke:var(--spark);stroke-width:3;stroke-dasharray:19 31;animation:rankCharge var(--lap) linear infinite}
+.rankBorder .core{stroke:white;stroke-width:1.4;stroke-dasharray:10 40;animation-delay:calc(var(--lap)*-.09)}
+.rankBorder .rbBolt{fill:#ffdd47;stroke:#34268d;stroke-width:1.2}
+.rankBorder .arc{filter:drop-shadow(0 0 1.2px var(--spark))}
+@keyframes rankCharge{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.rankBorder .arc,.rankBorder .core{animation:none}}
 .csample{font:700 17px var(--display);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .bdcard.locked .bicon .csample{opacity:.5}
 .bngrid{grid-template-columns:repeat(2,1fr)}
@@ -1205,7 +1221,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 
 
-const __P2_BUILD='cc59b6';window.__p2build=__P2_BUILD;
+const __P2_BUILD='c041ef';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1365,7 +1381,8 @@ function flairInit(){
  if(ceq&&ceq!=='prism'&&!clSet.has(ceq))ceq=null;
  let beq=typeof f.bannerEq==='string'&&f.bannerEq.length<=24?f.bannerEq:null;
  if(beq&&beq!=='aurora'&&!bnSet.has(beq))beq=null;
- save.flair={badges:bd,badgeEq:eq,colors:cl,colorEq:ceq,banners:bn,bannerEq:beq};return save.flair}
+ const borders=cleanList(f.borders),borderEq=borders.includes(f.borderEq)?f.borderEq:null;
+ save.flair={borders,borderEq,badges:bd,badgeEq:eq,colors:cl,colorEq:ceq,banners:bn,bannerEq:beq};return save.flair}
 flairInit();
 (function sanitizeSave(){
  const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
@@ -6710,6 +6727,22 @@ function colorNameStyle(k,dark){const c=colorOf(k);if(!c)return'';
   return 'background:'+g+';-webkit-background-clip:text;background-clip:text;color:transparent;filter:'+(dark?NC_PRISM_OUTLINE_DARK:NC_PRISM_SHADOW_LIGHT)}
  if(dark)return 'color:'+c.darkHex+';-webkit-text-stroke:3px '+NC_OUTLINE+';paint-order:stroke fill;text-shadow:'+NC_SHADOW_DARK;
  return 'color:'+c.hex+';text-shadow:'+NC_SHADOW_LIGHT}
+// Add a stable key, price, palette, period and closed 160x36 SVG path per style.
+// Keep keys in sync with the leaderboard migration.
+const RANK_BORDERS=[
+ {key:'stormline',name:'Stormline',price:800,edge:'#4345df',spark:'#00e4ff',period:2.4,
+ emblem:'M14 9 7 19 11 19 9 27 17 15 13 15Z',
+ path:'M12 5 L25 5 31 2 29 6 43 4 52 5 62 3 67 6 82 4 96 5 104 2 102 6 118 4 130 5 141 3 148 5 Q156 6 155 14 L158 20 154 19 Q156 30 146 31 L135 31 129 34 131 30 117 32 108 31 98 33 93 30 78 32 64 31 56 34 58 30 42 32 30 31 19 33 12 31 Q4 30 5 22 L2 16 6 17 Q4 6 12 5Z'}];
+const borderOf=k=>RANK_BORDERS.find(b=>b.key===k);
+function borderKey(){const f=save.flair;return (f.borders||[]).includes(f.borderEq)&&borderOf(f.borderEq)?f.borderEq:null}
+function borderArt(k){
+ const b=borderOf(k);if(!b)return '';
+ return `<span class="rankBorder" aria-hidden="true" style="--edge:${b.edge};--spark:${b.spark};--lap:${b.period}s">
+ <svg aria-hidden="true" viewBox="0 0 160 36" preserveAspectRatio="none">${['rail','arc','core'].map(c=>`<path class="${c}" pathLength="100" d="${b.path}"/>`).join('')}${b.emblem?`<path class="rbBolt" d="${b.emblem}"/><path class="rbBolt" transform="translate(136 0)" d="${b.emblem}"/>`:''}</svg></span>`}
+function borderCard(b){
+ const k=b.key,eq=borderKey()===k,owned=(save.flair.borders||[]).includes(k);
+ const button=owned?`<button class="${eq?'eqd':'eq'}" data-a="bequip:${k}">${eq?'Using':'Use'}</button>`:priceBtn('border:'+k,b.price);
+ return `<div class="bdcard rbCard${eq?' on':''}"><div class="bicon">${bannerSample(flairBannerEqKey())}${borderArt(k)}</div><b class="bname">${b.name}</b>${button}</div>`}
 function colorSample(k){const nm=(save.lbName||'Your name').replace(/</g,'&lt;');return `<span class="csample" style="${colorNameStyle(k,false)}">${nm}</span>`}
 function colorCard(k){const c=colorOf(k);if(!c)return''; 
  const eq=flairColorEqKey()===k,own=flairColorOwns(k),locked=k==='prism'&&!own;
@@ -7052,8 +7085,9 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   for(const it of LOOKS[lookCat].items){const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k;
    body+=`<div class="lcard${on?' on':''}">${prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`}
   body+='</div>'}
- else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors'],['banners','Banners']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
-  if(flairCat==='colors'){const n=save.flair.colors.length;
+ else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors'],['banners','Banners'],['borders','Borders']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
+  if(flairCat==='borders')body+='<h3>Borders <small>Your name on Ranks</small></h3>'+RANK_BORDERS.map(borderCard).join('');
+  else if(flairCat==='colors'){const n=save.flair.colors.length;
    body+=`<h3>Colors <small>${n} of 13 · your name on Ranks</small></h3><div class="bdgrid">`+COLOR_KEYS.map(colorCard).join('')+colorCard('prism')+'</div>'}
   else if(flairCat==='banners'){const n=save.flair.banners.length;
    body+=`<h3>Banners <small>${n} of 20 · behind your name on Ranks</small></h3><div class="bdgrid bngrid">`+BANNER_KEYS.map(bannerCard).join('')+bannerCard('aurora')+'</div>'}
@@ -7061,6 +7095,8 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
    body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
  else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
+  const frames=RANK_BORDERS.filter(b=>(save.flair.borders||[]).includes(b.key));
+  if(frames.length)body+='<h3>Borders</h3>'+frames.map(borderCard).join('');
   const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 13${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   const fn=save.flair.banners;body+=`<h3>Banners <small>${fn.length} of 20${flairBannerComplete()?' · Prism Aurora unlocked':''}</small></h3>`+(fn.length||flairBannerComplete()?`<div class="bdgrid bngrid">`+fn.map(bannerCard).join('')+(flairBannerComplete()?bannerCard('aurora'):'')+'</div>':'<p class="fine">No banners yet. Find them in the Flair tab.</p>');
   for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
@@ -7078,6 +7114,8 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
   else if(flairOwns(k)&&badgeOk(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairBadgeSync()}catch(e){}shopMenu();return}
+ if(a.startsWith('bequip:')){const k=a.slice(7);if(!borderOf(k)||!(save.flair.borders||[]).includes(k))return;
+  save.flair.borderEq=borderKey()===k?null:k;persist();syncBorder();shopMenu();return}
  if(a.startsWith('ceq:')){const k=a.slice(4);if(flairColorEqKey()===k){save.flair.colorEq=null;toast('Color off',1200)}
   else if(flairColorOwns(k)&&colorOk(k)){save.flair.colorEq=k;toast(colorOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairColorSync()}catch(e){}shopMenu();return}
@@ -7090,16 +7128,18 @@ function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;con
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
  if(t==='look'){if(owns(x,y))return null;const it=lookOf(x,y);return{a,name:it.n,cost:it.p}}
  if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}
+ if(t==='border'){const b=borderOf(x);return b&&!(save.flair.borders||[]).includes(x)?{a,name:b.name+' border',cost:b.price}:null}
  if(t==='color'){if(flairColorOwns(x))return null;const c=colorOf(x);return c&&c.k!=='prism'?{a,name:c.n+' color',cost:COLOR_PRICE}:null}
  if(t==='banner'){if(flairBannerOwns(x))return null;const b=bannerOf(x);return b&&b.p?{a,name:b.n+' banner',cost:b.p}:null}return null}
 function doBuy(it){if(save.coins<it.cost){toast(`You need ${it.cost-save.coins} more coins`,1600);shopMenu();return}
  const a=it.a;let msg='';const balBefore=save.coins;save.coins-=it.cost;
- const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):a.startsWith('color:')?'flair:color:'+a.slice(6):a.startsWith('banner:')?'flair:banner:'+a.slice(7):'shop:'+a;
+ const spendKey=a==='deal'?'shop:deal':a==='starter'?'shop:starter':a.startsWith('one:')?'shop:one:'+a.slice(4):a.startsWith('pack:')?'shop:pack:'+a.slice(5):a.startsWith('look:')?'shop:look:'+a.slice(5):a.startsWith('badge:')?'flair:badge:'+a.slice(6):a.startsWith('color:')?'flair:color:'+a.slice(6):a.startsWith('border:')?'flair:border:'+a.slice(7):a.startsWith('banner:')?'flair:banner:'+a.slice(7):'shop:'+a;
  anaEco(0,'coin_spend',spendKey,it.cost);
  if(a==='deal'){const d=save.deal;d.sold=1;if(d.t==='pack')save.ch[d.k]=(save.ch[d.k]||0)+3;else{save.own[d.cat].push(d.k);equip(d.cat,d.k,1)}msg='Deal bought: '+it.name}
  else if(a==='starter'){save.starter=1;for(const k of['lift','spot','pull','mix'])save.ch[k]=(save.ch[k]||0)+1;msg='Starter bundle added to your boosters'}
  else{const[t,x,y]=a.split(':');if(t==='one'||t==='pack'){save.ch[x]=(save.ch[x]||0)+(t==='one'?1:3);msg=`+${t==='one'?1:3} ${boostName(x)}`}
   else if(t==='badge'){save.flair.badges.push(x);save.flair.badgeEq=x;leaderSoon();try{flairBadgeSync()}catch(e){}msg=badgeOf(x).n+' is yours, and it is on';if(flairComplete())msg+=' · Prism Star unlocked!'}
+  else if(t==='border'){(save.flair.borders??=[]).push(x);save.flair.borderEq=x;syncBorder();msg=borderOf(x).name+' equipped'}
   else if(t==='color'){save.flair.colors.push(x);save.flair.colorEq=x;leaderSoon();try{flairColorSync()}catch(e){}msg=colorOf(x).n+' is yours, and it is on';if(flairColorComplete())msg+=' · Prism unlocked!'}
   else if(t==='banner'){save.flair.banners.push(x);save.flair.bannerEq=x;leaderSoon();try{flairBannerSync()}catch(e){}msg=bannerOf(x).n+' is yours, and it is on';if(flairBannerComplete())msg+=' · Prism Aurora unlocked!'}
   else{save.own[x].push(y);equip(x,y,1);msg=lookOf(x,y).n+' is yours, and it is on'}}
@@ -7142,7 +7182,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build cc59b6</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build c041ef</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7742,7 +7782,15 @@ async function playerCloudFind(code){const c=String(code||'').toUpperCase().repl
  const rows=await sbRpc('parkle2_cloud_get',{p_code:c});const r=rows&&rows[0];if(!r)return{none:1};let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:{none:1}}
 async function playerCloudByDevice(){const d=await devHash();if(!d)return null;const rows=await sbRpc('parkle2_cloud_device',{p_device:d});const r=rows&&rows[0];if(!r)return null;let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:null}
 function adoptFound(f){const keepName=save.lbName;save=mergeSave(save,f.save);if(/^[0-9a-f]{32}$/.test(f.pid))save.pid=f.pid;if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;persist();try{submitLeader(true)}catch(e){}}
-async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+let borderSync=Promise.resolve();
+function syncBorder(){
+ if(!SB||!save.lbName)return;
+ borderSync=borderSync.then(async()=>{
+  const a=await sbAuth();if(!a||!a.token)return;
+  await fetch(SB.url+'/rest/v1/rpc/parkle2_set_border',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_border:borderKey()})})
+ }).catch(()=>{})}
+async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,name_border,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
  if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
@@ -7809,7 +7857,7 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
  if((!DB||!USR)&&!SB)return;ldBusy=true;
  try{const lvl=myLevel(),stk=Math.max(0,Math.floor(+save.stkBest||0)),wk=wkNow();
   if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
-   const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
+   const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);if(borderKey()&&!save.lbSent)syncBorder();save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
   else{const id=await USR.id();if(!id)return;
    if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
    const cur=await DB.doc('leaders/'+id).get();const old=cur&&cur.exists&&cur.data()?Math.floor(+cur.data().level||0):0;const sent=Math.max(lvl,old);
@@ -7850,19 +7898,23 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
  loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
 async function loadLeaders(){const list=$('ldList');if(!list)return;
  const wk=wkNow();
- const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
+ const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+borderArt(borderKey())+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';bannerPlates(list);return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>';bannerPlates(el)}},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
-  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0}})
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,border:x.name_border,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
+  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,border:borderOf(v.border)?v.border:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0}})
    .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
   if(!badgeHealDone){badgeHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.badge||'')!==((save.flair&&save.flair.badgeEq)||'')))flairBadgeSync()}catch(e){}}
   if(!colorHealDone){colorHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.color||'')!==((save.flair&&save.flair.colorEq)||'')))flairColorSync()}catch(e){}}
+  const mine=rows.find(r=>r.id===me);if(mine&&mine.border!==borderKey())syncBorder();
   if(!bannerHealDone){bannerHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.banner||'')!==((save.flair&&save.flair.bannerEq)||'')))flairBannerSync()}catch(e){}}
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML=ownRow+'<div class="pmrow muted">Nobody is on the board yet. Save your name to be first!</div>';bannerPlates(L_);return}
   L_.innerHTML=ldMode==='week'?'<div class="pmrow ldhead"><span class="pmrank"></span><span class="pmname">Player</span><span class="pmlv">This week</span></div>':'';
-  rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.name;if(r.color)n.style.cssText=colorNameStyle(r.color,false);if(r.banner)n.dataset.banner=r.banner;const l=document.createElement('span');l.className='pmlv';
+  rows.forEach((r,i)=>{const row=document.createElement('div');row.className='pmrow'+(r.id===me?' you':'');const a=document.createElement('span');a.className='pmrank'+(i<3?' r'+(i+1):'');a.textContent=i+1;const n=document.createElement('span');n.className='pmname';n.textContent=r.name;if(r.color)n.style.cssText=colorNameStyle(r.color,false);if(r.banner)n.dataset.banner=r.banner;
+   const frame=r.id===me?borderKey():r.border;
+   if(frame)n.insertAdjacentHTML('beforeend',borderArt(frame));
+   const l=document.createElement('span');l.className='pmlv';
    const bg=r.badge?document.createElement('span'):null;if(bg){bg.className='bdgi ldbdg';bg.setAttribute('aria-hidden','true');bg.innerHTML=BADGE_SVG[r.badge]}
    if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';if(bg)row.append(a,n,bg,l);else row.append(a,n,l)}
    else{l.textContent=String(r.level);const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);if(bg)row.append(a,n,bg,l,st);else row.append(a,n,l,st)}
@@ -7887,7 +7939,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='cc59b6';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='c041ef';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -8104,7 +8156,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · cc59b6';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · c041ef';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

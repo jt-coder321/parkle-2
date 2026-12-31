@@ -127,7 +127,8 @@ function flairInit(){
  if(ceq&&ceq!=='prism'&&!clSet.has(ceq))ceq=null;
  let beq=typeof f.bannerEq==='string'&&f.bannerEq.length<=24?f.bannerEq:null;
  if(beq&&beq!=='aurora'&&!bnSet.has(beq))beq=null;
- save.flair={badges:bd,badgeEq:eq,colors:cl,colorEq:ceq,banners:bn,bannerEq:beq};return save.flair}
+ const borders=cleanList(f.borders),borderEq=borders.includes(f.borderEq)?f.borderEq:null;
+ save.flair={borders,borderEq,badges:bd,badgeEq:eq,colors:cl,colorEq:ceq,banners:bn,bannerEq:beq};return save.flair}
 flairInit();
 (function sanitizeSave(){
  const int=(v,lo,hi,d)=>{v=Math.floor(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
