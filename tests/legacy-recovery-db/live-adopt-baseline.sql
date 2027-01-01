@@ -1,0 +1,78 @@
+CREATE OR REPLACE FUNCTION public.parkle2_v4_adopt_legacy(p_pid text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare r public.parkle2_saves%rowtype; c text; v text;
+begin
+ if auth.uid() is null or p_pid is null or p_pid !~ '^[0-9a-f]{32}$' then return false; end if;
+ if not public.parkle2_v4_rate() then return false; end if;
+ perform public.parkle2_v4_lock();
+ if public.parkle2_v4_bound(p_pid) then return true; end if;
+ if exists(select 1 from public.parkle2_bindings where pid=p_pid) then return false; end if;
+ if exists(select 1 from public.parkle2_v4_legacy_owner o where o.pid=p_pid and o.uid=auth.uid()) then
+  if exists(select 1 from public.parkle2_claims where pid=p_pid and consumed_at is null and expires_at>now()
+    and approved_uid is distinct from auth.uid()) then return false; end if;
+  v:='v4:legacy-session';
+ else
+  if not coalesce((select enabled from public.parkle2_v4_first_open_cfg where id=1),false) then return false; end if;
+  if not exists(select 1 from parkle2_backup_20270101.parkle2_saves b where b.pid=p_pid) then return false; end if;
+  if exists(select 1 from public.parkle2_claims where pid=p_pid and consumed_at is null and expires_at>now()) then return false; end if;
+  if exists(select 1 from public.parkle2_bindings where uid=auth.uid() and via='v4:first-open') then return false; end if;
+  v:='v4:first-open';
+ end if;
+ select * into r from public.parkle2_saves where pid=p_pid for update;
+ if found and r.state<>'ESTABLISHED' then
+  insert into public.parkle2_v4_claim_archive(pid,claim_id,raw_save,max_level) values(p_pid,gen_random_uuid(),r.save,r.max_level);
+  insert into public.parkle2_v4_retired values(encode(digest(r.code,'sha256'),'hex')) on conflict do nothing;
+  c:=public.parkle2_v4_new_code();
+  update public.parkle2_saves set code=c,state='ESTABLISHED',prev_code=null,prev_code_expires_at=null,
+   device=null,device_trusted=false,provisional=false,claim_hold=false where pid=p_pid;
+ end if;
+ insert into public.parkle2_bindings(pid,uid,via) values(p_pid,auth.uid(),v);
+ insert into public.parkle2_establish_log(pid,uid,via) values(p_pid,auth.uid(),v);
+ perform public.parkle2_v4_rekey(p_pid);
+ return true;
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.parkle2_v4_adopt_by_save(p_pid text, p_save text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare m public.parkle2_v4_save_match%rowtype; r public.parkle2_saves%rowtype; j jsonb; c text; cloud jsonb;
+begin
+ if auth.uid() is null or p_pid is null or p_pid !~ '^[0-9a-f]{32}$' or p_save is null or char_length(p_save)>400000 then return false; end if;
+ if not public.parkle2_v4_rate() then return false; end if;
+ perform public.parkle2_v4_lock();
+ if public.parkle2_v4_bound(p_pid) then return true; end if;
+ select * into m from public.parkle2_v4_save_match where pid=p_pid for update;
+ if not found or m.matched_uid is not null or m.tries>=5 then return false; end if;
+ update public.parkle2_v4_save_match set tries=tries+1 where pid=p_pid;
+ if exists(select 1 from public.parkle2_bindings where pid=p_pid) then return false; end if;
+ if exists(select 1 from public.parkle2_claims where pid=p_pid and consumed_at is null and expires_at>now()) then return false; end if;
+ begin j:=p_save::jsonb; exception when others then return false; end;
+ if jsonb_typeof(j)<>'object' or j->>'pid' is distinct from p_pid then return false; end if;
+ select b.save::jsonb||jsonb_build_object('pid',b.pid) into cloud from parkle2_backup_20270101.parkle2_saves b
+  where b.pid=p_pid and pg_input_is_valid(b.save,'jsonb');
+ if cloud is null or public.parkle2_v4_save_fp(j)<>public.parkle2_v4_save_fp(cloud) then
+  insert into public.parkle2_v4_save_match_log(pid,uid,matched) values(p_pid,auth.uid(),false); return false; end if;
+ select * into r from public.parkle2_saves where pid=p_pid for update;
+ if not found then return false; end if;
+ if r.state<>'ESTABLISHED' then
+  insert into public.parkle2_v4_claim_archive(pid,claim_id,raw_save,max_level) values(p_pid,gen_random_uuid(),r.save,r.max_level);
+  insert into public.parkle2_v4_retired values(encode(digest(r.code,'sha256'),'hex')) on conflict do nothing;
+  c:=public.parkle2_v4_new_code();
+  update public.parkle2_saves set code=c,state='ESTABLISHED',prev_code=null,prev_code_expires_at=null,
+   device=null,device_trusted=false,provisional=false,claim_hold=false where pid=p_pid;
+ end if;
+ insert into public.parkle2_bindings(pid,uid,via) values(p_pid,auth.uid(),'v4:save-match');
+ insert into public.parkle2_establish_log(pid,uid,via) values(p_pid,auth.uid(),'v4:save-match');
+ update public.parkle2_v4_save_match set matched_uid=auth.uid(),matched_at=now() where pid=p_pid;
+ insert into public.parkle2_v4_save_match_log(pid,uid,matched) values(p_pid,auth.uid(),true);
+ perform public.parkle2_v4_rekey(p_pid);
+ return true;
+end $function$
+;
