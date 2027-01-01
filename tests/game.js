@@ -2472,9 +2472,13 @@ function retargetInbound(b){
   for(let j=0;j<h&&ok;j++)for(let i=0;i<w&&ok;i++){const k=(y+j)*cols+x+i;if(!M[k]||occ[k]!==-1||lane.has(k)||taken.has(k))ok=false}
   if(ok)c.push([x,y,Math.abs(x-x0)+Math.abs(y-y0)])}
  c.sort((a,b2)=>a[2]-b2[2]);
- for(const[x,y]of c.slice(0,24)){b.x=x;b.y=y;b.jit=undefined;settleJit(b);
-  const rt=laneArrivalRoute(b)||(()=>{const ctx=campRouteCtx(b);return ctx?campDubinsTry(ctx,DROP_STARTS()):null})();
-  if(rt){DROP_STATS.moved=(DROP_STATS.moved||0)+1;return rt}}
+ // keep it a puzzle (his rule: moves stay consequential): first try nearby spots where the car arrives
+ // boxed in like its own spot was (a checked drive-in route, but its way out is blocked), then any spot
+ const near=c.slice(0,24),dub=()=>{const ctx=campRouteCtx(b);return ctx?campDubinsTry(ctx,DROP_STARTS()):null};
+ for(const pass of [0,1])for(const[x,y]of near){b.x=x;b.y=y;b.jit=undefined;settleJit(b);
+  const free=canGo(b,occ,cols,rows)>=0;if(pass===0&&free)continue;
+  const rt=pass===0?dub():(laneArrivalRoute(b)||dub());
+  if(rt){DROP_STATS.moved=(DROP_STATS.moved||0)+1;if(pass===0)DROP_STATS.movedBoxed=(DROP_STATS.movedBoxed||0)+1;return rt}}
  b.x=x0;b.y=y0;b.jit=undefined;settleJit(b);return null}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
@@ -6261,7 +6265,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build a3df02</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0eaf46</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7484,7 +7488,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='a3df02';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='0eaf46';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7701,7 +7705,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · a3df02';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 0eaf46';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

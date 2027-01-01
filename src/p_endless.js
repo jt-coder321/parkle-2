@@ -720,9 +720,13 @@ function retargetInbound(b){
   for(let j=0;j<h&&ok;j++)for(let i=0;i<w&&ok;i++){const k=(y+j)*cols+x+i;if(!M[k]||occ[k]!==-1||lane.has(k)||taken.has(k))ok=false}
   if(ok)c.push([x,y,Math.abs(x-x0)+Math.abs(y-y0)])}
  c.sort((a,b2)=>a[2]-b2[2]);
- for(const[x,y]of c.slice(0,24)){b.x=x;b.y=y;b.jit=undefined;settleJit(b);
-  const rt=laneArrivalRoute(b)||(()=>{const ctx=campRouteCtx(b);return ctx?campDubinsTry(ctx,DROP_STARTS()):null})();
-  if(rt){DROP_STATS.moved=(DROP_STATS.moved||0)+1;return rt}}
+ // keep it a puzzle (his rule: moves stay consequential): first try nearby spots where the car arrives
+ // boxed in like its own spot was (a checked drive-in route, but its way out is blocked), then any spot
+ const near=c.slice(0,24),dub=()=>{const ctx=campRouteCtx(b);return ctx?campDubinsTry(ctx,DROP_STARTS()):null};
+ for(const pass of [0,1])for(const[x,y]of near){b.x=x;b.y=y;b.jit=undefined;settleJit(b);
+  const free=canGo(b,occ,cols,rows)>=0;if(pass===0&&free)continue;
+  const rt=pass===0?dub():(laneArrivalRoute(b)||dub());
+  if(rt){DROP_STATS.moved=(DROP_STATS.moved||0)+1;if(pass===0)DROP_STATS.movedBoxed=(DROP_STATS.movedBoxed||0)+1;return rt}}
  b.x=x0;b.y=y0;b.jit=undefined;settleJit(b);return null}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
