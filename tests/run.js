@@ -19,6 +19,7 @@ const SUITES = [
   {id: 'savecompat', name: 'Save compatibility', cmd: [node, ['tests/savecompat.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'save-fuzz', name: 'Save fuzz/properties', cmd: [node, ['tests/save-fuzz.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'analytics', name: 'Difficulty analytics', cmd: [node, ['tests/analytics.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'ana-ingest', name: 'Analytics ingestion (authenticated RPC, stable batch)', cmd: [node, ['tests/ana-ingest.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'arc-director', name: 'Arc Director/open loop', cmd: [node, ['tests/arc-director.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'district-momentum', name: 'District Route/Momentum', cmd: [node, ['tests/district-momentum.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'named-objectives', name: 'Named Objectives (assignment/tracking/solver)', cmd: [node, ['tests/named-objectives.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
