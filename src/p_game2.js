@@ -328,14 +328,19 @@ function updateCrowd(dt){
    for(let guard=0;guard<64&&wantsMore(b);guard++){const due=b.gNext<=time;
     if(!win){win=[];const yb=L.ocy+L.ory*.3,yt=L.ocy-L.ory*.3;for(let r=0;r<NR;r++)if(rush||RP[r][1]>yb||(lv.feats.gates&&RP[r][1]<yt))win.push(r)}
     
-    let bi=-1,bs=1e18,nAt=0,bg=0;const yb2=L.ocy+L.ory*.3,yt2=L.ocy-L.ory*.3;
+    let bi=-1,bs=1e18,nAt=0;const yb2=L.ocy+L.ory*.3,yt2=L.ocy-L.ory*.3;
     for(let k=0;k<ring.length;k++){const q=ring[k];if(!q||!canBoard(q,b)||fillClaimed(q,b,parkedNow))continue;const qy=q.dy??RP[Math.floor(k/NLR)][1];
      const cs=q.ent?arcProject(...cellXY(RP,Math.floor(k/NLR),k%NLR))[0]:q.ds;
      const gd=cs!==undefined?wrapArc(cs-L.sG):0,atGate=cs!==undefined?gd>-ROWT*1.6&&gd<ROWT*3.4:qy>yb2;
      const pulled=q.pull===b.id&&!q.ent;
-     if(!(rush||pulled||atGate||(lv.feats.gates&&qy<yt2)))continue;nAt++;const key=pulled?q.seq-2e15:gd>ROWT*1.6?q.seq-1e15:q.seq;if(key<bs){bs=key;bi=k;bg=gd}}
+     if(!(rush||pulled||atGate||(lv.feats.gates&&qy<yt2)))continue;nAt++;
+     // During cooldown, only riders near the end of this pass are eligible
+     // to bypass it. Filter BEFORE ranking: a lower-sequence rider in the
+     // soft-priority band must not hide an urgent rider about to leave.
+     // Keep nAt and the due-tick/Pull/fill-order priorities unchanged.
+     if(!due&&!cs0(gd))continue;
+     const key=pulled?q.seq-2e15:gd>ROWT*1.6?q.seq-1e15:q.seq;if(key<bs){bs=key;bi=k}}
     if(bi<0){if(due)b.gNext=time+.05/BOARD_K;break}
-    if(!due&&!(cs0(bg)))break;
     const q=ring[bi],[x,y]=cellXY(RP,Math.floor(bi/NLR),bi%NLR);ring[bi]=null;ringN--;onBoard(q,b);if(END.on)endNoteBoard(q);release(q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0),b);b.gNext+=(rush?.03:.05)/BOARD_K/Math.max(1,nAt)}}}
  crowdGather(dt);
  const GRP=grouped(),LM=laneMax();

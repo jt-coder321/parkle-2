@@ -62,6 +62,7 @@ const SUITES = [
   {id: 'crowd-grouping', name: 'Crowd color grouping (visual only)', cmd: [node, ['tests/crowd-grouping.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'line-order', name: 'Riders keep their place (no passing, no walking backward, board at the opening)', cmd: [node, ['tests/line-order.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
   {id: 'first-pass', name: 'Riders board on their first pass by the opening', cmd: [node, ['tests/first-pass.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
+  {id: 'first-pass-small', name: 'Short phone first-pass boarding (L285 split-car regression)', cmd: [node, ['tests/first-pass.js']], cwd: root, env: {W:'412', H:'760', LV:'285', SECS:'20'}, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'movement-clearance', name: 'Actual clearance and bounded blocked-car movement', cmd: [node, ['tests/movement-clearance.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
   {id: 'arrows', name: 'Arrows show the path each vehicle really drives', cmd: [node, ['tests/arrows.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
   {id: 'people-exit', name: 'People exit bottom gate (no flying)', cmd: [node, ['tests/people-exit.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
