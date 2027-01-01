@@ -691,9 +691,21 @@ function campaignReserved(b){return !END.on&&b.wt&&b.st==='lot'&&cellsOf(b).ever
 // an inbound car's private reservation: blocks other wave cars from the same spot, never lot cars' exits
 function inboundCell(x,y,self){for(const o of buses)if(o!==self&&o.inc&&o.st==='lot'&&cellsOf(o).some(([a,c])=>a===x&&c===y))return true;return false}
 // an inbound car starts driving in only onto free cells, with no other car still driving across the board
-function inboundReady(b){if(!b.inc)return true;
- if(!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1))return false;
- for(const o of buses)if(o!==b&&o.st==='drive'&&o.rt&&o.d<o.rt.tot){const p=routeAt(o.rt,o.d);if(p.y>L.boardTop-12)return false}
+function inboundReady(b,rt){if(!b.inc)return true;
+ if(!inboundCellsFree(b))return false;
+ return driversClear(b,rt)}
+function inboundCellsFree(b){return cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1)}
+// Cars already driving across the board to the bays: without a route, any of them blocks the drive-in.
+// With the inbound car's route (Jan 1, late wave cars), only a driver whose remaining path comes within a
+// car's length of that route blocks it, so a wave car no longer waits seconds for unrelated departures.
+function driversClear(b,rt){let bl=0;
+ for(const o of buses){if(o===b||o.st!=='drive'||!o.rt||o.d>=o.rt.tot)continue;const p=routeAt(o.rt,o.d);if(p.y<=L.boardTop-12)continue;
+  if(!rt||!rt.tot)return false;
+  if(!bl)bl=vehDrawSize(b,...boardSize(b))[0];
+  const clr=(bl+vehDrawSize(o,...boardSize(o))[0])/2+10,A=[],B=[];
+  for(let d=o.d;d<=o.rt.tot;d+=8){const q=routeAt(o.rt,d);if(q.y<=L.boardTop-12)break;A.push(q)}
+  for(let d=0;d<=rt.tot;d+=8)B.push(routeAt(rt,d));B.push(routeAt(rt,rt.tot));
+  for(const q of A)for(const r of B)if(Math.abs(q.x-r.x)<clr&&Math.abs(q.y-r.y)<clr&&Math.hypot(q.x-r.x,q.y-r.y)<clr)return false}
  return true}
 function claimCells(b){if(!b.inc)return;b.inc=0;cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)}
 // boxed-in spot: back in along the car's own exit lane (the lane it will leave by), once that lane is clear
@@ -733,7 +745,8 @@ function dropReleaseCar(d){
  if(b.endLate){b.endLate=0;
   if(buses.includes(b)){cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot()}}
  if(d.preRouted){b.dropWait=0;b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
- const rt=motionStill()||!inboundReady(b)?null:campArrivalRoute(b)||laneArrivalRoute(b)||(inboundRule()&&retargetInbound(b));
+ let rt=motionStill()||!inboundCellsFree(b)?null:campArrivalRoute(b)||laneArrivalRoute(b)||(inboundRule()&&retargetInbound(b));
+ if(rt&&!driversClear(b,rt))rt=null;
  if(rt)routeInCar(b,rt);
  else if(motionStill()||(!b.inc&&campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ 
@@ -766,9 +779,11 @@ function dropWaitTick(dt){
  dropWaitBeat=DROP_BEAT;
  const w=DROP_WAIT[0],b=w.b,shift=()=>{DROP_WAIT.push(DROP_WAIT.shift())};
  if(motionStill()){DROP_WAIT.shift();dropPopIn(b);return} 
- if(b.inc){if(!inboundReady(b)){w.st=null;shift();return}
-  const lr=laneArrivalRoute(b);if(lr){DROP_WAIT.shift();routeInCar(b,lr);refreshLot();return}
-  const mv=retargetInbound(b);if(mv){DROP_WAIT.shift();routeInCar(b,mv);refreshLot();return}}
+ if(b.inc){if(!inboundCellsFree(b)){w.st=null;shift();return}
+  const lr=laneArrivalRoute(b);if(lr){if(driversClear(b,lr)){DROP_WAIT.shift();routeInCar(b,lr);refreshLot()}else shift();return}
+  if(!driversClear(b)){const cr=campArrivalRoute(b);if(cr&&driversClear(b,cr)){DROP_WAIT.shift();routeInCar(b,cr);refreshLot();return}}
+  const mv=retargetInbound(b);if(mv){if(driversClear(b,mv)){DROP_WAIT.shift();routeInCar(b,mv);refreshLot()}else shift();return}
+  if(!driversClear(b)){w.st=null;shift();return}}
  if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; 
  if(!w.st){
   const ctx=campRouteCtx(b);
@@ -782,7 +797,7 @@ function dropWaitTick(dt){
   const c=w.st.ctx,obsNow=dropObstacles(b),ri=r.revFrom!==undefined?r.len.indexOf(r.revFrom):-1;
   const ok=!dropPoseHit(c.cx,c.cy,c.endA,c.bl,c.bw,obsNow,-.5)&&dropPathClear(r.pts,c.bl,c.bw,obsNow,.5,ri>=0?ri:undefined,c.endA);
   DROP_WAIT.shift();
-  if(ok&&inboundReady(b)){routeInCar(b,r);refreshLot()}
+  if(ok&&inboundReady(b,r)){routeInCar(b,r);refreshLot()}
   else if(!b.inc&&campaignReserved(b))dropPopIn(b);
   else DROP_WAIT.push({b,st:null,t0:w.t0})
   return}
