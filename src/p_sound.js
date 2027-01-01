@@ -286,12 +286,33 @@ function envProbe(){if(envCache)return envCache;const p={model:null,os:null,brow
   if(s&&(s.width||s.height))p.screen=(s.width||0)+'x'+(s.height||0)+'@'+((w&&w.devicePixelRatio)||1)+(w&&w.innerWidth?' vp'+w.innerWidth+'x'+w.innerHeight:'')}catch(e){}
  try{const r=envSrcOf(typeof document!=='undefined'?document.referrer:'');p.src=r.src;p.ref_host=r.host}catch(e){}
  envCache=p;return p}
-const ERR_MAX=5;let errSeen={};
-function anaError(label,lv){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';if(errSeen[label])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[label]=1;lv=Math.floor(+lv||0);anaQueue(lv>0&&lv<=1000?lv:0,'error',label,0,0)}catch(e){}}
+const ERR_MAX=5,ERR_BOOSTER_MAX=40;let errSeen={};
+// Owner-only crash detail (J, Jan 1, 2027): a sanitized error message rides
+// in the analytics row's booster column after the class, as 'class|message'.
+// The combined booster is capped at 40 chars because the PR #218 ingest RPC
+// (parkle2_ana_ingest) rejects error boosters over its ^[a-z0-9_+:-]{1,40}$
+// rule and any booster over 64 chars; the class alone always fits. The
+// message renders ONLY on the owner-gated Data page (player detail); no
+// player-facing surface ever shows it, and recovery copy is unchanged.
+function sanitizeErrMsg(raw){try{let s=String(raw||'').split(/\r?\n/)[0];
+ s=s.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi,'').replace(/\bwww\.\S+/gi,'');
+ s=s.replace(/[0-9a-fA-F]{16,}/g,'').replace(/[A-Za-z0-9+/=_-]{24,}/g,'');
+ s=s.replace(/\s+/g,' ').trim();return s}catch(e){return ''}}
+function anaError(label,rawMsg,lv){try{if(typeof rawMsg==='number'){lv=rawMsg;rawMsg=null}if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';const msg=sanitizeErrMsg(rawMsg);let booster=label;if(msg)booster=(label+'|'+msg).slice(0,ERR_BOOSTER_MAX);if(booster.length<=label.length||booster.endsWith('|'))booster=label;if(errSeen[booster])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[booster]=1;lv=Math.floor(+lv||0);anaQueue(lv>0&&lv<=1000?lv:0,'error',booster,0,0)}catch(e){}}
 function errClass(e){try{const n=e&&(e.name||(e.constructor&&e.constructor.name));if(n==='TypeError')return'js:typeerror';if(n==='RangeError')return'js:rangeerror';if(n==='ReferenceError')return'js:referenceerror';if(n==='SyntaxError')return'js:syntaxerror'}catch(x){}return'js:other'}
 try{if(typeof window!=='undefined'&&window.addEventListener){
- window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error))}catch(e){}});
- window.addEventListener('unhandledrejection',()=>{try{anaError('promise:unhandled')}catch(e){}})}}catch(e){}
+ window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error),ev&&(ev.message||(ev.error&&ev.error.message)))}catch(e){}});
+ window.addEventListener('unhandledrejection',ev=>{try{const r=ev&&ev.reason;anaError('promise:unhandled',r&&(r.message||String(r)))}catch(e){}})}}catch(e){}
+// Boot-stage deaths (best-effort): if the previous boot never finished on
+// this same build and its crash record (parkle2.crash, written by the first
+// script) has not been reported yet, report it once as js:boot with the
+// recorded message. Skipped while a fatal-guard report is pending: that
+// path reports the same incident itself, with the message attached.
+try{const pb=typeof window!=='undefined'?window.__p2prevBoot:null,cb=(typeof window!=='undefined'&&window.__p2build)||null;
+ const fatalPend=(()=>{try{return!!(typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())}catch(e){return false}})();
+ if(pb&&!pb.ok&&cb&&pb.build===cb&&!fatalPend){let cr=null,rep=0;try{cr=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
+  try{rep=+localStorage.getItem('parkle2.crashRep')||0}catch(e){}
+  if(cr&&+cr.at>rep){anaError('js:boot',cr.raw||null);try{localStorage.setItem('parkle2.crashRep',String(+cr.at||Date.now()))}catch(e){}}}}catch(e){}
 // ===== crash marker (Jan 1, 2027: count only real crashes) =====
 // 'parkle2.open' holds {st,at,lv} for the sitting that is open: st 'fg' while the
 // game is on screen, 'bg' once it went to the background, 'nav' just before a

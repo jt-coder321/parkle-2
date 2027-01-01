@@ -950,6 +950,7 @@ function anaMenu(){
     +(srcTxt?'<h3>How they arrived</h3>'+arow('🔗','#e0e7ff',srcTxt,[]):'')
     :arow('🆕','#ffe3ec','Device details',['Device details start collecting the next time this player opens the updated game.']))
    +(P.errN?'<h3>Errors</h3>'+arowT('🐞','#fee2e2','Errors: '+fmtN(P.errN),['Last '+esc(P.errLast||'js:other')+(P.errAt?' · '+String(P.errAt).slice(0,10):'')],'','aerr:'+P.pid):'')
+   +(P.errMsg?arow('🐞','#fee2e2','Latest crash: '+esc(P.errMsg),[]):'')
    +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')}
  }
  else if(V.kind==='plevels'){

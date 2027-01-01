@@ -305,12 +305,33 @@ function envProbe(){if(envCache)return envCache;const p={model:null,os:null,brow
   if(s&&(s.width||s.height))p.screen=(s.width||0)+'x'+(s.height||0)+'@'+((w&&w.devicePixelRatio)||1)+(w&&w.innerWidth?' vp'+w.innerWidth+'x'+w.innerHeight:'')}catch(e){}
  try{const r=envSrcOf(typeof document!=='undefined'?document.referrer:'');p.src=r.src;p.ref_host=r.host}catch(e){}
  envCache=p;return p}
-const ERR_MAX=5;let errSeen={};
-function anaError(label,lv){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';if(errSeen[label])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[label]=1;lv=Math.floor(+lv||0);anaQueue(lv>0&&lv<=1000?lv:0,'error',label,0,0)}catch(e){}}
+const ERR_MAX=5,ERR_BOOSTER_MAX=40;let errSeen={};
+// Owner-only crash detail (J, Jan 1, 2027): a sanitized error message rides
+// in the analytics row's booster column after the class, as 'class|message'.
+// The combined booster is capped at 40 chars because the PR #218 ingest RPC
+// (parkle2_ana_ingest) rejects error boosters over its ^[a-z0-9_+:-]{1,40}$
+// rule and any booster over 64 chars; the class alone always fits. The
+// message renders ONLY on the owner-gated Data page (player detail); no
+// player-facing surface ever shows it, and recovery copy is unchanged.
+function sanitizeErrMsg(raw){try{let s=String(raw||'').split(/\r?\n/)[0];
+ s=s.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi,'').replace(/\bwww\.\S+/gi,'');
+ s=s.replace(/[0-9a-fA-F]{16,}/g,'').replace(/[A-Za-z0-9+/=_-]{24,}/g,'');
+ s=s.replace(/\s+/g,' ').trim();return s}catch(e){return ''}}
+function anaError(label,rawMsg,lv){try{if(typeof rawMsg==='number'){lv=rawMsg;rawMsg=null}if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';const msg=sanitizeErrMsg(rawMsg);let booster=label;if(msg)booster=(label+'|'+msg).slice(0,ERR_BOOSTER_MAX);if(booster.length<=label.length||booster.endsWith('|'))booster=label;if(errSeen[booster])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[booster]=1;lv=Math.floor(+lv||0);anaQueue(lv>0&&lv<=1000?lv:0,'error',booster,0,0)}catch(e){}}
 function errClass(e){try{const n=e&&(e.name||(e.constructor&&e.constructor.name));if(n==='TypeError')return'js:typeerror';if(n==='RangeError')return'js:rangeerror';if(n==='ReferenceError')return'js:referenceerror';if(n==='SyntaxError')return'js:syntaxerror'}catch(x){}return'js:other'}
 try{if(typeof window!=='undefined'&&window.addEventListener){
- window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error))}catch(e){}});
- window.addEventListener('unhandledrejection',()=>{try{anaError('promise:unhandled')}catch(e){}})}}catch(e){}
+ window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error),ev&&(ev.message||(ev.error&&ev.error.message)))}catch(e){}});
+ window.addEventListener('unhandledrejection',ev=>{try{const r=ev&&ev.reason;anaError('promise:unhandled',r&&(r.message||String(r)))}catch(e){}})}}catch(e){}
+// Boot-stage deaths (best-effort): if the previous boot never finished on
+// this same build and its crash record (parkle2.crash, written by the first
+// script) has not been reported yet, report it once as js:boot with the
+// recorded message. Skipped while a fatal-guard report is pending: that
+// path reports the same incident itself, with the message attached.
+try{const pb=typeof window!=='undefined'?window.__p2prevBoot:null,cb=(typeof window!=='undefined'&&window.__p2build)||null;
+ const fatalPend=(()=>{try{return!!(typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())}catch(e){return false}})();
+ if(pb&&!pb.ok&&cb&&pb.build===cb&&!fatalPend){let cr=null,rep=0;try{cr=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
+  try{rep=+localStorage.getItem('parkle2.crashRep')||0}catch(e){}
+  if(cr&&+cr.at>rep){anaError('js:boot',cr.raw||null);try{localStorage.setItem('parkle2.crashRep',String(+cr.at||Date.now()))}catch(e){}}}}catch(e){}
 // ===== crash marker (Jan 1, 2027: count only real crashes) =====
 // 'parkle2.open' holds {st,at,lv} for the sitting that is open: st 'fg' while the
 // game is on screen, 'bg' once it went to the background, 'nav' just before a
@@ -6240,7 +6261,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d16893</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f087a1</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6570,6 +6591,7 @@ function anaMenu(){
     +(srcTxt?'<h3>How they arrived</h3>'+arow('🔗','#e0e7ff',srcTxt,[]):'')
     :arow('🆕','#ffe3ec','Device details',['Device details start collecting the next time this player opens the updated game.']))
    +(P.errN?'<h3>Errors</h3>'+arowT('🐞','#fee2e2','Errors: '+fmtN(P.errN),['Last '+esc(P.errLast||'js:other')+(P.errAt?' · '+String(P.errAt).slice(0,10):'')],'','aerr:'+P.pid):'')
+   +(P.errMsg?arow('🐞','#fee2e2','Latest crash: '+esc(P.errMsg),[]):'')
    +(T?'<h3>Trail</h3>'+arowT('🧭','#e0e7ff','Last level '+T.last,['▶ '+T.starts+' starts · 🏆 '+T.wins+' wins · ✕ '+T.dead+' dead ends'],'L'+T.last,'alvl:'+T.last):'')}
  }
  else if(V.kind==='plevels'){
@@ -6817,7 +6839,7 @@ function sessEmit(){const s=sessInit();if(!s)return;
 function sessClose(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{sessEmit();try{crashClear()}catch(e){}save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
 // A fatal error already reports itself (crash:frame/startup, see p_game1.js) once the restarted game is healthy,
 // so an on-screen marker left by that same fault is not reported a second time.
-function sessBoot(){try{const prev=typeof crashRead==='function'?crashRead():null;if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}let v=typeof crashVerdict==='function'?crashVerdict(prev):null;try{if(v&&typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())v=null}catch(e){}if(v)anaError(v,prev.lv)}catch(e){}}
+function sessBoot(){try{const prev=typeof crashRead==='function'?crashRead():null;if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}let v=typeof crashVerdict==='function'?crashVerdict(prev):null;try{if(v&&typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())v=null}catch(e){}if(v)anaError(v,null,prev.lv)}catch(e){}}
 function sessCount(k){try{const s=sessInit();if(!s)return;if(k==='start')s.starts++;else if(k==='win')s.wins++}catch(e){}}
 function sessTick(){try{const now=Date.now();if(!sessInit()){sessStartNew(now);return}
  const hid=typeof document!=='undefined'&&document.hidden;
@@ -7336,12 +7358,12 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
   else if(x.event==='spin'&&x.booster){const m=/^s(\d+):seg(\d+)$/.exec(x.booster);spin.n+=c;spin.amt+=amt;
    if(m){const sg=+m[2];spin.seg[sg]=(spin.seg[sg]||0)+c;if(sg===0)spin.jack+=c;spin.ord[m[1]]=(spin.ord[m[1]]||0)+c;
     const pw=Math.round((x.moves||0)/c),bk=pw>=100?'100':pw>=80?'80-99':pw>=60?'60-79':'<60',b=spin.pow[bk]=spin.pow[bk]||{n:0,j:0};b.n+=c;if(sg===0)b.j+=c}}
-  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',days:{},sessN:0,sessSec:0,sessDays:{},err:{},errN:0,errLast:'',errAt:''};
+  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',days:{},sessN:0,sessSec:0,sessDays:{},err:{},errN:0,errLast:'',errAt:'',errMsg:''};
    if(x.pname)P.name=x.pname;else if(!P.name&&pidNames[x.pid])P.name=pidNames[x.pid];
    if(x.event==='booster')P.boost+=c;
    else if(x.event==='coin_spend'){P.spend+=amt;P.spendBy[x.booster||'?']=(P.spendBy[x.booster||'?']||0)+amt}
    else if(x.event==='coin_earn'){P.earn+=amt;P.earnBy[x.booster||'?']=(P.earnBy[x.booster||'?']||0)+amt}
-   if(x.event==='error'){const k=x.booster||'js:other';P.err[k]=(P.err[k]||0)+c;P.errN+=c;if(String(x.created_at||'')>=String(P.errAt||'')){P.errAt=x.created_at||'';P.errLast=k}}
+   if(x.event==='error'){const rawB=String(x.booster||'js:other'),bi=rawB.indexOf('|'),k=bi>=0?rawB.slice(0,bi):rawB;P.err[k]=(P.err[k]||0)+c;P.errN+=c;if(String(x.created_at||'')>=String(P.errAt||'')){P.errAt=x.created_at||'';P.errLast=k;if(bi>=0&&rawB.slice(bi+1))P.errMsg=rawB.slice(bi+1)}}
    if(x.event==='session'){const D=sd[x.booster||'']=sd[x.booster||'']||{n:0,sec:0,starts:0,wins:0};D.n+=c;D.sec+=x.sec||0;D.starts+=x.moves||0;D.wins+=x.level||0;
     P.days[x.booster||'']=1;P.sessDays[x.booster||'']=(P.sessDays[x.booster||'']||0)+c;P.sessN+=c;P.sessSec+=x.sec||0;
     if(String(x.created_at||'')>=String(P.balAt||'')){P.bal=amt;P.balAt=x.created_at||''}}
@@ -7463,7 +7485,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='d16893';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='f087a1';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7672,7 +7694,7 @@ function maybeTinFix3(){if(tinFix3Shown||!tinFix3Due())return false;
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
+ {version:'5.57',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
  {version:'5.54',date:'Dec 22',category:'riders',icon:'🧲',title:'Pull replaces Sort',body:['Tap Pull, then tap a parked car: its matching riders come to the front and board first','Every Sort you owned became a Pull, same amount']},
  {version:'5.53',date:'Dec 22',category:'levels',title:'Level 435 fixed',body:['Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else','It is reshaped now: normal-size cars, fair Hard difficulty']},
@@ -7680,7 +7702,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d16893';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · f087a1';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -17804,7 +17826,7 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false,bootFramed=false,recoveryHomeReady=false;
-function criticalFrameFailure(stage,e){if(typeof window.__p2recoverCritical==='function'){window.__p2recoverCritical(stage);return}throw e}
+function criticalFrameFailure(stage,e){if(typeof window.__p2recoverCritical==='function'){window.__p2recoverCritical(stage,e&&(e.message||String(e)));return}throw e}
 function frame(now){if(window.__p2fatalStop)return;
  try{const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;try{stkTick()}catch(e){}
   if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg();
