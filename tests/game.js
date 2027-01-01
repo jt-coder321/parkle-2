@@ -6067,7 +6067,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 93bddd</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build cc8803</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6122,10 +6122,14 @@ function backupMenu(back){modal(`<div class="pmhead"><h2>Back up progress</h2></
   try{navigator.clipboard.writeText(t.value).then(()=>{done();toast('Code copied')},()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}
  if(back==='title'){closeModal();$('title').hidden=false;return}
  settingsMenu()},'pmc');$('bakCode').value=saveCode()}
+function copyText(t,msg){const done=()=>toast(msg||'Copied',1600);const fallback=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(ok)done();else toast('Long-press the text to copy')}catch(e){toast('Long-press the text to copy')}};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(fallback);else fallback()}
 function playerCodeMenu(back,onDone){const mine=pcState==='saved'&&v4Code(save.pcode)?fmtCode(save.pcode):'';
- 
- if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(ok=>{if(ok&&save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
- modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Checking cloud backup. If verification is needed, use the button below.':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="19" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM-NPQR"></div><p class="ldme">If your old code no longer works, keep your local backup and request verified recovery.</p><div class="sgrp links" style="margin-top:10px">${SB?.captchaRequired?'<button data-a="cloudverify">✅ Verify cloud access</button>':''}<button data-a="claim">🔐 Verified recovery</button><button data-a="boundids">🔎 Find backups on this session</button><button data-a="newidentity">🆕 Keep local progress with a new cloud identity</button></div></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
+
+ if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(ok=>{if(ok&&save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('pcMine');if(p)p.innerHTML='Your code is <b class="pcode" style="user-select:all">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.';const r=$('pcCopyRow');if(r)r.style.display=''}}).catch(()=>{})}
+ modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme" id="pcMine">${mine?'Your code is <b class="pcode" style="user-select:all">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Checking cloud backup. If verification is needed, use the button below.':'Your code appears here after you beat level 1.'}</p><div class="ldform" id="pcCopyRow" style="display:${mine?'flex':'none'}"><button class="pmbtn sm gold" data-a="copycode" style="flex:1">\u{1F4CB} Copy my code</button></div><p class="ldme">Played on another copy? Type or paste that code:</p><div class="ldform"><input id="pcIn" maxlength="19" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM-NPQR"><button class="pmbtn sm" data-a="paste">Paste</button></div><div class="sgrp links" style="margin-top:10px">${SB?.captchaRequired?'<button data-a="cloudverify">✅ Verify cloud access</button>':''}<button data-a="claim">🔐 Verified recovery</button><button data-a="more">More options \u203A</button></div></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
+  if(a==='copycode'){if(save.pcode)copyText(fmtCode(save.pcode),'Code copied');return}
+  if(a==='paste'){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{const v=(t||'').trim().toUpperCase();if(v)$('pcIn').value=v;toast(v?'Pasted':'Clipboard is empty')}).catch(()=>toast('Long-press the box, then Paste'));else toast('Long-press the box, then Paste');return}
+  if(a==='more'){playerCodeMoreMenu(back,onDone);return}
   if(a==='cloudverify'){sbAuth(true).then(async()=>{if((save.max||1)>=2){if(await playerCloudPut())toast('Cloud backup saved');else toast('Cloud verification complete')}else toast('Cloud verification complete');if($('pcIn'))playerCodeMenu(back,onDone)}).catch(()=>toast('Cloud check unavailable'));return}
   if(a==='claim'){verifiedClaimMenu(back,onDone);return}
   if(a==='newidentity'){freshIdentityMenu(back,onDone);return}
@@ -6136,6 +6140,11 @@ function playerCodeMenu(back,onDone){const mine=pcState==='saved'&&v4Code(save.p
     foundMenu(f,back,onDone)}).catch(()=>toast('No connection, try again'));return}
   if(back==='fresh'){save.fsAsked=1;persist();closeModal();if(onDone)onDone();return}
   if(back==='settings')settingsMenu();else closeModal()},'pmc')}
+function playerCodeMoreMenu(back,onDone){
+ modal(`<div class="pmhead"><h2>More options</h2></div><div class="pmbody"><p class="ldme">Rare fixes, only for when the normal code and verified recovery do not work.</p><div class="sgrp links" style="margin-top:10px"><button data-a="boundids">🔎 Find backups on this session</button><button data-a="newidentity">🆕 Keep local progress with a new cloud identity</button></div><p class="ldme" style="margin-top:10px">A new cloud identity keeps this copy's progress but starts a separate backup and rank. It cannot restore or transfer the old one.</p></div><div class="pmfoot"><button class="bbexit" data-a="back">‹ Back</button></div>`,a=>{
+  if(a==='boundids'){boundIdentityMenu(back,onDone);return}
+  if(a==='newidentity'){freshIdentityMenu(back,onDone);return}
+  playerCodeMenu(back,onDone)},'pmc')}
 function boundIdentityMenu(back,onDone){
  modal(`<div class="pmhead"><h2>Backups on this session</h2></div><div class="pmbody" id="boundList">Checking…</div><div class="pmfoot"><button data-a="back">‹ Back</button></div>`,a=>{
   if(a==='back'){playerCodeMenu(back,onDone);return}
@@ -6151,16 +6160,19 @@ function boundIdentityMenu(back,onDone){
  }).catch(()=>{const el=$('boundList');if(el)el.textContent='Offline — keep your local backup.'})
 }
 function freshIdentityMenu(back,onDone){
- modal(`<div class="pmhead"><h2>New cloud identity</h2></div><div class="pmbody"><p>Your local levels, coins and purchases stay here. The original cloud backup and rank stay separate; this cannot restore or transfer that rank. Only use this if verified recovery isn't possible.</p><p>Copy and keep this private offline backup before continuing:</p><textarea id="newIdentityExport" class="code" readonly rows="3"></textarea><label><input id="newIdentityConfirm" type="checkbox"> I saved the offline backup and want a separate cloud identity.</label></div>${bbFoot('back','‹ Back','new','Create identity')}`,a=>{
+ modal(`<div class="pmhead"><h2>New cloud identity</h2></div><div class="pmbody"><p>Your local levels, coins and purchases stay here. The original cloud backup and rank stay separate; this cannot restore or transfer that rank. Only use this if verified recovery isn't possible.</p><p>Copy and keep this private offline backup before continuing:</p><textarea id="newIdentityExport" class="code" readonly rows="3"></textarea><div class="ldform"><button class="pmbtn sm gold" data-a="copyexp" style="flex:1">\u{1F4CB} Copy offline backup</button></div><label><input id="newIdentityConfirm" type="checkbox"> I saved the offline backup and want a separate cloud identity.</label></div>${bbFoot('back','‹ Back','new','Create identity')}`,a=>{
   if(a==='back'){playerCodeMenu(back,onDone);return}
+  if(a==='copyexp'){copyText($('newIdentityExport').value,'Backup copied');return}
   if(a==='new'){if(!$('newIdentityConfirm').checked){toast('Save backup and confirm first');return}
    startNewCloudIdentity().then(ok=>{if(!ok){toast('Identity failed. Backup is safe.');return}toast('New backup created. Progress kept');setTimeout(()=>location.reload(),700)}).catch(()=>toast('Keep backup; identity unavailable'))}
  },'pmc');$('newIdentityExport').value=saveCode()
 }
 function verifiedClaimMenu(back,onDone){
  const own=playerKey();
- modal(`<div class="pmhead"><h2>Verified recovery</h2></div><div class="pmbody"><p class="ldme">Keep your offline backup. Contact the game owner with your player ID and account ID for verification. Do not send a recovery token publicly. Pending claims retry automatically; keep the offline backup until verified.</p><p class="ldme"><b>Player ID</b></p><div class="ldform"><input id="claimPid" maxlength="32" value="${own}"></div><p class="ldme"><b>Account ID</b></p><div class="ldform"><input id="claimUid" readonly value="Connecting…"></div><p class="ldme"><b>Recovery code from the owner</b></p><div class="ldform"><input id="claimToken" maxlength="15" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM"></div></div>${bbFoot('back','‹ Back','redeem','Verify')}`,a=>{
+ modal(`<div class="pmhead"><h2>Verified recovery</h2></div><div class="pmbody"><p class="ldme">Keep your offline backup. Contact the game owner with your player ID and account ID for verification. Do not send a recovery token publicly. Pending claims retry automatically; keep the offline backup until verified.</p><p class="ldme"><b>Player ID</b></p><div class="ldform"><input id="claimPid" maxlength="32" value="${own}"><button class="pmbtn sm" data-a="copypid">Copy</button></div><p class="ldme"><b>Account ID</b></p><div class="ldform"><input id="claimUid" readonly value="Connecting…"><button class="pmbtn sm" data-a="copyuid">Copy</button></div><p class="ldme"><b>Recovery code from the owner</b></p><div class="ldform"><input id="claimToken" maxlength="15" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM"></div></div>${bbFoot('back','‹ Back','redeem','Verify')}`,a=>{
   if(a==='back'){playerCodeMenu(back,onDone);return}
+  if(a==='copypid'){const v=$('claimPid').value.trim();if(v)copyText(v,'Player ID copied');return}
+  if(a==='copyuid'){const v=$('claimUid').value.trim();if(v&&v!=='Connecting…'&&v!=='Unavailable'&&v!=='Offline')copyText(v,'Account ID copied');else toast('Still connecting, try again');return}
   if(a==='redeem'){const pid=$('claimPid').value.trim().toLowerCase(),token=$('claimToken').value;
    $('claimToken').value='';
    redeemVerifiedClaim(pid,token).then(ok=>{if(!ok){toast('Keep backup; not yet verified');return}toast('Recovery verified');setTimeout(()=>location.reload(),700)}).catch(()=>toast('Keep backup; try recovery again'));return}
@@ -7190,7 +7202,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='93bddd';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='cc8803';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7407,7 +7419,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 93bddd';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · cc8803';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
