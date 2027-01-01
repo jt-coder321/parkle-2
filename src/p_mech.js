@@ -129,11 +129,17 @@ function stkTick(){const now=Date.now();sessTick();
  try{updateStreakHud()}catch(e){}}
 function stkRiskSet(n){n=Math.floor(+n||0);if(!n||(+save.stkRisk||0)===n)return;save.stkRisk=n;try{persist()}catch(e){}}
 function stkRiskLose(){if(!(+save.stkRisk||0))return;const had=(+save.stkCur||0)>0;save.stkRisk=0;save.stkCur=0;try{persist()}catch(e){}try{updateStreakHud()}catch(e){}if(had)try{toast('Streak ended',1800)}catch(e){}}
-function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
+let stkMile=0; // transient only, never saved: streak count when the latest frontier win landed exactly on a x5 milestone, else 0
+function trackBoardWin(frontier){stkInit();stkTick();stkMile=0;if(!frontier)return;
  if((+save.stkRisk||0)&&(typeof lv!=='undefined'&&lv&&(+save.stkRisk||0)===(+lv.n||0)))save.stkRisk=0;
  save.stkCur=Math.min(100000,(+save.stkCur||0)+1);save.stkBest=Math.max(+save.stkBest||0,save.stkCur);
- save.stkAt=Date.now();stkAwaySince=0;
+ save.stkAt=Date.now();stkAwaySince=0;if(save.stkCur%5===0)stkMile=save.stkCur;
  const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1);try{updateStreakHud()}catch(e){}}
+const STREAK_WARN_WIN='A lost level ends it'; // victory banner warning copy: one-line swap if the streak loss rule ever changes
+const STREAK_WARN_PAUSE='a lost level ends it'; // pause line warning copy (follows the count): same one-line swap
+function streakMileHtml(){if(!stkMile)return'';return '<div class="winstreak">'+flameSvg(stkMile,'winfl')+'<b>'+stkMile+'</b><span>'+STREAK_WARN_WIN+'</span></div>'}
+function streakRiskHtml(){const s=Math.max(0,Math.floor(+save.stkCur||0));return s?'<div class="pmstreakline">\u{1F525} '+s+' \u00b7 '+STREAK_WARN_PAUSE+'</div>':''}
+function streakMileChipHtml(){if(!stkMile)return'';return winChip('streakchip','\u{1F525} '+stkMile,'\u{1F525} Streak '+stkMile+' \u00b7 '+STREAK_WARN_WIN)}
 // ===== sessions (Dec 29, 2026, J's order) =====
 let sessLast=0,sessFrozenAt=0,sessSaveAt=0;
 function sessDay(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -1017,11 +1023,11 @@ function maybeTinFix3(){if(tinFix3Shown||!tinFix3Due())return false;
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.59',date:'Jan 1',category:'challenges',icon:'\u{1F525}',title:'Streak heads-up',body:['Every 5 streak levels, your win screen now shows your streak','A lost level ends the streak, so keep it rolling']},
  {version:'5.58',date:'Jan 1',category:'news',icon:'🔥',title:'Streaks changed',body:['Away time no longer ends a streak','A lost level ends the streak','Rescue or clear it to keep it']},
  {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
  {version:'5.54',date:'Dec 22',category:'riders',icon:'🧲',title:'Pull replaces Sort',body:['Tap Pull, then tap a parked car: its matching riders come to the front and board first','Every Sort you owned became a Pull, same amount']},
- {version:'5.53',date:'Dec 22',category:'levels',title:'Level 435 fixed',body:['Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else','It is reshaped now: normal-size cars, fair Hard difficulty']},
 ];
 
 
