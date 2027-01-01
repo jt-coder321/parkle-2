@@ -235,7 +235,7 @@ ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed a
 (async () => {
   // Jan 1, 2027: uploads go to the parkle2_ana_ingest RPC with the live session only.
   store['parkle2.sb'] = JSON.stringify({token: 'tok-1', refresh: 'r', exp: Math.floor(Date.now() / 1000) + 3600, uid: 'u-1'});
-  ctx.save.anaQ = [{level: 1, event: 'win', booster: null, version: '5.56', moves: 3, sec: 9, pid: 'p1'}];
+  ctx.save.anaQ = [{level: 1, event: 'win', booster: null, version: '5.56', moves: 3, sec: 9, pid: 'a'.repeat(32), u: 'p0-flush-fixture'}];
   ctx.fetch = async () => ({ok: false, status: 500});
   await ctx.anaFlush();
   ok(ctx.save.anaQ.length === 0 && typeof ctx.save.anaB === 'string', 'flush failure: events kept in the saved pending batch');
@@ -384,14 +384,18 @@ ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed a
   vm.runInContext(mech.slice(mech.indexOf('function playerKey'), mech.indexOf('let anaBusy')) + ';this.ownerKey=ownerKey;this.playerCloudPut=playerCloudPut;this.playerCloudFind=playerCloudFind;this.adoptFound=adoptFound;', ctx2);
   ctx2.SB = {url: 'https://example.invalid', key: 'k'};
   ctx2.sbAuth = async () => ({token: 'tok-1', uid: 'u-1'});
-  ctx2.persistLocal = () => {}; ctx2.persist = () => {}; ctx2.submitLeader = () => {};
+  ctx2.persistLocal = () => {}; ctx2.persist = () => {}; ctx2.submitLeader = () => {}; ctx2.writeSave = () => ({main: true, native: null});
   ctx2.save = {v: 1, max: 5, level: 5, coins: 10, pid: 'c'.repeat(32), lbName: 'Tester', anaQ: []};
   const k1 = ctx2.ownerKey();
   ok(/^[0-9a-f]{32}$/.test(k1) && store2['parkle2.own'] === k1 && ctx2.ownerKey() === k1, 'owner key: generated once, stored only under parkle2.own');
   ok(!JSON.stringify(ctx2.save).includes(k1), 'owner key: not in the save object');
   const upCalls = [];
   ctx2.fetch = async (u, o) => { upCalls.push({u, o});
-    if (/parkle2_cloud_put/.test(u)) return {ok: true, status: 200, json: async () => 'ABCD2345'};
+    if (/parkle2_security_version$/.test(u)) return {ok: true, status: 200, json: async () => 42};
+    if (/parkle2_recover$/.test(u)) return {ok: true, status: 200, json: async () => {
+      const b=JSON.parse(o.body); return b.p_pid==='d'.repeat(32)&&b.p_code==='ABCD2345EFGH6789'&&o.headers.Authorization==='Bearer tok-1';
+    }};
+    if (/parkle2_cloud_put/.test(u)) return {ok: true, status: 200, json: async () => 'ABCD2345EFGH6789'};
     if (/parkle2_cloud_get/.test(u)) return {ok: true, status: 200, json: async () => [{pid: 'd'.repeat(32), max_level: 9, save: JSON.stringify({v: 1, max: 9, level: 9, coins: 77, pid: 'd'.repeat(32), lbName: 'Old'})}]};
     return {ok: true, status: 200, json: async () => []}; };
   await ctx2.playerCloudPut();
@@ -402,10 +406,10 @@ ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed a
   ok(upSave && !('pid' in upSave) && !putBody.p_save.includes('c'.repeat(32)), 'cloud upload: no pid anywhere inside p_save');
   ok(upSave && upSave.coins === 10 && upSave.lbName === 'Tester', 'cloud upload: the rest of the save is intact');
   ok(putBody && !putBody.p_save.includes(k1), 'cloud upload: the owner key is not in the backup either');
-  ok(ctx2.save.pcode === 'ABCD2345', 'cloud upload: the returned backup code still lands on the save');
-  const f = await ctx2.playerCloudFind('ABCD2345');
+  ok(ctx2.save.pcode === 'ABCD2345EFGH6789', 'cloud upload: the returned backup code still lands on the save');
+  const f = await ctx2.playerCloudFind('ABCD2345EFGH6789');
   ok(f && f.pid === 'd'.repeat(32) && f.save && f.save.pid === 'd'.repeat(32), 'old backup: find returns the column pid and the embedded-pid JSON');
-  ctx2.adoptFound(f);
+  ok(await ctx2.adoptFound(f), 'old backup: recovery RPC verifies code before adopting');
   ok(ctx2.save.pid === 'd'.repeat(32) && ctx2.save.coins === 77, 'old backup: restore still adopts the identity from the column pid');
   ok(ctx2.ownerKey() === k1 && store2['parkle2.own'] === k1, 'old backup: restore does not touch the owner key');
 
@@ -462,7 +466,7 @@ ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed a
   ctx3.sbAuth = async () => ({token: 'tok-1', uid: 'u-1'});
   ctx3.save.pid = 'c'.repeat(32);
   const touchCalls = [];
-  ctx3.fetch = async (u, o) => { touchCalls.push({u, o}); return {ok: true, status: 200, json: async () => true}; };
+  ctx3.fetch = async (u, o) => { touchCalls.push({u, o}); return {ok: true, status: 200, json: async () => /parkle2_security_version$/.test(u) ? 42 : true}; };
   await ctx3.playerTouch();
   const tc = touchCalls.find(c => /parkle2_player_touch/.test(c.u));
   ok(!!tc && tc.o.headers.Authorization === 'Bearer tok-1', 'player touch: one authed POST to parkle2_player_touch');

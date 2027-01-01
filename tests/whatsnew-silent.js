@@ -43,8 +43,14 @@ ok(/\.newsdot\{[^}]*position:absolute/.test(head) && /\.newsdot\[hidden\]\{displ
 // Audit: the only auto-opening overlays left are safety/gameplay states, not
 // forced reading. Recovery/stale/crash/stuck may interrupt; win/lose/relief
 // are gameplay results. No load-time informational modal remains.
-ok(/recoverOverlay\('Updating Parkle 2'/.test(mech) && /recoverOverlay\('Parkle hit a snag'/.test(mech),
-  'audit: stale/crash recovery overlays remain (safety exception)');
+// Dec 30 silent updates and Jan 1 guarded crash recovery intentionally
+// replaced the old overlay strings. Assert their actual safety mechanisms.
+const game1 = read('p_game1.js'), game3 = read('p_game3.js');
+ok(/function forceUpdate\(latest,blocked\)/.test(mech) && /updateSafePoint\(\)/.test(mech) &&
+   /crashPlanned\(\)/.test(mech) && /parkle2\.updTry/.test(mech) &&
+   /__p2recoverCritical/.test(game1) && /writeGuard/.test(game1) &&
+   /criticalFrameFailure/.test(game3) && /recoverOverlay\('This level looks stuck'/.test(mech),
+  'audit: guarded silent updates, critical crash recovery and stuck-level recovery remain');
 ok(!/setTimeout\(\(\)=>\{[^}]*modal\(/.test(mech), 'audit: no timer opens an informational modal in mech');
 ok(/verCmp/.test(sound) && /r\.seenVer=/.test(sound),
   'merge keeps newest read version, old copy cannot resurrect badge');
