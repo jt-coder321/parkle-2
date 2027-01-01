@@ -66,6 +66,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo chmod 666 /dev/kvm
+          SDK_MANAGER=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          test -x "$SDK_MANAGER"
+          export PATH="$(dirname "$SDK_MANAGER"):$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           sdkmanager 'platform-tools' 'emulator' 'system-images;android-34;google_apis;x86_64'
           printf 'no\n' | avdmanager create avd -n parkle-qa -k 'system-images;android-34;google_apis;x86_64' --force
           emulator -avd parkle-qa -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &
@@ -77,4 +80,4 @@ jobs:
         if: failure()
         run: |
           tail -100 "$RUNNER_TEMP/emulator.log" || true
-          adb logcat -d -t 150 || true
+          "$ANDROID_HOME/platform-tools/adb" logcat -d -t 150 || true
