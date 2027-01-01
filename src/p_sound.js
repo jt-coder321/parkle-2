@@ -94,6 +94,11 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const okBEq=v=>typeof v==='string'&&(ownedB.has(v)||v==='halo');
   const altBEq=altF&&typeof altF==='object'?altF.borderEq:null;
   r.flair.borderEq=okBEq(r.flair.borderEq)?r.flair.borderEq:okBEq(altBEq)?altBEq:null}
+ // Analytics queue: the array union above cannot see that two copies of an
+ // event are the same, so keep one per id and the newest 500, as anaQueue does.
+ // Without this, two tabs writing in turn grew the queue without bound.
+ if(Array.isArray(r.anaQ)){const seen=new Set(),q=[];for(const e of r.anaQ){if(e&&typeof e==='object'&&typeof e.u==='string'){if(seen.has(e.u))continue;seen.add(e.u)}q.push(e)}r.anaQ=q.slice(-500)}
+ if(Array.isArray(r.anaSent))r.anaSent=r.anaSent.filter(x=>typeof x==='string').slice(-2000);
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
@@ -236,7 +241,15 @@ try{window.addEventListener('storage',e=>{
 
 // ===== analytics queue (Dec 29, 2026: economy + identity build) =====
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
-function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)};
+// Events queued by builds before Jan 1, 2027 have no id. Give each one an id
+// made from its place and content, so every tab or app copy that loads the same
+// save names it the same way, and mark the save (anaLegacy) so an id-less
+// event that arrives later from an old copy is dropped at upload, not resent.
+function anaLegacyId(e,i){let h=5381;const t=JSON.stringify(e);for(let j=0;j<t.length;j++)h=((h*33)^t.charCodeAt(j))>>>0;return 'L'+i+'-'+h.toString(16)}
+try{if(!(+save.anaLegacy>0)){save.anaQ=save.anaQ.map((e,i)=>e&&typeof e==='object'&&typeof e.u!=='string'?Object.assign({},e,{u:anaLegacyId(e,i)}):e);save.anaLegacy=1}}catch(e){}
+// Each queued event carries a random id (u) so copies merged back from another tab, the app copy or a backup are recognized and sent once.
+function anaEid(){let h='';try{const b=new Uint8Array(8);crypto.getRandomValues(b);for(const x of b)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<16;i++)h+=Math.floor(Math.random()*16).toString(16)}return h}
+function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0),u:anaEid()};
  try{const pid=typeof playerKey==='function'?playerKey():(save.pid||null);if(pid)e.pid=pid}catch(err){}
  if(x){if(x.amt!==undefined&&x.amt!==null)e.amount=Math.round(+x.amt||0);if(x.id&&save.lbName)e.pname=save.lbName}
  save.anaQ.push(e);if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end'||event==='session')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}

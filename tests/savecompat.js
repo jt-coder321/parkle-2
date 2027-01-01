@@ -86,4 +86,29 @@ ok(s.flair.badges.join()==='bus,crown'&&s.flair.badgeEq===null&&s.coins===900,'d
 s=boot({parkle2:JSON.stringify({max:80,level:80,coins:10,flair:{badges:['bus'],badgeEq:'bus'}})},
  {getSave:()=>JSON.stringify({max:79,level:79,coins:5,flair:{badges:['crown'],badgeEq:'crown'}}),putSave:()=>{}});
 ok(s.flair.badges.includes('bus')&&s.flair.badges.includes('crown')&&s.flair.badgeEq==='bus','flair merge: owned sets union, further copy keeps its equipped pick');
+// Jan 1, 2027 analytics security release: a live-build save with a queued
+// analytics backlog loads unchanged, and the new pending upload batch (anaB,
+// a JSON string) rides along without touching progress; merging two copies
+// keeps one batch whole (never a blend) and never lowers progress.
+{const live={max:212,level:212,coins:4321,lbName:'Tester',ch:{lift:3,spot:1,pull:2},own:{hat:['none','tophat']},flair:{badges:['bus'],badgeEq:'bus'},
+  anaQ:[{level:211,event:'win',booster:null,version:'5.60',moves:14,sec:51,pid:'a'.repeat(32),pname:'Tester'}]};
+ s=boot({parkle2:JSON.stringify(live)});
+ ok(s.max===212&&s.coins===4321&&s.lbName==='Tester'&&s.ch.lift===3&&s.own.hat.includes('tophat')&&Array.isArray(s.anaQ)&&s.anaQ.length===1,'live save with queued analytics loads unchanged');
+ const B1=JSON.stringify({id:'11111111-1111-4111-8111-111111111111',at:1,rows:[{level:211,event:'win',moves:14,sec:51,count:1}]});
+ const B2=JSON.stringify({id:'22222222-2222-4222-8222-222222222222',at:2,rows:[{level:5,event:'start',moves:0,sec:0,count:1}]});
+ s=boot({parkle2:JSON.stringify({...live,anaQ:[],anaB:B1})});
+ ok(s.anaB===B1&&s.max===212&&s.coins===4321&&s.ch.pull===2,'pending analytics batch survives reload, progress intact');
+ s=boot({parkle2:JSON.stringify({...live,anaQ:[],anaB:B1})},{getSave:()=>JSON.stringify({max:213,level:213,coins:10,anaB:B2}),putSave:()=>{}});
+ ok((s.anaB===B1||s.anaB===B2)&&s.max===213&&s.coins===4321&&s.own.hat.includes('tophat'),'merge keeps one whole batch, further level, larger coins');}
+// Analytics queue copies: old id-less events get the same ids on every load of
+// the same save, and merging copies keeps one of each, at most 500.
+{const legacy=Array.from({length:12},(_,i)=>({level:i%3+1,event:'start',booster:null,version:'5.60',moves:0,sec:0}));
+ const raw=JSON.stringify({max:50,level:50,coins:900,anaQ:legacy});
+ const s1=boot({parkle2:raw}),s2=boot({parkle2:raw});
+ ok(s1.anaQ.length===12&&s1.anaQ.every(e=>typeof e.u==='string')&&s1.anaQ.map(e=>e.u).join()===s2.anaQ.map(e=>e.u).join()&&new Set(s1.anaQ.map(e=>e.u)).size===12&&s1.anaLegacy===1&&s1.max===50&&s1.coins===900,'old queued events get stable, distinct ids on every load; progress kept');
+ const q=Array.from({length:400},(_,i)=>({level:1,event:'start',u:'id'+i}));
+ s=boot({parkle2:JSON.stringify({max:60,level:60,coins:5,anaQ:q,anaLegacy:1})},{getSave:()=>JSON.stringify({max:60,level:60,coins:5,anaQ:q.concat([{level:2,event:'win',u:'new'}]),anaLegacy:1}),putSave:()=>{}});
+ ok(s.anaQ.length===401&&new Set(s.anaQ.map(e=>e.u)).size===401&&s.max===60,'app copy merge keeps one copy of each queued event');
+ let big=q;for(let r=0;r<6;r++){s=boot({parkle2:JSON.stringify({max:60,level:60,anaQ:big,anaLegacy:1})},{getSave:()=>JSON.stringify({max:60,level:60,anaQ:big.map(e=>Object.assign({},e)).concat(Array.from({length:50},(_,i)=>({level:3,event:'start',u:'r'+r+'-'+i}))),anaLegacy:1}),putSave:()=>{}});big=s.anaQ}
+ ok(big.length<=500&&new Set(big.map(e=>e.u)).size===big.length,'repeated merges never grow the queue past 500 or duplicate it');}
 process.exitCode=fail?1:0;console.log(fail?fail+' failed':'all passed');
