@@ -129,6 +129,9 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE); // always fetch the newest game when online; offline play comes from the site's own offline copy or the built-in one
         s.setTextZoom(100);
+        // Cloudflare Turnstile in WebView needs cookies, including third-party cookies for its iframe.
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         prefs = getSharedPreferences("parkle2", MODE_PRIVATE);
         // a second copy of the save kept by the app itself, shared by the web copy and the built-in copy,
@@ -168,6 +171,8 @@ public class MainActivity extends Activity {
                 boolean builtIn = "file".equals(u.getScheme()) && u.getPath() != null
                     && u.getPath().startsWith("/android_asset/");
                 if (home || builtIn) return false;
+                // Frames inside the game (the Cloudflare cloud check) stay in the app; only full-page links open the browser.
+                if (!r.isForMainFrame()) return false;
                 if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 }
