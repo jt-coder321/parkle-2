@@ -3,9 +3,12 @@
 // that it can be lost. Two placements only, no new save fields, streak rules
 // untouched.
 //  1. Victory milestone banner: a frontier win landing stkCur exactly on a
-//     multiple of 5 adds one banner row to THAT win's victory screen
+//     multiple of 5 adds the milestone to THAT win's victory screen
 //     (flame + count + "A lost level ends it"). Not on any other win, never
-//     on replays.
+//     on replays. When the coin-bonus bar is also on the panel (the busiest
+//     composition), the milestone rides as a compact chip inside the chips
+//     row instead of its own full-width row — the extra row pushed the
+//     footer buttons off a 412x760 screen (defect found in preview review).
 //  2. Pause risk line: with stkCur > 0 the pause menu shows
 //     "🔥 {n} · a lost level ends it"; absent at 0.
 // Copy note (J, Jan 1): the warning copy already speaks the incoming
@@ -75,18 +78,72 @@ setStk(0);
 ok(SB.streakRiskHtml() === '', 'risk line empty at stkCur 0');
 
 // ---- victory screen integration ----
+// Level 5 is a bonus level (n%10===5): the bonus bar is up, so the milestone
+// rides as a chip inside the chips row — the full-width pill row is what
+// pushed the busiest win's footer off a 412x760 screen.
 G.save.won = { 1: 1, 2: 1, 3: 1, 4: 1 }; G.save.max = 5; setStk(4);
 G.startLevel(5); step(300);
 G.win(); step(1200);
 ok(G.mcard.includes('winwrap'), 'win screen rendered for level 5');
-ok(G.mcard.includes('winstreak') && G.mcard.includes('A lost level ends it'), 'milestone banner is IN the victory screen at streak 5');
+ok(G.mcard.includes('bonusbar'), 'bonus bar is IN the level-5 victory screen');
+ok(G.mcard.includes('streakchip') && G.mcard.includes('A lost level ends it'), 'milestone chip is IN the chips row at streak 5 (warning kept in its tap detail)');
+ok(!G.mcard.includes('winstreak'), 'no full-width milestone pill next to the bonus bar');
 const saved = JSON.parse(store['parkle2'] || '{}');
 ok(saved.stkCur === 5 && !('stkMile' in saved), 'persisted save carries stkCur 5 and no transient milestone field');
+G.claimBonus(2); // settle the offer so later wins render without the bar
 G.startLevel(6); step(300);
 ok(G.save.stkCur === 5, 'streak still 5 going into level 6');
 G.win(); step(1200);
 ok(G.save.stkCur === 6, 'frontier win on level 6 -> streak 6');
-ok(!G.mcard.includes('winstreak'), 'no banner on the streak-6 victory screen');
+ok(!G.mcard.includes('winstreak') && !G.mcard.includes('streakchip'), 'no banner on the streak-6 victory screen');
+// no bonus bar on level 7: a milestone there gets the full pill again
+setStk(9);
+G.startLevel(7); step(300);
+G.win(); step(1200);
+ok(G.save.stkCur === 10 && G.mcard.includes('winstreak') && !G.mcard.includes('streakchip'), 'milestone pill returns on a no-bonus win (streak 10)');
+ok(!G.mcard.includes('bonusbar'), 'no bonus bar on the level-7 victory screen');
+
+// ---- busiest composition: level 45 (bonus + six chips + milestone) ----
+G.save.won = Object.assign({}, G.save.won, { 44: 1 }); G.save.max = 45; setStk(4);
+G.startLevel(45); step(300);
+{ // stage objective complete + mastery at par through the run hooks (as played)
+  const mr = G.mastRun;
+  if (mr) G.mastRun = Object.assign({}, mr, { taps: mr.par, boosters: 0, blocked: 0 });
+  const or = G.objRun;
+  if (or && or.obj) {
+    const o = Object.assign({}, or), t = or.obj.target || 1;
+    switch (or.obj.family) {
+      case 'tidy': o.blocked = 0; break;
+      case 'par': o.taps = 0; break;
+      case 'noboost': o.boosters = 0; break;
+      case 'cleanstart': o.cleanBlocked = 0; break;
+      case 'chain': o.maxChain = t; break;
+      case 'paint': o.paintedAt = 1; break;
+      case 'split': o.splitAt = 1; break;
+      case 'limo': o.limoAt = 1; break;
+      case 'unlock': o.unlockAt = 1; break;
+      case 'tandem': o.tandemAt = 1; break;
+      case 'garage': o.garageDoneAt = 1; break;
+      case 'heavy': o.heavyAt = 1; break;
+      case 'barrier': o.barrierAt = 1; break;
+      case 'lights': o.lightsAt = 1; break;
+      case 'group': o.groupDone = 1; break;
+      case 'ferry': o.ferryFull = 1; break;
+      case 'luggage': o.luggage = t; o.luggageAt = 1; break;
+      case 'duo': o.duo = t; o.duoAt = 1; break;
+      case 'mystery': o.mystery = {}; for (let i = 0; i < t; i++) o.mystery['v' + i] = 1; break;
+      case 'gates': o.gate = t; break;
+      case 'scattered': o.scattered = t; o.scatteredAt = 1; break;
+    }
+    G.objRun = o;
+  }
+}
+G.win(); step(1200);
+ok(G.save.stkCur === 5, 'frontier win on level 45 -> streak 5');
+ok(G.mcard.includes('bonusbar'), 'busiest win: bonus bar up');
+ok(G.mcard.includes('streakchip') && !G.mcard.includes('winstreak'), 'busiest win: milestone is a chip in the row, not the full pill');
+ok((G.mcard.match(/class="winchip /g) || []).length >= 6, 'busiest win: at least six chips on the panel');
+G.claimBonus(2);
 
 // ---- pause menu integration ----
 G.startLevel(6); step(200); setStk(7);

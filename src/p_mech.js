@@ -135,6 +135,7 @@ const STREAK_WARN_WIN='A lost level ends it'; // victory banner warning copy: on
 const STREAK_WARN_PAUSE='a lost level ends it'; // pause line warning copy (follows the count): same one-line swap
 function streakMileHtml(){if(!stkMile)return'';return '<div class="winstreak">'+flameSvg(stkMile,'winfl')+'<b>'+stkMile+'</b><span>'+STREAK_WARN_WIN+'</span></div>'}
 function streakRiskHtml(){const s=Math.max(0,Math.floor(+save.stkCur||0));return s?'<div class="pmstreakline">\u{1F525} '+s+' \u00b7 '+STREAK_WARN_PAUSE+'</div>':''}
+function streakMileChipHtml(){if(!stkMile)return'';return winChip('streakchip','\u{1F525} '+stkMile,'\u{1F525} Streak '+stkMile+' \u00b7 '+STREAK_WARN_WIN)}
 // ===== sessions (Dec 29, 2026, J's order) =====
 let sessLast=0,sessFrozenAt=0,sessSaveAt=0;
 function sessDay(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
