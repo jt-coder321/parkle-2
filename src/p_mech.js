@@ -126,10 +126,15 @@ function stkTick(){const now=Date.now();sessTick();
  if(!stkAwaySince)stkAwaySince=+save.stkAt||now;
  if(now-stkAwaySince>600000&&(+save.stkCur||0)>0){save.stkCur=0;stkAwaySince=now;try{persistLocal()}catch(e){}}
  try{updateStreakHud()}catch(e){}}
-function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
+let stkMile=0; // transient only, never saved: streak count when the latest frontier win landed exactly on a x5 milestone, else 0
+function trackBoardWin(frontier){stkInit();stkTick();stkMile=0;if(!frontier)return;
  save.stkCur=Math.min(100000,(+save.stkCur||0)+1);save.stkBest=Math.max(+save.stkBest||0,save.stkCur);
- save.stkAt=Date.now();stkAwaySince=0;
+ save.stkAt=Date.now();stkAwaySince=0;if(save.stkCur%5===0)stkMile=save.stkCur;
  const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1);try{updateStreakHud()}catch(e){}}
+const STREAK_WARN_WIN='A lost level ends it'; // victory banner warning copy: one-line swap if the streak loss rule ever changes
+const STREAK_WARN_PAUSE='a lost level ends it'; // pause line warning copy (follows the count): same one-line swap
+function streakMileHtml(){if(!stkMile)return'';return '<div class="winstreak">'+flameSvg(stkMile,'winfl')+'<b>'+stkMile+'</b><span>'+STREAK_WARN_WIN+'</span></div>'}
+function streakRiskHtml(){const s=Math.max(0,Math.floor(+save.stkCur||0));return s?'<div class="pmstreakline">\u{1F525} '+s+' \u00b7 '+STREAK_WARN_PAUSE+'</div>':''}
 // ===== sessions (Dec 29, 2026, J's order) =====
 let sessLast=0,sessFrozenAt=0,sessSaveAt=0;
 function sessDay(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
