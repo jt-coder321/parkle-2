@@ -730,7 +730,7 @@ const DROP_HOLD_MAX=1.5,DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6
 // motion effects off, where every car appears in place). Other levels keep the reserve-and-pop-in rule.
 // Jan 1: levels 301-400 added after his level 301 video (invisible car blocked a way out, a car popped in).
 // The rest (100-200, 401-1000) follow 100 levels at a time (his pick); tests/hidden-cars.js checks them all.
-const GHOST_FROM=201,GHOST_TO=400;
+const GHOST_FROM=100,GHOST_TO=1000;
 function inboundRule(){return !END.on&&!!lv&&lv.n>=GHOST_FROM&&lv.n<=GHOST_TO}
 function dropWaitTick(dt){
  if(!DROP_WAIT.length)return;
