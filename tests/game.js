@@ -108,7 +108,11 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ownedN=new Set(Array.isArray(r.flair.banners)?r.flair.banners:[]);
   const okNEq=v=>typeof v==='string'&&(ownedN.has(v)||v==='aurora');
   const altNEq=altF&&typeof altF==='object'?altF.bannerEq:null;
-  r.flair.bannerEq=okNEq(r.flair.bannerEq)?r.flair.bannerEq:okNEq(altNEq)?altNEq:null}
+  r.flair.bannerEq=okNEq(r.flair.bannerEq)?r.flair.bannerEq:okNEq(altNEq)?altNEq:null;
+  const ownedB=new Set(Array.isArray(r.flair.borders)?r.flair.borders:[]);
+  const okBEq=v=>typeof v==='string'&&(ownedB.has(v)||v==='halo');
+  const altBEq=altF&&typeof altF==='object'?altF.borderEq:null;
+  r.flair.borderEq=okBEq(r.flair.borderEq)?r.flair.borderEq:okBEq(altBEq)?altBEq:null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
@@ -6060,7 +6064,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build ba3278</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 6374fc</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6118,7 +6122,7 @@ function backupMenu(back){modal(`<div class="pmhead"><h2>Back up progress</h2></
 function playerCodeMenu(back,onDone){const mine=pcState==='saved'&&v4Code(save.pcode)?fmtCode(save.pcode):'';
  
  if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(ok=>{if(ok&&save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
- modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Checking cloud backup. If verification is needed, use the button below.':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="19" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM-NPQR"></div><p class="ldme">If your old code no longer works, keep your local backup and request verified recovery.</p>${SB?.captchaRequired?'<button data-a="cloudverify">Verify cloud access</button>':''}<button data-a="claim">Verified recovery</button><button data-a="boundids">Find backups on this session</button><button data-a="newidentity">Keep local progress with a new cloud identity</button></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
+ modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Checking cloud backup. If verification is needed, use the button below.':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="19" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM-NPQR"></div><p class="ldme">If your old code no longer works, keep your local backup and request verified recovery.</p><div class="sgrp links" style="margin-top:10px">${SB?.captchaRequired?'<button data-a="cloudverify">✅ Verify cloud access</button>':''}<button data-a="claim">🔐 Verified recovery</button><button data-a="boundids">🔎 Find backups on this session</button><button data-a="newidentity">🆕 Keep local progress with a new cloud identity</button></div></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
   if(a==='cloudverify'){sbAuth(true).then(async()=>{if((save.max||1)>=2){if(await playerCloudPut())toast('Cloud backup saved');else toast('Cloud verification complete')}else toast('Cloud verification complete');if($('pcIn'))playerCodeMenu(back,onDone)}).catch(()=>toast('Cloud check unavailable'));return}
   if(a==='claim'){verifiedClaimMenu(back,onDone);return}
   if(a==='newidentity'){freshIdentityMenu(back,onDone);return}
@@ -6152,7 +6156,7 @@ function freshIdentityMenu(back,onDone){
 }
 function verifiedClaimMenu(back,onDone){
  const own=playerKey();
- modal(`<div class="pmhead"><h2>Verified recovery</h2></div><div class="pmbody"><p class="ldme">Keep your offline backup. Contact the game owner with your player ID and account ID for verification. Do not send a recovery token publicly. Pending claims retry automatically; keep the offline backup until verified.</p><label>Player ID</label><input id="claimPid" maxlength="32" value="${own}"><label>Account ID</label><input id="claimUid" readonly value="Connecting…"><label>Recovery token from owner</label><input id="claimToken" maxlength="15" autocomplete="off" autocapitalize="characters"></div>${bbFoot('back','‹ Back','redeem','Verify')}`,a=>{
+ modal(`<div class="pmhead"><h2>Verified recovery</h2></div><div class="pmbody"><p class="ldme">Keep your offline backup. Contact the game owner with your player ID and account ID for verification. Do not send a recovery token publicly. Pending claims retry automatically; keep the offline backup until verified.</p><p class="ldme"><b>Player ID</b></p><div class="ldform"><input id="claimPid" maxlength="32" value="${own}"></div><p class="ldme"><b>Account ID</b></p><div class="ldform"><input id="claimUid" readonly value="Connecting…"></div><p class="ldme"><b>Recovery code from the owner</b></p><div class="ldform"><input id="claimToken" maxlength="15" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM"></div></div>${bbFoot('back','‹ Back','redeem','Verify')}`,a=>{
   if(a==='back'){playerCodeMenu(back,onDone);return}
   if(a==='redeem'){const pid=$('claimPid').value.trim().toLowerCase(),token=$('claimToken').value;
    $('claimToken').value='';
@@ -6735,6 +6739,7 @@ let pcState='unknown',pcNotice='',pcNoticeAt=0;
 function backupStatus(state){
  pcState=state;
  if(state==='saved'){pcNotice='';return}
+ if(typeof window!=='undefined'&&window.__p2&&window.__p2.state==='play')return;
  const now=Date.now();if((state!==pcNotice||now-pcNoticeAt>300000)&&state!=='unknown'){
   pcNotice=state;pcNoticeAt=now;
   try{toast(sbCaptchaNeeded?'Verify cloud in Player code':state==='verification'?'Cloud backup paused. Local progress is unchanged. Open Player code to verify.':'Cloud backup unavailable. Local progress is unchanged.',3500)}catch(e){}
@@ -6792,21 +6797,39 @@ function cloudSaveShape(o){
  let nodes=0;function safe(v,d){if(++nodes>80000||d>24)return false;if(v&&typeof v==='object'){for(const k of Object.keys(v)){if(['__proto__','constructor','prototype'].includes(k)||!safe(v[k],d+1))return false}}return true}
  return safe(o,0);
 }
-async function resumeClaimHold(pid){
+// A held historic backup must be read, validated and durably merged before its
+// write hold is released. Never acknowledge a failed read or failed local write.
+async function restoreBoundBackup(pid,requireHold=false){
  if(!pid||!await secureServer())return false;
- if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})!==true)return false;
+ const before=save.pid;
+ const held=await sbRpc('parkle2_v4_claim_pending',{p_pid:pid});
+ if(requireHold&&held!==true)return false;
+ if(held!==true&&await sbRpc('parkle2_v4_is_bound',{p_pid:pid})!==true)return false;
  const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pid}),r=rows&&rows[0];
- if(!r||!v4Code(r.code))return false;
+ if(before!==save.pid||!Array.isArray(rows))return false;
+ // A rank-only legacy identity can be bound without a historic save.
+ if(!r){if(held===true||!adoptVerified({pid,save:null,code:null}))return false;clearPendingClaim(pid);return true}
+ if(r.pid!==pid||!v4Code(r.code))return false;
  let o;try{o=JSON.parse(r.save)}catch(e){backupStatus('verification');return false}
- if(!cloudSaveShape(o)){backupStatus('verification');return false}
+ if(!cloudSaveShape(o)||!Number.isInteger(r.max_level)||r.max_level<1||r.max_level>100000){backupStatus('verification');return false}
+ o.max=Math.max(o.max,r.max_level);
  if(!adoptVerified({pid,save:o,code:r.code}))return false;
- if(await sbRpc('parkle2_v4_ack_claim',{p_pid:pid,p_code:r.code})!==true)return false;
+ if(held===true&&await sbRpc('parkle2_v4_ack_claim',{p_pid:pid,p_code:r.code})!==true)return false;
+ if(save.pid!==pid)return false;
  clearPendingClaim(pid);return true;
 }
+async function resumeClaimHold(pid){return restoreBoundBackup(pid,true)}
 function playerCloudPut(){
  if(!SB||claimBusy||((save.max||1)<2&&!pendingClaimPid()))return Promise.resolve(false);
  if(pcFlight)return pcFlight;
  pcFlight=playerCloudPutOnce().finally(()=>{pcFlight=null;pcBusy=false});return pcFlight;
+}
+// Retry by identity and session rather than permanently giving up on a transient outage.
+let legacyAdoptRetry=null;
+function mayTryLegacy(pid){
+ const now=Date.now(),uid=secureUid;
+ if(legacyAdoptRetry&&legacyAdoptRetry.pid===pid&&legacyAdoptRetry.uid===uid&&now<legacyAdoptRetry.until)return false;
+ legacyAdoptRetry={pid,uid,until:now+120000};return true;
 }
 async function playerCloudPutOnce(){
  pcBusy=true;
@@ -6814,11 +6837,10 @@ async function playerCloudPutOnce(){
  try{
   if(!await secureServer()){backupStatus('offline');return false}
   const pending=pendingClaimPid();
-  if(pending&&await resumeClaimHold(pending)){pid=playerKey()}
-  else if(pending&&pending!==pid){
-   if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pending})===true){backupStatus('verification');return false}
-   if(await sbRpc('parkle2_v4_is_bound',{p_pid:pending})===true){const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pending}),r=rows&&rows[0];let o=null;if(r){try{o=JSON.parse(r.save)}catch(e){backupStatus('verification');return false}}if(!adoptVerified({pid:pending,save:o,code:r?.code||null})){backupStatus('verification');return false}pid=playerKey()}
-   clearPendingClaim(pending);
+  if(pending){
+   if(await sbRpc('parkle2_v4_is_bound',{p_pid:pending})===true){
+    if(!await restoreBoundBackup(pending)){backupStatus('verification');return false}pid=playerKey();
+   }else clearPendingClaim(pending);
   }
   const put=async()=>{
    if(pid!==save.pid)return null;
@@ -6827,7 +6849,20 @@ async function playerCloudPutOnce(){
   };
   let code=await put();
   if(!v4Code(code)&&await resumeClaimHold(pid))code=await put();
-  if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true)await resumeClaimHold(pid);code=await put();}
+  if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true&&!await resumeClaimHold(pid)){backupStatus('verification');return false}code=await put();}
+  // Owner-approved legacy/session/first-open and frozen-save matching stay intact.
+  // Record pending before either RPC (the response may be lost after server commit).
+  // A successful adoption MUST restore the verified backup before retrying the write.
+  if(!v4Code(code)&&pid===save.pid&&mayTryLegacy(pid)){
+   markPendingClaim(pid);
+   let adopted=await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid});
+   if(adopted!==true&&pid===save.pid){const proof={...save};delete proof.pcode;delete proof.anaQ;delete proof.identityStamp;adopted=await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(proof)})}
+   if(pid!==save.pid)return false;
+   if(adopted===true){
+    if(!await restoreBoundBackup(pid)){backupStatus('verification');return false}
+    code=await put();
+   }else clearPendingClaim(pid);
+  }
   if(pid!==save.pid)return false;
   if(!v4Code(code)){backupStatus('verification');return false}
   const changed=save.pcode!==code;save.pcode=code;if(changed){save.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+1);persistLocal()}clearPendingClaim(pid);backupStatus('saved');
@@ -6856,7 +6891,7 @@ function adoptVerified(f){
  const keepName=save.lbName;
  if(f.save&&!cloudSaveShape(f.save))return false;
  const oldStamp=+save.identityStamp||0;
- if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;save=mergeSave(save,remote)}
+ if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;delete remote.anaQ;save=mergeSave(save,remote)}
  save.pid=f.pid;save.identityStamp=Math.max(Date.now(),oldStamp+1);
  if(v4Code(f.code))save.pcode=f.code;else delete save.pcode;
  if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;const written=writeSave();
@@ -7097,7 +7132,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='ba3278';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='6374fc';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7314,7 +7349,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · ba3278';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 6374fc';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

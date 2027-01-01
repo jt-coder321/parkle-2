@@ -61,14 +61,14 @@ ok(G.previewFor(61).focus === 'Market Morning', 'level 60 win preview names leve
 const handExpected = [
   [41,'discover','e','Scattered Lost & Found','Harbor Market'],[42,'play','e','Paint & Locks','Harbor Market'],
   [43,'twist','m','Heavy Ferry','Harbor Market'],[44,'buildup','m','Tour Gate','Harbor Market'],
-  [45,'finale','h','Belt Garage Rush','Harbor Market'],[46,'discover','m','Limo Tour Scatter','Signal Yards'],
+  [45,'finale','h','Split Garage Rush','Harbor Market'],[46,'discover','m','Limo Tour Scatter','Signal Yards'],
   [47,'play','m','Tandem Lights','Signal Yards'],[48,'twist','e','Split Lost & Found','Signal Yards'],
   [49,'buildup','h','Heavy Paint Garage','Signal Yards'],[50,'gate','x','Locked Garage Gate','Signal Yards'],
   [51,'discover','e','Ferry Tour Gate','Ferry Yards'],[52,'play','e','Locked Scatter','Ferry Yards'],
-  [53,'twist','m','Belt Lights','Ferry Yards'],[54,'buildup','m','Heavy Tandem','Ferry Yards'],
+  [53,'twist','m','Split Lights','Ferry Yards'],[54,'buildup','m','Heavy Tandem','Ferry Yards'],
   [55,'finale','h','Paint Garages','Ferry Yards'],[56,'discover','e','Ferry Lost & Found','Grand Terminus'],
   [57,'play','m','Mystery Limo Scatter','Grand Terminus'],[58,'twist','e','Split Tandem Lights','Grand Terminus'],
-  [59,'buildup','h','Heavy Belt Barriers','Grand Terminus'],[60,'gate','x','Grand Garage Gate','Grand Terminus'],
+  [59,'buildup','h','Heavy Split Barriers','Grand Terminus'],[60,'gate','x','Grand Garage Gate','Grand Terminus'],
 ];
 for (const [n, role, tier, focus, district] of handExpected) {
   const a = G.arcLabelFor(n), p = G.previewFor(n);
@@ -77,8 +77,9 @@ for (const [n, role, tier, focus, district] of handExpected) {
   ok(p.role === role && p.focus === focus && p.district === district && p.pos === a.pos,
     `level ${n} preview matches hand arc label`);
 }
-// Board generation for 41-60 is byte-for-byte the pre-label structure: hashes
-// captured from main a57d80c-era generation (arc metadata excluded).
+// Freeze the currently shipped hand board geometry/params (arc metadata excluded).
+// The old a57d80c hashes predated approved Split Cars and subsequent placement/rider changes.
+// The recovery patch does not alter p_game1.js or board generation.
 function canonical(v) {
   if (typeof v === 'number') return Number.isInteger(v) ? v : +v.toFixed(6);
   if (Array.isArray(v)) return v.map(canonical);
@@ -90,18 +91,18 @@ const boardHash = n => {
   const {arc, ...params} = p; const {arc: la, ...level} = lv;
   return crypto.createHash('sha256').update(JSON.stringify(canonical({level, params}))).digest('hex').slice(0, 16);
 };
-// Dec 21: rehashed after the waiting lines were regrouped by color for levels 1-200 (rider order only; boards unchanged)
-const handHashes = {41:'0fcaa58498b82c54',42:'7fb2ecec63ff2232',43:'0761c942dd9211e0',44:'669b785ee68566d6',45:'221f2d6ef90780ce',46:'75ae29bcaff13adb',47:'4db6003f52ce86f2',48:'9aca5464ad2efff6',49:'b570cabe19b83f36',50:'1b904a291787c46e',51:'5158cb6fed00d4c7',52:'29fa6d532b22e542',53:'1cd731519d4a3aea',54:'58a1ae7d92581446',55:'513f9dbc27d90696',56:'c5580cbe788eef72',57:'2de3bf5a7e3b4a48',58:'f57ff68c6f458a81',59:'98a3af8562334b3f',60:'ebc2aa175cbecdaa'}; // Dec 20 phase 1: capacities 8/16/24/40, loop 30-50%, levels 1-100 retuned
+const handHashes = {"41":"c430dd88ac245acc","42":"7fb2ecec63ff2232","43":"c0485d9ff4271c9f","44":"94570bfb701b70ab","45":"4d9b9bca3c5920f5","46":"75ae29bcaff13adb","47":"4db6003f52ce86f2","48":"9aca5464ad2efff6","49":"52368e1b9516cd7b","50":"ab5e9ce56c11d5c8","51":"5158cb6fed00d4c7","52":"702e82b5033d8ab8","53":"433040637d1eccfb","54":"58a1ae7d92581446","55":"513f9dbc27d90696","56":"8d41aa6a9617cac9","57":"fa957626e20d76ae","58":"f57ff68c6f458a81","59":"ef14cf0255561264","60":"66c2aeddf8c597f1"}; // Verified current main 40ef4dad, after approved Split Car and placement updates.
 if (process.env.PRINT_HASHES) { const o = {}; for (let n = 41; n <= 60; n++) o[n] = boardHash(n); console.log(JSON.stringify(o)); }
 for (let n = 41; n <= 60; n++) {
-  ok(boardHash(n) === handHashes[n], `level ${n} hand board/params unchanged by labels`);
+  ok(!G.genLevel(n).buses.some(b => b.belt), `level ${n} never resurrects obsolete belt cars`);
+  ok(boardHash(n) === handHashes[n], `level ${n} hand board/params match pinned shipped baseline`);
 }
 
 // Research prototype 61-80: roles, gates, named combos.
 const expected = [
   [61,'discover','Market Morning'],[62,'play','Tour Group'],[63,'twist','Paint Party'],
-  [64,'relief','Chain Lane'],[65,'finale','Market Rush'],[66,'discover','Belt Line'],
-  [67,'play','Locked Belt'],[68,'twist','Split Shift'],[69,'relief','Limo Parade'],
+  [64,'relief','Chain Lane'],[65,'finale','Market Rush'],[66,'discover','Split Cars'],
+  [67,'play','Locked Split'],[68,'twist','Split Shift'],[69,'relief','Limo Parade'],
   [70,'gate','Splitworks Gate'],[71,'discover','Ferry Dock'],[72,'play','Mystery Pier'],
   [73,'twist','Tandem Pier'],[74,'relief','Heavy Haul'],[75,'finale','Pier Finale'],
   [76,'discover','Lost & Found'],[77,'play','Smooth Turns'],[78,'twist','Scattered Streets'],

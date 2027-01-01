@@ -318,34 +318,50 @@ function cloudSaveShape(o){
  let nodes=0;function safe(v,d){if(++nodes>80000||d>24)return false;if(v&&typeof v==='object'){for(const k of Object.keys(v)){if(['__proto__','constructor','prototype'].includes(k)||!safe(v[k],d+1))return false}}return true}
  return safe(o,0);
 }
-async function resumeClaimHold(pid){
+// A held historic backup must be read, validated and durably merged before its
+// write hold is released. Never acknowledge a failed read or failed local write.
+async function restoreBoundBackup(pid,requireHold=false){
  if(!pid||!await secureServer())return false;
- if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})!==true)return false;
+ const before=save.pid;
+ const held=await sbRpc('parkle2_v4_claim_pending',{p_pid:pid});
+ if(requireHold&&held!==true)return false;
+ if(held!==true&&await sbRpc('parkle2_v4_is_bound',{p_pid:pid})!==true)return false;
  const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pid}),r=rows&&rows[0];
- if(!r||!v4Code(r.code))return false;
+ if(before!==save.pid||!Array.isArray(rows))return false;
+ // A rank-only legacy identity can be bound without a historic save.
+ if(!r){if(held===true||!adoptVerified({pid,save:null,code:null}))return false;clearPendingClaim(pid);return true}
+ if(r.pid!==pid||!v4Code(r.code))return false;
  let o;try{o=JSON.parse(r.save)}catch(e){backupStatus('verification');return false}
- if(!cloudSaveShape(o)){backupStatus('verification');return false}
+ if(!cloudSaveShape(o)||!Number.isInteger(r.max_level)||r.max_level<1||r.max_level>100000){backupStatus('verification');return false}
+ o.max=Math.max(o.max,r.max_level);
  if(!adoptVerified({pid,save:o,code:r.code}))return false;
- if(await sbRpc('parkle2_v4_ack_claim',{p_pid:pid,p_code:r.code})!==true)return false;
+ if(held===true&&await sbRpc('parkle2_v4_ack_claim',{p_pid:pid,p_code:r.code})!==true)return false;
+ if(save.pid!==pid)return false;
  clearPendingClaim(pid);return true;
 }
+async function resumeClaimHold(pid){return restoreBoundBackup(pid,true)}
 function playerCloudPut(){
  if(!SB||claimBusy||((save.max||1)<2&&!pendingClaimPid()))return Promise.resolve(false);
  if(pcFlight)return pcFlight;
  pcFlight=playerCloudPutOnce().finally(()=>{pcFlight=null;pcBusy=false});return pcFlight;
 }
-let legacyAdoptTried=false;
+// Retry by identity and session rather than permanently giving up on a transient outage.
+let legacyAdoptRetry=null;
+function mayTryLegacy(pid){
+ const now=Date.now(),uid=secureUid;
+ if(legacyAdoptRetry&&legacyAdoptRetry.pid===pid&&legacyAdoptRetry.uid===uid&&now<legacyAdoptRetry.until)return false;
+ legacyAdoptRetry={pid,uid,until:now+120000};return true;
+}
 async function playerCloudPutOnce(){
  pcBusy=true;
  let pid=playerKey();
  try{
   if(!await secureServer()){backupStatus('offline');return false}
   const pending=pendingClaimPid();
-  if(pending&&await resumeClaimHold(pending)){pid=playerKey()}
-  else if(pending&&pending!==pid){
-   if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pending})===true){backupStatus('verification');return false}
-   if(await sbRpc('parkle2_v4_is_bound',{p_pid:pending})===true){const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pending}),r=rows&&rows[0];let o=null;if(r){try{o=JSON.parse(r.save)}catch(e){backupStatus('verification');return false}}if(!adoptVerified({pid:pending,save:o,code:r?.code||null})){backupStatus('verification');return false}pid=playerKey()}
-   clearPendingClaim(pending);
+  if(pending){
+   if(await sbRpc('parkle2_v4_is_bound',{p_pid:pending})===true){
+    if(!await restoreBoundBackup(pending)){backupStatus('verification');return false}pid=playerKey();
+   }else clearPendingClaim(pending);
   }
   const put=async()=>{
    if(pid!==save.pid)return null;
@@ -354,11 +370,20 @@ async function playerCloudPutOnce(){
   };
   let code=await put();
   if(!v4Code(code)&&await resumeClaimHold(pid))code=await put();
-  if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true)await resumeClaimHold(pid);code=await put();}
-  // Owner-approved auto-restore: the same signed-in account that wrote this player's rank before the update gets it back with no action.
-  if(!v4Code(code)&&!legacyAdoptTried&&pid===save.pid){legacyAdoptTried=true;try{if(await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid})===true)code=await put()}catch(e){}
-   // Owner-approved save match: only for pre-update saves with no other ownership record; the server compares to its frozen copy.
-   if(!v4Code(code))try{if(await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(save)})===true)code=await put()}catch(e){}}
+  if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true&&!await resumeClaimHold(pid)){backupStatus('verification');return false}code=await put();}
+  // Owner-approved legacy/session/first-open and frozen-save matching stay intact.
+  // Record pending before either RPC (the response may be lost after server commit).
+  // A successful adoption MUST restore the verified backup before retrying the write.
+  if(!v4Code(code)&&pid===save.pid&&mayTryLegacy(pid)){
+   markPendingClaim(pid);
+   let adopted=await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid});
+   if(adopted!==true&&pid===save.pid){const proof={...save};delete proof.pcode;delete proof.anaQ;delete proof.identityStamp;adopted=await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(proof)})}
+   if(pid!==save.pid)return false;
+   if(adopted===true){
+    if(!await restoreBoundBackup(pid)){backupStatus('verification');return false}
+    code=await put();
+   }else clearPendingClaim(pid);
+  }
   if(pid!==save.pid)return false;
   if(!v4Code(code)){backupStatus('verification');return false}
   const changed=save.pcode!==code;save.pcode=code;if(changed){save.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+1);persistLocal()}clearPendingClaim(pid);backupStatus('saved');
@@ -387,7 +412,7 @@ function adoptVerified(f){
  const keepName=save.lbName;
  if(f.save&&!cloudSaveShape(f.save))return false;
  const oldStamp=+save.identityStamp||0;
- if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;save=mergeSave(save,remote)}
+ if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;delete remote.anaQ;save=mergeSave(save,remote)}
  save.pid=f.pid;save.identityStamp=Math.max(Date.now(),oldStamp+1);
  if(v4Code(f.code))save.pcode=f.code;else delete save.pcode;
  if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;const written=writeSave();

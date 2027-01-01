@@ -39,6 +39,7 @@ const SUITES = [
   {id: 'player-code', name: 'Player code finds your game, never lowers progress', cmd: [node, ['player-code.js', '412', '915']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'settings-scroll', name: 'Settings scroll', cmd: [node, ['tests/settings-scroll.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory', name: 'Victory rotation/art', cmd: [node, ['tests/victory.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'legacy-recovery-integrity', name: 'Legacy recovery (held read, durable merge, retry)', cmd: [node, ['tests/legacy-recovery-integrity.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'recovery', name: 'Recovery (stale/crash/stuck/defaults audit)', cmd: [node, ['tests/recovery.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'whatsnew-silent', name: 'Silent What\'s New (tap-to-open only)', cmd: [node, ['tests/whatsnew-silent.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory-words', name: 'Victory words + hold ramp', cmd: [node, ['tests/victory-words.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
