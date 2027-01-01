@@ -515,7 +515,7 @@ function updateStep(dt,realDt){time+=dt;
  for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*(END.on?(END.walkMul||1):1)*dt;  if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
  for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
- if(state==='play'){checkEnd(dt);brkTick(dt);if(END.on)endlessTick(dt)}
+ if(state==='play'){checkEnd(dt);brkTick(dt);riderAudit(dt);if(END.on)endlessTick(dt)}
 }
 function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;for(const d of DROPS)w+=(d.riders||[]).length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}
 
@@ -661,6 +661,39 @@ function brkBestSend(){
 function brkAutoSend(){if(brkSends>=3)return 0;const b=brkBestSend();if(!b)return 0;
  busTap(b); 
  if(b.st!=='lot'){brkSends++;brkFires++;return 1}return 0}
+// Rider safety net (Jan 1). A parked or waiting vehicle must always have its
+// riders somewhere: in the loop, in a line, walking to a car, or on a wave car
+// still to come. On level 264 a player's cars sat waiting for 19 riders that
+// no longer existed anywhere. If that ever happens again, put the missing
+// riders back at the end of a line so the level can finish, and note it in
+// the analytics queue so the cause can be traced. Counts only, no save data.
+let audT=0,audBad=0;
+function riderAudit(dt){if(END.on||!lv||state!=='play'||lvT<3)return;
+ if((audT+=dt)<1)return;audT=0;
+ const need={},have={},add=(m,c,k)=>{m[c]=(m[c]||0)+k};
+ for(const b of buses){if(!b||b.st==='gone'||b.st==='leave')continue;
+  if(b.sc!==undefined){add(need,b.color,b.cap/2-((b.load||0)-(b.load2||0)));add(need,b.sc,b.cap/2-(b.load2||0))}
+  else add(need,b.color,b.cap-(b.load||0))}
+ for(const q of ring)if(q)add(have,q.c,1);
+ for(const F of feeders)for(const q of F.q)add(have,q.c,1);
+ for(const j of jumpers)if(!j.done)add(have,j.c,1);
+ for(const k in waveRid)for(const q of waveRid[k]||[])add(have,q.c,1);
+ for(const d of DROPS)for(const q of d.riders||[])add(have,q.c,1);
+ const short=[];for(const c in need){const m=need[c]-(have[c]||0);if(m>0)short.push([+c,m])}
+ if(!short.length){audBad=0;return}
+ if(++audBad<3)return;audBad=0;
+ // Send the missing riders straight to the parked car that waits for them,
+ // the way a Pull does: they step out at the loop's exit one after another and
+ // walk to the car. A car still in the lot gets its riders once it parks.
+ for(const G_ of feeders)for(const o of G_.q)if(o.seq>=seqMax)seqMax=o.seq+1;for(const o of ring)if(o&&o.seq>=seqMax)seqMax=o.seq+1;
+ const parked=buses.filter(b=>b&&b.st==='park').sort((x,y)=>(x.pseq||0)-(y.pseq||0));
+ const gx=L.gateX??L.ocx,gy=L.gateY??(L.ocy+L.ory);let k=0;
+ for(const[c,m0]of short){let m=m0,sent=0;
+  for(const b of parked){if(m<=0)break;let room=Math.min(m,sideRoom(b,c));
+   for(;room>0;room--,m--,sent++){const seq=seqMax++,q={c,seq,j:(hashStr('fix'+seq)%100)/100,x:gx,y:gy,mv:1};
+    onBoard(q,b);release(q,gx+((k%3)-1)*5,gy-4,b);const jp=jumpers[jumpers.length-1];if(jp&&jp.b===b)jp.del=k*.14;k++}}
+  if(sent)anaQueue(lv.n,'rider_fix',c+'x'+sent,dep,lvT,{amt:sent})}
+ if(!k)audBad=3}
 function brkTick(dt){if(END.on||!lv)return;
  if(brkLv!==lv){brkLv=lv;brkT=0;brkStage=0;brkSends=0;brkSig=brkProgressSig();return}
  if(introT>0){brkT=0;brkSig=brkProgressSig();return} 
