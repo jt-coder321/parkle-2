@@ -704,12 +704,32 @@ function laneArrivalRoute(b){if(!b.inc||motionStill()||canGo(b,occ,lv.cols,lv.ro
  // start where the car can be delivered: the bus lane for an upward exit, otherwise off the screen edge
  if(fy<-.5)t=Math.max(t,(L.laneY+3-cy)/fy);else{let k=t;while(k<900){const x=cx+fx*k,y=cy+fy*k;if(x<-40||x>440||y>LH+60)break;k+=10}t=k}
  const rt=makeRoute([[cx+fx*t,cy+fy*t],[cx,cy]]);rt.revFrom=0;rt.lane=1;DROP_STATS.lane=(DROP_STATS.lane||0)+1;return rt}
+// Late wave cars (Jan 1, his pick). Under the inbound rule a wave car whose own spot is boxed in by parked
+// cars could wait unseen for a minute or more after its riders arrived. Now, when its spot has no way in,
+// it parks in the nearest open spot that does: same size and heading, inside the lot, on free cells that no
+// other car (waiting, inbound or due later) will use, off garage lanes, and with a real drive-in route
+// (its exit lane clear to back in, or a checked route from the bus lane). It drives in like any wave car,
+// so nothing teleports and no hidden car ever holds cells. Split lots keep the old behaviour.
+function retargetInbound(b){
+ if(!b.inc||lv.split||b.tilt||motionStill())return null;
+ const M=shapeMask(lv.shape.k,lv.cols,lv.rows),[w,h]=dims(b),x0=b.x,y0=b.y,cols=lv.cols,rows=lv.rows;
+ const lane=new Set();gars.forEach(g=>g.lane.forEach(([x,y])=>lane.add(y*cols+x)));
+ const taken=new Set();for(const o of buses)if(o!==b&&(o.st==='wave'||o.inc))cellsOf(o).forEach(([x,y])=>taken.add(y*cols+x));
+ const c=[];
+ for(let y=0;y<=rows-h;y++)for(let x=0;x<=cols-w;x++){if(x===x0&&y===y0)continue;let ok=true;
+  for(let j=0;j<h&&ok;j++)for(let i=0;i<w&&ok;i++){const k=(y+j)*cols+x+i;if(!M[k]||occ[k]!==-1||lane.has(k)||taken.has(k))ok=false}
+  if(ok)c.push([x,y,Math.abs(x-x0)+Math.abs(y-y0)])}
+ c.sort((a,b2)=>a[2]-b2[2]);
+ for(const[x,y]of c.slice(0,24)){b.x=x;b.y=y;b.jit=undefined;settleJit(b);
+  const rt=laneArrivalRoute(b)||(()=>{const ctx=campRouteCtx(b);return ctx?campDubinsTry(ctx,DROP_STARTS()):null})();
+  if(rt){DROP_STATS.moved=(DROP_STATS.moved||0)+1;return rt}}
+ b.x=x0;b.y=y0;b.jit=undefined;settleJit(b);return null}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
  if(b.endLate){b.endLate=0;
   if(buses.includes(b)){cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot()}}
  if(d.preRouted){b.dropWait=0;b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
- const rt=motionStill()||!inboundReady(b)?null:campArrivalRoute(b)||laneArrivalRoute(b);
+ const rt=motionStill()||!inboundReady(b)?null:campArrivalRoute(b)||laneArrivalRoute(b)||(inboundRule()&&retargetInbound(b));
  if(rt)routeInCar(b,rt);
  else if(motionStill()||(!b.inc&&campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ 
@@ -743,7 +763,8 @@ function dropWaitTick(dt){
  const w=DROP_WAIT[0],b=w.b,shift=()=>{DROP_WAIT.push(DROP_WAIT.shift())};
  if(motionStill()){DROP_WAIT.shift();dropPopIn(b);return} 
  if(b.inc){if(!inboundReady(b)){w.st=null;shift();return}
-  const lr=laneArrivalRoute(b);if(lr){DROP_WAIT.shift();routeInCar(b,lr);refreshLot();return}}
+  const lr=laneArrivalRoute(b);if(lr){DROP_WAIT.shift();routeInCar(b,lr);refreshLot();return}
+  const mv=retargetInbound(b);if(mv){DROP_WAIT.shift();routeInCar(b,mv);refreshLot();return}}
  if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; 
  if(!w.st){
   const ctx=campRouteCtx(b);
