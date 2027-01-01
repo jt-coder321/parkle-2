@@ -1232,7 +1232,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 
 
-const __P2_BUILD='2285c5';window.__p2build=__P2_BUILD;
+const __P2_BUILD='210582';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -7310,7 +7310,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 2285c5</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 210582</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -8126,7 +8126,7 @@ async function playerCloudPutOnce(){
   }
   const put=async()=>{
    if(pid!==save.pid)return null;
-   const up=Object.assign({},save);delete up.pid;delete up.pcode;delete up.anaQ;delete up.identityStamp;
+   const up=Object.assign({},save);delete up.pid;delete up.pcode;delete up.anaQ;delete up.anaB;delete up.identityStamp;
    return sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:null,p_save:JSON.stringify(up),p_max:save.max||1});
   };
   let code=await put();
@@ -8138,7 +8138,7 @@ async function playerCloudPutOnce(){
   if(!v4Code(code)&&pid===save.pid&&mayTryLegacy(pid)){
    markPendingClaim(pid);
    let adopted=await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid});
-   if(adopted!==true&&pid===save.pid){const proof={...save};delete proof.pcode;delete proof.anaQ;delete proof.identityStamp;adopted=await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(proof)})}
+   if(adopted!==true&&pid===save.pid){const proof={...save};delete proof.pcode;delete proof.anaQ;delete proof.anaB;delete proof.identityStamp;adopted=await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(proof)})}
    if(pid!==save.pid)return false;
    if(adopted===true){
     if(!await restoreBoundBackup(pid)){backupStatus('verification');return false}
@@ -8173,7 +8173,7 @@ function adoptVerified(f){
  const keepName=save.lbName;
  if(f.save&&!cloudSaveShape(f.save))return false;
  const oldStamp=+save.identityStamp||0;
- if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;delete remote.anaQ;save=mergeSave(save,remote)}
+ if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;delete remote.anaQ;delete remote.anaB;save=mergeSave(save,remote)}
  save.pid=f.pid;save.identityStamp=Math.max(Date.now(),oldStamp+1);
  if(v4Code(f.code))save.pcode=f.code;else delete save.pcode;
  if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;const written=writeSave();
@@ -8232,7 +8232,7 @@ async function startNewCloudIdentity(){
   if(typeof uid!=='string'||!j.access_token||!j.refresh_token||uid===oldSession?.uid)return false;
   const next={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid};
   const bytes=crypto.getRandomValues(new Uint8Array(16)),pid=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
-  const up={...save};delete up.pid;delete up.pcode;delete up.anaQ;delete up.identityStamp;
+  const up={...save};delete up.pid;delete up.pcode;delete up.anaQ;delete up.anaB;delete up.identityStamp;
   // Reserve and back up the new PID under the new UID before publishing it
   // to other tabs. A stale prior session cannot win first-registration race.
   const put=await fetch(SB.url+'/rest/v1/rpc/parkle2_cloud_put',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+next.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_device:null,p_save:JSON.stringify(up),p_max:save.max||1})});
@@ -8268,19 +8268,76 @@ async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?selec
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
 
 let anaBusy=false,anaNextTry=0,anaBackoff=0;
+// Analytics upload (Jan 1, 2027 security release). Rows go only to the
+// parkle2_ana_ingest RPC with the player's existing signed-in session; the
+// server checks identity, limits and every field. Analytics never signs in,
+// never shows a cloud check and never touches progress: without a live
+// session the queue simply waits. A batch is cut from the queue and saved
+// (save.anaB, one JSON string) in the same local write before it is sent, and
+// cleared only after the server acknowledges its id, so retries after a lost
+// reply, a restart or a parallel call are recognized server-side and never
+// stored twice. Events queued during an upload stay in save.anaQ.
+const ANA_MAX_ROWS=50,ANA_MAX_COUNT=1000,ANA_MAX_MOVES=10000,ANA_MAX_SEC=86400;
+function anaAmtCap(ev){return ev==='coin_earn'?5000:ev==='coin_spend'?20000:ev==='spin'?1000:ev==='session'?1000000:100000}
 function anaKeyOf(e){return[e.event==='session'?0:e.level,e.event,e.booster||'',e.version,e.pid||''].join('|')}
-function anaAggregateQueue(q){const m={};for(const e of q){const k=anaKeyOf(e);
- const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,pid:e.pid||null,pname:e.pname||null,moves:0,sec:0,amount:0,count:0};
- if(e.event==='session'&&r.count)r.level+=e.level||0; // session rows fold per player+day: level sums the sittings' wins
- r.moves+=e.moves||0;r.sec+=e.sec||0;if(e.event==='session'){if(e.amount!==undefined&&e.amount!==null)r.amount=e.amount}else r.amount+=e.amount||0;if(!r.pname&&e.pname)r.pname=e.pname;r.count++}return Object.values(m)}
-async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()<anaNextTry)return;anaBusy=true;
- try{const rows=anaAggregateQueue(save.anaQ).slice(0,50);
-  const sentKeys=new Set(rows.map(r=>anaKeyOf(r)));
-  const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
-  if(r.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has(anaKeyOf(e)));persistLocal();
-   anaBackoff=0;anaNextTry=Date.now()+5*60*1000}
-  else{anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}}
- catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
+// Folds events that share a key. A group closes before it would pass a server
+// bound (count, moves, seconds, amount), so a long offline stretch splits into
+// more rows instead of one row the server must refuse.
+function anaGroups(q){const open={},out=[];
+ for(let i=0;i<q.length;i++){const e=q[i];if(!e||typeof e!=='object')continue;const k=anaKeyOf(e);let g=open[k];
+  const mv=Math.max(0,Math.round(+e.moves||0)),sc=Math.max(0,Math.round(+e.sec||0)),am=(e.amount===undefined||e.amount===null)?null:Math.max(0,Math.round(+e.amount||0)),isS=e.event==='session';
+  if(g){const r=g.row;const nAmt=isS?(am!==null?am:r.amount):(r.amount||0)+(am||0);
+   if(r.count+1>ANA_MAX_COUNT||r.moves+mv>ANA_MAX_MOVES||r.sec+sc>ANA_MAX_SEC||(nAmt!==null&&nAmt>anaAmtCap(e.event))||(isS&&(r.level+(+e.level||0))>1000))g=null}
+  if(!g){g=open[k]={row:{level:+e.level||0,event:e.event,booster:e.booster||null,version:e.version,pid:e.pid||null,pname:e.pname||null,moves:0,sec:0,amount:0,count:0},idx:[]};out.push(g)}
+  const r=g.row;if(isS&&r.count)r.level+=+e.level||0; // session rows fold per player+day: level sums the sittings' wins
+  r.moves+=mv;r.sec+=sc;if(isS){if(am!==null)r.amount=am}else r.amount+=am||0;if(!r.pname&&e.pname)r.pname=e.pname;r.count++;g.idx.push(i)}
+ return out}
+function anaAggregateQueue(q){return anaGroups(q).map(g=>g.row)}
+function anaUuid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}
+ const u=new Uint8Array(16);try{crypto.getRandomValues(u)}catch(e){for(let i=0;i<16;i++)u[i]=Math.floor(Math.random()*256)}
+ u[6]=(u[6]&15)|64;u[8]=(u[8]&63)|128;const h=Array.from(u,x=>x.toString(16).padStart(2,'0')).join('');
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
+const ANA_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function anaPending(){try{if(typeof save.anaB!=='string')return null;const b=JSON.parse(save.anaB);
+ if(b&&ANA_ID.test(b.id)&&Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=ANA_MAX_ROWS)return b}catch(e){}return null}
+function anaWire(r){const o={level:r.level,event:r.event,moves:r.moves,sec:r.sec,count:r.count};
+ if(r.booster)o.booster=r.booster;if(r.version)o.version=String(r.version);if(r.pid)o.pid=r.pid;
+ if(r.amount!==undefined&&r.amount!==null&&(r.amount||r.event==='session'||r.event==='coin_earn'||r.event==='coin_spend'))o.amount=r.amount;return o}
+// Cut the next batch: remove exactly the events it covers from the queue and
+// store the batch, in one local write. Returns the batch, or null.
+function anaCut(){const q=Array.isArray(save.anaQ)?save.anaQ:[];if(!q.length)return null;
+ const gs=anaGroups(q).slice(0,ANA_MAX_ROWS);if(!gs.length)return null;const used=new Set();for(const g of gs)for(const i of g.idx)used.add(i);
+ const b={id:anaUuid(),at:Date.now(),rows:gs.map(g=>anaWire(g.row))};
+ const prevQ=save.anaQ,prevB=save.anaB;save.anaQ=q.filter((e,i)=>!used.has(i));save.anaB=JSON.stringify(b);
+ try{persistLocal()}catch(e){save.anaQ=prevQ;save.anaB=prevB;return null}
+ return b}
+// A session that is already live in this run or in storage; never a new one.
+function anaSession(){const now=Date.now()/1000;try{if(typeof sbSess!=='undefined'&&sbSess&&sbSess.token&&sbSess.exp>now+60)return true}catch(e){}
+ try{const st=JSON.parse(localStorage.getItem('parkle2.sb')||'null');return !!(st&&typeof st.token==='string'&&st.exp>now+60)}catch(e){return false}}
+function anaDefer(ms){anaNextTry=Date.now()+ms}
+function anaFail(retryMs){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;
+ const jitter=Math.floor(Math.random()*30000);anaDefer(Math.max(anaBackoff,retryMs||0)+jitter)}
+async function anaFlush(){if(!SB||anaBusy||Date.now()<anaNextTry)return;
+ if(!anaPending()&&!(save.anaQ&&save.anaQ.length))return;
+ if(typeof claimBusy!=='undefined'&&claimBusy){anaDefer(60000);return}
+ if(!anaSession()){anaDefer(2*60*1000);return} // wait for the game's own sign-in; never start one here
+ anaBusy=true;
+ try{let b=anaPending();
+  if(!b&&save.anaB){save.anaB=null;try{persistLocal()}catch(e){}} // unreadable leftover: nothing to retry
+  if(!b)b=anaCut();if(!b)return;
+  const a=await sbAuth(false);if(!a||!a.token){anaFail();return}
+  const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_ingest',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_batch:b.id,p_rows:b.rows})});
+  if(!r.ok){if(r.status===401&&typeof sbSess!=='undefined'&&sbSess)sbSess.exp=0;
+   anaFail(r.status===429&&typeof sbRetryDelay==='function'?sbRetryDelay(r):r.status===404?60*60*1000:0);return}
+  let j=null;try{j=await r.json()}catch(e){}
+  if(j&&(j.ok===true||j.code==='invalid')){ // accepted, already had it, or can never be accepted: done with this batch
+   const cur=anaPending();if(cur&&cur.id===b.id){save.anaB=null;persistLocal()}
+   anaBackoff=0;const more=save.anaQ&&save.anaQ.length>0;anaDefer(more?60*1000:5*60*1000);
+   if(more)setTimeout(anaFlush,61*1000);return}
+  if(j&&j.code==='rate'){anaDefer(Math.min(6*60*60*1000,Math.max(30000,(+j.retry_after||600)*1000)));return}
+  if(j&&j.code==='disabled'){anaDefer(Math.min(6*60*60*1000,Math.max(60000,(+j.retry_after||3600)*1000)));return}
+  anaFail()}
+ catch(e){anaFail()}
  finally{anaBusy=false}}
 async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
  const a=await sbAuth();
@@ -8433,7 +8490,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='2285c5';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='210582';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -8650,7 +8707,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 2285c5';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 210582';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
