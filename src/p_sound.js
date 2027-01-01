@@ -94,11 +94,6 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const okBEq=v=>typeof v==='string'&&(ownedB.has(v)||v==='halo');
   const altBEq=altF&&typeof altF==='object'?altF.borderEq:null;
   r.flair.borderEq=okBEq(r.flair.borderEq)?r.flair.borderEq:okBEq(altBEq)?altBEq:null}
- // Analytics queue: the array union above cannot see that two copies of an
- // event are the same, so keep one per id and the newest 500, as anaQueue does.
- // Without this, two tabs writing in turn grew the queue without bound.
- if(Array.isArray(r.anaQ)){const seen=new Set(),q=[];for(const e of r.anaQ){if(e&&typeof e==='object'&&typeof e.u==='string'){if(seen.has(e.u))continue;seen.add(e.u)}q.push(e)}r.anaQ=q.slice(-500)}
- if(Array.isArray(r.anaSent))r.anaSent=r.anaSent.filter(x=>typeof x==='string').slice(-2000);
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
@@ -206,12 +201,11 @@ function reqInit(){
 reqInit();endInit();
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
 let saveFailToasted=false;
-function persist(){if((typeof window!=='undefined'&&window.__p2fatalStop))return{main:false,prev:null,native:null,recovered:false};save.updatedAt=Date.now();const r=writeSave();
+function persist(){save.updatedAt=Date.now();const r=writeSave();
  if(!r.main&&!r.native&&!saveFailToasted){saveFailToasted=true;
   try{if(typeof toast==='function')toast("⚠️ Couldn't save",2200)}catch(e){}}
  try{cloudPush()}catch(e){}return r}
 function writeSave(){
- if((typeof window!=='undefined'&&window.__p2fatalStop))return{main:false,prev:null,native:null,recovered:false};
  try{const cur0=localStorage.getItem('parkle2');
   if(cur0&&cur0!==saveLastJSON){const o=readJSON(cur0,'main');if(o)save=mergeSave(save,o)}}catch(e){}
  try{if(NATIVE&&NATIVE.getSave){const nv=NATIVE.getSave();
@@ -242,15 +236,7 @@ try{window.addEventListener('storage',e=>{
 
 // ===== analytics queue (Dec 29, 2026: economy + identity build) =====
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
-// Events queued by builds before Jan 1, 2027 have no id. Give each one an id
-// made from its place and content, so every tab or app copy that loads the same
-// save names it the same way, and mark the save (anaLegacy) so an id-less
-// event that arrives later from an old copy is dropped at upload, not resent.
-function anaLegacyId(e,i){let h=5381;const t=JSON.stringify(e);for(let j=0;j<t.length;j++)h=((h*33)^t.charCodeAt(j))>>>0;return 'L'+i+'-'+h.toString(16)}
-try{if(!(+save.anaLegacy>0)){save.anaQ=save.anaQ.map((e,i)=>e&&typeof e==='object'&&typeof e.u!=='string'?Object.assign({},e,{u:anaLegacyId(e,i)}):e);save.anaLegacy=1}}catch(e){}
-// Each queued event carries a random id (u) so copies merged back from another tab, the app copy or a backup are recognized and sent once.
-function anaEid(){let h='';try{const b=new Uint8Array(8);crypto.getRandomValues(b);for(const x of b)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<16;i++)h+=Math.floor(Math.random()*16).toString(16)}return h}
-function anaQueue(level,event,booster,moves,sec,x){if((typeof window!=='undefined'&&window.__p2fatalStop))return;if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0),u:anaEid()};
+function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)};
  try{const pid=typeof playerKey==='function'?playerKey():(save.pid||null);if(pid)e.pid=pid}catch(err){}
  if(x){if(x.amt!==undefined&&x.amt!==null)e.amount=Math.round(+x.amt||0);if(x.id&&save.lbName)e.pname=save.lbName}
  save.anaQ.push(e);if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end'||event==='session')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
@@ -286,32 +272,35 @@ function envProbe(){if(envCache)return envCache;const p={model:null,os:null,brow
   if(s&&(s.width||s.height))p.screen=(s.width||0)+'x'+(s.height||0)+'@'+((w&&w.devicePixelRatio)||1)+(w&&w.innerWidth?' vp'+w.innerWidth+'x'+w.innerHeight:'')}catch(e){}
  try{const r=envSrcOf(typeof document!=='undefined'?document.referrer:'');p.src=r.src;p.ref_host=r.host}catch(e){}
  envCache=p;return p}
-const ERR_MAX=5;let errSeen={};
-function anaError(label,lv){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';if(errSeen[label])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[label]=1;lv=Math.floor(+lv||0);anaQueue(lv>0&&lv<=1000?lv:0,'error',label,0,0)}catch(e){}}
+const ERR_MAX=5,ERR_BOOSTER_MAX=40;let errSeen={};
+// Owner-only crash detail (Jan 1, 2027): the sanitized message rides in the
+// analytics row's booster column after the class, as 'class|message'. The
+// combined booster is capped at 40 chars because the PR #218 ingest RPC
+// (parkle2_ana_ingest) rejects error boosters over its
+// ^[a-z0-9_+:-]{1,40}$ rule and any booster over 64 chars; the class alone
+// always fits. The message is rendered ONLY on the owner-gated Data page
+// (player detail); no player-facing surface ever shows it.
+function sanitizeErrMsg(raw){try{let s=String(raw||'').split(/\r?\n/)[0];
+ s=s.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi,'').replace(/\bwww\.\S+/gi,'');
+ s=s.replace(/[0-9a-fA-F]{16,}/g,'').replace(/[A-Za-z0-9+/=_-]{24,}/g,'');
+ s=s.replace(/\s+/g,' ').trim();return s}catch(e){return ''}}
+function anaError(label,rawMsg){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';const msg=sanitizeErrMsg(rawMsg);let booster=label;if(msg)booster=(label+'|'+msg).slice(0,ERR_BOOSTER_MAX);if(booster.length<=label.length||booster.endsWith('|'))booster=label;if(errSeen[booster])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[booster]=1;anaQueue(0,'error',booster,0,0)}catch(e){}}
 function errClass(e){try{const n=e&&(e.name||(e.constructor&&e.constructor.name));if(n==='TypeError')return'js:typeerror';if(n==='RangeError')return'js:rangeerror';if(n==='ReferenceError')return'js:referenceerror';if(n==='SyntaxError')return'js:syntaxerror'}catch(x){}return'js:other'}
 try{if(typeof window!=='undefined'&&window.addEventListener){
- window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error))}catch(e){}});
- window.addEventListener('unhandledrejection',()=>{try{anaError('promise:unhandled')}catch(e){}})}}catch(e){}
-// ===== crash marker (Jan 1, 2027: count only real crashes) =====
-// 'parkle2.open' holds {st,at,lv} for the sitting that is open: st 'fg' while the
-// game is on screen, 'bg' once it went to the background, 'nav' just before a
-// planned reload. A clean close (pagehide) removes it. Android often skips
-// pagehide when an app is swiped away or closed by the system in the background,
-// so a sitting left at 'bg' is a normal close, not a crash. Only a sitting that
-// ended while the game was on screen ('fg') is reported, as crash:onscreen.
-// Older builds wrote '1' (no state): treated as unknown and not reported.
-function crashLv(){try{return(anaRun&&!anaRun.done&&anaRun.n>0&&anaRun.n<=1000)?Math.floor(anaRun.n):0}catch(e){return 0}}
-function crashHidden(){try{return typeof document!=='undefined'&&!!document.hidden}catch(e){return false}}
-function crashSet(st){try{localStorage.setItem('parkle2.open',JSON.stringify({st,at:Date.now(),lv:crashLv()}))}catch(e){}}
-function crashMark(){crashSet(crashHidden()?'bg':'fg')}
+ window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error),ev&&(ev.message||(ev.error&&ev.error.message)))}catch(e){}});
+ window.addEventListener('unhandledrejection',ev=>{try{const r=ev&&ev.reason;anaError('promise:unhandled',r&&(r.message||String(r)))}catch(e){}})}}catch(e){}
+// Boot-stage deaths: the first script records each crash in parkle2.crash but
+// the game may die before analytics exist. On the NEXT launch, if the previous
+// boot never finished (ok falsy) on this same build and that crash record has
+// not been reported yet, report it once as js:boot. Best-effort: it only
+// fires when a later launch survives long enough to run this code.
+try{const pb=typeof window!=='undefined'?window.__p2prevBoot:null,cb=(typeof window!=='undefined'&&window.__p2build)||null;
+ if(pb&&!pb.ok&&cb&&pb.build===cb){let cr=null,rep=0;try{cr=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
+  try{rep=+localStorage.getItem('parkle2.crashRep')||0}catch(e){}
+  if(cr&&cr.msg&&+cr.at>rep){anaError('js:boot',cr.msg);try{localStorage.setItem('parkle2.crashRep',String(+cr.at||Date.now()))}catch(e){}}}}catch(e){}
+function crashMark(){try{localStorage.setItem('parkle2.open','1')}catch(e){}}
 function crashClear(){try{localStorage.removeItem('parkle2.open')}catch(e){}}
-function crashRead(){try{const r=localStorage.getItem('parkle2.open');if(!r)return null;if(r==='1')return{st:'old'};const o=JSON.parse(r);return(o&&typeof o==='object'&&typeof o.st==='string')?o:{st:'old'}}catch(e){return{st:'old'}}}
-function crashWasOpen(){return!!crashRead()}
-function crashTouch(){if(crashRead())crashMark()} // refresh state and level; never reopens a closed sitting
-function crashPlanned(){if(crashRead())crashSet('nav')} // a reload the game itself asked for
-function crashVerdict(m){return(m&&m.st==='fg')?'crash:onscreen':null}
-try{if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',crashTouch);
- if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('pageshow',ev=>{if(ev&&ev.persisted)crashMark()})}catch(e){}
+function crashWasOpen(){try{return!!localStorage.getItem('parkle2.open')}catch(e){return false}}
 
 const LOOP_ROLES=['discover','play','twist','buildup','relief','finale','gate','other'];
 function loopRole(n){if(n<41)return'other';if(n%10===0)return'gate';if(n<=60)return['discover','play','twist','buildup','finale'][(n-41)%5];return['discover','play','twist','relief','finale'][(n-61)%5]}
@@ -402,7 +391,7 @@ function loopExport(){const L=loopInit(),roles={};
 
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
-function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};try{crashTouch()}catch(e){}if(typeof sessCount==='function')sessCount('start');persist()}catch(e){}}
+function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};if(typeof sessCount==='function')sessCount('start');persist()}catch(e){}}
 function anaMove(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
 function anaBoost(k){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0,{id:1});persist()}}catch(e){}}
 function anaRescue(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;anaQueue(anaRun.n,'rescue');persist()}}catch(e){}}
