@@ -1,5 +1,6 @@
 // Inbound wave cars, no ghost cells (Dec 30, his call: "don't let the cars teleport"; shipped 100
-// levels at a time, his pick, first chunk 201-300). In levels GHOST_FROM..GHOST_TO a due wave car
+// levels at a time, his pick, first chunk 201-300; second chunk 301-400 on Jan 1 after his level 301
+// video showed an invisible car blocking a way out and a car popping in). In levels GHOST_FROM..GHOST_TO a due wave car
 // keeps only a private reservation of its spot: its cells stay out of occ, so lot cars whose way out
 // crosses the empty spot can leave. It takes its cells only when it starts to drive in, along a free
 // route or by backing in along its own exit lane once that lane is clear. It never pops in.
@@ -8,7 +9,7 @@ const fs=require('fs'),path=require('path');
 let fail=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fail++};
 const end=fs.readFileSync(path.join(__dirname,'..','src','p_endless.js'),'utf8');
 const g2=fs.readFileSync(path.join(__dirname,'..','src','p_game2.js'),'utf8');
-ok(/const GHOST_FROM=201,GHOST_TO=300;/.test(end),'first chunk is levels 201-300');
+ok(/const GHOST_FROM=201,GHOST_TO=400;/.test(end),'released chunks are levels 201-400');
 ok(g2.includes("if(inboundRule())b.inc=1;else cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);"),'inside the chunk a due wave car is not written into occ');
 ok(g2.includes('!inboundCell(x,y,b)'),'two wave cars never claim the same spot');
 ok(end.includes('function routeInCar(b,rt){claimCells(b);'),'the car takes its cells when it starts to drive in');
@@ -17,12 +18,12 @@ ok(/if\(o\.inc\)continue; \/\/ an inbound car is not on the board yet/.test(end)
 if(process.argv[2]==='--case'){runCase(...process.argv.slice(3));return}
 const {execFileSync}=require('child_process');
 // boards inside the chunk where a wave car used to hold cells (raw census Dec 30), plus one outside it
-const CASES=[[240,'',760],[240,'harbor-market-dawn',760],[268,'harbor-market-dawn',760],[292,'',760],[297,'',915],[265,'',760],[305,'',760]];
+const CASES=[[240,'',760],[240,'harbor-market-dawn',760],[268,'harbor-market-dawn',760],[292,'',760],[297,'',915],[265,'',760],[301,'',915],[305,'',760],[320,'',915],[405,'',760]];
 for(const [n,fid,h] of CASES){let r;
  try{r=JSON.parse(execFileSync(process.execPath,[__filename,'--case',n,fid||'-',h],{timeout:240000}).toString().trim().split('\n').pop())}catch(e){r={err:String(e.message).slice(0,200)}}
  const lab=`L${n} ${fid||'default'} 412x${h}`;
  if(r.err){ok(false,lab+' crashed: '+r.err);continue}
- if(n>=201&&n<=300){
+ if(n>=201&&n<=400){
   ok(r.popIns===0,`${lab}: no car popped into its spot (${r.arrivals} wave cars, ${r.drove} drove in, ${r.lane} backed in along their lane)`);
   ok(r.ghostCells===0,`${lab}: no waiting car ever had cells in occ (${r.inboundFrames} frames checked)`);
   ok(r.readyIdle<=1.2,`${lab}: a waiting car starts driving within 1.2 s once its lane is clear (worst ${r.readyIdle.toFixed(2)} s)`);
