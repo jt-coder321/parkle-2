@@ -38,6 +38,30 @@ function openSpot(i){if(END.on)return;unlockCount++;slots[i].open=true;slots[i].
 function pay(k,cost){if(END.on)return'';const r=pay0(k,cost);if(r){if(reliefRun.hintId>=0)clearReliefHint();objBooster();boostFx(k);anaBoost(k);buzz('booster')}return r}
 function pay0(k,cost){if(END.on)return'';if(free[k]){free[k]=0;barKey='';return 'free'}if((save.ch[k]||0)>0){save.ch[k]--;persist();return 'ch'}if(save.coins>=cost){save.coins-=cost;anaEco((typeof lv!=='undefined'&&lv)?lv.n:0,'coin_spend','boost:'+k,cost);persist();return 'coin'}return ''}
 function canPay(k,cost){if(END.on)return false;return !!(free[k]||(save.ch[k]||0)>0||save.coins>=cost)}
+// Logical lanes still define the generated puzzle and all special mechanics.
+// For an ordinary parked car, however, a visual gap can be wider than the
+// reserved grid lane. Allow a false block only if every logical blocker is
+// a vehicle, the visible forward path and complete trip to a real bay clear.
+function liveDeparture(b,pc,plan){
+ pc=pc||pathCheck(b,occ,lv.cols,lv.rows);
+ if(pc.ok||END.on||b.st!=='lot'||b.belt||b.turn||b.heavy||b.gar!==undefined||b.tan!==undefined||b.lt||b.lock>dep||(lv.split&&!partOpen&&b.part===2)||b.drv||b.drvT||b.dropWait||b.roll||b.spin)return pc;
+ if(!(pc.blocker>=0&&pc.blocker<10000))return pc;
+ // Incoming vehicles and traffic-light flips can change the route after the
+ // test. Wait for a stable lot rather than invent an exception in that case.
+ if(buses.some(o=>o.st==='lot'&&(o.inc||o.drv||o.drvT||o.dropWait||o.roll||o.spin||((dep+1)%3===0&&o.lt))))return pc;
+ plan=plan||planBay(b);if(!plan||plan.slot2!==undefined||plan.slide)return pc;
+ const obstacles=visualLotObstacles(b);
+ if(Number.isFinite(visibleLotContact(b,obstacles).dist))return pc;
+ const o2=occ.slice(),seen=new Set();let r=pc;
+ while(!r.ok){
+  const id=r.blocker,o=buses[id];
+  if(!(id>=0&&id<10000)||!o||o.st!=='lot'||seen.has(id))return pc;
+  seen.add(id);for(const[x,y]of cellsOf(o))if(o2[y*lv.cols+x]===id)o2[y*lv.cols+x]=-1;
+  r=pathCheck(b,o2,lv.cols,lv.rows)
+ }
+ const route=visibleDepartureRoute(b,plan,obstacles);if(!route)return pc;
+ return{ok:true,steps:r.steps,visual:true,route}
+}
 function busTap(b){
  if(pullPick){pullPick=false;updateBar();return} 
  if((b.st!=='lot'&&b.st!=='belt')||b.bump||b.drv>0||b.drvT>0||b.dropWait)return;tapped=true;lastAct=lvT; 
@@ -55,16 +79,16 @@ function busTap(b){
  if(b.tan!==undefined&&buses[b.tan]&&buses[b.tan].st==='lot'){const r=tandemGo(b);
   if(r&&r.a){objTap();objTandem();sfx('tap');buzz('tap');sendOff(r.a,0,r.plans[0]);sendOff(r.c,.28,r.plans[1]);return}
   objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(r&&r.why==='spots'?'Needs 2 spots':'Both roads blocked');return}
- const pc=pathCheck(b,occ,lv.cols,lv.rows);
+ const basePath=pathCheck(b,occ,lv.cols,lv.rows),plan=planBay(b),pc=liveDeparture(b,basePath,plan);
  if(!pc.ok&&b.turn){objTap();flip(b);sfx('ui');buzz('tap');return}
- if(!pc.ok){objBlocked();const sp=L.sp||1,o=pc.blocker>=0?buses[pc.blocker]:null;
-  let bd=pc.steps*L.u*sp+(sp-1)*(boardSize(b)[0]/2+(o?boardSize(o)[0]/2:0))+4;
-  if(o&&o.st==='lot'){const[cx,cy]=busCenter(b),[ox,oy]=busCenter(o),a=hAng(b)+(b.jit||0);
-   bd=Math.max(4,(ox+(o.jx||0)-cx-(b.jx||0))*Math.cos(a)+(oy+(o.jy||0)-cy-(b.jy||0))*Math.sin(a)-boardSize(b)[0]/2-boardSize(o)[0]/2+4)}
-  b.bump={t:0,dist:bd,blk:pc.blocker};fx.push({k:'blk',b:b.id,blk:pc.blocker,dist:b.bump.dist,t:0,life:.95});sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
- if(!bayFree(b)){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':!END.on&&slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
+ if(!pc.ok){objBlocked();const hit=blockedVisual(b);
+  b.bump={t:0,dist:hit.dist,blk:hit.blk>=0&&hit.contact<=hit.dist+3?hit.blk:-1};
+  if(Number.isFinite(hit.contact)){fx.push({k:'blk',b:b.id,blk:hit.blk,dist:hit.dist,contact:hit.contact,t:0,life:.95})}
+  else toast('Road blocked');
+  sfx('bump');buzz('blocked');moodTmp='😮';moodUntil=time+1.1;return}
+ if(!plan){objBlocked();b.bump={t:0,dist:4,blk:-1};sfx('bump');buzz('blocked');toast(b.heavy?'Needs 2 spots':!END.on&&slots[0].bus<0&&lv.n>=BOOST[0].lv?'No spots · Lift?':'No spots');return}
  if(END.on&&jamWarnTap(b))return;
- objTap();sfx('tap');buzz('tap');sendOff(b,0);
+ objTap();sfx('tap');buzz('tap');sendOff(b,0,pc.visual?{...plan,route:pc.route}:plan);
 }
 
 function leaveLot(b){anaMove();objReveal(b);if(!b.belt)cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=-1);b.sz=boardSize(b);b.sz0=b.sz.slice();if(hintBus===b.id)hintBus=-1;if(reliefRun.hintId===b.id)clearReliefHint();b.hid=false;b.spin=0;if(!b.sent){b.sent=1;dep++;objSend(b);lightsOnLeave()}
@@ -522,6 +546,20 @@ function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;for(con
 
 
 
+// The idle loss detector runs each frame. Cache only the extra-clearance
+// answer for an unchanged stable board; the actual player tap always rechecks.
+let visualSendLv=null,visualSendKey='',visualSendResult=false;
+function hasVisualDeparture(){
+ if(END.on||freeSlot()<0)return false;
+ const key=[dep,partOpen,L.gx,L.gy,L.sp,L.rx0,L.rx1,L.ry0,L.ry1,L.boardTop,L.boardBot,L.slotY,
+  slots.map(s=>[s.open,s.bus,s.k,s.dx]),ferry?.dock,
+  buses.map(b=>[b.st,b.x,b.y,b.dir,b.jit,b.jx,b.jy,b.inc,b.drv,b.drvT,b.dropWait,b.roll,b.spin,b.lock]),
+  bars.map(b=>b.open),occ.join(',')].join('|');
+ if(visualSendLv===lv&&visualSendKey===key)return visualSendResult;
+ visualSendLv=lv;visualSendKey=key;visualSendResult=false;
+ for(const b of buses){if(b.st!=='lot'||b.drv||b.drvT||b.dropWait||b.lock>dep||(lv.split&&!partOpen&&b.part===2))continue;const plan=planBay(b);if(plan&&liveDeparture(b,undefined,plan).visual){visualSendResult=true;break}}
+ return visualSendResult
+}
 function sendableExists(tappable){
  for(const b of buses){
   if(b.st!=='lot'&&b.st!=='belt')continue;
@@ -531,7 +569,8 @@ function sendableExists(tappable){
    const r=tandemGo(b);if(r&&r.a)return true;continue}
   if(b.st==='belt'){if(beltCol(occ,lv.cols,lv.rows)>=0&&bayFree(b))return true;continue}
   if((pathCheck(b,occ,lv.cols,lv.rows).ok||(b.turn&&pathCheck(b,occ,lv.cols,lv.rows,(b.dir+2)%4).ok))&&bayFree(b))return true}
- return false}
+ // Never declare a loss while a visually clear ordinary departure is available.
+ return hasVisualDeparture()}
 
 
 function noRemainingColor(){
