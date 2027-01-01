@@ -1020,10 +1020,40 @@ function maybeTinFix3(){if(tinFix3Shown||!tinFix3Due())return false;
     try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
    closeModal();$('title').hidden=false},'pmc tinc');return true}
 
+// ===== Streak restore (one-time, four players, silent) =====
+// Jan 1, 2027: PR #235 changed the streak rule (fail and reset, rescue
+// saves it), but the old one-sitting rule had already zeroed live runs
+// that would still be going under the new rule. A replay of each
+// player's recorded clears under the new rule gives the floor of the
+// run the old rule cut short. This restores that floor, max-only, once
+// per save: stkCur and stkBest can only rise, stkRisk is never touched,
+// and a player already past the floor (they keep playing) sees no
+// change. The flag is the additive save field stkRestore1, so it
+// travels with the save; old saves have no field and read as not
+// applied. Silent — no prompt, no toast — a data repair in the Tin-fix
+// shape, applied at the same title-chain points those fixes use, after
+// the save state has settled, with the streak clock restarted
+// (stkAt=now) so a later save merge keeps the lifted values.
+const STK_RESTORE1={
+ '444f9fff0de436af29cc20b9eae5d63e':{cur:68,best:68}, // Tin: the run is unbroken, so the floor lands as his live streak
+ '3699e86dc7a96367d706970444f778c1':{cur:33,best:50}, // Jonathan
+ '2e5375c9cb71c881ef4fd1ccc6d1767d':{cur:28,best:28}, // Glolunasky
+ '7926e3edd7ed8ddae09911c40edfd7fe':{cur:2,best:5}}; // ViVi
+function streakRestoreDue(){return !save.stkRestore1&&typeof save.pid==='string'&&!!STK_RESTORE1[save.pid]}
+function applyStreakRestore(){
+ if(save.stkRestore1||typeof save.pid!=='string')return false;
+ const f=STK_RESTORE1[save.pid];save.stkRestore1=1;
+ if(!f){try{persistLocal()}catch(e){}return false}
+ const cur=Math.max(0,+save.stkCur||0),best=Math.max(0,+save.stkBest||0);
+ save.stkCur=Math.max(cur,f.cur);save.stkBest=Math.max(best,f.best,save.stkCur);
+ save.stkAt=Date.now();stkAwaySince=0;persist();
+ try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}
+ return save.stkCur!==cur||save.stkBest!==best}
+
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.59',date:'Jan 1',category:'challenges',icon:'\u{1F525}',title:'Streak heads-up',body:['Every 5 streak levels, your win screen now shows your streak','A lost level ends the streak, so keep it rolling']},
+ {version:'5.60',date:'Jan 1',category:'challenges',icon:'\u{1F525}',title:'Streak heads-up',body:['Every 5 streak levels, your win screen now shows your streak','A lost level ends the streak, so keep it rolling']},
  {version:'5.58',date:'Jan 1',category:'news',icon:'🔥',title:'Streaks changed',body:['Away time no longer ends a streak','A lost level ends the streak','Rescue or clear it to keep it']},
  {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
