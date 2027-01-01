@@ -2015,18 +2015,19 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift');if(typeof started!=='undefined'&&started)try{entrySplashes(tr.n)}catch(e){}}
   if(k>=1){camY=0;trans=null}}}
 
-function lose(){resetHold();if(END.on)return;anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
+function lose(){resetHold();if(END.on)return;anaEnd('dead',lvT);state='lost';try{if(lvFrontierStart&&lv)stkRiskSet(lv.n)}catch(e){} reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
  const g_=c.getContext('2d');g_.drawImage(cv,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height);if(G3&&G3.on){G3.R.render(G3.scene,G3.cam);const r=G3.gl.width/W;g_.drawImage(G3.gl,ox*r,y0*s*r,400*s*r,(y1-y0)*s*r,0,0,c.width,c.height);g_.drawImage(G3.ov,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height)}return c.toDataURL('image/jpeg',.82)}catch(e){return''}}
+function stkRiskHtml(){try{return(+save.stkCur||0)>0&&(+save.stkRisk||0)===(+lv.n||0)?`<p class="offer">🔥 ${+save.stkCur} on the line</p><p class="pmsub">Rescue or clear it to keep your streak</p>`:''}catch(e){return''}}
 function losePanel(){if(END.on)return;
  const n=lv.n;
  if(reliefOfferDue(n)){
   reliefCountOffer(n);
   const img=snapshot();
   modal('<h2>🛟 Relief options</h2>'+(img?'<img class="prev" src="'+img+'" alt="Every parking spot is full">':'')+
-   '<p class="reliefwhy">That was '+reliefFails(n)+' tough attempts on Level '+n+'. Pick free help only if you want it. Progress credit stays full.</p>'+
+   '<p class="reliefwhy">That was '+reliefFails(n)+' tough attempts on Level '+n+'. Pick free help only if you want it. Progress credit stays full.</p>'+stkRiskHtml()+
    reliefChoiceHtml('lose')+
    '<div class="btns"><button class="big blue" data-a="relief-restart">Restart normally</button><button class="lnk" data-a="relief-dismiss">Not now</button></div>',
    a=>{
@@ -2040,10 +2041,10 @@ function losePanel(){if(END.on)return;
  }
  const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
  if(lockI>=0){const c=unlockCost()*2,can=save.coins>=c; 
-  modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer">+1 spot to keep going</p><p>Late price · ${unlockCost()} → ${c}${can?'':` · Need ${c}, have ${save.coins}`}</p></div><div class="pmsecond"><button class="pmbtn gold" data-a="spot" ${can?'':'disabled'} aria-label="Buy one extra parking spot for ${c} coins and continue">🅿️ +1 Spot · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
+  modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer">+1 spot to keep going</p><p>Late price · ${unlockCost()} → ${c}${can?'':` · Need ${c}, have ${save.coins}`}</p>${stkRiskHtml()}</div><div class="pmsecond"><button class="pmbtn gold" data-a="spot" ${can?'':'disabled'} aria-label="Buy one extra parking spot for ${c} coins and continue">🅿️ +1 Spot · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
   a=>{if(a==='losehome'){goHome();return}closeModal();if(a==='spot')continueSpot();else{breakTrip();startLevel(lv.n)}},'pmc oos');return}
  const c=unlockCost(),can=save.coins>=c;
- modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles and send their riders back to the crowd!</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}</div><div class="pmsecond"><button class="pmbtn gold" data-a="rescue" ${can?'':'disabled'} aria-label="Clear parked vehicles for ${c} coins and continue">Clear · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
+ modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles and send their riders back to the crowd!</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}${stkRiskHtml()}</div><div class="pmsecond"><button class="pmbtn gold" data-a="rescue" ${can?'':'disabled'} aria-label="Clear parked vehicles for ${c} coins and continue">Clear · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
  a=>{if(a==='losehome'){goHome();return}closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'pmc oos')}
 function continueSpot(){if(END.on)return false;const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),c=unlockCost()*2;
  if(state!=='lost'||lockI<0||save.coins<c)return false; 
@@ -2285,12 +2286,12 @@ function entrySplashes(n){
  return maybeGoalSplash(n);
 }
 
-function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;END.rescueMode=false;END.pulse=null;{const pp=$('pips');if(pp)pp.style.display='none'}$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+function goHome(){try{stkRiskLose()}catch(e){} const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;END.rescueMode=false;END.pulse=null;{const pp=$('pips');if(pp)pp.style.display='none'}$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
  if(!wasEnd)persist(); 
  closeModal();started=false;state='title';tinSkipApply();floorPrepare(frontierLevel());
  $('title').hidden=false;refreshPlayLabel();
- updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
+ updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt()&&!maybeAskName())maybeStkRule()}catch(e){}},600)}
 function howToMenu(back){
  modal('<div class="pmhead"><h2>How to Play</h2></div><p class="pmsub">Tap \u00b7 Park \u00b7 Clear</p><div class="pmbody"><div class="pmstack">'
   +'<div class="pmcard pmstep"><span class="pmic s1" aria-hidden="true">1</span><span class="pmgrow"><span class="pmt">Tap a vehicle</span><span class="pmd">It drives where its arrow points, if the road is clear.</span></span><span class="art" aria-hidden="true">\u{1F697}</span></div>'
@@ -2518,7 +2519,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 refreshPlayLabel();decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
-setTimeout(()=>{try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
+setTimeout(()=>{try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt()&&!maybeAskName())maybeStkRule()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 

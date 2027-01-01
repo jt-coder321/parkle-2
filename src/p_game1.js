@@ -1026,12 +1026,15 @@ function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fil
  for(const q of over){const F=q.fF&&lines.includes(q.fF)?q.fF:lines[0];
   for(const k of['ds','dl','vs','vl','ent','ec','ox','oy','ct','ctN','ctU','dx','dy','gx','gy','sx','sy','et','ev','walk','pd','ln','lane'])delete q[k];
   q.fF=F;q.v=0;F.q.unshift(q)}}
+let lvFrontierStart=false;
 function startLevel(n,opt){try{resetHold()}catch(e){}
+ try{stkRiskLose()}catch(e){}
  if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
  const endless=!!(opt&&opt.endless);
  
  if(!endless&&SKIP_LEVELS[n]&&frontierLevel()>=n){
   tinSkipApply();n=Math.min(n+1,frontierLevel())}
+ lvFrontierStart=!endless&&!((save.won||{})[n])&&(n>=(save.max||1));
  floorPrepare(n);
  if(!endless){save.level=n;anaStart(n)}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
