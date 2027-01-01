@@ -969,7 +969,21 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
 let waveRid={};
 let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,pullPick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,nextBg=null,bg=null;
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,seqMax=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
-function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
+// The loop's size follows the screen, so a resize mid-level (the phone turning,
+// a foldable opening or closing, the app window changing) can leave it with
+// fewer seats than riders. Riders used to be dropped here for good, which left
+// parked cars waiting for riders that no longer existed (level 264, Jan 1).
+// Riders who no longer fit step back to the front of their line instead, in
+// their queue order, and walk back in as seats free up. Nobody is ever removed.
+function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);
+ old.forEach((q,i)=>{if(i<ring.length){ring[i]=q;if(q.ec!==undefined)q.ec=i;if(q.ct!==undefined)q.ct=i}});ringN=Math.min(old.length,ring.length);
+ const over=old.slice(ring.length);if(!over.length)return;
+ const lines=typeof feeders!=='undefined'&&feeders&&feeders.length?feeders:null;
+ if(!lines)return;
+ over.sort((a,b)=>b.seq-a.seq);
+ for(const q of over){const F=q.fF&&lines.includes(q.fF)?q.fF:lines[0];
+  for(const k of['ds','dl','vs','vl','ent','ec','ox','oy','ct','ctN','ctU','dx','dy','gx','gy','sx','sy','et','ev','walk','pd','ln','lane'])delete q[k];
+  q.fF=F;q.v=0;F.q.unshift(q)}}
 function startLevel(n,opt){try{resetHold()}catch(e){}
  if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
  const endless=!!(opt&&opt.endless);
