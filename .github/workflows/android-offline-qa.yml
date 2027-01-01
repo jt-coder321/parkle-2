@@ -1,0 +1,80 @@
+name: Android offline upgrade QA (isolated debug APKs)
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'tests/android-offline-qa.js'
+      - '.github/workflows/android-offline-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline-upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build baseline and candidate isolated debug APKs (no secrets, no network permission)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/parkle-baseline" "$BASE_SHA"
+          cp -a android "$RUNNER_TEMP/parkle-candidate"
+          for variant in baseline candidate; do
+            if [ "$variant" = baseline ]; then
+              root="$RUNNER_TEMP/parkle-baseline"
+              dir="$root/android"
+              ver=100
+            else
+              root="$GITHUB_WORKSPACE"
+              dir="$RUNNER_TEMP/parkle-candidate"
+              ver=101
+            fi
+            mkdir -p "$dir/app/src/main/assets/game"
+            cp "$root/index.html" "$root/murals.js" "$dir/app/src/main/assets/game/"
+            python3 - "$dir" <<'PY'
+          from pathlib import Path
+          import sys
+          d=Path(sys.argv[1])/"app"
+          p=d/"build.gradle";s=p.read_text();old="debug { signingConfig signingConfigs.parkle2 }";assert old in s
+          p.write_text(s.replace(old,'debug { applicationIdSuffix ".qa"; signingConfig signingConfigs.debug }'))
+          p=d/"src/main/AndroidManifest.xml";s=p.read_text();old='<uses-permission android:name="android.permission.INTERNET" />';assert old in s
+          p.write_text(s.replace(old,''))
+          p=d/"src/main/java/com/jtcoder/parkle2/MainActivity.java";s=p.read_text();old='web = new WebView(this);';assert old in s
+          p.write_text(s.replace(old, old+'\n        WebView.setWebContentsDebuggingEnabled(true);'))
+          PY
+            (cd "$dir"; GITHUB_RUN_NUMBER="$ver" gradle --no-daemon assembleDebug)
+            cp "$dir/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/$variant.apk"
+            "$ANDROID_HOME/build-tools/34.0.0/aapt" dump permissions "$RUNNER_TEMP/$variant.apk" | tee "$RUNNER_TEMP/$variant.permissions"
+            ! grep -q 'android.permission.INTERNET' "$RUNNER_TEMP/$variant.permissions"
+            grep -q 'com.jtcoder.parkle2.qa' "$RUNNER_TEMP/$variant.permissions"
+          done
+      - name: Boot clean emulator and test in-place upgrade
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          sdkmanager 'platform-tools' 'emulator' 'system-images;android-34;google_apis;x86_64'
+          printf 'no\n' | avdmanager create avd -n parkle-qa -k 'system-images;android-34;google_apis;x86_64' --force
+          emulator -avd parkle-qa -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 3; done'
+          adb shell input keyevent 82
+          node tests/android-offline-qa.js emulator "$RUNNER_TEMP/baseline.apk" "$RUNNER_TEMP/candidate.apk"
+      - name: Emulator diagnostics
+        if: failure()
+        run: |
+          tail -100 "$RUNNER_TEMP/emulator.log" || true
+          adb logcat -d -t 150 || true
