@@ -541,11 +541,55 @@ function anaAggregateQueue(q){const m={};for(const e of q){const k=anaKeyOf(e);
  const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,pid:e.pid||null,pname:e.pname||null,moves:0,sec:0,amount:0,count:0};
  if(e.event==='session'&&r.count)r.level+=e.level||0; // session rows fold per player+day: level sums the sittings' wins
  r.moves+=e.moves||0;r.sec+=e.sec||0;if(e.event==='session'){if(e.amount!==undefined&&e.amount!==null)r.amount=e.amount}else r.amount+=e.amount||0;if(!r.pname&&e.pname)r.pname=e.pname;r.count++}return Object.values(m)}
-async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()<anaNextTry)return;anaBusy=true;
- try{const rows=anaAggregateQueue(save.anaQ).slice(0,50);
-  const sentKeys=new Set(rows.map(r=>anaKeyOf(r)));
-  const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
-  if(r.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has(anaKeyOf(e)));persistLocal();
+// ===== analytics upload (hardened): authenticated RPC, stable batch =====
+// The batch is built once, persisted outside the save (localStorage) and
+// re-sent verbatim after a lost response or an app restart; the server
+// dedupes on (user, batch id), so a retry can neither lose nor double
+// events. Its source events leave the queue at build time (anaTakeBatch),
+// so queue churn can never corrupt the accounting. Only an already-live
+// sign-in session is used: analytics never starts a sign-in, a token
+// refresh or a CAPTCHA flow of its own, and every failure is silent
+// with backoff.
+let anaBatch=null;
+try{anaBatch=JSON.parse(localStorage.getItem('parkle2.anaBatch')||'null')}catch(e){anaBatch=null}
+if(!anaBatch||typeof anaBatch.id!=='string'||!Array.isArray(anaBatch.rows)||!anaBatch.rows.length)anaBatch=null;
+function anaNewBatchId(){let h='';try{const u=new Uint8Array(12);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){h=Date.now().toString(36)+Math.floor(Math.random()*1e12).toString(36)}return 'ana-'+h}
+function anaStoredSession(){let st=sbSess;if(st&&st.token&&st.exp>Date.now()/1000+60)return st;try{st=JSON.parse(localStorage.getItem('parkle2.sb')||'null')}catch(e){st=null}if(st&&st.token&&st.exp>Date.now()/1000+60){sbSess=st;return st}return null}
+function anaHeldCount(){try{return anaBatch&&Array.isArray(anaBatch.src)?anaBatch.src.length:0}catch(e){return 0}}
+// Fold the first 50 aggregation groups of the queue into a batch. The
+// batch record keeps its exact source events, and they leave the queue
+// at build time: whatever happens to the queue afterwards (the 500 cap,
+// save merges, restores) can no longer make an acceptance delete events
+// that were never sent, or a retry resend events that were.
+function anaTakeBatch(){const groups=new Map();
+ for(const e of save.anaQ){const k=anaKeyOf(e);let g=groups.get(k);if(!g){g=[];groups.set(k,g)}g.push(e)}
+ const src=[];let n=0;for(const g of groups.values()){if(n>=50)break;n++;for(const e of g)src.push(e)}
+ if(!src.length)return null;return{rows:anaAggregateQueue(src).slice(0,50),src}}
+// A batch restored after an app restart whose source events may still
+// sit in the queue (the app died between persisting the batch and
+// persisting the save): subtract them by exact content, one for one.
+// Identical-content events are interchangeable in every aggregate, so
+// this is exact.
+function anaReconcileBatch(){if(!anaBatch||!Array.isArray(anaBatch.src)||!anaBatch.src.length||!save.anaQ||!save.anaQ.length)return;
+ const counts=new Map();for(const e of anaBatch.src){const j=JSON.stringify(e);counts.set(j,(counts.get(j)||0)+1)}
+ save.anaQ=save.anaQ.filter(e=>{const j=JSON.stringify(e);const c=counts.get(j)||0;if(c>0){counts.set(j,c-1);return false}return true})}
+let anaReconciled=false;
+async function anaFlush(){if(!SB||anaBusy||Date.now()<anaNextTry)return;const sess=anaStoredSession();if(!sess)return;
+ if(anaBatch&&!anaReconciled){anaReconciled=true;try{anaReconcileBatch()}catch(e){}}
+ if(!anaBatch){if(!save.anaQ||!save.anaQ.length)return;
+  save.anaQ=save.anaQ.filter(e=>e&&typeof e==='object'&&typeof e.event==='string');
+  if(!save.anaQ.length)return;const built=anaTakeBatch();if(!built)return;
+  anaBatch={id:anaNewBatchId(),rows:built.rows,src:built.src};
+  try{localStorage.setItem('parkle2.anaBatch',JSON.stringify(anaBatch))}catch(e){anaBatch=null;return}
+  const held=new Set(built.src);save.anaQ=save.anaQ.filter(e=>!held.has(e));try{persistLocal()}catch(e){}}
+ anaBusy=true;
+ try{const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_ingest',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+sess.token,'Content-Type':'application/json'},body:JSON.stringify({p_batch_id:anaBatch.id,p_rows:anaBatch.rows})});
+  if(r.status===401&&typeof sbSess!=='undefined'&&sbSess===sess)sbSess.exp=0;
+  const res=r.ok?await r.json().catch(()=>null):null;
+  if(res&&res.ok){anaBatch=null;try{localStorage.removeItem('parkle2.anaBatch')}catch(e){}
+   try{persistLocal()}catch(e){}
+   anaBackoff=0;anaNextTry=Date.now()+5*60*1000}
+  else if(res&&res.ok===false&&typeof res.reason==='string'&&res.reason.indexOf('bad_')===0){/* the server calls this batch undeliverable as built: drop it (its events leave with it) so it can never block the queue forever */anaBatch=null;try{localStorage.removeItem('parkle2.anaBatch')}catch(e){}
    anaBackoff=0;anaNextTry=Date.now()+5*60*1000}
   else{anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}}
  catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
