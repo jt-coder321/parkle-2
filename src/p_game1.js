@@ -5,54 +5,14 @@ const __P2_BUILD='@BUILDCODE@';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
- const key='parkle2.fatalRetry',cooldown=600000,validStages=['startup','frame'];
- let overlay=null,stopped=false;
- function readGuard(){try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch(e){return null}}
- function writeGuard(g){try{const json=JSON.stringify(g);sessionStorage.setItem(key,json);return sessionStorage.getItem(key)===json}catch(e){return false}}
- // Diagnostics are categories only, never a raw message/stack (which can contain user data).
- function note(kind){try{let c=null;try{c=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
+ const note=msg=>{try{let c=null;try{c=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
   const lv=(window.__p2&&window.__p2.lv)?window.__p2.lv.n:0;
   if(!c||c.build!==__P2_BUILD||Date.now()-c.at>864e5)c={build:__P2_BUILD,at:Date.now(),n:0,lv:0};
-  c.n++;c.at=Date.now();c.lv=lv;c.msg=kind;localStorage.setItem('parkle2.crash',JSON.stringify(c));window.__p2crash=c}catch(e){}}
- function showFallback(restarting){try{
-  if(!overlay){overlay=document.createElement('div');overlay.id='p2FatalRecovery';overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Game recovery');
-   overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#eaf5ff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#243d58;font:600 17px system-ui,sans-serif';
-   const card=document.createElement('div');card.style.cssText='max-width:340px;padding:24px;background:#fff;border-radius:20px;box-shadow:0 8px 25px #26476633';
-   const title=document.createElement('h2');title.id='p2FatalTitle';title.style.cssText='font-size:22px;margin:0 0 12px';card.appendChild(title);
-   const body=document.createElement('p');body.textContent='Your last saved progress will be used when the game restarts.';card.appendChild(body);
-   const retry=document.createElement('button');retry.id='p2FatalRetry';retry.type='button';retry.textContent='Restart game';retry.style.cssText='border:0;border-radius:14px;padding:14px 22px;background:#e05236;color:white;font:700 17px system-ui,sans-serif';
-   retry.addEventListener('click',()=>{try{location.reload()}catch(e){}});card.appendChild(retry);overlay.appendChild(card);(document.body||document.documentElement).appendChild(overlay)}
-  document.getElementById('p2FatalTitle').textContent=restarting?'Restarting game…':'Game needs to restart';
-  document.getElementById('p2FatalRetry').hidden=!!restarting;
-  if(!restarting)document.getElementById('p2FatalRetry').focus();
- }catch(e){}}
- // The overlay blocks pointer/keyboard dispatch into the damaged runtime. Other
- // callbacks must respect __p2fatalStop, including pagehide and pending writes.
- for(const event of ['click','pointerdown','pointerup','touchstart','touchend','keydown','keyup'])addEventListener(event,e=>{
-  if(!stopped||overlay&&overlay.contains(e.target))return;try{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}catch(err){}
- },{capture:true,passive:false});
- window.__p2recoverCritical=function(stage){
-  if(stopped)return;stopped=true;window.__p2fatalStop=true;
-  stage=validStages.includes(stage)?stage:'frame';note('fatal:'+stage);
-  const now=Date.now(),old=readGuard();
-  // Never attempt an automatic reload unless the guard survives a read-back.
-  // Keep it for ten minutes even after a healthy home screen (a repeating fault
-  // on the first level must not cause a reload loop). Manual restart is allowed.
-  if(old&&(!Number.isFinite(old.at)||now-old.at<cooldown)){
-   writeGuard({...old,stage,blocked:true,reported:false});showFallback(false);return}
-  if(!writeGuard({build:__P2_BUILD,at:now,stage,reported:false})){showFallback(false);return}
-  showFallback(true);try{location.reload()}catch(e){showFallback(false);return}
-  // If the browser ignores the navigation, never strand the player on a spinner.
-  setTimeout(()=>{if(stopped)showFallback(false)},2500);
- };
- window.__p2fatalPending=function(){const g=readGuard();return !!(g&&!g.reported)};
- window.__p2healthyHome=function(report){const g=readGuard();if(!g||g.reported||!validStages.includes(g.stage))return;
-  // Only invoked after a successful frame at the visible home. The crash marker
-  // does not write the save; telemetry is generated in the *new* healthy page.
-  if(writeGuard({...g,reported:true})){try{report('crash:'+g.stage);report('crash:home');if(g.blocked)report('crash:blocked')}catch(e){}}};
- // Generic asynchronous errors are diagnostics, NOT reasons for interrupting play.
- addEventListener('error',e=>{if(e&&e.target===window)note('js:error')});
- addEventListener('unhandledrejection',()=>note('promise:unhandled'))})();
+  c.n++;c.at=Date.now();c.lv=lv;c.msg=String(msg||'').slice(0,120);
+  localStorage.setItem('parkle2.crash',JSON.stringify(c));window.__p2crash=c}catch(e){}
+  if(window.__p2recover)try{window.__p2recover(msg)}catch(e){}};
+ addEventListener('error',e=>note(e.message||e));
+ addEventListener('unhandledrejection',e=>note((e.reason&&e.reason.message)||e.reason||'promise'))})();
 {
 // ===== helpers =====
 const $=id=>document.getElementById(id);
@@ -1009,28 +969,16 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
 let waveRid={};
 let belt=null,lv=null,buses=[],occ=[],slots=[],ring=[],ringN=0,feeders=[],jumpers=[],fx=[],state='title',gars=[],bars=[],dep=0,partOpen=true,free={},warnT=-1,tips=[],pick=false,pullPick=false,stuckT=0,endT=0,hintBus=-1,tapped=false,warnedVip=false,unlockCount=0,time=0,nextBg=null,bg=null;
 let shk=0,ringV=46,phi=0,lvT=0,seqMin=0,seqMax=0,loseTok=0,mood='',lastAct=0,moodUntil=0,moodTmp='',coinShow=null,camY=0,trans=null;
-// The loop's size follows the screen, so a resize mid-level (the phone turning,
-// a foldable opening or closing, the app window changing) can leave it with
-// fewer seats than riders. Riders used to be dropped here for good, which left
-// parked cars waiting for riders that no longer existed (level 264, Jan 1).
-// Riders who no longer fit step back to the front of their line instead, in
-// their queue order, and walk back in as seats free up. Nobody is ever removed.
-function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);
- old.forEach((q,i)=>{if(i<ring.length){ring[i]=q;if(q.ec!==undefined)q.ec=i;if(q.ct!==undefined)q.ct=i}});ringN=Math.min(old.length,ring.length);
- const over=old.slice(ring.length);if(!over.length)return;
- const lines=typeof feeders!=='undefined'&&feeders&&feeders.length?feeders:null;
- if(!lines)return;
- over.sort((a,b)=>b.seq-a.seq);
- for(const q of over){const F=q.fF&&lines.includes(q.fF)?q.fF:lines[0];
-  for(const k of['ds','dl','vs','vl','ent','ec','ox','oy','ct','ctN','ctU','dx','dy','gx','gy','sx','sy','et','ev','walk','pd','ln','lane'])delete q[k];
-  q.fF=F;q.v=0;F.q.unshift(q)}}
+function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fill(null);old.forEach((q,i)=>{if(i<ring.length)ring[i]=q});ringN=Math.min(old.length,ring.length)}
+let lvFrontierStart=false;
 function startLevel(n,opt){try{resetHold()}catch(e){}
+ try{stkRiskLose()}catch(e){}
  if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
  const endless=!!(opt&&opt.endless);
  
  if(!endless&&SKIP_LEVELS[n]&&frontierLevel()>=n){
   tinSkipApply();n=Math.min(n+1,frontierLevel())}
- floorPrepare(n);
+ lvFrontierStart=!endless&&!((save.won||{})[n])&&(n>=(save.max||1));
  if(!endless){save.level=n;anaStart(n)}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
  
