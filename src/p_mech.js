@@ -71,7 +71,7 @@ function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
   const pc=planBay(c,taken);if(pc)return{a,c,plans:[pa,pc]}}
  return{why:pathOk?'spots':'path'}}
 function sendOff(b,dly,plan){plan=plan||planBay(b);if(!plan)return false;
- commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=(END.on?endDispatchRoute(b,b.slot):null)||ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
+ commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=plan.route||(END.on?endDispatchRoute(b,b.slot):null)||ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
 function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
  const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
  for(const o of buses){if(o.st!=='lot'&&o.st!=='belt')continue;if(o.lock>dep||(lv.split&&!partOpen&&o.part===2))continue;if(canGo(o,occ,lv.cols,lv.rows)>=0)return}
