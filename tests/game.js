@@ -1212,7 +1212,7 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  }
  if(D.gone.length!==buses.length)return null;return queue;
 }
-const QGROUP_W=globalThis.__qW??12,QGROUP_MAX=200,QGROUP_MIN=4,QGROUP_REACH=globalThis.__qR??8;
+const QGROUP_W=globalThis.__qW??12,QGROUP_MAX=800,QGROUP_MIN=4,QGROUP_REACH=globalThis.__qR??8;
 function lineUp(queue,nf,n){if(globalThis.__qOff===true||n>QGROUP_MAX||!queue.length)return queue;const key=q=>q.lug?'L':q.c;
  const blocks=[];queue.forEach((q,i)=>{if(q.wv!==undefined)return;const b=blocks[blocks.length-1];
   if(b&&b.k===key(q)&&b.g===(q.g||0)&&b.last===i-1){b.r.push(i);b.last=i}else blocks.push({k:key(q),g:q.g||0,r:[i],last:i,pos:i})});
@@ -6064,7 +6064,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 10c5eb</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build eaeb59</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7187,7 +7187,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='10c5eb';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='eaeb59';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7404,7 +7404,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 10c5eb';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · eaeb59';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
