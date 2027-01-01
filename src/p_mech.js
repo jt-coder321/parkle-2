@@ -119,14 +119,18 @@ function badName(v){
 }
 const myLevel=()=>Math.max(0,(save.max||1)-1);
 // ===== streak + weekly tracking (Dec 29, 2026) =====
+// Streak rule (Jan 1, 2027, J's call): fail and reset, rescue saves it. A
+// streak is never lost to time away; it is lost only by giving up a
+// frontier level that put it on the line (save.stkRisk, set at a dead end).
 let stkAwaySince=0;
 function stkActive(){if(typeof document!=='undefined'&&document.hidden)return false;const st=typeof state!=='undefined'?state:'';return st==='play'||st==='won'}
 function stkTick(){const now=Date.now();sessTick();
  if(stkActive()){stkAwaySince=0;if(now-(+save.stkAt||0)>20000){save.stkAt=now;try{persistLocal()}catch(e){}}try{updateStreakHud()}catch(e){}return}
- if(!stkAwaySince)stkAwaySince=+save.stkAt||now;
- if(now-stkAwaySince>600000&&(+save.stkCur||0)>0){save.stkCur=0;stkAwaySince=now;try{persistLocal()}catch(e){}}
  try{updateStreakHud()}catch(e){}}
+function stkRiskSet(n){n=Math.floor(+n||0);if(!n||(+save.stkRisk||0)===n)return;save.stkRisk=n;try{persist()}catch(e){}}
+function stkRiskLose(){if(!(+save.stkRisk||0))return;const had=(+save.stkCur||0)>0;save.stkRisk=0;save.stkCur=0;try{persist()}catch(e){}try{updateStreakHud()}catch(e){}if(had)try{toast('Streak ended',1800)}catch(e){}}
 function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
+ if((+save.stkRisk||0)&&(typeof lv!=='undefined'&&lv&&(+save.stkRisk||0)===(+lv.n||0)))save.stkRisk=0;
  save.stkCur=Math.min(100000,(+save.stkCur||0)+1);save.stkBest=Math.max(+save.stkBest||0,save.stkCur);
  save.stkAt=Date.now();stkAwaySince=0;
  const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1);try{updateStreakHud()}catch(e){}}
@@ -913,6 +917,21 @@ setInterval(()=>{
 function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;if(typeof recoverShown!=='undefined'&&recoverShown)return false;namePrompted=true;
  modal(`<h2>Join Ranks</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}if(badName(v)){toast('That name is not allowed');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();$('title').hidden=false});return true}
+
+// ===== streak rule change heads up (one-time, every existing player) =====
+// Jan 1, 2027: the streak rule changed (fail and reset, rescue saves it).
+// One splash on the title screen the first time an existing player opens
+// the game on this build, dismissed with one tap and never shown again;
+// the flag is the additive save field stkRuleSeen. Brand-new players never
+// see it: there is no old rule for them to unlearn, so they are marked
+// seen silently instead.
+let stkRuleShown=false;
+function maybeStkRule(){if(stkRuleShown||save.stkRuleSeen)return false;
+ if((save.max||1)<=1&&!save.lbName&&!save.seenVer){save.stkRuleSeen=1;try{persistLocal()}catch(e){}return false}
+ if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
+ if(typeof recoverShown!=='undefined'&&recoverShown)return false;stkRuleShown=true;
+ modal(`<div class="pmhead"><h2>Streaks changed</h2></div><div class="pmbody"><p class="pmsub">Away time no longer ends a streak.<br>A lost new level puts it on the line.<br>Rescue or clear it to keep it.</p></div>${bbFoot('stkruleok','Got it','stkruleok','Got it')}`,
+  a=>{save.stkRuleSeen=1;persist();closeModal();$('title').hidden=false},'pmc');return true}
 
 // ===== Tin streak restore (one-time, one player) =====
 // Level 238 stranded Tin on Dec 30, 2026; the wait zeroed his live streak
