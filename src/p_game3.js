@@ -605,7 +605,7 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
 let last=performance.now(),nsWas=false,bootFramed=false,recoveryHomeReady=false;
-function criticalFrameFailure(stage,e){if(typeof window.__p2recoverCritical==='function'){window.__p2recoverCritical(stage);return}throw e}
+function criticalFrameFailure(stage,e){if(typeof window.__p2recoverCritical==='function'){window.__p2recoverCritical(stage,e&&(e.message||String(e)));return}throw e}
 function frame(now){if(window.__p2fatalStop)return;
  try{const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;try{stkTick()}catch(e){}
   if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg();

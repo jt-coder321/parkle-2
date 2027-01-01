@@ -143,7 +143,7 @@ function sessEmit(){const s=sessInit();if(!s)return;
 function sessClose(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{sessEmit();try{crashClear()}catch(e){}save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
 // A fatal error already reports itself (crash:frame/startup, see p_game1.js) once the restarted game is healthy,
 // so an on-screen marker left by that same fault is not reported a second time.
-function sessBoot(){try{const prev=typeof crashRead==='function'?crashRead():null;if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}let v=typeof crashVerdict==='function'?crashVerdict(prev):null;try{if(v&&typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())v=null}catch(e){}if(v)anaError(v,prev.lv)}catch(e){}}
+function sessBoot(){try{const prev=typeof crashRead==='function'?crashRead():null;if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}let v=typeof crashVerdict==='function'?crashVerdict(prev):null;try{if(v&&typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())v=null}catch(e){}if(v)anaError(v,null,prev.lv)}catch(e){}}
 function sessCount(k){try{const s=sessInit();if(!s)return;if(k==='start')s.starts++;else if(k==='win')s.wins++}catch(e){}}
 function sessTick(){try{const now=Date.now();if(!sessInit()){sessStartNew(now);return}
  const hid=typeof document!=='undefined'&&document.hidden;
@@ -662,12 +662,12 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
   else if(x.event==='spin'&&x.booster){const m=/^s(\d+):seg(\d+)$/.exec(x.booster);spin.n+=c;spin.amt+=amt;
    if(m){const sg=+m[2];spin.seg[sg]=(spin.seg[sg]||0)+c;if(sg===0)spin.jack+=c;spin.ord[m[1]]=(spin.ord[m[1]]||0)+c;
     const pw=Math.round((x.moves||0)/c),bk=pw>=100?'100':pw>=80?'80-99':pw>=60?'60-79':'<60',b=spin.pow[bk]=spin.pow[bk]||{n:0,j:0};b.n+=c;if(sg===0)b.j+=c}}
-  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',days:{},sessN:0,sessSec:0,sessDays:{},err:{},errN:0,errLast:'',errAt:''};
+  if(x.pid){const P=pl[x.pid]=pl[x.pid]||{pid:x.pid,name:'',boost:0,spend:0,earn:0,spendBy:{},earnBy:{},starts:0,wins:0,last:0,bal:null,balAt:'',days:{},sessN:0,sessSec:0,sessDays:{},err:{},errN:0,errLast:'',errAt:'',errMsg:''};
    if(x.pname)P.name=x.pname;else if(!P.name&&pidNames[x.pid])P.name=pidNames[x.pid];
    if(x.event==='booster')P.boost+=c;
    else if(x.event==='coin_spend'){P.spend+=amt;P.spendBy[x.booster||'?']=(P.spendBy[x.booster||'?']||0)+amt}
    else if(x.event==='coin_earn'){P.earn+=amt;P.earnBy[x.booster||'?']=(P.earnBy[x.booster||'?']||0)+amt}
-   if(x.event==='error'){const k=x.booster||'js:other';P.err[k]=(P.err[k]||0)+c;P.errN+=c;if(String(x.created_at||'')>=String(P.errAt||'')){P.errAt=x.created_at||'';P.errLast=k}}
+   if(x.event==='error'){const rawB=String(x.booster||'js:other'),bi=rawB.indexOf('|'),k=bi>=0?rawB.slice(0,bi):rawB;P.err[k]=(P.err[k]||0)+c;P.errN+=c;if(String(x.created_at||'')>=String(P.errAt||'')){P.errAt=x.created_at||'';P.errLast=k;if(bi>=0&&rawB.slice(bi+1))P.errMsg=rawB.slice(bi+1)}}
    if(x.event==='session'){const D=sd[x.booster||'']=sd[x.booster||'']||{n:0,sec:0,starts:0,wins:0};D.n+=c;D.sec+=x.sec||0;D.starts+=x.moves||0;D.wins+=x.level||0;
     P.days[x.booster||'']=1;P.sessDays[x.booster||'']=(P.sessDays[x.booster||'']||0)+c;P.sessN+=c;P.sessSec+=x.sec||0;
     if(String(x.created_at||'')>=String(P.balAt||'')){P.bal=amt;P.balAt=x.created_at||''}}
