@@ -43,8 +43,11 @@ ok(/\.newsdot\{[^}]*position:absolute/.test(head) && /\.newsdot\[hidden\]\{displ
 // Audit: the only auto-opening overlays left are safety/gameplay states, not
 // forced reading. Recovery/stale/crash/stuck may interrupt; win/lose/relief
 // are gameplay results. No load-time informational modal remains.
-ok(/recoverOverlay\('Updating Parkle 2'/.test(mech) && /recoverOverlay\('Parkle hit a snag'/.test(mech),
-  'audit: stale/crash recovery overlays remain (safety exception)');
+const forceUpdate=mech.slice(mech.indexOf('function forceUpdate('),mech.indexOf('function checkUpdate('));
+ok(forceUpdate.includes('persist()') && forceUpdate.includes('clearStaleCache()') &&
+  forceUpdate.includes('updTry') && !forceUpdate.includes('recoverOverlay(') &&
+  /recoverOverlay\('Parkle hit a snag'/.test(mech),
+  'audit: approved silent stale reload keeps persistence/loop guards; crash recovery overlay remains');
 ok(!/setTimeout\(\(\)=>\{[^}]*modal\(/.test(mech), 'audit: no timer opens an informational modal in mech');
 ok(/verCmp/.test(sound) && /r\.seenVer=/.test(sound),
   'merge keeps newest read version, old copy cannot resurrect badge');
