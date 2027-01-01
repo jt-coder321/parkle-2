@@ -287,14 +287,31 @@ function envProbe(){if(envCache)return envCache;const p={model:null,os:null,brow
  try{const r=envSrcOf(typeof document!=='undefined'?document.referrer:'');p.src=r.src;p.ref_host=r.host}catch(e){}
  envCache=p;return p}
 const ERR_MAX=5;let errSeen={};
-function anaError(label){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';if(errSeen[label])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[label]=1;anaQueue(0,'error',label,0,0)}catch(e){}}
+function anaError(label,lv){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';if(errSeen[label])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[label]=1;lv=Math.floor(+lv||0);anaQueue(lv>0&&lv<=1000?lv:0,'error',label,0,0)}catch(e){}}
 function errClass(e){try{const n=e&&(e.name||(e.constructor&&e.constructor.name));if(n==='TypeError')return'js:typeerror';if(n==='RangeError')return'js:rangeerror';if(n==='ReferenceError')return'js:referenceerror';if(n==='SyntaxError')return'js:syntaxerror'}catch(x){}return'js:other'}
 try{if(typeof window!=='undefined'&&window.addEventListener){
  window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error))}catch(e){}});
  window.addEventListener('unhandledrejection',()=>{try{anaError('promise:unhandled')}catch(e){}})}}catch(e){}
-function crashMark(){try{localStorage.setItem('parkle2.open','1')}catch(e){}}
+// ===== crash marker (Jan 1, 2027: count only real crashes) =====
+// 'parkle2.open' holds {st,at,lv} for the sitting that is open: st 'fg' while the
+// game is on screen, 'bg' once it went to the background, 'nav' just before a
+// planned reload. A clean close (pagehide) removes it. Android often skips
+// pagehide when an app is swiped away or closed by the system in the background,
+// so a sitting left at 'bg' is a normal close, not a crash. Only a sitting that
+// ended while the game was on screen ('fg') is reported, as crash:onscreen.
+// Older builds wrote '1' (no state): treated as unknown and not reported.
+function crashLv(){try{return(anaRun&&!anaRun.done&&anaRun.n>0&&anaRun.n<=1000)?Math.floor(anaRun.n):0}catch(e){return 0}}
+function crashHidden(){try{return typeof document!=='undefined'&&!!document.hidden}catch(e){return false}}
+function crashSet(st){try{localStorage.setItem('parkle2.open',JSON.stringify({st,at:Date.now(),lv:crashLv()}))}catch(e){}}
+function crashMark(){crashSet(crashHidden()?'bg':'fg')}
 function crashClear(){try{localStorage.removeItem('parkle2.open')}catch(e){}}
-function crashWasOpen(){try{return!!localStorage.getItem('parkle2.open')}catch(e){return false}}
+function crashRead(){try{const r=localStorage.getItem('parkle2.open');if(!r)return null;if(r==='1')return{st:'old'};const o=JSON.parse(r);return(o&&typeof o==='object'&&typeof o.st==='string')?o:{st:'old'}}catch(e){return{st:'old'}}}
+function crashWasOpen(){return!!crashRead()}
+function crashTouch(){if(crashRead())crashMark()} // refresh state and level; never reopens a closed sitting
+function crashPlanned(){if(crashRead())crashSet('nav')} // a reload the game itself asked for
+function crashVerdict(m){return(m&&m.st==='fg')?'crash:onscreen':null}
+try{if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',crashTouch);
+ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('pageshow',ev=>{if(ev&&ev.persisted)crashMark()})}catch(e){}
 
 const LOOP_ROLES=['discover','play','twist','buildup','relief','finale','gate','other'];
 function loopRole(n){if(n<41)return'other';if(n%10===0)return'gate';if(n<=60)return['discover','play','twist','buildup','finale'][(n-41)%5];return['discover','play','twist','relief','finale'][(n-61)%5]}
@@ -385,7 +402,7 @@ function loopExport(){const L=loopInit(),roles={};
 
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
-function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};if(typeof sessCount==='function')sessCount('start');persist()}catch(e){}}
+function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};try{crashTouch()}catch(e){}if(typeof sessCount==='function')sessCount('start');persist()}catch(e){}}
 function anaMove(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
 function anaBoost(k){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0,{id:1});persist()}}catch(e){}}
 function anaRescue(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;anaQueue(anaRun.n,'rescue');persist()}}catch(e){}}

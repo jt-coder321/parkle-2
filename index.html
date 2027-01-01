@@ -1232,7 +1232,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 
 
-const __P2_BUILD='6bf7ce';window.__p2build=__P2_BUILD;
+const __P2_BUILD='f31065';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -1592,14 +1592,31 @@ function envProbe(){if(envCache)return envCache;const p={model:null,os:null,brow
  try{const r=envSrcOf(typeof document!=='undefined'?document.referrer:'');p.src=r.src;p.ref_host=r.host}catch(e){}
  envCache=p;return p}
 const ERR_MAX=5;let errSeen={};
-function anaError(label){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';if(errSeen[label])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[label]=1;anaQueue(0,'error',label,0,0)}catch(e){}}
+function anaError(label,lv){try{if(!/^[a-z0-9_+:-]{1,40}$/.test(label))label='js:other';if(errSeen[label])return;if(Object.keys(errSeen).length>=ERR_MAX)return;errSeen[label]=1;lv=Math.floor(+lv||0);anaQueue(lv>0&&lv<=1000?lv:0,'error',label,0,0)}catch(e){}}
 function errClass(e){try{const n=e&&(e.name||(e.constructor&&e.constructor.name));if(n==='TypeError')return'js:typeerror';if(n==='RangeError')return'js:rangeerror';if(n==='ReferenceError')return'js:referenceerror';if(n==='SyntaxError')return'js:syntaxerror'}catch(x){}return'js:other'}
 try{if(typeof window!=='undefined'&&window.addEventListener){
  window.addEventListener('error',ev=>{try{anaError(errClass(ev&&ev.error))}catch(e){}});
  window.addEventListener('unhandledrejection',()=>{try{anaError('promise:unhandled')}catch(e){}})}}catch(e){}
-function crashMark(){try{localStorage.setItem('parkle2.open','1')}catch(e){}}
+// ===== crash marker (Jan 1, 2027: count only real crashes) =====
+// 'parkle2.open' holds {st,at,lv} for the sitting that is open: st 'fg' while the
+// game is on screen, 'bg' once it went to the background, 'nav' just before a
+// planned reload. A clean close (pagehide) removes it. Android often skips
+// pagehide when an app is swiped away or closed by the system in the background,
+// so a sitting left at 'bg' is a normal close, not a crash. Only a sitting that
+// ended while the game was on screen ('fg') is reported, as crash:onscreen.
+// Older builds wrote '1' (no state): treated as unknown and not reported.
+function crashLv(){try{return(anaRun&&!anaRun.done&&anaRun.n>0&&anaRun.n<=1000)?Math.floor(anaRun.n):0}catch(e){return 0}}
+function crashHidden(){try{return typeof document!=='undefined'&&!!document.hidden}catch(e){return false}}
+function crashSet(st){try{localStorage.setItem('parkle2.open',JSON.stringify({st,at:Date.now(),lv:crashLv()}))}catch(e){}}
+function crashMark(){crashSet(crashHidden()?'bg':'fg')}
 function crashClear(){try{localStorage.removeItem('parkle2.open')}catch(e){}}
-function crashWasOpen(){try{return!!localStorage.getItem('parkle2.open')}catch(e){return false}}
+function crashRead(){try{const r=localStorage.getItem('parkle2.open');if(!r)return null;if(r==='1')return{st:'old'};const o=JSON.parse(r);return(o&&typeof o==='object'&&typeof o.st==='string')?o:{st:'old'}}catch(e){return{st:'old'}}}
+function crashWasOpen(){return!!crashRead()}
+function crashTouch(){if(crashRead())crashMark()} // refresh state and level; never reopens a closed sitting
+function crashPlanned(){if(crashRead())crashSet('nav')} // a reload the game itself asked for
+function crashVerdict(m){return(m&&m.st==='fg')?'crash:onscreen':null}
+try{if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',crashTouch);
+ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('pageshow',ev=>{if(ev&&ev.persisted)crashMark()})}catch(e){}
 
 const LOOP_ROLES=['discover','play','twist','buildup','relief','finale','gate','other'];
 function loopRole(n){if(n<41)return'other';if(n%10===0)return'gate';if(n<=60)return['discover','play','twist','buildup','finale'][(n-41)%5];return['discover','play','twist','relief','finale'][(n-61)%5]}
@@ -1690,7 +1707,7 @@ function loopExport(){const L=loopInit(),roles={};
 
 let anaRun=null;
 function anaL(n){const L=save.ana.lv[n]=save.ana.lv[n]||{};for(const k of['starts','wins','fails','dead','restarts','rescues','unlocks','moves','winMoves','sec','winSec','winClean','winBoost'])L[k]=L[k]||0;L.boost=L.boost||{};L.boostWin=L.boostWin||{};return L}
-function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};if(typeof sessCount==='function')sessCount('start');persist()}catch(e){}}
+function anaStart(n){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done&&anaRun.moves>0){anaL(anaRun.n).restarts++;loopRestart(anaRun.n);anaQueue(anaRun.n,'restart',null,anaRun.moves,0)}anaL(n).starts++;loopStart(n);anaQueue(n,'start');anaRun={n,moves:0,boost:{},done:false};try{crashTouch()}catch(e){}if(typeof sessCount==='function')sessCount('start');persist()}catch(e){}}
 function anaMove(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.moves++;anaL(anaRun.n).moves++}}catch(e){}}
 function anaBoost(k){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun&&!anaRun.done){anaRun.boost[k]=(anaRun.boost[k]||0)+1;const L=anaL(anaRun.n);L.boost[k]=(L.boost[k]||0)+1;anaQueue(anaRun.n,'booster',k,anaRun.moves,0,{id:1});persist()}}catch(e){}}
 function anaRescue(){if(typeof END!=='undefined'&&END.on)return;try{if(anaRun){anaL(anaRun.n).rescues++;anaRun.boost.rescue=(anaRun.boost.rescue||0)+1;anaQueue(anaRun.n,'rescue');persist()}}catch(e){}}
@@ -7414,7 +7431,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 6bf7ce</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f31065</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7988,8 +8005,10 @@ function sessStartNew(now){save.sess={sec:0,starts:0,wins:0,day:sessDay(now)};se
 function sessEmit(){const s=sessInit();if(!s)return;
  if(s.sec>=20||s.starts>0)anaQueue(s.wins,'session',s.day||sessDay(Date.now()),s.starts,Math.round(s.sec),{amt:Math.max(0,Math.floor(+save.coins||0)),id:1});
  try{crashClear()}catch(e){}} // the sitting this marker covered is now closed
-function sessClose(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{sessEmit();save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
-function sessBoot(){try{const crashed=typeof crashWasOpen==='function'&&crashWasOpen();if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}if(crashed)anaError('crash:reload')}catch(e){}}
+function sessClose(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{sessEmit();try{crashClear()}catch(e){}save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
+// A fatal error already reports itself (crash:frame/startup, see p_game1.js) once the restarted game is healthy,
+// so an on-screen marker left by that same fault is not reported a second time.
+function sessBoot(){try{const prev=typeof crashRead==='function'?crashRead():null;if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}let v=typeof crashVerdict==='function'?crashVerdict(prev):null;try{if(v&&typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())v=null}catch(e){}if(v)anaError(v,prev.lv)}catch(e){}}
 function sessCount(k){try{const s=sessInit();if(!s)return;if(k==='start')s.starts++;else if(k==='win')s.wins++}catch(e){}}
 function sessTick(){try{const now=Date.now();if(!sessInit()){sessStartNew(now);return}
  const hid=typeof document!=='undefined'&&document.hidden;
@@ -8635,7 +8654,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='6bf7ce';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='f31065';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -8656,6 +8675,7 @@ function hardRestart(reason,target){
  const g=restartGuard(),now=Date.now();
  const n=g&&now-g.at<10*60*1000?(g.n||0)+1:1;
  setRestartGuard({build:target||BUILD,at:now,n});
+ try{crashPlanned()}catch(e){}
  recBump(reason==='stale'?'staleReloads':'recoveries');
  const go=()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{
    if(location.protocol==='https:')location.replace(location.pathname+'?v='+(target||BUILD)+'-'+now);
@@ -8690,6 +8710,7 @@ function forceUpdate(latest,blocked){
  updForcedFor=latest;
  try{sessionStorage.setItem('parkle2.updTry',JSON.stringify({build:latest,at:now,n:(g?g.n||0:0)+1}))}catch(e){}
  try{persist()}catch(e){} // progress/rewards saved before any restart
+ try{crashPlanned()}catch(e){}
  const go=()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{
    if(location.protocol==='file:')location.replace(P2_HOME+'?v='+latest+'-'+now);
    else location.replace(location.pathname+'?v='+latest+'-'+now);
@@ -8708,7 +8729,7 @@ function checkUpdate(reason){
   if((typeof window!=='undefined'&&window.__p2fatalStop)||!j||!j.build)return;
   if(location.protocol==='file:'){if(!updateSafePoint())return;
    try{const g=+sessionStorage.getItem('parkle2.fileEscape')||0;if(Date.now()-g<10*60*1000)return;sessionStorage.setItem('parkle2.fileEscape',String(Date.now()))}catch(e){}
-   try{persist()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
+   try{persist()}catch(e){}try{crashPlanned()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
   if(d==='none'){if(j.build===BUILD)newBuild=null;return}
   newBuild=j.build; // queued if mid-level; forced below only at safe points
@@ -8850,7 +8871,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 6bf7ce';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · f31065';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
