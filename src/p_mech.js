@@ -119,14 +119,18 @@ function badName(v){
 }
 const myLevel=()=>Math.max(0,(save.max||1)-1);
 // ===== streak + weekly tracking (Dec 29, 2026) =====
+// Streak rule (Jan 1, 2027, J's call): fail and reset, rescue saves it. A
+// streak is never lost to time away; it is lost only by giving up a
+// frontier level that put it on the line (save.stkRisk, set at a dead end).
 let stkAwaySince=0;
 function stkActive(){if(typeof document!=='undefined'&&document.hidden)return false;const st=typeof state!=='undefined'?state:'';return st==='play'||st==='won'}
 function stkTick(){const now=Date.now();sessTick();
  if(stkActive()){stkAwaySince=0;if(now-(+save.stkAt||0)>20000){save.stkAt=now;try{persistLocal()}catch(e){}}try{updateStreakHud()}catch(e){}return}
- if(!stkAwaySince)stkAwaySince=+save.stkAt||now;
- if(now-stkAwaySince>600000&&(+save.stkCur||0)>0){save.stkCur=0;stkAwaySince=now;try{persistLocal()}catch(e){}}
  try{updateStreakHud()}catch(e){}}
+function stkRiskSet(n){n=Math.floor(+n||0);if(!n||(+save.stkRisk||0)===n)return;save.stkRisk=n;try{persist()}catch(e){}}
+function stkRiskLose(){if(!(+save.stkRisk||0))return;const had=(+save.stkCur||0)>0;save.stkRisk=0;save.stkCur=0;try{persist()}catch(e){}try{updateStreakHud()}catch(e){}if(had)try{toast('Streak ended',1800)}catch(e){}}
 function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
+ if((+save.stkRisk||0)&&(typeof lv!=='undefined'&&lv&&(+save.stkRisk||0)===(+lv.n||0)))save.stkRisk=0;
  save.stkCur=Math.min(100000,(+save.stkCur||0)+1);save.stkBest=Math.max(+save.stkBest||0,save.stkCur);
  save.stkAt=Date.now();stkAwaySince=0;
  const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1);try{updateStreakHud()}catch(e){}}
@@ -914,6 +918,21 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
  modal(`<h2>Join Ranks</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}if(badName(v)){toast('That name is not allowed');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();$('title').hidden=false});return true}
 
+// ===== streak rule change heads up (one-time, every existing player) =====
+// Jan 1, 2027: the streak rule changed (fail and reset, rescue saves it).
+// One splash on the title screen the first time an existing player opens
+// the game on this build, dismissed with one tap and never shown again;
+// the flag is the additive save field stkRuleSeen. Brand-new players never
+// see it: there is no old rule for them to unlearn, so they are marked
+// seen silently instead.
+let stkRuleShown=false;
+function maybeStkRule(){if(stkRuleShown||save.stkRuleSeen)return false;
+ if((save.max||1)<=1&&!save.lbName&&!save.seenVer){save.stkRuleSeen=1;try{persistLocal()}catch(e){}return false}
+ if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
+ if(typeof recoverShown!=='undefined'&&recoverShown)return false;stkRuleShown=true;
+ modal(`<div class="pmhead"><h2>Streaks changed</h2></div><div class="pmbody"><p class="pmsub">Away time no longer ends a streak.<br>A lost level ends the streak.<br>Rescue or clear it to keep it.</p></div><div class="pmfoot"><button class="bbprim" data-a="stkruleok">Got it</button></div>`,
+  a=>{save.stkRuleSeen=1;persist();closeModal();$('title').hidden=false},'pmc');return true}
+
 // ===== Tin streak restore (one-time, one player) =====
 // Level 238 stranded Tin on Dec 30, 2026; the wait zeroed his live streak
 // run (stkCur was 5). Offer it back once, on his device only. The flag
@@ -998,11 +1017,11 @@ function maybeTinFix3(){if(tinFix3Shown||!tinFix3Due())return false;
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.57',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
+ {version:'5.58',date:'Jan 1',category:'news',icon:'🔥',title:'Streaks changed',body:['Away time no longer ends a streak','A lost level ends the streak','Rescue or clear it to keep it']},
+ {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
  {version:'5.54',date:'Dec 22',category:'riders',icon:'🧲',title:'Pull replaces Sort',body:['Tap Pull, then tap a parked car: its matching riders come to the front and board first','Every Sort you owned became a Pull, same amount']},
  {version:'5.53',date:'Dec 22',category:'levels',title:'Level 435 fixed',body:['Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else','It is reshaped now: normal-size cars, fair Hard difficulty']},
- {version:'5.52',date:'Dec 22',category:'fix',title:'Faster level endings',body:['Win and no-moves screens now arrive right away, no waiting for the last car to drive off','A stuck board is called sooner instead of sitting there']},
 ];
 
 
