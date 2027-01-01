@@ -228,5 +228,22 @@ const ev = (i, o = {}) => Object.assign({level: 1 + (i % 7), event: ['start', 'w
     c.__reset(); await c.anaFlush();
     ok(S.rows.length === 1 && S.rows[0].level === 3 && c.save.anaQ.length === 0, '27 id-less copies after the id pass are dropped, not resent'); }
 
+  // 28. A fatal runtime must not begin an analytics transmission or durable queue mutation.
+  { const S=server(),store={};live(store);const c=client(S,{store});
+    c.save.anaQ=[ev(1,{u:'crash-guard'})];c.window.__p2fatalStop=true;
+    const before=JSON.stringify(c.save);await c.anaFlush();
+    ok(!S.calls&&!c.persisted.n&&JSON.stringify(c.save)===before,'28 fatal runtime: queued telemetry is untouched and no request starts'); }
+  // 29. A request already in flight can commit; the durable idempotent batch must
+  // remain available for the next page rather than persisting a damaged runtime.
+  { const S=server(),store={};live(store);const c=client(S,{store});
+    c.save.anaQ=[ev(1,{u:'inflight'})];let countAtSend=0;c.fetchHook=async()=>{countAtSend=c.persisted.n;c.window.__p2fatalStop=true};
+    await c.anaFlush();const pending=c.anaPending(),durable=JSON.parse(store.parkle2);
+    ok(S.calls===1&&pending&&durable.anaB===c.save.anaB&&c.persisted.n===countAtSend,'29 crash during analytics request leaves the durable pending batch');
+    const resumed=client(S,{store,save:durable});await resumed.anaFlush();
+    ok(S.calls===2&&S.rows.length===1&&!resumed.save.anaB,'29b recovery retries the same analytics batch without duplicate rows'); }
+  // 30. Crash categories use the existing server-side error-event vocabulary.
+  {const sql=fs.readFileSync('supabase/parkle2_ana_v5_ingest.sql','utf8');
+    const labels=['crash:frame','crash:startup','crash:home','crash:blocked'];
+    ok(sql.includes("^(js|promise|crash):[a-z0-9_-]{1,32}$")&&labels.every(v=>/^(js|promise|crash):[a-z0-9_-]{1,32}$/.test(v)),'30 crash diagnostic labels conform to the live ingestion validator'); }
   console.log(fail ? fail + ' failed' : 'analytics-ingest all passed'); process.exitCode = fail ? 1 : 0;
 })();

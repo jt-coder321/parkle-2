@@ -1,6 +1,6 @@
 // Parkle 2: network-first navigation, a complete offline copy, and a cache
 // namespace scoped to this game. Never cache version checks or external APIs.
-const CACHE='parkle2-frames-v46';
+const CACHE='parkle2-frames-crash-v1';
 const FILES=['./','./index.html','./murals.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.svg'];
 self.addEventListener('install',e=>{
  e.waitUntil((async()=>{const c=await caches.open(CACHE);

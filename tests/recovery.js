@@ -39,9 +39,9 @@ ok(/file:/.test(mech) && /jt-coder321\.github\.io/.test(mech), 'stale: Android b
 
 // --- crash / boot markers ---
 ok(/parkle2\.boot/.test(g1) && /__p2prevBoot/.test(g1), 'boot marker written before game code, previous boot read');
-ok(/ok:1/.test(g3), 'boot marked ok after init');
+ok(/ok:1/.test(g3), 'boot marked ok after successful frame');
 ok(/parkle2\.crash/.test(g1) && /unhandledrejection/.test(g1), 'crash marker counts errors + promise rejections');
-ok(/__p2recover/.test(mech) && /c\.n>=2/.test(mech), 'repeat crash auto-restarts once, first crash offers restart');
+ok(/__p2recoverCritical/.test(g1) && /writeGuard/.test(g1) && /cooldown=600000/.test(g1) && /criticalFrameFailure/.test(g3), 'confirmed critical failure uses guarded clean reload, then fallback');
 ok(/bootFails/.test(mech) && /prev\.build!==BUILD/.test(mech), 'boot failure on same build routes to recovery, new build proceeds');
 
 // --- corrupt / damaged save ---
@@ -117,7 +117,7 @@ ok(/updateSafePoint\(\)\{return state==='title'\|\|state==='won'\}/.test(mech) &
 ok(/persist\(\);try\{checkUpdate\('win'\)\}/.test(g2), 'web update: checks again on level complete, after progress persisted');
 ok(/newBuild\)\{persist\(\);try\{checkUpdate\('win'\)\}/.test(g2), 'web update: known stale build blocks Next into another level');
 ok(!/askUpdate,1200/.test(g1), 'web update: no forced update at level start');
-ok(sw.includes('version') && sw.includes("fetch(r.url,{cache:'no-store'})") && sw.includes('parkle2-frames-v46'),
+ok(sw.includes('version') && sw.includes("fetch(r.url,{cache:'no-store'})") && sw.includes('parkle2-frames-crash-v1'),
   'web update: service worker never caches version.json, cache bumped');
 ok(/updateViaCache:'none'/.test(head), 'web update: service worker script itself bypasses HTTP cache');
 ok(/## v4\.4 /.test(archive), "What's New v4.4 entry archived");

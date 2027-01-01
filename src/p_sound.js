@@ -206,11 +206,12 @@ function reqInit(){
 reqInit();endInit();
 if(!save.won){save.won={};for(let i=1;i<(save.max||1);i++)save.won[i]=1} // which levels were beaten, so the level list can show it
 let saveFailToasted=false;
-function persist(){save.updatedAt=Date.now();const r=writeSave();
+function persist(){if((typeof window!=='undefined'&&window.__p2fatalStop))return{main:false,prev:null,native:null,recovered:false};save.updatedAt=Date.now();const r=writeSave();
  if(!r.main&&!r.native&&!saveFailToasted){saveFailToasted=true;
   try{if(typeof toast==='function')toast("⚠️ Couldn't save",2200)}catch(e){}}
  try{cloudPush()}catch(e){}return r}
 function writeSave(){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return{main:false,prev:null,native:null,recovered:false};
  try{const cur0=localStorage.getItem('parkle2');
   if(cur0&&cur0!==saveLastJSON){const o=readJSON(cur0,'main');if(o)save=mergeSave(save,o)}}catch(e){}
  try{if(NATIVE&&NATIVE.getSave){const nv=NATIVE.getSave();
@@ -249,7 +250,7 @@ function anaLegacyId(e,i){let h=5381;const t=JSON.stringify(e);for(let j=0;j<t.l
 try{if(!(+save.anaLegacy>0)){save.anaQ=save.anaQ.map((e,i)=>e&&typeof e==='object'&&typeof e.u!=='string'?Object.assign({},e,{u:anaLegacyId(e,i)}):e);save.anaLegacy=1}}catch(e){}
 // Each queued event carries a random id (u) so copies merged back from another tab, the app copy or a backup are recognized and sent once.
 function anaEid(){let h='';try{const b=new Uint8Array(8);crypto.getRandomValues(b);for(const x of b)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<16;i++)h+=Math.floor(Math.random()*16).toString(16)}return h}
-function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0),u:anaEid()};
+function anaQueue(level,event,booster,moves,sec,x){if((typeof window!=='undefined'&&window.__p2fatalStop))return;if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0),u:anaEid()};
  try{const pid=typeof playerKey==='function'?playerKey():(save.pid||null);if(pid)e.pid=pid}catch(err){}
  if(x){if(x.amt!==undefined&&x.amt!==null)e.amount=Math.round(+x.amt||0);if(x.id&&save.lbName)e.pname=save.lbName}
  save.anaQ.push(e);if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end'||event==='session')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}
