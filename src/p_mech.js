@@ -89,7 +89,34 @@ function lugReveal(){if(lugShown||fulls<1)return;const any=ring.some(q=>q&&q.lug
 var DB=null,USR=null,cloudT=0,cloudReady=false,nameChecked=false,namePrompted=false,ldT=0,ldRetry=0,ldRefresh=0,ldBusy=false;
 const BOOT_AT=Date.now();
 const cleanName=v=>String(v||'').replace(/\s+/g,' ').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,16).replace(/ +$/,'');
-const myLevel=()=>Math.max(0,(save.max||1)-1);
+// ===== Name filter: vulgar names are refused at entry =====
+// List: LDNOOBW English list (Shutterstock, CC BY 4.0), normalized, plus
+// common respellings. The check decodes leetspeak, drops spaces and
+// collapses repeated letters, so 5h1t, f u c k and fuuuck all read as
+// the plain word. Short words (3 letters) only block as a whole word or
+// token, and known innocent words are allowlisted, so Classy, Bass,
+// Assassin, Shiitake and Peacock stay allowed.
+const BAD_NAME_WORDS=['2g1c','2girls1cup','acrotomophilia','alabamahotpocket','alaskanpipeline','anal','anilingus','anus','apeshit','arse','arsehole','ass','asshole','assmunch','autoerotic','babeland','babybatter','babyjuice','ballgag','ballgravy','ballkicking','balllicking','ballsack','ballsucking','bangbros','bangbus','bareback','barelylegal','barenaked','bastard','bastardo','bastinado','bbw','bdsm','beaner','beaners','beastiality','beavercleaver','beaverlips','bestiality','biatch','bigblack','bigbreasts','bigcock','bigknockers','bigtits','bimbos','birdlock','bitch','bitches','blackcock','blondeaction','blondeonblondeaction','blowjob','blowyourload','bluewaffle','blumpkin','bollocks','bondage','boner','boob','boobs','bootycall','brownshowers','brunetteaction','bukkake','bulldyke','bulletvibe','bullshit','bunghole','busty','butt','buttcheeks','butthole','cameltoe','camgirl','camslut','camwhore','carpetmuncher','chocolaterosebuds','cialis','circlejerk','clevelandsteamer','clit','clitoris','cloverclamps','clusterfuck','cock','cockhead','cocks','cocksucker','coon','coons','coprolagnia','coprophilia','cornhole','creampie','cum','cumming','cumshot','cumshots','cunnilingus','cunt','darkie','daterape','deepthroat','dendrophilia','dick','dickhead','dildo','dingleberries','dingleberry','dirtypillows','dirtysanchez','doggiestyle','doggystyle','dogstyle','dolcett','domination','dominatrix','dommes','donkeypunch','doubledong','doublepenetration','dpaction','dryhump','dvda','eatmyass','ejaculation','erotic','erotism','escort','eunuch','fag','faggot','fecal','felch','fellatio','feltch','femalesquirting','femdom','figging','fingerbang','fingering','fisting','footfetish','footjob','frotting','fuc','fuck','fuckbuttons','fuckin','fucking','fucktards','fudgepacker','fuk','futanari','fvck','gangbang','gaysex','genitals','giantcock','gic','girlon','girlontop','girlsgonewild','girlsicup','goatcx','goatse','goddamn','gokkun','goldenshower','goodpoop','googirl','goregasm','grope','groupsex','gspot','guro','handjob','hardcore','hentai','homoerotic','honkey','hooker','horny','hotcarl','hotchick','howtokill','howtomurder','hugefat','humping','incest','intercourse','jackoff','jailbait','jellydonut','jerkoff','jigaboo','jiggaboo','jiggerboo','jizz','juggs','kike','kinbaku','kinkster','kinky','knobbing','kunt','leatherrestraint','leatherstraightjacket','lemonparty','livesex','lolita','lovemaking','makemecome','malesquirting','masturbate','masturbating','masturbation','menageatrois','milf','missionaryposition','mong','motherfucker','moundofvenus','mrhands','muffdiver','muffdiving','nambla','nawashi','negro','neonazi','nigga','nigger','nignog','nimphomania','nipple','nipples','nsfw','nsfwimages','nude','nudity','nutten','nympho','nymphomania','octopussy','omorashi','onecuptwogirls','oneguyonejar','orgasm','orgy','paedophile','paki','panties','panty','pedobear','pedophile','pegging','penis','phonesex','phuck','phuk','pieceofshit','pikey','piss','pissing','pisspig','playboy','pleasurechest','polesmoker','ponyplay','poof','poon','poontang','poopchute','porn','porno','pornography','princealbertpiercing','pthc','pubes','punany','pussi','pussy','queaf','queef','quim','raghead','ragingboner','rape','raping','rapist','rectum','retard','retarded','reversecowgirl','rimjob','rimming','rosypalm','rosypalmandher5sisters','rosypalmandherssisters','rustytrombone','sadism','santorum','scat','schlong','scissoring','semen','sex','sexcam','sexo','sexual','sexuality','sexually','sexy','shavedbeaver','shavedpussy','shemale','shibari','shit','shitblimp','shite','shitface','shithead','shithole','shitshow','shitstorm','shitty','shota','shrimping','shyt','skeet','slanteye','slut','smut','snatch','snowballing','sodomize','sodomy','spastic','spic','splooge','sploogemoose','spooge','spreadlegs','spunk','strapon','strappado','stripclub','styledoggy','suck','sucks','suicidegirls','sultrywomen','swastika','swinger','taintedlove','tastemy','teabagging','threesome','throating','thumbzilla','tiedup','tightwhite','tit','tits','titties','titty','tongueina','topless','tosser','towelhead','tranny','tribadism','tubgirl','tushy','twat','twink','twinkie','twogirlsonecup','undressing','upskirt','urethraplay','urophilia','vagina','venusmound','viagra','vibrator','violetwand','vorarephilia','voyeur','voyeurweb','voyuer','vulva','wank','wetback','wetdream','whitepower','whore','worldsex','wrappingmen','wrinkledstarfish','xxx','yaoi','yellowshowers','yiffy','zoophilia'];
+const BAD_NAME_RESERVED=['admin','moderator','official','support','system'];
+const BAD_NAME_OK=new Set(['assassin','bass','bassist','brass','class','classy','grass','pass','passphrase','shiitake','mishit','essex','sussex','middlesex','hancock','peacock','scunthorpe','cumlaude','grape','grapes','grapefruit']);
+const NAME_LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','6':'g','7':'t','8':'b','9':'g'};
+function nameDecode(s){return s.toLowerCase().split('').map(c=>NAME_LEET[c]||c).join('').replace(/[^a-z]/g,'')}
+const BAD_NAME_TOKEN_ONLY=new Set(['coon','dick','cock','shit','arse','anal']);
+function badName(v){
+ const toks=String(v||'').toLowerCase().split(' ').map(nameDecode).filter(Boolean);
+ if(!toks.length)return false;
+ for(const t of toks)if(BAD_NAME_RESERVED.includes(t))return true;
+ const kept=toks.filter(t=>!BAD_NAME_OK.has(t));
+ const flat=kept.join('');
+ for(const w of BAD_NAME_WORDS){
+  if(toks.includes(w))return true;
+  if(w.length>=4&&!BAD_NAME_TOKEN_ONLY.has(w)){
+   if(flat.includes(w))return true;
+   if(new RegExp(w.split('').map(c=>c+'+').join('')).test(flat))return true;
+  }
+ }
+ return flat.length>=3&&BAD_NAME_WORDS.includes(flat);
+}const myLevel=()=>Math.max(0,(save.max||1)-1);
 // ===== streak + weekly tracking (Dec 29, 2026) =====
 let stkAwaySince=0;
 function stkActive(){if(typeof document!=='undefined'&&document.hidden)return false;const st=typeof state!=='undefined'?state:'';return st==='play'||st==='won'}
@@ -599,7 +626,7 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
    if(a==='ldweek'){if(ldMode!=='week')setMode('week');return}
    if(a==='ldlevels'){if(ldMode!=='levels'||ldSort!=='level')setMode('levels','level');return}
    if(a==='ldsortlv'||a==='ldsortst'){const s=a==='ldsortst'?'streak':'level';if(ldMode==='levels'&&ldSort!==s)setMode('levels',s);return}
-   if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(ok=>{leaderMenu(back);toast(ok?'You are on the board as '+v:'Name saved locally. Rank sync pending.',2000)});return}
+   if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}if(badName(v)){toast('That name is not allowed');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(ok=>{leaderMenu(back);toast(ok?'You are on the board as '+v:'Name saved locally. Rank sync pending.',2000)});return}
    clearInterval(ldRefresh);ldRefresh=0;closeModal();
    if(a==='ldplay'){if(back==='title'||state==='title'){$('title').hidden=true;begin()}else state='play';return}
    if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'pmc ranks');
@@ -795,7 +822,7 @@ setInterval(()=>{
 },2000);
 function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||(save.max||1)<3||state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;if(typeof recoverShown!=='undefined'&&recoverShown)return false;namePrompted=true;
  modal(`<h2>Join Ranks</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
-  a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();$('title').hidden=false});return true}
+  a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}if(badName(v)){toast('That name is not allowed');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();$('title').hidden=false});return true}
 
 // ===== Tin streak restore (one-time, one player) =====
 // Level 238 stranded Tin on Dec 30, 2026; the wait zeroed his live streak

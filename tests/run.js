@@ -34,6 +34,7 @@ const SUITES = [
   {id: 'backup', name: 'Backup/restore flow', cmd: [node, ['bak.js']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'frontier-play', name: 'Play opens frontier, update never stale home', cmd: [node, ['tests/frontier-play.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'name-prompt', name: 'Leaderboard name box (home only, never mid-level)', cmd: [node, ['tests/name-prompt.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'name-filter', name: 'Name profanity filter', cmd: [node, ['tests/name-filter.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'backup-prompt', name: 'Backup prompt (progress protection)', cmd: [node, ['tests/backup-prompt.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'leaderboard', name: 'Leaderboard submit', cmd: [node, ['sb.js', '412', '915']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'player-code', name: 'Player code finds your game, never lowers progress', cmd: [node, ['player-code.js', '412', '915']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
