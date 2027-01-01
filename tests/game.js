@@ -93,7 +93,7 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ba=endBestClean(ea.best),bb=endBestClean(eb.best);
   const pick=bb.score>ba.score||(bb.score===ba.score&&(bb.cars>ba.cars||(bb.cars===ba.cars&&bb.lv>ba.lv)))?bb:ba;
   r.endless={best:pick,runs:Math.max(endInt(ea.runs),endInt(eb.runs)),lastAt:Math.max(endInt(ea.lastAt),endInt(eb.lastAt))}}
- if((+a.stkAt||0)!==(+b.stkAt||0)){const newerS=(+b.stkAt||0)>(+a.stkAt||0)?b:a;r.stkCur=Math.max(0,+newerS.stkCur||0)}
+ if((+a.stkAt||0)!==(+b.stkAt||0)){const newerS=(+b.stkAt||0)>(+a.stkAt||0)?b:a;r.stkCur=Math.max(0,+newerS.stkCur||0);r.stkRisk=Math.max(0,Math.floor(+newerS.stkRisk||0))}
  if(typeof a.wkKey==='string'&&typeof b.wkKey==='string'&&a.wkKey&&b.wkKey&&a.wkKey!==b.wkKey){
   const newerW=b.wkKey>a.wkKey?b:a;r.wkKey=newerW.wkKey;r.wkN=Math.max(0,+newerW.wkN||0)}
  if(r.flair&&typeof r.flair==='object'){
@@ -145,12 +145,17 @@ function weekKey(d){d=d||new Date();const x=new Date(d.getFullYear(),d.getMonth(
 function stkInit(){
  const cap=v=>Math.max(0,Math.min(100000,Math.floor(+v||0)));
  save.stkCur=cap(save.stkCur);save.stkBest=Math.max(cap(save.stkBest),save.stkCur);
+ save.stkRisk=cap(save.stkRisk);
+ save.stkRuleSeen=save.stkRuleSeen?1:0;
  save.stkAt=Math.max(0,Math.floor(+save.stkAt||0));if(save.stkAt>Date.now()+60000)save.stkAt=Date.now();
  save.wkN=cap(save.wkN);
  if(typeof save.wkKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(save.wkKey))save.wkKey='';
- if(save.stkAt&&Date.now()-save.stkAt>600000)save.stkCur=0;
  return save}
 stkInit();
+// A frontier level left on the line (stkRisk) when the game was closed was
+// given up: resolve the streak to 0 during load. No toast; the flame HUD
+// simply shows 0.
+if(+save.stkRisk||0){save.stkRisk=0;save.stkCur=0;try{persistLocal()}catch(e){}}
 function flairInit(){
  const f=save.flair&&typeof save.flair==='object'&&!Array.isArray(save.flair)?save.flair:{};
  const cleanList=v=>{const seen=new Set(),out=[];
@@ -1637,12 +1642,15 @@ function remapRing(nr){const old=ring.filter(Boolean);ring=new Array(nr*NLR).fil
  for(const q of over){const F=q.fF&&lines.includes(q.fF)?q.fF:lines[0];
   for(const k of['ds','dl','vs','vl','ent','ec','ox','oy','ct','ctN','ctU','dx','dy','gx','gy','sx','sy','et','ev','walk','pd','ln','lane'])delete q[k];
   q.fF=F;q.v=0;F.q.unshift(q)}}
+let lvFrontierStart=false;
 function startLevel(n,opt){try{resetHold()}catch(e){}
+ try{stkRiskLose()}catch(e){}
  if(typeof END!=='undefined'&&END.on&&!(opt&&opt.endless)){startEndless();return}
  const endless=!!(opt&&opt.endless);
  
  if(!endless&&SKIP_LEVELS[n]&&frontierLevel()>=n){
   tinSkipApply();n=Math.min(n+1,frontierLevel())}
+ lvFrontierStart=!endless&&!((save.won||{})[n])&&(n>=(save.max||1));
  floorPrepare(n);
  if(!endless){save.level=n;anaStart(n)}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
@@ -5036,18 +5044,19 @@ function updateTrans(dt){const tr=trans;tr.t+=dt;const t=tr.t;
   if(state==='trans'&&k>.6){state='play';$('col').classList.remove('trans');goFx();sfx('lift');if(typeof started!=='undefined'&&started)try{entrySplashes(tr.n)}catch(e){}}
   if(k>=1){camY=0;trans=null}}}
 
-function lose(){resetHold();if(END.on)return;anaEnd('dead',lvT);state='lost';reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
+function lose(){resetHold();if(END.on)return;anaEnd('dead',lvT);state='lost';try{if(lvFrontierStart&&lv)stkRiskSet(lv.n)}catch(e){} reliefRecordFail(lv.n);pauseMomentum();shk=.5;sfx('lose');buzz('lose');updateBar();updateReliefBtn();const tk=++loseTok;
  setTimeout(()=>{if(tk!==loseTok)return;const b=$('banner');b.style.top=Math.round((L.boardTop+18)*s)+'px';b.hidden=false},700);
  setTimeout(()=>{if(tk!==loseTok)return;$('banner').hidden=true;losePanel()},2200)}
 function snapshot(){try{const y0=Math.max(0,L.ocy-L.ory-HW-14),y1=L.boardTop+24,sw=400*s*dpr,sh=(y1-y0)*s*dpr,c=document.createElement('canvas');c.width=480;c.height=Math.round(480*sh/sw);
  const g_=c.getContext('2d');g_.drawImage(cv,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height);if(G3&&G3.on){G3.R.render(G3.scene,G3.cam);const r=G3.gl.width/W;g_.drawImage(G3.gl,ox*r,y0*s*r,400*s*r,(y1-y0)*s*r,0,0,c.width,c.height);g_.drawImage(G3.ov,ox*dpr,y0*s*dpr,sw,sh,0,0,c.width,c.height)}return c.toDataURL('image/jpeg',.82)}catch(e){return''}}
+function stkRiskHtml(){try{return(+save.stkCur||0)>0&&(+save.stkRisk||0)===(+lv.n||0)?`<p class="offer">🔥 ${+save.stkCur} on the line</p><p class="pmsub">Rescue or clear it to keep your streak</p>`:''}catch(e){return''}}
 function losePanel(){if(END.on)return;
  const n=lv.n;
  if(reliefOfferDue(n)){
   reliefCountOffer(n);
   const img=snapshot();
   modal('<h2>🛟 Relief options</h2>'+(img?'<img class="prev" src="'+img+'" alt="Every parking spot is full">':'')+
-   '<p class="reliefwhy">That was '+reliefFails(n)+' tough attempts on Level '+n+'. Pick free help only if you want it. Progress credit stays full.</p>'+
+   '<p class="reliefwhy">That was '+reliefFails(n)+' tough attempts on Level '+n+'. Pick free help only if you want it. Progress credit stays full.</p>'+stkRiskHtml()+
    reliefChoiceHtml('lose')+
    '<div class="btns"><button class="big blue" data-a="relief-restart">Restart normally</button><button class="lnk" data-a="relief-dismiss">Not now</button></div>',
    a=>{
@@ -5061,10 +5070,10 @@ function losePanel(){if(END.on)return;
  }
  const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),img=snapshot();
  if(lockI>=0){const c=unlockCost()*2,can=save.coins>=c; 
-  modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer">+1 spot to keep going</p><p>Late price · ${unlockCost()} → ${c}${can?'':` · Need ${c}, have ${save.coins}`}</p></div><div class="pmsecond"><button class="pmbtn gold" data-a="spot" ${can?'':'disabled'} aria-label="Buy one extra parking spot for ${c} coins and continue">🅿️ +1 Spot · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
+  modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer">+1 spot to keep going</p><p>Late price · ${unlockCost()} → ${c}${can?'':` · Need ${c}, have ${save.coins}`}</p>${stkRiskHtml()}</div><div class="pmsecond"><button class="pmbtn gold" data-a="spot" ${can?'':'disabled'} aria-label="Buy one extra parking spot for ${c} coins and continue">🅿️ +1 Spot · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
   a=>{if(a==='losehome'){goHome();return}closeModal();if(a==='spot')continueSpot();else{breakTrip();startLevel(lv.n)}},'pmc oos');return}
  const c=unlockCost(),can=save.coins>=c;
- modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles and send their riders back to the crowd!</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}</div><div class="pmsecond"><button class="pmbtn gold" data-a="rescue" ${can?'':'disabled'} aria-label="Clear parked vehicles for ${c} coins and continue">Clear · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
+ modal(`<div class="pmhead"><h2>No moves!</h2></div><div class="pmbody">${img?`<img class="prev" src="${img}" alt="Every parking spot is full">`:''}<p class="offer"><b>Clear</b> all parked vehicles and send their riders back to the crowd!</p>${can?'':`<p>You need ${c} coins. You have ${save.coins}.</p>`}${stkRiskHtml()}</div><div class="pmsecond"><button class="pmbtn gold" data-a="rescue" ${can?'':'disabled'} aria-label="Clear parked vehicles for ${c} coins and continue">Clear · <span class="coin"></span>${c}</button></div>${bbFoot('losehome','\u2302 Home','restart','\u{1F501} Restart')}`,
  a=>{if(a==='losehome'){goHome();return}closeModal();if(a==='rescue')rescue();else{breakTrip();startLevel(lv.n)}},'pmc oos')}
 function continueSpot(){if(END.on)return false;const lockI=slots.findIndex(sl=>sl.k==='lock'&&!sl.open),c=unlockCost()*2;
  if(state!=='lost'||lockI<0||save.coins<c)return false; 
@@ -5306,12 +5315,12 @@ function entrySplashes(n){
  return maybeGoalSplash(n);
 }
 
-function goHome(){const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;END.rescueMode=false;END.pulse=null;{const pp=$('pips');if(pp)pp.style.display='none'}$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+function goHome(){try{stkRiskLose()}catch(e){} const wasEnd=END.on;DROPS.length=0;END.on=false;END.over=false;END.rescueMode=false;END.pulse=null;{const pp=$('pips');if(pp)pp.style.display='none'}$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}
  if(!wasEnd)persist(); 
  closeModal();started=false;state='title';tinSkipApply();floorPrepare(frontierLevel());
  $('title').hidden=false;refreshPlayLabel();
- updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},600)}
+ updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt()&&!maybeAskName())maybeStkRule()}catch(e){}},600)}
 function howToMenu(back){
  modal('<div class="pmhead"><h2>How to Play</h2></div><p class="pmsub">Tap \u00b7 Park \u00b7 Clear</p><div class="pmbody"><div class="pmstack">'
   +'<div class="pmcard pmstep"><span class="pmic s1" aria-hidden="true">1</span><span class="pmgrow"><span class="pmt">Tap a vehicle</span><span class="pmd">It drives where its arrow points, if the road is clear.</span></span><span class="art" aria-hidden="true">\u{1F697}</span></div>'
@@ -5539,7 +5548,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 refreshPlayLabel();decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
-setTimeout(()=>{try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt())maybeAskName()}catch(e){}},2000);
+setTimeout(()=>{try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt()&&!maybeAskName())maybeStkRule()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 
@@ -6240,7 +6249,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d16893</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build aa0039</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6793,14 +6802,18 @@ function badName(v){
 }
 const myLevel=()=>Math.max(0,(save.max||1)-1);
 // ===== streak + weekly tracking (Dec 29, 2026) =====
+// Streak rule (Jan 1, 2027, J's call): fail and reset, rescue saves it. A
+// streak is never lost to time away; it is lost only by giving up a
+// frontier level that put it on the line (save.stkRisk, set at a dead end).
 let stkAwaySince=0;
 function stkActive(){if(typeof document!=='undefined'&&document.hidden)return false;const st=typeof state!=='undefined'?state:'';return st==='play'||st==='won'}
 function stkTick(){const now=Date.now();sessTick();
  if(stkActive()){stkAwaySince=0;if(now-(+save.stkAt||0)>20000){save.stkAt=now;try{persistLocal()}catch(e){}}try{updateStreakHud()}catch(e){}return}
- if(!stkAwaySince)stkAwaySince=+save.stkAt||now;
- if(now-stkAwaySince>600000&&(+save.stkCur||0)>0){save.stkCur=0;stkAwaySince=now;try{persistLocal()}catch(e){}}
  try{updateStreakHud()}catch(e){}}
+function stkRiskSet(n){n=Math.floor(+n||0);if(!n||(+save.stkRisk||0)===n)return;save.stkRisk=n;try{persist()}catch(e){}}
+function stkRiskLose(){if(!(+save.stkRisk||0))return;const had=(+save.stkCur||0)>0;save.stkRisk=0;save.stkCur=0;try{persist()}catch(e){}try{updateStreakHud()}catch(e){}if(had)try{toast('Streak ended',1800)}catch(e){}}
 function trackBoardWin(frontier){stkInit();stkTick();if(!frontier)return;
+ if((+save.stkRisk||0)&&(typeof lv!=='undefined'&&lv&&(+save.stkRisk||0)===(+lv.n||0)))save.stkRisk=0;
  save.stkCur=Math.min(100000,(+save.stkCur||0)+1);save.stkBest=Math.max(+save.stkBest||0,save.stkCur);
  save.stkAt=Date.now();stkAwaySince=0;
  const k=weekKey();if(save.wkKey!==k){save.wkKey=k;save.wkN=0}save.wkN=Math.min(100000,(+save.wkN||0)+1);try{updateStreakHud()}catch(e){}}
@@ -7463,7 +7476,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='d16893';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='aa0039';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7588,6 +7601,21 @@ function maybeAskName(){if(namePrompted||save.lbName||!boardOn()||!nameChecked||
  modal(`<h2>Join Ranks</h2><p>Pick a name. Your progress saves under it, and everyone playing Parkle 2 can see how far you got.</p><div class="ldform"><input id="nmName" maxlength="16" placeholder="Your name" autocomplete="nickname"></div><div class="btns"><button class="big" data-a="nmsave">Save name</button><button class="lnk" data-a="nmlater">Later</button></div>`,
   a=>{if(a==='nmsave'){const v=cleanName($('nmName').value);if(!v){toast('Type a name first');return}if(badName(v)){toast('That name is not allowed');return}save.lbName=v;save.lbSent=null;persist();submitLeader();toast('You are on the board as '+v+'!',2200)}closeModal();$('title').hidden=false});return true}
 
+// ===== streak rule change heads up (one-time, every existing player) =====
+// Jan 1, 2027: the streak rule changed (fail and reset, rescue saves it).
+// One splash on the title screen the first time an existing player opens
+// the game on this build, dismissed with one tap and never shown again;
+// the flag is the additive save field stkRuleSeen. Brand-new players never
+// see it: there is no old rule for them to unlearn, so they are marked
+// seen silently instead.
+let stkRuleShown=false;
+function maybeStkRule(){if(stkRuleShown||save.stkRuleSeen)return false;
+ if((save.max||1)<=1&&!save.lbName&&!save.seenVer){save.stkRuleSeen=1;try{persistLocal()}catch(e){}return false}
+ if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
+ if(typeof recoverShown!=='undefined'&&recoverShown)return false;stkRuleShown=true;
+ modal(`<div class="pmhead"><h2>Streaks changed</h2></div><div class="pmbody"><p class="pmsub">Away time no longer ends a streak.<br>A lost new level puts it on the line.<br>Rescue or clear it to keep it.</p></div>${bbFoot('stkruleok','Got it','stkruleok','Got it')}`,
+  a=>{save.stkRuleSeen=1;persist();closeModal();$('title').hidden=false},'pmc');return true}
+
 // ===== Tin streak restore (one-time, one player) =====
 // Level 238 stranded Tin on Dec 30, 2026; the wait zeroed his live streak
 // run (stkCur was 5). Offer it back once, on his device only. The flag
@@ -7672,15 +7700,15 @@ function maybeTinFix3(){if(tinFix3Shown||!tinFix3Due())return false;
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
+ {version:'5.57',date:'Jan 1',category:'news',icon:'🔥',title:'Streaks changed',body:['Away time no longer ends a streak','A lost new level puts it on the line','Rescue or clear it to keep it']},
  {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
  {version:'5.54',date:'Dec 22',category:'riders',icon:'🧲',title:'Pull replaces Sort',body:['Tap Pull, then tap a parked car: its matching riders come to the front and board first','Every Sort you owned became a Pull, same amount']},
  {version:'5.53',date:'Dec 22',category:'levels',title:'Level 435 fixed',body:['Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else','It is reshaped now: normal-size cars, fair Hard difficulty']},
- {version:'5.52',date:'Dec 22',category:'fix',title:'Faster level endings',body:['Win and no-moves screens now arrive right away, no waiting for the last car to drive off','A stuck board is called sooner instead of sitting there']},
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d16893';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · aa0039';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -17818,7 +17846,7 @@ addEventListener('resize',()=>{if(!window.__p2fatalStop)layout()});
 try{layout();init3d();updateBar();floorPrepare(frontierLevel());pregen(save.level||1);bootSet(96,'Ready');requestAnimationFrame(frame)}catch(e){criticalFrameFailure('startup',e)}
 window.claude?.hot?.snapshot?.(()=>save);
 
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({visualCarBox,visualContact,visibleLotContact,blockedVisual,liveDeparture,visualRouteClear,sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,badName,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync,BANNERS,BANNER_KEYS,BANNER_PRICE,BANNER_SVG,bannerOf,bannerOk,flairBannerOwns,flairBannerComplete,flairBannerEqKey,bannerCard,flairBannerSync,bannerPlates,flairCardSwap,flairEqRefresh}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,brkFire,brkTest:()=>({fires:brkFires,swaps:brkSwaps,t:brkT,window:BRK_WINDOW,stage:brkStage,sends:brkSends}),lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,maybeTinFix,tinFixDue,maybeTinFix3,tinFix3Due,tinFix3Frontier,applyFrontierSkip,tinSkipApply,tinSkipDue,tinCodeState,tinCodeGrant,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,fillClaimed,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({visualCarBox,visualContact,visibleLotContact,blockedVisual,liveDeparture,visualRouteClear,sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,badName,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync,BANNERS,BANNER_KEYS,BANNER_PRICE,BANNER_SVG,bannerOf,bannerOk,flairBannerOwns,flairBannerComplete,flairBannerEqKey,bannerCard,flairBannerSync,bannerPlates,flairCardSwap,flairEqRefresh}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,brkFire,brkTest:()=>({fires:brkFires,swaps:brkSwaps,t:brkT,window:BRK_WINDOW,stage:brkStage,sends:brkSends}),lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,maybeTinFix,tinFixDue,maybeTinFix3,tinFix3Due,tinFix3Frontier,maybeStkRule,applyFrontierSkip,tinSkipApply,tinSkipDue,tinCodeState,tinCodeGrant,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,fillClaimed,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
 
 let WX=[];
 function bgKey(n){const d=districtStyleFor(n||(lv?lv.n:1)),a=arcLabelFor(n||(lv?lv.n:1));
