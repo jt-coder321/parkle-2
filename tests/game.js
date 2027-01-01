@@ -2480,7 +2480,9 @@ const DROP_HOLD_MAX=1.5,DROP_BEAT=.35,DEEP_CAP=30000,DEEP_SLICE=800,DEEP_TRIES=6
 // (claimCells in routeInCar), along a free route from the bus lane or, when its spot is boxed in, by
 // backing in along its own exit lane once that lane is clear. It never pops into its spot (except with
 // motion effects off, where every car appears in place). Other levels keep the reserve-and-pop-in rule.
-const GHOST_FROM=201,GHOST_TO=300;
+// Jan 1: levels 301-400 added after his level 301 video (invisible car blocked a way out, a car popped in).
+// The rest (100-200, 401-1000) follow 100 levels at a time (his pick); tests/hidden-cars.js checks them all.
+const GHOST_FROM=201,GHOST_TO=400;
 function inboundRule(){return !END.on&&!!lv&&lv.n>=GHOST_FROM&&lv.n<=GHOST_TO}
 function dropWaitTick(dt){
  if(!DROP_WAIT.length)return;
@@ -6238,7 +6240,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build c88390</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d16893</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7461,7 +7463,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='c88390';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='d16893';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7678,7 +7680,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · c88390';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d16893';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

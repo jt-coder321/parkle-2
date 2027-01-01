@@ -5,7 +5,7 @@
 // the car pops into its reserved spot and is tappable. This suite plays the boards where the
 // hold used to deadlock, at both phone viewports, and checks that no car stays held longer than
 // the cap plus one beat after its drop-off bus hands it over, and that a held car never
-// outlives the level. In levels 201-300 (tests/inbound-cars.js) the car no longer pops in: it
+// outlives the level. In levels 201-400 (tests/inbound-cars.js) the car no longer pops in: it
 // drives in or backs in along its lane, and this suite still checks that no car is held long.
 const fs=require('fs'),path=require('path');
 let fail=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fail++};
