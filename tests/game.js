@@ -108,7 +108,11 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ownedN=new Set(Array.isArray(r.flair.banners)?r.flair.banners:[]);
   const okNEq=v=>typeof v==='string'&&(ownedN.has(v)||v==='aurora');
   const altNEq=altF&&typeof altF==='object'?altF.bannerEq:null;
-  r.flair.bannerEq=okNEq(r.flair.bannerEq)?r.flair.bannerEq:okNEq(altNEq)?altNEq:null}
+  r.flair.bannerEq=okNEq(r.flair.bannerEq)?r.flair.bannerEq:okNEq(altNEq)?altNEq:null;
+  const ownedB=new Set(Array.isArray(r.flair.borders)?r.flair.borders:[]);
+  const okBEq=v=>typeof v==='string'&&(ownedB.has(v)||v==='halo');
+  const altBEq=altF&&typeof altF==='object'?altF.borderEq:null;
+  r.flair.borderEq=okBEq(r.flair.borderEq)?r.flair.borderEq:okBEq(altBEq)?altBEq:null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
@@ -6060,7 +6064,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 2b8d35</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 94379c</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6793,34 +6797,50 @@ function cloudSaveShape(o){
  let nodes=0;function safe(v,d){if(++nodes>80000||d>24)return false;if(v&&typeof v==='object'){for(const k of Object.keys(v)){if(['__proto__','constructor','prototype'].includes(k)||!safe(v[k],d+1))return false}}return true}
  return safe(o,0);
 }
-async function resumeClaimHold(pid){
+// A held historic backup must be read, validated and durably merged before its
+// write hold is released. Never acknowledge a failed read or failed local write.
+async function restoreBoundBackup(pid,requireHold=false){
  if(!pid||!await secureServer())return false;
- if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})!==true)return false;
+ const before=save.pid;
+ const held=await sbRpc('parkle2_v4_claim_pending',{p_pid:pid});
+ if(requireHold&&held!==true)return false;
+ if(held!==true&&await sbRpc('parkle2_v4_is_bound',{p_pid:pid})!==true)return false;
  const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pid}),r=rows&&rows[0];
- if(!r||!v4Code(r.code))return false;
+ if(before!==save.pid||!Array.isArray(rows))return false;
+ // A rank-only legacy identity can be bound without a historic save.
+ if(!r){if(held===true||!adoptVerified({pid,save:null,code:null}))return false;clearPendingClaim(pid);return true}
+ if(r.pid!==pid||!v4Code(r.code))return false;
  let o;try{o=JSON.parse(r.save)}catch(e){backupStatus('verification');return false}
- if(!cloudSaveShape(o)){backupStatus('verification');return false}
+ if(!cloudSaveShape(o)||!Number.isInteger(r.max_level)||r.max_level<1||r.max_level>100000){backupStatus('verification');return false}
+ o.max=Math.max(o.max,r.max_level);
  if(!adoptVerified({pid,save:o,code:r.code}))return false;
- if(await sbRpc('parkle2_v4_ack_claim',{p_pid:pid,p_code:r.code})!==true)return false;
+ if(held===true&&await sbRpc('parkle2_v4_ack_claim',{p_pid:pid,p_code:r.code})!==true)return false;
+ if(save.pid!==pid)return false;
  clearPendingClaim(pid);return true;
 }
+async function resumeClaimHold(pid){return restoreBoundBackup(pid,true)}
 function playerCloudPut(){
  if(!SB||claimBusy||((save.max||1)<2&&!pendingClaimPid()))return Promise.resolve(false);
  if(pcFlight)return pcFlight;
  pcFlight=playerCloudPutOnce().finally(()=>{pcFlight=null;pcBusy=false});return pcFlight;
 }
-let legacyAdoptTried=false;
+// Retry by identity and session rather than permanently giving up on a transient outage.
+let legacyAdoptRetry=null;
+function mayTryLegacy(pid){
+ const now=Date.now(),uid=secureUid;
+ if(legacyAdoptRetry&&legacyAdoptRetry.pid===pid&&legacyAdoptRetry.uid===uid&&now<legacyAdoptRetry.until)return false;
+ legacyAdoptRetry={pid,uid,until:now+120000};return true;
+}
 async function playerCloudPutOnce(){
  pcBusy=true;
  let pid=playerKey();
  try{
   if(!await secureServer()){backupStatus('offline');return false}
   const pending=pendingClaimPid();
-  if(pending&&await resumeClaimHold(pending)){pid=playerKey()}
-  else if(pending&&pending!==pid){
-   if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pending})===true){backupStatus('verification');return false}
-   if(await sbRpc('parkle2_v4_is_bound',{p_pid:pending})===true){const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pending}),r=rows&&rows[0];let o=null;if(r){try{o=JSON.parse(r.save)}catch(e){backupStatus('verification');return false}}if(!adoptVerified({pid:pending,save:o,code:r?.code||null})){backupStatus('verification');return false}pid=playerKey()}
-   clearPendingClaim(pending);
+  if(pending){
+   if(await sbRpc('parkle2_v4_is_bound',{p_pid:pending})===true){
+    if(!await restoreBoundBackup(pending)){backupStatus('verification');return false}pid=playerKey();
+   }else clearPendingClaim(pending);
   }
   const put=async()=>{
    if(pid!==save.pid)return null;
@@ -6829,11 +6849,20 @@ async function playerCloudPutOnce(){
   };
   let code=await put();
   if(!v4Code(code)&&await resumeClaimHold(pid))code=await put();
-  if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true)await resumeClaimHold(pid);code=await put();}
-  // Owner-approved auto-restore: the same signed-in account that wrote this player's rank before the update gets it back with no action.
-  if(!v4Code(code)&&!legacyAdoptTried&&pid===save.pid){legacyAdoptTried=true;try{if(await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid})===true)code=await put()}catch(e){}
-   // Owner-approved save match: only for pre-update saves with no other ownership record; the server compares to its frozen copy.
-   if(!v4Code(code))try{if(await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(save)})===true)code=await put()}catch(e){}}
+  if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true&&!await resumeClaimHold(pid)){backupStatus('verification');return false}code=await put();}
+  // Owner-approved legacy/session/first-open and frozen-save matching stay intact.
+  // Record pending before either RPC (the response may be lost after server commit).
+  // A successful adoption MUST restore the verified backup before retrying the write.
+  if(!v4Code(code)&&pid===save.pid&&mayTryLegacy(pid)){
+   markPendingClaim(pid);
+   let adopted=await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid});
+   if(adopted!==true&&pid===save.pid){const proof={...save};delete proof.pcode;delete proof.anaQ;delete proof.identityStamp;adopted=await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(proof)})}
+   if(pid!==save.pid)return false;
+   if(adopted===true){
+    if(!await restoreBoundBackup(pid)){backupStatus('verification');return false}
+    code=await put();
+   }else clearPendingClaim(pid);
+  }
   if(pid!==save.pid)return false;
   if(!v4Code(code)){backupStatus('verification');return false}
   const changed=save.pcode!==code;save.pcode=code;if(changed){save.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+1);persistLocal()}clearPendingClaim(pid);backupStatus('saved');
@@ -6862,7 +6891,7 @@ function adoptVerified(f){
  const keepName=save.lbName;
  if(f.save&&!cloudSaveShape(f.save))return false;
  const oldStamp=+save.identityStamp||0;
- if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;save=mergeSave(save,remote)}
+ if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;delete remote.anaQ;save=mergeSave(save,remote)}
  save.pid=f.pid;save.identityStamp=Math.max(Date.now(),oldStamp+1);
  if(v4Code(f.code))save.pcode=f.code;else delete save.pcode;
  if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;const written=writeSave();
@@ -7045,7 +7074,7 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
      const me=document.querySelector('.ldme');if(me)me.textContent=mode==='week'?weekLabel():'You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
      const sb=$('ldSortBar');if(sb)sb.hidden=mode!=='levels';
      const gd=$('ldGuide');if(gd)gd.hidden=mode!=='levels';
-     const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders()};
+     const list=$('ldList');if(list){ldCacheLoad();if(ldRaw)renderLeaders(ldRaw,ldMeFor());else{list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders()}}};
    if(a==='ldweek'){if(ldMode!=='week')setMode('week');return}
    if(a==='ldlevels'){if(ldMode!=='levels'||ldSort!=='level')setMode('levels','level');return}
    if(a==='ldsortlv'||a==='ldsortst'){const s=a==='ldsortst'?'streak':'level';if(ldMode==='levels'&&ldSort!==s)setMode('levels',s);return}
@@ -7055,14 +7084,20 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
    if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'pmc ranks');
  const nm=$('ldName');if(nm)nm.value=save.lbName||'';
  $('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
- loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
-async function loadLeaders(){const list=$('ldList');if(!list)return;
+ loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},30000)}
+// ===== Ranks speed: board cache + read-only display path =====
+// The last fetched board is kept in memory and in a dedicated localStorage
+// slot (parkle2.lbCache, never the save) so the panel paints instantly and
+// refreshes behind itself. The display path never submits: score submits
+// keep their existing triggers (progress debounce, 60s heal, name save).
+let ldRaw=null,ldMe=null,ldFetching=false;
+function ldMeFor(){return (DB&&USR)?ldMe:save.pid}
+function ldCacheLoad(){if(ldRaw)return;try{const c=JSON.parse(localStorage.getItem('parkle2.lbCache')||'null');if(c&&Array.isArray(c.raw)){ldRaw=c.raw;ldMe=c.me||null}}catch(e){}}
+function ldCacheSave(){try{localStorage.setItem('parkle2.lbCache',JSON.stringify({at:Date.now(),me:ldMe,raw:ldRaw}))}catch(e){}}
+function renderLeaders(raw,me){const L0=$('ldList');if(!L0||!raw)return;
  const wk=wkNow();
  const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+borderArt(borderKey())+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
- if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';bannerPlates(list);return}
- const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>';bannerPlates(el)}},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.pid||x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,border:x.name_border,at:Date.parse(x.updated_at)||0}}));me=save.pid}clearTimeout(timer);
-  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,border:borderOf(v.border)?v.border:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0}})
+  const rows=raw.map(({id,v})=>{const r={id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,border:borderOf(v.border)?v.border:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0};if(id===me){r.level=Math.max(r.level,myLevel());r.streak=Math.max(r.streak,Math.max(0,Math.floor(+save.stkBest||0)));if(wk.n)r.week=Math.max(r.week,wk.n)}return r})
    .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
   const mine=rows.find(r=>r.id===me);
   if(mine){
@@ -7082,7 +7117,20 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
    if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';if(bg)row.append(a,n,bg,l);else row.append(a,n,l)}
    else{l.textContent=String(r.level);const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);if(bg)row.append(a,n,bg,l,st);else row.append(a,n,l,st)}
    L_.appendChild(row)});bannerPlates(L_)}
- catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>';bannerPlates(el)}}}
+async function loadLeaders(){const list=$('ldList');if(!list)return;
+ const wk=wkNow();
+ const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+borderArt(borderKey())+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
+ if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';bannerPlates(list);return}
+ ldCacheLoad();
+ let painted=false;
+ if(ldRaw&&list.querySelector('.muted')){renderLeaders(ldRaw,ldMeFor());painted=true}
+ const timer=setTimeout(()=>{if(painted)return;const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>';bannerPlates(el)}},10000);
+ if(ldFetching)return;
+ ldFetching=true;
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{raw=(await sbList()).map(x=>({id:x.pid||x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,border:x.name_border,at:Date.parse(x.updated_at)||0}}));me=save.pid}clearTimeout(timer);
+  ldRaw=raw;ldMe=me;ldCacheSave();renderLeaders(raw,me)}
+ catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>';bannerPlates(el)}}
+ finally{ldFetching=false}}
 // Banner plates: an absolutely-positioned art layer behind each board
 // name cell (cell width + 10px, 34px tall in the 44px row), exactly as
 // the approved banner previews rendered it. The name text, badge,
@@ -7103,7 +7151,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='2b8d35';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='94379c';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7320,7 +7368,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 2b8d35';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 94379c';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
