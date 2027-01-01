@@ -9,11 +9,13 @@ const __P2_BUILD='@BUILDCODE@';window.__p2build=__P2_BUILD;
  let overlay=null,stopped=false;
  function readGuard(){try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch(e){return null}}
  function writeGuard(g){try{const json=JSON.stringify(g);sessionStorage.setItem(key,json);return sessionStorage.getItem(key)===json}catch(e){return false}}
- // Diagnostics are categories only, never a raw message/stack (which can contain user data).
- function note(kind){try{let c=null;try{c=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
+ // Diagnostics are categories; since Jan 1, 2027 (J's call) the raw message
+ // is also kept, truncated here and sanitized again before it is queued, and
+ // it is only ever shown to the owner on the Data page, never to players.
+ function note(kind,raw){try{let c=null;try{c=JSON.parse(localStorage.getItem('parkle2.crash')||'null')}catch(e){}
   const lv=(window.__p2&&window.__p2.lv)?window.__p2.lv.n:0;
   if(!c||c.build!==__P2_BUILD||Date.now()-c.at>864e5)c={build:__P2_BUILD,at:Date.now(),n:0,lv:0};
-  c.n++;c.at=Date.now();c.lv=lv;c.msg=kind;localStorage.setItem('parkle2.crash',JSON.stringify(c));window.__p2crash=c}catch(e){}}
+  c.n++;c.at=Date.now();c.lv=lv;c.msg=kind;if(typeof raw==='string'&&raw)c.raw=raw.slice(0,120);localStorage.setItem('parkle2.crash',JSON.stringify(c));window.__p2crash=c}catch(e){}}
  function showFallback(restarting){try{
   if(!overlay){overlay=document.createElement('div');overlay.id='p2FatalRecovery';overlay.setAttribute('role','alertdialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Game recovery');
    overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#eaf5ff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#243d58;font:600 17px system-ui,sans-serif';
@@ -31,16 +33,16 @@ const __P2_BUILD='@BUILDCODE@';window.__p2build=__P2_BUILD;
  for(const event of ['click','pointerdown','pointerup','touchstart','touchend','keydown','keyup'])addEventListener(event,e=>{
   if(!stopped||overlay&&overlay.contains(e.target))return;try{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}catch(err){}
  },{capture:true,passive:false});
- window.__p2recoverCritical=function(stage){
+ window.__p2recoverCritical=function(stage,rawMsg){
   if(stopped)return;stopped=true;window.__p2fatalStop=true;
-  stage=validStages.includes(stage)?stage:'frame';note('fatal:'+stage);
+  stage=validStages.includes(stage)?stage:'frame';note('fatal:'+stage,typeof rawMsg==='string'?rawMsg:null);
   const now=Date.now(),old=readGuard();
   // Never attempt an automatic reload unless the guard survives a read-back.
   // Keep it for ten minutes even after a healthy home screen (a repeating fault
   // on the first level must not cause a reload loop). Manual restart is allowed.
   if(old&&(!Number.isFinite(old.at)||now-old.at<cooldown)){
-   writeGuard({...old,stage,blocked:true,reported:false});showFallback(false);return}
-  if(!writeGuard({build:__P2_BUILD,at:now,stage,reported:false})){showFallback(false);return}
+   const g2={...old,stage,blocked:true,reported:false};if(rawMsg&&!g2.msg)g2.msg=String(rawMsg).slice(0,120);writeGuard(g2);showFallback(false);return}
+  if(!writeGuard({build:__P2_BUILD,at:now,stage,reported:false,...(rawMsg?{msg:String(rawMsg).slice(0,120)}:{})})){showFallback(false);return}
   showFallback(true);try{location.reload()}catch(e){showFallback(false);return}
   // If the browser ignores the navigation, never strand the player on a spinner.
   setTimeout(()=>{if(stopped)showFallback(false)},2500);
@@ -49,10 +51,10 @@ const __P2_BUILD='@BUILDCODE@';window.__p2build=__P2_BUILD;
  window.__p2healthyHome=function(report){const g=readGuard();if(!g||g.reported||!validStages.includes(g.stage))return;
   // Only invoked after a successful frame at the visible home. The crash marker
   // does not write the save; telemetry is generated in the *new* healthy page.
-  if(writeGuard({...g,reported:true})){try{report('crash:'+g.stage);report('crash:home');if(g.blocked)report('crash:blocked')}catch(e){}}};
+  if(writeGuard({...g,reported:true})){try{report('crash:'+g.stage,g.msg||null);report('crash:home');if(g.blocked)report('crash:blocked')}catch(e){}}};
  // Generic asynchronous errors are diagnostics, NOT reasons for interrupting play.
- addEventListener('error',e=>{if(e&&e.target===window)note('js:error')});
- addEventListener('unhandledrejection',()=>note('promise:unhandled'))})();
+ addEventListener('error',e=>{if(e&&e.target===window)note('js:error',e.message||null)});
+ addEventListener('unhandledrejection',e=>note('promise:unhandled',(e&&e.reason&&(e.reason.message||String(e.reason)))||null))})();
 {
 // ===== helpers =====
 const $=id=>document.getElementById(id);

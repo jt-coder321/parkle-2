@@ -71,7 +71,7 @@ function tandemGo(b){const p=buses[b.tan];if(!p||p.st!=='lot')return null;
   const pc=planBay(c,taken);if(pc)return{a,c,plans:[pa,pc]}}
  return{why:pathOk?'spots':'path'}}
 function sendOff(b,dly,plan){plan=plan||planBay(b);if(!plan)return false;
- commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=(END.on?endDispatchRoute(b,b.slot):null)||ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
+ commitBay(b,plan);leaveLot(b);b.st='drive';b.brk=0;b.rv=0;b.rt=plan.route||(END.on?endDispatchRoute(b,b.slot):null)||ringRoute(b,b.slot);b.d=0;b.v=0;b.hd=hAng(b)+(b.jit||0);b.dly=dly||0;return true}
 function lightsSettle(){if(ltDone===dep||gars.some(g=>g.cool>=0))return;ltDone=dep;
  const lts=buses.filter(o=>o.lt&&o.st==='lot');if(!lts.length)return;
  for(const o of buses){if(o.st!=='lot'&&o.st!=='belt')continue;if(o.lock>dep||(lv.split&&!partOpen&&o.part===2))continue;if(canGo(o,occ,lv.cols,lv.rows)>=0)return}
@@ -140,8 +140,10 @@ function sessStartNew(now){save.sess={sec:0,starts:0,wins:0,day:sessDay(now)};se
 function sessEmit(){const s=sessInit();if(!s)return;
  if(s.sec>=20||s.starts>0)anaQueue(s.wins,'session',s.day||sessDay(Date.now()),s.starts,Math.round(s.sec),{amt:Math.max(0,Math.floor(+save.coins||0)),id:1});
  try{crashClear()}catch(e){}} // the sitting this marker covered is now closed
-function sessClose(){try{sessEmit();save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
-function sessBoot(){try{const crashed=typeof crashWasOpen==='function'&&crashWasOpen();if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}if(crashed)anaError('crash:reload')}catch(e){}}
+function sessClose(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{sessEmit();try{crashClear()}catch(e){}save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
+// A fatal error already reports itself (crash:frame/startup, see p_game1.js) once the restarted game is healthy,
+// so an on-screen marker left by that same fault is not reported a second time.
+function sessBoot(){try{const prev=typeof crashRead==='function'?crashRead():null;if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}let v=typeof crashVerdict==='function'?crashVerdict(prev):null;try{if(v&&typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())v=null}catch(e){}if(v)anaError(v,null,prev.lv)}catch(e){}}
 function sessCount(k){try{const s=sessInit();if(!s)return;if(k==='start')s.starts++;else if(k==='win')s.wins++}catch(e){}}
 function sessTick(){try{const now=Date.now();if(!sessInit()){sessStartNew(now);return}
  const hid=typeof document!=='undefined'&&document.hidden;
@@ -166,9 +168,9 @@ function updateStreakHud(){try{
  el.innerHTML=hudFlameSvg(s);el.setAttribute('aria-label','Streak '+s);el.hidden=false}catch(e){}}
 function wkNow(){const k=weekKey();return{key:k,n:save.wkKey===k?Math.max(0,+save.wkN||0):0}}
 function weekLabel(){const d=new Date(),day=(d.getDay()+6)%7,m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-day),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return 'Week of Mon '+mon[m.getMonth()]+' '+m.getDate()}
-async function cloudWrite(){try{const id=await USR.id();if(!id)return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
-function cloudPush(){leaderSoon();try{playerCloudSoon()}catch(e){}if(!cloudReady||!DB||!USR)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudWrite()},2500)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
+async function cloudWrite(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{const id=await USR.id();if(!id||(typeof window!=='undefined'&&window.__p2fatalStop))return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
+function cloudPush(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;leaderSoon();try{playerCloudSoon()}catch(e){}if(!cloudReady||!DB||!USR)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudWrite()},2500)}
+document.addEventListener('visibilitychange',()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
 async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
   if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
    if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();if(typeof updateNewsBadge==='function')updateNewsBadge();toast('Save loaded',1800);if(!started)refreshPlayLabel()}}}
@@ -277,7 +279,7 @@ async function sbUpsert(name,level,streak,wkLevels,wkKey){
 let pcT=0,pcBusy=false;
 async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDeviceId();if(!id||typeof id!=='string'||id.length<4||!crypto.subtle)return null;
  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('parkle2-device:'+id));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
-async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){if(r.status===401){if(sbSess)sbSess.exp=0;secureUid=null}throw new Error(fn+' '+r.status)}return r.json()}
+async function sbRpc(fn,body){if((typeof window!=='undefined'&&window.__p2fatalStop))throw Error('runtime stopped');const a=await sbAuth();if((typeof window!=='undefined'&&window.__p2fatalStop))throw Error('runtime stopped');const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){if(r.status===401){if(sbSess)sbSess.exp=0;secureUid=null}throw new Error(fn+' '+r.status)}return r.json()}
 let secureUid=null,secureFlight=null;
 async function secureServer(){
  const a=await sbAuth();
@@ -322,8 +324,8 @@ function flairBadgeSync(){return syncFlairV4('badge',()=>save.flair?.badgeEq||''
 function flairColorSync(){return syncFlairV4('color',()=>save.flair?.colorEq||'')}
 function flairBannerSync(){return syncFlairV4('banner',()=>save.flair?.bannerEq||'')}
 function syncAllFlair(){return Promise.all([flairBadgeSync(),flairColorSync(),flairBannerSync(),syncBorder()])}
-async function playerTouch(){if(!SB||claimBusy)return;try{if(!await secureServer())return}catch(e){return}const p=typeof envProbe==='function'?envProbe():null;if(!p)return;
- try{const a=await sbAuth();if(!a||!a.token)return;
+async function playerTouch(){if((typeof window!=='undefined'&&window.__p2fatalStop)||!SB||claimBusy)return;try{if(!await secureServer())return}catch(e){return}const p=typeof envProbe==='function'?envProbe():null;if(!p)return;
+ try{const a=await sbAuth();if(!a||!a.token||(typeof window!=='undefined'&&window.__p2fatalStop))return;
  await fetch(SB.url+'/rest/v1/rpc/parkle2_player_touch',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_model:p.model,p_os:p.os,p_browser:p.browser,p_app:p.app,p_lang:p.lang,p_tz:p.tz,p_src:p.src,p_ref_host:p.ref_host,p_screen:p.screen})})}catch(e){}}
 async function anaPlayerRead(){if(!SB)return null;try{const a=await sbAuth();if(!a||!a.token)return null;const out=[];
  for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_player_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:ownerKey(),p_limit:1000,p_offset:p*1000})});
@@ -370,7 +372,7 @@ async function restoreBoundBackup(pid,requireHold=false){
 }
 async function resumeClaimHold(pid){return restoreBoundBackup(pid,true)}
 function playerCloudPut(){
- if(!SB||claimBusy||((save.max||1)<2&&!pendingClaimPid()))return Promise.resolve(false);
+ if((typeof window!=='undefined'&&window.__p2fatalStop)||!SB||claimBusy||((save.max||1)<2&&!pendingClaimPid()))return Promise.resolve(false);
  if(pcFlight)return pcFlight;
  pcFlight=playerCloudPutOnce().finally(()=>{pcFlight=null;pcBusy=false});return pcFlight;
 }
@@ -394,7 +396,7 @@ async function playerCloudPutOnce(){
   }
   const put=async()=>{
    if(pid!==save.pid)return null;
-   const up=Object.assign({},save);delete up.pid;delete up.pcode;delete up.anaQ;delete up.identityStamp;
+   const up=Object.assign({},save);delete up.pid;delete up.pcode;delete up.anaQ;delete up.anaB;delete up.anaSent;delete up.identityStamp;
    return sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:null,p_save:JSON.stringify(up),p_max:save.max||1});
   };
   let code=await put();
@@ -406,7 +408,7 @@ async function playerCloudPutOnce(){
   if(!v4Code(code)&&pid===save.pid&&mayTryLegacy(pid)){
    markPendingClaim(pid);
    let adopted=await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid});
-   if(adopted!==true&&pid===save.pid){const proof={...save};delete proof.pcode;delete proof.anaQ;delete proof.identityStamp;adopted=await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(proof)})}
+   if(adopted!==true&&pid===save.pid){const proof={...save};delete proof.pcode;delete proof.anaQ;delete proof.anaB;delete proof.anaSent;delete proof.identityStamp;adopted=await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(proof)})}
    if(pid!==save.pid)return false;
    if(adopted===true){
     if(!await restoreBoundBackup(pid)){backupStatus('verification');return false}
@@ -441,7 +443,7 @@ function adoptVerified(f){
  const keepName=save.lbName;
  if(f.save&&!cloudSaveShape(f.save))return false;
  const oldStamp=+save.identityStamp||0;
- if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;delete remote.anaQ;save=mergeSave(save,remote)}
+ if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;delete remote.anaQ;delete remote.anaB;delete remote.anaSent;save=mergeSave(save,remote)}
  save.pid=f.pid;save.identityStamp=Math.max(Date.now(),oldStamp+1);
  if(v4Code(f.code))save.pcode=f.code;else delete save.pcode;
  if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;const written=writeSave();
@@ -500,11 +502,12 @@ async function startNewCloudIdentity(){
   if(typeof uid!=='string'||!j.access_token||!j.refresh_token||uid===oldSession?.uid)return false;
   const next={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid};
   const bytes=crypto.getRandomValues(new Uint8Array(16)),pid=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
-  const up={...save};delete up.pid;delete up.pcode;delete up.anaQ;delete up.identityStamp;
+  if((typeof window!=='undefined'&&window.__p2fatalStop))return false;
+  const up={...save};delete up.pid;delete up.pcode;delete up.anaQ;delete up.anaB;delete up.anaSent;delete up.identityStamp;
   // Reserve and back up the new PID under the new UID before publishing it
   // to other tabs. A stale prior session cannot win first-registration race.
   const put=await fetch(SB.url+'/rest/v1/rpc/parkle2_cloud_put',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+next.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_device:null,p_save:JSON.stringify(up),p_max:save.max||1})});
-  if(!put.ok)return false;const code=await put.json();if(!v4Code(code))return false;
+  if(!put.ok)return false;const code=await put.json();if((typeof window!=='undefined'&&window.__p2fatalStop)||!v4Code(code))return false;
   const packed=JSON.stringify(next);
   try{localStorage.setItem('parkle2.sb',packed);persistedSession=true;if(NATIVE&&NATIVE.putSb&&NATIVE.putSb(packed)===false)throw Error('session persistence failed')}catch(e){throw Error('session persistence failed')}
   sbSess=next;secureUid=null;recoveryRejected=null;
@@ -536,20 +539,105 @@ async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?selec
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
 
 let anaBusy=false,anaNextTry=0,anaBackoff=0;
+// Analytics upload (Jan 1, 2027 security release). Rows go only to the
+// parkle2_ana_ingest RPC with the player's existing signed-in session; the
+// server checks identity, limits and every field. Analytics never signs in,
+// never shows a cloud check and never touches progress: without a live
+// session the queue simply waits. A batch is cut from the queue and saved
+// (save.anaB, one JSON string) in the same local write before it is sent, and
+// cleared only after the server acknowledges its id, so retries after a lost
+// reply, a restart or a parallel call are recognized server-side and never
+// stored twice. Events queued during an upload stay in save.anaQ.
+const ANA_MAX_ROWS=50,ANA_MAX_COUNT=1000,ANA_MAX_MOVES=10000,ANA_MAX_SEC=86400,ANA_MAX_EVENTS=5000,ANA_SENT_KEEP=2000;
+function anaAmtCap(ev){return ev==='coin_earn'?5000:ev==='coin_spend'?20000:ev==='spin'?1000:ev==='session'?1000000:100000}
 function anaKeyOf(e){return[e.event==='session'?0:e.level,e.event,e.booster||'',e.version,e.pid||''].join('|')}
-function anaAggregateQueue(q){const m={};for(const e of q){const k=anaKeyOf(e);
- const r=m[k]=m[k]||{level:e.level,event:e.event,booster:e.booster||null,version:e.version,pid:e.pid||null,pname:e.pname||null,moves:0,sec:0,amount:0,count:0};
- if(e.event==='session'&&r.count)r.level+=e.level||0; // session rows fold per player+day: level sums the sittings' wins
- r.moves+=e.moves||0;r.sec+=e.sec||0;if(e.event==='session'){if(e.amount!==undefined&&e.amount!==null)r.amount=e.amount}else r.amount+=e.amount||0;if(!r.pname&&e.pname)r.pname=e.pname;r.count++}return Object.values(m)}
-async function anaFlush(){if(!SB||anaBusy||!save.anaQ||!save.anaQ.length||Date.now()<anaNextTry)return;anaBusy=true;
- try{const rows=anaAggregateQueue(save.anaQ).slice(0,50);
-  const sentKeys=new Set(rows.map(r=>anaKeyOf(r)));
-  const r=await fetch(SB.url+'/rest/v1/parkle2_analytics',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
-  if(r.ok){save.anaQ=save.anaQ.filter(e=>!sentKeys.has(anaKeyOf(e)));persistLocal();
-   anaBackoff=0;anaNextTry=Date.now()+5*60*1000}
-  else{anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}}
- catch(e){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;anaNextTry=Date.now()+anaBackoff}
+// Ids already cut into a batch (save.anaSent, newest last). Merges union it, so
+// an event that comes back from another copy of the save is skipped.
+function anaSentSet(){return new Set(Array.isArray(save.anaSent)?save.anaSent.filter(x=>typeof x==='string'):[])}
+// Folds events that share a key. Each value is first clamped to the server's
+// bound, and a group closes before it would pass one, so nothing is refused.
+function anaGroups(q,skip){const open={},out=[],seen=new Set();
+ for(let i=0;i<q.length;i++){const e=q[i];if(!e||typeof e!=='object')continue;
+  if(typeof e.u==='string'){if(seen.has(e.u)||(skip&&skip.has(e.u)))continue;seen.add(e.u)}
+  const k=anaKeyOf(e);let g=open[k];const cap=anaAmtCap(e.event),isS=e.event==='session';
+  const mv=Math.min(ANA_MAX_MOVES,Math.max(0,Math.round(+e.moves||0))),sc=Math.min(ANA_MAX_SEC,Math.max(0,Math.round(+e.sec||0)));
+  const am=(e.amount===undefined||e.amount===null)?null:Math.min(cap,Math.max(0,Math.round(+e.amount||0)));
+  const lv=Math.min(1000,Math.max(0,Math.round(+e.level||0)));
+  if(g){const r=g.row;const nAmt=isS?(am!==null?am:r.amount):(r.amount||0)+(am||0);
+   if(r.count+1>ANA_MAX_COUNT||r.moves+mv>ANA_MAX_MOVES||r.sec+sc>ANA_MAX_SEC||(nAmt!==null&&nAmt>cap)||(isS&&r.level+lv>1000))g=null}
+  if(!g){g=open[k]={row:{level:lv,event:e.event,booster:e.booster||null,version:e.version,pid:e.pid||null,pname:e.pname||null,moves:0,sec:0,amount:0,count:0},idx:[]};out.push(g)}
+  const r=g.row;if(isS&&r.count)r.level+=lv; // session rows fold per player+day: level sums the sittings' wins
+  r.moves+=mv;r.sec+=sc;if(isS){if(am!==null)r.amount=am}else r.amount+=am||0;if(!r.pname&&e.pname)r.pname=e.pname;r.count++;g.idx.push(i)}
+ return out}
+function anaAggregateQueue(q){return anaGroups(q).map(g=>g.row)}
+function anaUuid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}
+ const u=new Uint8Array(16);try{crypto.getRandomValues(u)}catch(e){for(let i=0;i<16;i++)u[i]=Math.floor(Math.random()*256)}
+ u[6]=(u[6]&15)|64;u[8]=(u[8]&63)|128;const h=Array.from(u,x=>x.toString(16).padStart(2,'0')).join('');
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
+const ANA_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function anaPending(){try{if(typeof save.anaB!=='string')return null;const b=JSON.parse(save.anaB);
+ if(b&&ANA_ID.test(b.id)&&Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=ANA_MAX_ROWS)return b}catch(e){}return null}
+function anaWire(r){const o={level:r.level,event:r.event,moves:r.moves,sec:r.sec,count:r.count};
+ if(r.booster)o.booster=r.booster;if(r.version)o.version=String(r.version);if(r.pid)o.pid=r.pid;
+ if(r.amount!==undefined&&r.amount!==null&&(r.amount||r.event==='session'||r.event==='coin_earn'||r.event==='coin_spend'))o.amount=r.amount;return o}
+function anaSaved(w){return !!(w&&(w.main||w.native))}
+// Cut the next batch: remove exactly the events it covers from the queue,
+// remember their ids and store the batch, in one local write that must
+// succeed before anything is sent. Returns the batch, or null.
+function anaCut(){try{writeSave()}catch(e){} // take in other copies' queue, sent ids and pending batch first
+ const other=anaPending();if(other)return other; // another tab's unsent batch arrived: send that one, never overwrite it
+ const legacyDone=+save.anaLegacy>0;
+ const q=(Array.isArray(save.anaQ)?save.anaQ:[]).filter(e=>!(legacyDone&&e&&typeof e==='object'&&typeof e.u!=='string'));if(!q.length){if(save.anaQ&&save.anaQ.length){save.anaQ=[];try{writeSave()}catch(e){}}return null}
+ const sent=anaSentSet(),all=anaGroups(q,sent),gs=[];let evs=0;
+ for(const g of all){if(gs.length>=ANA_MAX_ROWS||evs+g.row.count>ANA_MAX_EVENTS)break;gs.push(g);evs+=g.row.count}
+ const used=new Set();for(const g of gs)for(const i of g.idx)used.add(i);
+ const ids=[];for(const i of used){const e=q[i];if(e&&typeof e.u==='string')ids.push(e.u)}const cut=new Set(ids);
+ const keep=q.filter((e,i)=>!used.has(i)&&!(e&&typeof e.u==='string'&&(sent.has(e.u)||cut.has(e.u))));
+ // events that were only already-sent copies: drop them, nothing to send
+ if(!gs.length){if(keep.length!==q.length){save.anaQ=keep;try{writeSave()}catch(e){}}return null}
+ const b={id:anaUuid(),at:Date.now(),rows:gs.map(g=>anaWire(g.row))};
+ const prevQ=save.anaQ,prevB=save.anaB,prevS=save.anaSent;
+ save.anaQ=keep;save.anaB=JSON.stringify(b);save.anaSent=(Array.isArray(prevS)?prevS:[]).concat(ids).slice(-ANA_SENT_KEEP);
+ let w=null;try{w=writeSave()}catch(e){}
+ if(!anaSaved(w)){save.anaQ=prevQ;save.anaB=prevB;save.anaSent=prevS;return null} // not durably saved: send nothing
+ return b}
+// The session the game already holds, in this run or in storage (the fresher
+// of the two); never a refresh or a new one.
+function anaSession(){const now=Date.now()/1000;let best=null;
+ try{if(typeof sbSess!=='undefined'&&sbSess&&typeof sbSess.token==='string'&&sbSess.exp>now+60)best=sbSess}catch(e){}
+ try{const st=JSON.parse(localStorage.getItem('parkle2.sb')||'null');if(st&&typeof st.token==='string'&&st.exp>now+60&&(!best||st.exp>best.exp))best=st}catch(e){}
+ return best}
+function anaDefer(ms){anaNextTry=Date.now()+ms}
+function anaFail(retryMs){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;
+ const jitter=Math.floor(Math.random()*30000);anaDefer(Math.max(anaBackoff,retryMs||0)+jitter)}
+async function anaFlush(){if((typeof window!=='undefined'&&window.__p2fatalStop)||!SB||anaBusy||Date.now()<anaNextTry)return;
+ if(!anaPending()&&!(save.anaQ&&save.anaQ.length))return;
+ if(typeof claimBusy!=='undefined'&&claimBusy){anaDefer(60000);return}
+ if(!anaSession()){anaDefer(2*60*1000);return} // wait for the game's own sign-in; never start one here
+ anaBusy=true;
+ try{ // one tab at a time, where the browser can tell (Web Locks); otherwise this tab only
+  const L=typeof navigator!=='undefined'&&navigator.locks&&typeof navigator.locks.request==='function'?navigator.locks:null;
+  if(L)await L.request('parkle2-ana',{ifAvailable:true},lock=>lock?anaSend():anaDefer(60000));else await anaSend()}
+ catch(e){anaFail()}
  finally{anaBusy=false}}
+async function anaSend(){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
+ let b=anaPending();
+ if(!b&&save.anaB){save.anaB=null;try{writeSave()}catch(e){}} // unreadable leftover: nothing to retry
+ if(!b)b=anaCut();if(!b)return;
+ const a=anaSession();if(!a){anaDefer(2*60*1000);return}
+ const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_ingest',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_batch:b.id,p_rows:b.rows})});
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
+ if(!r.ok){anaFail(r.status===429&&typeof sbRetryDelay==='function'?sbRetryDelay(r):r.status===404?60*60*1000:0);return} // a 401 leaves the game's session alone
+ let j=null;try{j=await r.json()}catch(e){}
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
+ if(j&&(j.ok===true||j.code==='invalid')){ // accepted, already had it, or can never be accepted: done with this batch
+  const cur=anaPending();if(cur&&cur.id===b.id){save.anaB=null;try{writeSave()}catch(e){}}
+  anaBackoff=0;const more=save.anaQ&&save.anaQ.length>0,full=b.rows.length>=ANA_MAX_ROWS;
+  anaDefer(more?(full?150*1000:60*1000):5*60*1000);if(more)setTimeout(anaFlush,(full?151:61)*1000);return}
+ if(j&&j.code==='rate'){anaDefer(Math.min(6*60*60*1000,Math.max(30000,(+j.retry_after||600)*1000)));return}
+ if(j&&j.code==='disabled'){anaDefer(Math.min(6*60*60*1000,Math.max(60000,(+j.retry_after||3600)*1000)));return}
+ anaFail()}
 async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
  const a=await sbAuth();
  for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:ownerKey(),p_limit:1000,p_offset:off})});
@@ -590,9 +678,9 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
  const prof=Object.create(null);try{const prow=await anaPlayerRead();if(prow)for(const r of prow)if(r&&r.pid)prof[r.pid]=r}catch(e){}
  return{rows:total,lv,earn,spend,earnN,spendN,ecoDays,players:Object.values(pl),trails:Object.values(tr),quit,sessDays:sd,spin,bonus:bn,relief:rel,shop,prof}}catch(e){return null}}
 if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush();playerCloudPut().then(()=>playerTouch())},1500);
-function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
+function leaderSoon(){if(!save.lbName)return;if((typeof window!=='undefined'&&window.__p2fatalStop))return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
-async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return false}
+async function submitLeader(force){if((typeof window!=='undefined'&&window.__p2fatalStop))return false;if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return false}
  if((!DB||!USR)&&!SB)return false;ldBusy=true;
  try{const lvl=myLevel(),stk=Math.max(0,Math.floor(+save.stkBest||0)),wk=wkNow();
   if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
@@ -600,7 +688,7 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
   else{const id=await USR.id();if(!id)return;
    if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
    const cur=await DB.doc('leaders/'+id).get();const old=cur&&cur.exists&&cur.data()?Math.floor(+cur.data().level||0):0;const sent=Math.max(lvl,old);
-   await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,streak:stk,week_levels:wk.n,week_key:wk.key,at:Date.now()});save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName};persistLocal()}
+   if((typeof window!=='undefined'&&window.__p2fatalStop))return false;await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,streak:stk,week_levels:wk.n,week_key:wk.key,at:Date.now()});save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName};persistLocal()}
   clearTimeout(ldRetry);ldRetry=0;return true;
  }catch(e){leaderRetry();return false}finally{ldBusy=false}}
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
@@ -717,17 +805,20 @@ function clearStaleCache(){const jobs=[];
  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===new URL('./',location.href).href).map(r=>r.unregister()))))}catch(e){}
  return Promise.all(jobs).catch(()=>{})}
 function hardRestart(reason,target){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  try{persist()}catch(e){}
  const g=restartGuard(),now=Date.now();
  const n=g&&now-g.at<10*60*1000?(g.n||0)+1:1;
  setRestartGuard({build:target||BUILD,at:now,n});
+ try{crashPlanned()}catch(e){}
  recBump(reason==='stale'?'staleReloads':'recoveries');
- const go=()=>{try{
+ const go=()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{
    if(location.protocol==='https:')location.replace(location.pathname+'?v='+(target||BUILD)+'-'+now);
    else location.replace(P2_HOME+'?v='+(target||BUILD)+'-'+now);
   }catch(e){try{location.reload()}catch(e2){}}};
  clearStaleCache().then(go);setTimeout(go,1200)}
 function recoverOverlay(title,body,actions){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  try{if(window.__p2bootDone)window.__p2bootDone()}catch(e){} // recovery always wins over loading
  if(recoverShown)return;recoverShown=true;
  const wasPlay=state==='play';if(wasPlay)state='paused';
@@ -740,6 +831,7 @@ function recoverOverlay(title,body,actions){
    else if(state==='won'&&pendingWinRender)pendingWinRender()})}
 function updateSafePoint(){return state==='title'||state==='won'}
 function forceUpdate(latest,blocked){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  newBuild=latest;
  if(updForcedFor===latest)return;
  const now=Date.now(),g=updTry(),rg=restartGuard();
@@ -753,12 +845,14 @@ function forceUpdate(latest,blocked){
  updForcedFor=latest;
  try{sessionStorage.setItem('parkle2.updTry',JSON.stringify({build:latest,at:now,n:(g?g.n||0:0)+1}))}catch(e){}
  try{persist()}catch(e){} // progress/rewards saved before any restart
- const go=()=>{try{
+ try{crashPlanned()}catch(e){}
+ const go=()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{
    if(location.protocol==='file:')location.replace(P2_HOME+'?v='+latest+'-'+now);
    else location.replace(location.pathname+'?v='+latest+'-'+now);
   }catch(e){try{location.reload()}catch(e2){}}};
  clearStaleCache().then(go);setTimeout(go,1200)}
 function checkUpdate(reason){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  if(window.claude||typeof location==='undefined'||typeof fetch!=='function')return;
  if(!['https:','http:','file:'].includes(location.protocol))return;
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
@@ -767,10 +861,10 @@ function checkUpdate(reason){
   if(d0!=='none'){if(reason==='open'||reason==='win')blockedShownFor=null;forceUpdate(newBuild,d0==='blocked');return}}
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
  fetch(url,{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
-  if(!j||!j.build)return;
+  if((typeof window!=='undefined'&&window.__p2fatalStop)||!j||!j.build)return;
   if(location.protocol==='file:'){if(!updateSafePoint())return;
    try{const g=+sessionStorage.getItem('parkle2.fileEscape')||0;if(Date.now()-g<10*60*1000)return;sessionStorage.setItem('parkle2.fileEscape',String(Date.now()))}catch(e){}
-   try{persist()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
+   try{persist()}catch(e){}try{crashPlanned()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
   if(d==='none'){if(j.build===BUILD)newBuild=null;return}
   newBuild=j.build; // queued if mid-level; forced below only at safe points
@@ -787,19 +881,13 @@ addEventListener('pageshow',()=>{refreshPlayLabel();checkUpdate('open')});
 addEventListener('blur',()=>{updBlurAt=Date.now()});
 addEventListener('focus',()=>{const away=updBlurAt?Date.now()-updBlurAt:0;updBlurAt=0;refreshPlayLabel();if(away>=UPD_AWAY_MIN)checkUpdate('return')});
 addEventListener('online',()=>checkUpdate('return'));
-window.__p2recover=function(){
- recBump('crashes');
- const c=window.__p2crash,g=restartGuard(),now=Date.now();
- const tried=g&&now-g.at<10*60*1000?(g.n||0):0;
- if(c&&c.n>=2&&tried<1){toast('Restarting · progress saved',2200);
-  setTimeout(()=>hardRestart('crash'),600);return}
- recoverOverlay('Parkle hit a snag','Something crashed, but your progress is saved. Restarting usually fixes it.',
-  [['Restart game',()=>hardRestart('crash')],['Keep playing',null]])};
+// Critical-frame recovery is handled before the game block by __p2recoverCritical.
+ // Do not route generic promise/network errors through hardRestart (it persists state).
 (function bootCheck(){
  const prev=window.__p2prevBoot;
  if(window.__p2recovered){try{persist()}catch(e){}
   setTimeout(()=>toast('Backup restored ✓',2400),1200)}
- if(!prev||prev.ok||prev.build!==BUILD)return;
+ if(!prev||prev.ok||prev.build!==BUILD||window.__p2fatalPending?.())return;
  recBump('bootFails');
  setTimeout(()=>recoverOverlay('Parkle didn\'t finish loading','Last time Parkle stopped while loading. Your progress is saved. Clearing the stale copy and restarting usually fixes it.',
   [['Clear cache and restart',()=>hardRestart('boot')],['Continue anyway',null]]),800);
@@ -807,7 +895,7 @@ window.__p2recover=function(){
 let stuckShownFor=0;
 setInterval(()=>{
  try{
-  if(document.hidden||state!=='play'||recoverShown)return;
+  if((typeof window!=='undefined'&&window.__p2fatalStop)||document.hidden||state!=='play'||recoverShown)return;
   const now=performance.now(),frameAt=window.__p2frame||0;
   const invalid=!lv||!Array.isArray(buses)||!Array.isArray(slots)||slots.length<2||
    buses.some(b=>b&&(b.x!==undefined&&!isFinite(b.x)||b.y!==undefined&&!isFinite(b.y)));
