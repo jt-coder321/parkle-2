@@ -128,6 +128,7 @@ function stkInit(){
  save.stkCur=cap(save.stkCur);save.stkBest=Math.max(cap(save.stkBest),save.stkCur);
  save.stkRisk=cap(save.stkRisk);
  save.stkRuleSeen=save.stkRuleSeen?1:0;
+ save.stkRestore1=save.stkRestore1?1:0;
  save.stkAt=Math.max(0,Math.floor(+save.stkAt||0));if(save.stkAt>Date.now()+60000)save.stkAt=Date.now();
  save.wkN=cap(save.wkN);
  if(typeof save.wkKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(save.wkKey))save.wkKey='';

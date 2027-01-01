@@ -152,8 +152,8 @@ ok(G.mcard.includes('pmstreakline') && G.mcard.includes('🔥 7 · a lost level 
 setStk(0); G.pauseMenu();
 ok(!G.mcard.includes('pmstreakline') && !G.mcard.includes('a lost level ends it'), 'pause menu has no risk line at stkCur 0');
 const stkKeys = Object.keys(G.save).filter(k => /stk|mile/i.test(k)).sort();
-ok(!('stkMile' in G.save) && JSON.stringify(stkKeys) === JSON.stringify(['stkAt', 'stkBest', 'stkCur', 'stkRisk', 'stkRuleSeen']),
-  'win/pause flows persist no feature field (streak keys are the pre-existing stkAt/stkBest/stkCur plus stkRisk/stkRuleSeen from the rule PR)');
+ok(!('stkMile' in G.save) && JSON.stringify(stkKeys) === JSON.stringify(['stkAt', 'stkBest', 'stkCur', 'stkRestore1', 'stkRisk', 'stkRuleSeen']),
+  'win/pause flows persist no feature field (streak keys are the pre-existing stkAt/stkBest/stkCur plus stkRisk/stkRuleSeen from the rule PR and stkRestore1 from the streak restore)');
 
 // ---- streak loss rules: as landed by the rule PR (#235) ----
 // failing a level does NOT end the streak
