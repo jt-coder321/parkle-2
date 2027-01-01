@@ -1026,7 +1026,7 @@ function setAct(a){
  if(a==='t:wx'){save.wx=save.wx!==true;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit();settingsMenu();return}
  if(a==='t:sym'){save.sym=save.sym!==true;save.symSeq=Math.max(1,+save.symSeq||0)+1;persist();buildSprites();for(const k in prevCache)delete prevCache[k];settingsMenu();return}
  if(a==='t:goals'){save.goalsSplash=save.goalsSplash===false;persist();settingsMenu();return}
- if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
+ if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}if(badName(v)){toast('That name is not allowed');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sredeem'){const inp=$('setCode'),msg=$('codeMsg');const v=(inp&&inp.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const say=t=>{if(msg){msg.textContent=t;msg.hidden=false}};
   if(v===GIFT_CODE&&save.redeemed&&save.redeemed[GIFT_CODE]){say('This code was already redeemed.');return}
   if(v===TIN_CODE){const tst=tinCodeState();if(tst==='used'){say('This code was already redeemed.');return}if(tst==='ok'){tinCodeMenu();return}say('Code not recognized. Check it and try again.');return}
