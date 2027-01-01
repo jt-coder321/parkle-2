@@ -1,5 +1,9 @@
 # Parkle 2 — What's New archive
 
+## v5.53 — Dec 22 — Level 435 fixed
+- Level 435 was far harder than a Hard level should be and its cars drew smaller than everywhere else
+- It is reshaped now: normal-size cars, fair Hard difficulty
+
 ## v5.52 — Dec 22 — Faster level endings
 - Win and no-moves screens now arrive right away, no waiting for the last car to drive off
 - A stuck board is called sooner instead of sitting there

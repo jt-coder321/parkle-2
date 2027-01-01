@@ -182,9 +182,9 @@ ok(S().stkCur === 6, 'stkTick after 11 minutes away: streak untouched');
   const mechSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'p_mech.js'), 'utf8');
   const ni = mechSrc.indexOf('const NOTES=[');
   const notesBlock = mechSrc.slice(ni, mechSrc.indexOf('];', ni));
-  ok(notesBlock.startsWith("const NOTES=[\n {version:'5.58'") && notesBlock.includes("title:'Streaks changed'")
+  ok(notesBlock.includes("{version:'5.58'") && notesBlock.includes("title:'Streaks changed'")
     && notesBlock.includes("body:['Away time no longer ends a streak','A lost level ends the streak','Rescue or clear it to keep it']"),
-    "What's New: the streak entry leads NOTES at v5.58 with the exact three lines");
+    "What's New: the streak entry stands at v5.58 with the exact three lines (a newer entry may lead)");
   ok((notesBlock.match(/\{version:/g) || []).length === 5, "What's New keeps exactly five entries (oldest rotated out)");
   const arch = fs.readFileSync(path.join(__dirname, '..', 'WHATS-NEW-ARCHIVE.md'), 'utf8');
   ok(arch.includes('## v5.52 — Dec 22 — Faster level endings'), 'archive holds the rotated v5.52 entry');
