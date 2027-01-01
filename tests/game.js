@@ -6060,7 +6060,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 2b8d35</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 9475dd</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6170,7 +6170,7 @@ function freshAsk(go){if(save.fsAsked||(save.max||1)>1||!boardOn()||!SB||(typeof
  playerCloudByDevice().then(f=>{if(done)return;if(f&&f.max>1&&f.pid!==save.pid){done=true;foundMenu(f,'device',go)}else ask()}).catch(ask);setTimeout(ask,2500);return true}
 function restoreMenu(){modal(`<div class="pmhead"><h2>Restore from a code</h2></div><div class="pmbody"><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea></div>${bbFoot('back','\u2039 Back','go','Restore')}`,a=>{
  if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);save.bakPrompt=1;anaQueue(0,'restore','restore');persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()},'pmc')}
-let anaTaps=0,anaFilter='all',anaPinOk=false,anaPinBuf='',anaShared=undefined;
+let anaTaps=0,anaFilter='all',anaPinOk=false,anaPinBuf='',anaShared=undefined,anaSignBusy=false,anaOwnSnap=null;
 let anaView={kind:'home'},anaStack=[];
 function anaGo(v){anaStack.push(anaView);anaView=v;anaMenu()}
 function anaBackNav(){anaView=anaStack.length?anaStack.pop():{kind:'home'};anaMenu()}
@@ -6201,6 +6201,8 @@ function anaSpendLabel(k){if(k.startsWith('flair:banner:')){const b=bannerOf(k.s
  return k}
 function anaMenu(){
  if(anaShared===undefined&&typeof anaAggregate==='function')anaAggregate().then(g=>{anaShared=g;if(document.getElementById('anaRoot'))anaMenu()});
+ if(anaShared===undefined)anaOwnSnap=typeof storedOwnerKey==='function'?storedOwnerKey():'';
+ const ownStored=anaOwnSnap||'';
  const g=anaShared&&typeof anaShared==='object'&&!anaShared.locked?anaShared:null;
  const fmtN=n=>Math.round(n).toLocaleString('en-US'),pct=(a,b)=>b?Math.round(a/b*100):0;
  const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,'');
@@ -6220,6 +6222,8 @@ function anaMenu(){
  const loading=arow('🌍','#dbeafe','All players','Checking shared analytics…');
  const failed=arow('🌍','#fee2e2','All players','Shared table unreachable. Events stay queued on each device.');
  const locked=arow('🔒','#fee2e2','Owner sign-in required — this device is not on the owner list',[]);
+ const signRow=ownStored?arowT('🔑','#dcfce7','Owner sign-in',['Use this device\u2019s owner key'],'','aowner')
+  :arow('🔑','#fef9c3','Owner sign-in',['No owner key on this device']);
  
  
  
@@ -6231,7 +6235,7 @@ function anaMenu(){
  const V=anaView;
  const eT=g?Object.values(g.earn).reduce((a,b)=>a+b,0):0,sT=g?Object.values(g.spend).reduce((a,b)=>a+b,0):0;
  let title='Data',body='';
- if(!g&&(V.kind!=='device')){body=anaShared===undefined?loading:(anaShared&&anaShared.locked?locked+keyRow+devRow:failed)}
+ if(!g&&(V.kind!=='device')){body=anaShared===undefined?loading:(anaShared&&anaShared.locked?locked+signRow+keyRow+devRow:failed)}
  else if(V.kind==='device'){
   title='This device';
   const ex=anaExport(),all=Object.keys(ex.levels).map(n=>({n:+n,...ex.levels[n]}));
@@ -6445,6 +6449,9 @@ function anaMenu(){
   if(a.startsWith('aerr:')){anaGo({kind:'perrors',pid:a.slice(5)});return}
   if(a.startsWith('aitm:')){const r=a.slice(5),i=r.indexOf(':');anaGo({kind:'item',side:r.slice(0,i),key:r.slice(i+1)});return}
   if(a.startsWith('af:')){anaFilter=a.slice(3);anaMenu();return}
+  if(a==='aowner'){if(anaSignBusy)return;const k=typeof storedOwnerKey==='function'?storedOwnerKey():'';if(!k){toast('No owner key on this device');return}
+   anaSignBusy=true;toast('Signing in\u2026');
+   sbRpc('parkle2_v4_owner_signin',{p_key:k}).then(ok=>{anaSignBusy=false;if(ok===true){anaShared=undefined;toast('Owner signed in',1500);anaMenu()}else toast('Sign-in failed')}).catch(()=>{anaSignBusy=false;toast('Sign-in failed')});return}
   if(a==='acopy'){const t=$('anaCode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Analytics copied'),()=>{t.select();toast('Press and hold the text to copy it')})}catch(e){t.select();toast('Press and hold the text to copy it')}return}
   settingsMenu()},'shopc setc');
  if(anaView.kind==='device'){const ex=anaExport(),t=$('anaCode');if(t)t.value=JSON.stringify(ex,null,1)}
@@ -6709,6 +6716,7 @@ function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.p
 function ownerKey(){try{const k=localStorage.getItem('parkle2.own');if(typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))return k}catch(e){}
  let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}
  try{localStorage.setItem('parkle2.own',h)}catch(e){}return h}
+function storedOwnerKey(){try{const k=localStorage.getItem('parkle2.own');if(typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))return k}catch(e){}return ''}
 async function sbUpsert(name,level,streak,wkLevels,wkKey){
  const pid=playerKey();
  if(claimBusy)throw new Error('claim in progress');
@@ -7103,7 +7111,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='2b8d35';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='9475dd';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7320,7 +7328,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 2b8d35';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 9475dd';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
