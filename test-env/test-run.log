@@ -1,0 +1,60 @@
+== phase 0: baseline exposure on the recreated pre-release schema
+PASS  P0 unauthenticated direct insert succeeds pre-release (the exposure)
+PASS  P0 unauthenticated insert can attribute events to any pid (impersonation)
+== phase 1: forward migration applied, revoke NOT yet applied
+PASS  P1 valid authenticated ingest succeeds via the RPC
+PASS  P1 bound pid attached, display name taken from the leaderboard row
+== phase 2: revoke applied -- security battery
+PASS  S1a RPC with no session is refused
+PASS  S1b RPC with an anon-role token is refused
+PASS  S1c authenticated token without a live auth session is refused (42501)
+PASS  S2a direct insert, no session, refused after revoke
+PASS  S2b direct insert, authenticated, refused after revoke
+PASS  S3/F1 realistic 21-event batch fully accepted
+PASS  F1 stored session row keeps folded count and balance snapshot
+PASS  F1 stored amounts/boosters match the submission
+PASS  S3b rescue-tainted booster combos accepted; proto key still rejected
+PASS  S7a A cannot attribute events to C's pid (stored unattributed)
+PASS  S7b unbound user B cannot attach A's pid
+PASS  S7c display name comes from trusted data, not the payload
+PASS  S7d unbound session's plain gameplay analytics are accepted unattributed
+PASS  B3 bound pid without a leaders row: pid attached, payload name NOT stored
+PASS  B3b payload display names never stored (null/malformed/uppercase pid)
+PASS  S8/S9a retry of an accepted batch is a no-op duplicate
+PASS  S9b six concurrent copies of one batch insert exactly once
+PASS  B4 concurrent duplicates are charged once (claim precedes the rate take)
+PASS  S5a 51-row batch refused, nothing stored
+PASS  S5b >64KB payload refused, nothing stored
+PASS  S5c malformed batch id refused
+PASS  S5d empty batch refused
+PASS  S6a every malformed row rejected, none stored
+PASS  S6b mixed batch: valid rows land, invalid rows drop
+PASS  B1 extreme negative amount rejected per-row; valid rows still land
+PASS  B2 setup: 290 attributed rows in the window
+PASS  B2a a batch that would cross 300 attributed rows is refused as rate_limited (no exception, no partial insert)
+PASS  B2b a batch landing exactly on 300 attributed rows is accepted
+PASS  B2c the next attributed row is refused by the pre-check, not by a trigger exception
+PASS  S4a 20 parallel requests: minute burst cap (15) holds atomically
+PASS  S4b burst stored exactly the accepted rows
+PASS  S4c batch landing exactly on the daily row cap is accepted
+PASS  S4d the 401st request of the day is rate limited
+PASS  S4e a batch that would cross the daily row cap is refused whole
+PASS  S4f a batch that would cross the daily event cap is refused
+PASS  S4g a batch landing exactly on the daily event cap is accepted
+PASS  S10 no credential material in stored analytics rows
+PASS  S11 leaders/saves fixtures untouched by the abuse battery
+PASS  S12a owner read still works after the revoke (real production reader, real rows)
+PASS  S12b non-owner read still refused
+PASS  S12c anonymous read still refused
+PASS  S13 parkle2_ana_row refused for authenticated and anon callers
+PASS  S13 parkle2_ana_rate_take refused for authenticated and anon callers
+PASS  S13 parkle2_ana_meta_cleanup refused for authenticated and anon callers
+PASS  F5 heavy legitimate day (9 batches x 46 rows = 414 rows) fully accepted
+== phase 3: safe-disable rollback
+PASS  R1 after safe-disable the RPC refuses authenticated calls
+PASS  R2 safe-disable does NOT reopen direct inserts
+== phase 4: re-apply migration; metadata cleanup
+PASS  R3 ingestion works again after re-applying the migration
+PASS  R4 cleanup deletes only stale metadata
+
+53 passed, 0 failed

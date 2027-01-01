@@ -1,0 +1,28 @@
+ok anaFlush is exported for the ingest checks
+ok no session: zero network calls (no sign-in/CAPTCHA triggered)
+ok no session: queue kept intact
+ok one upload call for the flush
+ok upload goes to the ingestion RPC, not the table
+ok direct table endpoint is never called
+ok upload carries the live session token
+ok batch id has the stable ana- shape
+ok two identical queued events fold into one row with count 2
+ok batch was persisted before transmitting
+ok accepted entries removed; the during-flight event survives
+ok batch record cleared after acceptance
+ok restart: pre-restart queued event restored from the save
+ok after restart the flush retries the upload
+ok rate limited: every event kept whole across the queue and the held batch
+ok rate limited: the pre-restart event is held in the batch record, not lost
+ok rate limited: the persisted batch is exactly what was sent, retained for retry
+ok retry after restart reuses the persisted batch id verbatim
+ok duplicate-acceptance: the batched events stay out of the queue (none lost, none doubled; newer boot events stay queued)
+ok batch record cleared after duplicate-acceptance
+ok rescue-tainted booster combos are batched verbatim
+ok failed flush: the batch holds its 3 source events, queue drained of exactly those
+ok acceptance after heavy queue churn removes nothing: every unsent event survives
+ok batch record cleared after the churned retry is accepted
+ok undeliverable batch is dropped, not retried forever
+ok the next flush builds a fresh batch after a drop
+ok batch persist failure: flush aborts silently, nothing sent, queue intact
+ana-ingest all passed
