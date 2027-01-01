@@ -9102,28 +9102,6 @@ function floorBuildPaint(key,img){
  for(let i=0;i<420;i++){g.fillStyle='rgba(255,252,240,'+(0.03+r()*0.05)+')';g.beginPath();g.arc(r()*S,r()*S,0.8+r()*2.4,0,7);g.fill()}
  FLOOR_PAINTS[key]=cv;
 }
-(function floorInit(){
- try{
-  if(typeof document==='undefined'||typeof Image==='undefined')return;
-  const keys=Object.keys(FLOOR_SUBJECTS);let pending=keys.length;
-  if(!pending){FLOOR_READY=true;return}
-  const done=()=>{if(--pending===0){FLOOR_READY=true;try{bg=null;nextBg=null}catch(e){}}};
-  for(const key of keys){
-   const img=new Image();
-   img.onload=()=>{try{floorBuildPaint(key,img)}catch(e){}done()};
-   img.onerror=()=>done();
-   img.src='data:image/svg+xml;utf8,'+encodeURIComponent(FLOOR_SUBJECTS[key]);
-  }
- }catch(e){}
-})();
-
-
-
-
-
-
-
-
 const FLOOR_MURAL_PAINTS={};
 function floorBuildMuralPaint(key,img){
  const W=1200,H=1800,cv=document.createElement('canvas');cv.width=W;cv.height=H;
@@ -9138,18 +9116,57 @@ function floorBuildMuralPaint(key,img){
  for(let i=0;i<1760;i++){g.fillStyle='rgba(255,252,240,'+(0.03+r()*0.05)+')';g.beginPath();g.arc(r()*W,r()*H,1.2+r()*3.6,0,7);g.fill()}
  FLOOR_MURAL_PAINTS[key]=cv;
 }
-(function floorMuralInit(){
- try{
-  if(typeof document==='undefined'||typeof Image==='undefined')return;
-  for(const key of Object.keys(FLOOR_MURALS)){
-   const img=new Image();
-   img.onload=()=>{try{floorBuildMuralPaint(key,img);try{bg=null;nextBg=null}catch(e){}}catch(e){}};
-   img.src='data:image/svg+xml;utf8,'+encodeURIComponent(FLOOR_MURALS[key]);
+// Only retain the artwork for the current level and the next two levels.
+// Decode serially to bound temporary image memory; retain the exact deterministic painters above.
+let floorWanted=new Map(),floorPending=null,floorFailed=new Set(),floorTarget=0;
+function floorArtwork(n){
+ const m=floorMuralFor(n),f=floorFor(n),out=[];
+ if(m)out.push({id:'m:'+m,key:m,cache:FLOOR_MURAL_PAINTS,svg:FLOOR_MURALS[m],build:floorBuildMuralPaint});
+ if(f)out.push({id:'s:'+f.key,key:f.key,cache:FLOOR_PAINTS,svg:FLOOR_SUBJECTS[f.key],build:floorBuildPaint});
+ return out;
+}
+function floorPrepare(n){try{
+ if(typeof document==='undefined'||typeof Image==='undefined'||!Number.isFinite(n)||n<1)return;
+ if(floorTarget!==n){
+  floorTarget=n;
+  const want=new Map();
+  for(let i=n;i<=n+2;i++)for(const a of floorArtwork(i))if(!want.has(a.id))want.set(a.id,a);
+  for(const [id,a] of floorWanted)if(!want.has(id)){
+   const c=a.cache[a.key];if(c){c.width=0;c.height=0;delete a.cache[a.key]}
+   floorFailed.delete(id);
   }
- }catch(e){}
-})();
-
-
+  floorWanted=want;
+ }
+ floorPump();
+}catch(e){} // Decorative artwork must never prevent a level from opening.
+}
+function floorPump(){
+ const target=floorArtwork(floorTarget);
+ FLOOR_READY=target.length>0&&target.every(a=>!!a.cache[a.key]||floorFailed.has(a.id));
+ if(floorPending)return;
+ const a=[...floorWanted.values()].find(a=>!a.cache[a.key]&&!floorFailed.has(a.id));
+ if(!a)return;
+ const img=new Image(),request={img};floorPending=request;
+ let timer;
+ const done=ok=>{
+  if(floorPending!==request)return;
+  clearTimeout(timer);img.onload=null;img.onerror=null;
+  // Rapid jumps may make the decoded asset obsolete. Do not allocate its canvas.
+  if(floorWanted.has(a.id)){
+   if(ok){try{a.build(a.key,img)}catch(e){floorFailed.add(a.id)}}
+   else floorFailed.add(a.id);
+   if(a.cache[a.key]&&lv){
+    if(floorArtwork(lv.n).some(v=>v.id===a.id))bg=null;
+    if(floorArtwork(lv.n+1).some(v=>v.id===a.id))nextBg=null;
+   }
+  }
+  floorPending=null;
+  floorPump();
+ };
+ img.onload=()=>done(true);img.onerror=()=>done(false);
+ timer=setTimeout(()=>{img.onload=null;img.onerror=null;try{img.src=''}catch(e){}done(false)},8000);
+ try{img.src='data:image/svg+xml;utf8,'+encodeURIComponent(a.svg)}catch(e){done(false)}
+}
 
 function floorPaintBg(g){
  try{

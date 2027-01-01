@@ -20,6 +20,9 @@ const SUITES = [
   {id: 'save-fuzz', name: 'Save fuzz/properties', cmd: [node, ['tests/save-fuzz.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'analytics', name: 'Difficulty analytics', cmd: [node, ['tests/analytics.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'analytics-ingest', name: 'Analytics upload (protected RPC, no loss, no duplicates, no sign-in)', cmd: [node, ['tests/analytics-ingest.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'analytics-eco', name: 'Analytics economy, privacy and recovery fixtures', cmd: [node, ['tests/analytics-eco.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'runner-gate', name: 'Regression runner failure propagation', cmd: [node, ['tests/runner-gate.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'artwork-cache', name: 'Bounded artwork cache (decode, fallback, eviction)', cmd: [node, ['tests/artwork-cache.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'arc-director', name: 'Arc Director/open loop', cmd: [node, ['tests/arc-director.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'district-momentum', name: 'District Route/Momentum', cmd: [node, ['tests/district-momentum.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'named-objectives', name: 'Named Objectives (assignment/tracking/solver)', cmd: [node, ['tests/named-objectives.js']], cwd: root, timeout: 300000, tiers: ['quick', 'full', 'all']},
@@ -215,7 +218,10 @@ function runCommand(label, command, args, opts = {}) {
     if (opts.updateSnapshots && suite.snapshot === 'visual') finalArgs.push('--update-visual');
     const result = await runCommand(`${suite.id}: ${suite.name}`, command, finalArgs, suite);
     results.push(result);
-    if (!result.ok) break;
+    // Independent suites still run after a failure, so one stale check cannot
+    // hide all later regressions. Never continue on stale build artifacts, or
+    // update snapshots after a prerequisite failed.
+    if (!result.ok && (suite.id === 'build-drift' || opts.updateSnapshots)) break;
 
     if (suite.id === 'build-drift') {
       // Drift passed, so refreshing gitignored tests/game.js cannot mask stale committed
@@ -233,6 +239,7 @@ function runCommand(label, command, args, opts = {}) {
     console.log(`${result.ok ? 'PASS' : 'FAIL'} ${result.label} (${result.seconds.toFixed(1)}s)`);
   }
   const failed = results.filter(r => !r.ok);
-  console.log(failed.length ? `${failed.length} suite(s) failed` : `${results.length} suite(s) passed`);
+  const ran = results.filter(r => !r.label.startsWith('build:')).length;
+  console.log(`${results.length - failed.length} check(s) passed, ${failed.length} failed, ${selected.length - ran} suite(s) not run`);
   process.exit(failed.length ? 1 : 0);
 })();

@@ -1030,6 +1030,7 @@ function startLevel(n,opt){try{resetHold()}catch(e){}
  
  if(!endless&&SKIP_LEVELS[n]&&frontierLevel()>=n){
   tinSkipApply();n=Math.min(n+1,frontierLevel())}
+ floorPrepare(n);
  if(!endless){save.level=n;anaStart(n)}
  lv=endless&&opt.board?cloneLv(opt.board):genLevel(n);buses=[];MUSIC.level(n);if(!endless)pregen(n+1);
  
