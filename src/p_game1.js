@@ -590,7 +590,7 @@ function* planRunG(P,F,buses,gars,bars,split,r){
  }
  if(D.gone.length!==buses.length)return null;return queue;
 }
-const QGROUP_W=globalThis.__qW??12,QGROUP_MAX=200,QGROUP_MIN=4,QGROUP_REACH=globalThis.__qR??8;
+const QGROUP_W=globalThis.__qW??12,QGROUP_MAX=800,QGROUP_MIN=4,QGROUP_REACH=globalThis.__qR??8;
 function lineUp(queue,nf,n){if(globalThis.__qOff===true||n>QGROUP_MAX||!queue.length)return queue;const key=q=>q.lug?'L':q.c;
  const blocks=[];queue.forEach((q,i)=>{if(q.wv!==undefined)return;const b=blocks[blocks.length-1];
   if(b&&b.k===key(q)&&b.g===(q.g||0)&&b.last===i-1){b.r.push(i);b.last=i}else blocks.push({k:key(q),g:q.g||0,r:[i],last:i,pos:i})});
