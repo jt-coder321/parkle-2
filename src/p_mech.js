@@ -150,60 +150,149 @@ async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;r
 function persistLocal(){writeSave()}
 (async()=>{try{if(window.claude&&window.claude.use){DB=await window.claude.use('db');USR=await window.claude.use('user');if(DB&&USR)cloudPull();else{DB=null;USR=null}}}catch(e){DB=null;USR=null}})();
 
-const SB=(!window.claude&&window.PARKLE2_SB&&window.PARKLE2_SB.url&&window.PARKLE2_SB.key)?{url:String(window.PARKLE2_SB.url).replace(/\/+$/,''),key:window.PARKLE2_SB.key}:null;
+const SB=(!window.claude&&window.PARKLE2_SB&&window.PARKLE2_SB.url&&window.PARKLE2_SB.key)?{url:String(window.PARKLE2_SB.url).replace(/\/+$/,''),key:window.PARKLE2_SB.key,captchaRequired:window.PARKLE2_SB.captchaRequired===true||!!window.PARKLE2_SB.captchaSiteKey,captchaSiteKey:String(window.PARKLE2_SB.captchaSiteKey||'')}:null;
 let sbSess=null;
-async function sbAuth(){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60)return sbSess;let st=sbSess;if(!st){try{st=JSON.parse(localStorage.getItem('parkle2.sb')||'null')}catch(e){}}
- if(st&&st.exp>now_+60){sbSess=st;return st}
+let sbAuthFlight=null,sbCaptchaLoad=null,sbCaptchaActive=false,sbCaptchaNeeded=false,sbSignupNextAt=0,sbSignupFails=0;
+function sbAuthError(message,code){const e=new Error(message);e.code=code;return e}
+function sbTurnstile(){
+ // Explicit rendering per Cloudflare docs: api.js?render=explicit&onload=<fn>. The onload
+ // callback fires only once the SDK is ready, unlike script.onload. file:// is unsupported.
+ if(window.turnstile&&typeof window.turnstile.render==='function')return Promise.resolve(window.turnstile);
+ if(!/^https?:$/.test(location.protocol))return Promise.reject(sbAuthError('Cloud check needs the online game','captcha-unavailable'));
+ if(sbCaptchaLoad)return sbCaptchaLoad;
+ sbCaptchaLoad=new Promise((resolve,reject)=>{
+  const cb='__parkle2TurnstileReady';const script=document.createElement('script');
+  let done=false;const finish=(ok)=>{if(done)return;done=true;clearTimeout(timer);script.onerror=null;script.onload=null;window[cb]=function(){}
+   if(ok&&window.turnstile&&typeof window.turnstile.render==='function')resolve(window.turnstile);else{script.remove();reject(sbAuthError('Cloud check unavailable','captcha-unavailable'))}};
+  window[cb]=()=>finish(true);
+  script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload='+cb;script.defer=true;
+  const timer=setTimeout(()=>finish(!!(window.turnstile&&typeof window.turnstile.render==='function')),15000);script.onerror=()=>finish(false);
+  script.onload=()=>{if(window.turnstile&&typeof window.turnstile.render==='function')setTimeout(()=>finish(true),0)};document.head.append(script);
+ }).finally(()=>{sbCaptchaLoad=null});return sbCaptchaLoad
+}
+async function sbCaptchaToken(interactive){
+ if(!SB.captchaRequired)return null;
+ if(!interactive)throw sbAuthError('Verify cloud access in Player code','captcha-required');
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(SB.captchaSiteKey))throw sbAuthError('Cloud check not configured','captcha-unavailable');
+ if(sbCaptchaActive)throw sbAuthError('Cloud check already open','captcha-busy');
+ sbCaptchaActive=true;
+ try{
+  const provider=await sbTurnstile();
+  return await new Promise((resolve,reject)=>{
+   const dialog=document.createElement('dialog');dialog.id='sbCaptchaDialog';dialog.setAttribute('aria-label','Verify cloud access');
+   dialog.style.cssText='box-sizing:border-box;width:min(94vw,380px);max-width:94vw;max-height:90vh;overflow:auto;padding:18px;border:2px solid #557893;border-radius:18px;background:#fff;color:#243d52;box-shadow:0 8px 30px #0009;position:fixed;inset:0;margin:auto;z-index:100000;touch-action:manipulation';
+   const h=document.createElement('h2');h.textContent='Verify cloud access';h.style.cssText='font-size:20px;margin:0 0 8px';
+   const p=document.createElement('p');p.textContent='Complete this security check to connect cloud backup. Your local progress stays safe.';
+   const host=document.createElement('div');host.id='sbCaptchaWidget';host.style.cssText='min-height:72px;display:flex;justify-content:center;align-items:center';
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Not now';cancel.style.cssText='display:block;margin:12px auto 0;padding:10px 20px;border-radius:10px;border:1px solid #557893;background:#e9f1f6;color:#243d52;font-weight:bold';
+   dialog.append(h,p,host,cancel);document.body.append(dialog);
+   let settled=false,widget=null;const finish=(token,code)=>{
+    if(settled)return;settled=true;clearTimeout(timer);
+    // Remove the provider widget even if a test implementation resolves synchronously.
+    Promise.resolve().then(()=>{try{if(widget!=null)provider.remove(widget)}catch(e){}try{if(dialog.open&&dialog.close)dialog.close()}catch(e){}dialog.remove()});
+    if(typeof token==='string'&&token.length>0&&token.length<=4096)resolve(token);else reject(sbAuthError('Cloud check did not complete',code||'captcha-invalid'))
+   };
+   const timer=setTimeout(()=>finish(null,'captcha-timeout'),90000);
+   cancel.addEventListener('click',()=>finish(null,'captcha-cancelled'));dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null,'captcha-cancelled')});
+   try{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+    widget=provider.render(host,{sitekey:SB.captchaSiteKey,size:'compact',appearance:'always',retry:'never',callback:t=>finish(t),'error-callback':()=>finish(null,'captcha-unavailable'),'expired-callback':()=>finish(null,'captcha-expired'),'timeout-callback':()=>finish(null,'captcha-timeout')})
+   }catch(e){finish(null,'captcha-unavailable')}
+  })
+ }finally{sbCaptchaActive=false}
+}
+function sbRetryDelay(r){const raw=r.headers?.get?.('Retry-After');if(raw){const seconds=Number(raw),ms=Number.isFinite(seconds)?seconds*1000:Date.parse(raw)-Date.now();if(Number.isFinite(ms)&&ms>0)return Math.min(3600000,Math.max(1000,ms))}return 60000}
+async function sbSignup(interactive=false){
+ if(Date.now()<sbSignupNextAt)throw sbAuthError('Try cloud access again later','signup-rate-limit');
+ const token=await sbCaptchaToken(interactive);
+ // The token lives only in this request. Never persist it or retry with it.
+ const body=token?{data:{},gotrue_meta_security:{captcha_token:token}}:{};
+ let r;try{r=await fetch(SB.url+'/auth/v1/signup',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)})}
+ catch(e){if(SB.captchaRequired)sbSignupNextAt=Date.now()+5000;throw sbAuthError('Cloud sign-in unavailable','signup-network')}
+ if(r.status===429)sbSignupNextAt=Date.now()+sbRetryDelay(r);
+ // Background (non-interactive) failures back off 60 s, doubling to 1 h, so a server/client
+ // CAPTCHA mismatch can never turn into repeated bare signups. User-started retries stay allowed.
+ else if(!r.ok&&(!interactive||r.status>=500)){sbSignupFails=Math.min(sbSignupFails+1,6);sbSignupNextAt=Math.max(sbSignupNextAt,Date.now()+Math.min(3600000,60000*2**(sbSignupFails-1)))}
+ else if(r.ok)sbSignupFails=0;
+ return r
+}
+function sbAuth(interactive=false){
+ if(sbAuthFlight){const prior=sbAuthFlight;return interactive?prior.catch(e=>{if(e.code==='captcha-required')return sbAuth(true);throw e}):prior}
+ sbAuthFlight=sbAuthOnce(interactive).finally(()=>{sbAuthFlight=null});return sbAuthFlight
+}
+async function sbAuthOnce(interactive=false){const now_=Date.now()/1000;if(sbSess&&sbSess.exp>now_+60){sbCaptchaNeeded=false;return sbSess}let st=sbSess;if(!st){try{st=JSON.parse(localStorage.getItem('parkle2.sb')||'null')}catch(e){}}
+ if(st&&st.exp>now_+60){sbSess=st;sbCaptchaNeeded=false;return st}
  const H={apikey:SB.key,'Content-Type':'application/json'};let r=null;
- if(st&&st.refresh){try{r=await fetch(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:H,body:JSON.stringify({refresh_token:st.refresh})})}catch(e){r=null}}
- if(!r||!r.ok)r=await fetch(SB.url+'/auth/v1/signup',{method:'POST',headers:H,body:'{}'});
- if(!r.ok)throw new Error('sign-in '+r.status);const j=await r.json();
- sbSess={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(st&&st.uid)||null};try{(()=>{try{if(NATIVE&&NATIVE.putSb)NATIVE.putSb(JSON.stringify(sbSess))}catch(e){}})(),localStorage.setItem('parkle2.sb',JSON.stringify(sbSess))}catch(e){}return sbSess}
-function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.pid))return save.pid;let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}save.pid=h;try{persistLocal()}catch(e){}return h}
+ if(st&&st.refresh){try{r=await fetch(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:H,body:JSON.stringify({refresh_token:st.refresh})})}catch(e){throw new Error('sign-in unavailable')}if(r&&!r.ok&&![400,401,403].includes(r.status))throw new Error('sign-in unavailable')}
+ if(r&&!r.ok&&st&&st.refresh){let other=null;try{other=JSON.parse(localStorage.getItem('parkle2.sb')||'null')}catch(e){}
+  if(other&&typeof other.refresh==='string'&&other.refresh!==st.refresh&&typeof other.token==='string'){if(other.exp>Date.now()/1000+60){sbSess=other;sbCaptchaNeeded=false;return other}
+   try{const r2=await fetch(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:H,body:JSON.stringify({refresh_token:other.refresh})});if(r2.ok){r=r2;st=other}}catch(e){throw new Error('sign-in unavailable')}}}
+ const fresh=!r||!r.ok;if(fresh){try{r=await sbSignup(interactive)}catch(e){if(SB.captchaRequired)sbCaptchaNeeded=true;throw e}}
+ if(!r.ok){if(fresh&&SB.captchaRequired)sbCaptchaNeeded=true;throw new Error('sign-in '+r.status)}const j=await r.json();
+ const uid=j.user?.id||(!fresh&&st?.uid);if(typeof uid!=='string'||!j.access_token||!j.refresh_token)throw new Error('Invalid sign-in response');
+ sbCaptchaNeeded=false;sbSess={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid};try{(()=>{try{if(NATIVE&&NATIVE.putSb)NATIVE.putSb(JSON.stringify(sbSess))}catch(e){}})(),localStorage.setItem('parkle2.sb',JSON.stringify(sbSess))}catch(e){}return sbSess}
+function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.pid))return save.pid;let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}save.pid=h;save.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+1);try{persistLocal()}catch(e){}return h}
 function ownerKey(){try{const k=localStorage.getItem('parkle2.own');if(typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))return k}catch(e){}
  let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}
  try{localStorage.setItem('parkle2.own',h)}catch(e){}return h}
-async function sbUpsert(name,level,streak,wkLevels,wkKey){const a=await sbAuth();if(!a.uid)throw new Error('no id');
- streak=Math.max(0,Math.floor(+streak||0));wkLevels=Math.max(0,Math.floor(+wkLevels||0));wkKey=typeof wkKey==='string'?wkKey:'';
- try{const pid=playerKey();const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_name:name,p_level:level,p_streak:streak,p_week_levels:wkLevels,p_week_key:wkKey})});
-  if(rr.ok){const v=await rr.json();return Math.max(level,Math.floor(+v||0))}if(rr.status!==404)throw new Error('submit '+rr.status)}catch(e){if(!/404/.test(String(e&&e.message))&&!(e instanceof TypeError))throw e}
- const H={apikey:SB.key,Authorization:'Bearer '+a.token};
- const post=body=>fetch(SB.url+'/rest/v1/parkle2_leaders?on_conflict=id',{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
- let wide=true,rows=null;
- try{const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level,streak,week_levels,week_key&id=eq.'+encodeURIComponent(a.uid),{headers:H});
-  if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}catch(e){wide=false}
- if(!wide){ // second line of defense: if the widened read failed (a table
-  const cur=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=level&id=eq.'+encodeURIComponent(a.uid),{headers:H});
-  if(!cur.ok)throw new Error('read '+cur.status);rows=await cur.json()}
- const lvl=Math.max(level,rows&&rows[0]?Math.floor(+rows[0].level||0):0);
- const legacy=async()=>{const rr=await fetch(SB.url+'/rest/v1/rpc/parkle2_submit',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_name:name,p_level:lvl})});
-  if(!rr.ok)throw new Error('submit '+rr.status);const v=await rr.json();return Math.max(lvl,Math.floor(+v||0))};
- if(wide){const row=(rows&&rows[0])||{};
-  const stk=Math.max(streak,Math.floor(+row.streak||0));
-  const wkl=row.week_key===wkKey?Math.max(wkLevels,Math.floor(+row.week_levels||0)):wkLevels;
-  const r=await post({id:a.uid,name,level:lvl,streak:stk,week_levels:wkl,week_key:wkKey,updated_at:new Date().toISOString()});
-  if(r.ok)return lvl;
-  const r2=await post({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()});
-  if(r2.ok)return lvl;return legacy()}
- const r=await post({id:a.uid,name,level:lvl,updated_at:new Date().toISOString()});
- if(r.ok)return lvl;return legacy()}
+async function sbUpsert(name,level,streak,wkLevels,wkKey){
+ const pid=playerKey();
+ if(claimBusy)throw new Error('claim in progress');
+ if(!await secureServer()){backupStatus('offline');throw new Error('secure backup service unavailable')}
+ const body={p_pid:pid,p_name:name,p_level:level,p_streak:streak,p_week_levels:wkLevels,p_week_key:wkKey};
+ let v=await sbRpc('parkle2_submit',body);
+ if(v===null&&await recoverCurrent(pid))v=await sbRpc('parkle2_submit',body);
+ if(!Number.isInteger(v)){backupStatus('verification');throw new Error('rank verification needed')}
+ if(pid!==save.pid)throw new Error('player changed');
+ return v;
+}
 let pcT=0,pcBusy=false;
 async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDeviceId();if(!id||typeof id!=='string'||id.length<4||!crypto.subtle)return null;
  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('parkle2-device:'+id));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
-async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(fn+' '+r.status);return r.json()}
-async function flairBadgeSync(){if(!SB)return;const bd=(save.flair&&save.flair.badgeEq)||''; // captured at call time: the auth await below must not let a later equip change what this call sends
- try{const a=await sbAuth();if(!a||!a.token)return;
- await fetch(SB.url+'/rest/v1/rpc/parkle2_set_badge',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_badge:bd})})}catch(e){}}
-let badgeHealDone=false;
-async function flairColorSync(){if(!SB)return;const cl=(save.flair&&save.flair.colorEq)||''; // captured at call time, same reason as the badge sync
- try{const a=await sbAuth();if(!a||!a.token)return;
- await fetch(SB.url+'/rest/v1/rpc/parkle2_set_color',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_color:cl})})}catch(e){}}
-let colorHealDone=false;
-async function flairBannerSync(){if(!SB)return;const bn=(save.flair&&save.flair.bannerEq)||''; // captured at call time, same reason as the badge sync
- try{const a=await sbAuth();if(!a||!a.token)return;
- await fetch(SB.url+'/rest/v1/rpc/parkle2_set_banner',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_banner:bn})})}catch(e){}}
-let bannerHealDone=false;
-async function playerTouch(){if(!SB)return;const p=typeof envProbe==='function'?envProbe():null;if(!p)return;
+async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){if(r.status===401){if(sbSess)sbSess.exp=0;secureUid=null}throw new Error(fn+' '+r.status)}return r.json()}
+let secureUid=null,secureFlight=null;
+async function secureServer(){
+ const a=await sbAuth();
+ if(!secureFlight)secureFlight=sbRpc('parkle2_security_version',{}).then(v=>{if(v===42){secureUid=a.uid;return true}return false}).catch(()=>false).finally(()=>{secureFlight=null});
+ return secureFlight;
+}
+const v4Code=c=>typeof c==='string'&&/^[A-HJ-NP-Z2-9]{16}$/.test(c);
+let pcState='unknown',pcNotice='',pcNoticeAt=0;
+function backupStatus(state){
+ pcState=state;
+ if(state==='saved'){pcNotice='';return}
+ const now=Date.now();if((state!==pcNotice||now-pcNoticeAt>300000)&&state!=='unknown'){
+  pcNotice=state;pcNoticeAt=now;
+  try{toast(sbCaptchaNeeded?'Verify cloud in Player code':state==='verification'?'Cloud backup paused. Local progress is unchanged. Open Player code to verify.':'Cloud backup unavailable. Local progress is unchanged.',3500)}catch(e){}
+ }
+}
+let recoveryFlight=null,recoveryRejected=null;
+async function recoverCurrent(pid){
+ if(pid!==save.pid||!v4Code(save.pcode)||!await secureServer())return false;
+ if(recoveryFlight&&recoveryFlight.pid===pid)return recoveryFlight.promise;
+ const code=save.pcode,uid=(await sbAuth()).uid;
+ if(recoveryRejected&&recoveryRejected.pid===pid&&recoveryRejected.code===code&&recoveryRejected.uid===uid&&Date.now()-recoveryRejected.at<60000)return false;
+ const promise=sbRpc('parkle2_recover',{p_pid:pid,p_code:code}).then(v=>{if(v!==true)recoveryRejected={pid,code,uid,at:Date.now()};return v===true&&pid===save.pid}).catch(()=>false);
+ recoveryFlight={pid,promise};
+ try{return await promise}finally{if(recoveryFlight&&recoveryFlight.promise===promise)recoveryFlight=null}
+}
+let flairQueue=Promise.resolve();
+function syncFlairV4(key,get){
+ if(!SB||claimBusy)return Promise.resolve(false);
+ const pid=playerKey(),value=get();
+ const task=async()=>{
+  if(claimBusy||pid!==save.pid||!await secureServer())return false;
+  const body={p_pid:pid,['p_'+key]:value};
+  let ok=await sbRpc('parkle2_set_'+key,body);
+  if(ok!==true&&await recoverCurrent(pid)&&pid===save.pid){ok=await sbRpc('parkle2_set_'+key,body)}
+  return ok===true;
+ };
+ const result=flairQueue.then(task).catch(()=>false);flairQueue=result;return result;
+}
+function flairBadgeSync(){return syncFlairV4('badge',()=>save.flair?.badgeEq||'')}
+function flairColorSync(){return syncFlairV4('color',()=>save.flair?.colorEq||'')}
+function flairBannerSync(){return syncFlairV4('banner',()=>save.flair?.bannerEq||'')}
+function syncAllFlair(){return Promise.all([flairBadgeSync(),flairColorSync(),flairBannerSync(),syncBorder()])}
+async function playerTouch(){if(!SB||claimBusy)return;try{if(!await secureServer())return}catch(e){return}const p=typeof envProbe==='function'?envProbe():null;if(!p)return;
  try{const a=await sbAuth();if(!a||!a.token)return;
  await fetch(SB.url+'/rest/v1/rpc/parkle2_player_touch',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_model:p.model,p_os:p.os,p_browser:p.browser,p_app:p.app,p_lang:p.lang,p_tz:p.tz,p_src:p.src,p_ref_host:p.ref_host,p_screen:p.screen})})}catch(e){}}
 async function anaPlayerRead(){if(!SB)return null;try{const a=await sbAuth();if(!a||!a.token)return null;const out=[];
@@ -211,28 +300,179 @@ async function anaPlayerRead(){if(!SB)return null;try{const a=await sbAuth();if(
   if(!r.ok)return null;const pg=await r.json();for(const x of pg)out.push(x);if(pg.length<1000)break}
  return out}catch(e){return null}}
 function playerCloudSoon(){if(!SB||(save.max||1)<2)return;clearTimeout(pcT);pcT=setTimeout(()=>{pcT=0;playerCloudPut()},4000)}
-async function playerCloudPut(){if(!SB||pcBusy||(save.max||1)<2)return;pcBusy=true;
- try{const pid=playerKey(),up=Object.assign({},save);delete up.pid; // the pid travels as the p_pid parameter and comes back as the row's pid column on restore; it no longer rides inside the backup JSON, where anyone holding the code could read it
-  const code=await sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:await devHash(),p_save:JSON.stringify(up),p_max:save.max||1});
-  if(typeof code==='string'&&/^[A-Z2-9]{8}$/.test(code)&&save.pcode!==code){save.pcode=code;persistLocal()}}catch(e){}finally{pcBusy=false}}
-function fmtCode(c){return c?c.slice(0,4)+'-'+c.slice(4):''}
-async function playerCloudFind(code){const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-NP-Z2-9]{8}$/.test(c))return{bad:1};
- const rows=await sbRpc('parkle2_cloud_get',{p_code:c});const r=rows&&rows[0];if(!r)return{none:1};let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:{none:1}}
-async function playerCloudByDevice(){const d=await devHash();if(!d)return null;const rows=await sbRpc('parkle2_cloud_device',{p_device:d});const r=rows&&rows[0];if(!r)return null;let o=null;try{o=JSON.parse(r.save)}catch(e){}return o?{pid:r.pid,max:r.max_level,save:o}:null}
-function adoptFound(f){const keepName=save.lbName;save=mergeSave(save,f.save);if(/^[0-9a-f]{32}$/.test(f.pid))save.pid=f.pid;if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;persist();try{submitLeader(true)}catch(e){}}
-let borderSync=Promise.resolve();
-function syncBorder(){
- if(!SB||!save.lbName)return;
- borderSync=borderSync.then(async()=>{
-  const a=await sbAuth();if(!a||!a.token)return;
-  await fetch(SB.url+'/rest/v1/rpc/parkle2_set_border',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_border:borderKey()})})
- }).catch(()=>{})}
-async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,name_border,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
- if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,banner,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
- if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,color,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
- if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,badge,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
- if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
- if(!r.ok){r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status)}
+let pcFlight=null,claimBusy=false;
+function pendingClaimPid(){try{const p=localStorage.getItem('parkle2.pendingClaim');return /^[0-9a-f]{32}$/.test(p||'')?p:null}catch(e){return null}}
+function markPendingClaim(pid){try{localStorage.setItem('parkle2.pendingClaim',pid)}catch(e){}}
+function clearPendingClaim(pid){try{if(pendingClaimPid()===pid)localStorage.removeItem('parkle2.pendingClaim')}catch(e){}}
+function cloudSaveShape(o){
+ if(!o||typeof o!=='object'||Array.isArray(o)||!Number.isInteger(o.max)||o.max<1||o.max>100000||
+   (o.coins!=null&&(!Number.isSafeInteger(o.coins)||o.coins<0||o.coins>1e9))||
+   (o.lbName!=null&&(typeof o.lbName!=='string'||o.lbName.length>16)))return false;
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ if(o.flair!=null){if(!obj(o.flair))return false;for(const k of ['badges','colors','banners','borders'])if(o.flair[k]!=null&&(!Array.isArray(o.flair[k])||o.flair[k].some(x=>typeof x!=='string'||x.length>24)))return false;
+  for(const k of ['badgeEq','colorEq','bannerEq','borderEq'])if(o.flair[k]!=null&&typeof o.flair[k]!=='string')return false}
+ for(const k of ['ch','own','eq','won','mom','route','rel','mast','req','endless','fork','bonus','rec','ana'])if(o[k]!=null&&!obj(o[k]))return false;
+ if(o.own)for(const v of Object.values(o.own))if(!Array.isArray(v)||v.some(x=>typeof x!=='string'))return false;
+ if(o.eq)for(const v of Object.values(o.eq))if(typeof v!=='string')return false;
+ let nodes=0;function safe(v,d){if(++nodes>80000||d>24)return false;if(v&&typeof v==='object'){for(const k of Object.keys(v)){if(['__proto__','constructor','prototype'].includes(k)||!safe(v[k],d+1))return false}}return true}
+ return safe(o,0);
+}
+async function resumeClaimHold(pid){
+ if(!pid||!await secureServer())return false;
+ if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})!==true)return false;
+ const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pid}),r=rows&&rows[0];
+ if(!r||!v4Code(r.code))return false;
+ let o;try{o=JSON.parse(r.save)}catch(e){backupStatus('verification');return false}
+ if(!cloudSaveShape(o)){backupStatus('verification');return false}
+ if(!adoptVerified({pid,save:o,code:r.code}))return false;
+ if(await sbRpc('parkle2_v4_ack_claim',{p_pid:pid,p_code:r.code})!==true)return false;
+ clearPendingClaim(pid);return true;
+}
+function playerCloudPut(){
+ if(!SB||claimBusy||((save.max||1)<2&&!pendingClaimPid()))return Promise.resolve(false);
+ if(pcFlight)return pcFlight;
+ pcFlight=playerCloudPutOnce().finally(()=>{pcFlight=null;pcBusy=false});return pcFlight;
+}
+async function playerCloudPutOnce(){
+ pcBusy=true;
+ let pid=playerKey();
+ try{
+  if(!await secureServer()){backupStatus('offline');return false}
+  const pending=pendingClaimPid();
+  if(pending&&await resumeClaimHold(pending)){pid=playerKey()}
+  else if(pending&&pending!==pid){
+   if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pending})===true){backupStatus('verification');return false}
+   if(await sbRpc('parkle2_v4_is_bound',{p_pid:pending})===true){const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pending}),r=rows&&rows[0];let o=null;if(r){try{o=JSON.parse(r.save)}catch(e){backupStatus('verification');return false}}if(!adoptVerified({pid:pending,save:o,code:r?.code||null})){backupStatus('verification');return false}pid=playerKey()}
+   clearPendingClaim(pending);
+  }
+  const put=async()=>{
+   if(pid!==save.pid)return null;
+   const up=Object.assign({},save);delete up.pid;delete up.pcode;delete up.anaQ;delete up.identityStamp;
+   return sbRpc('parkle2_cloud_put',{p_pid:pid,p_device:null,p_save:JSON.stringify(up),p_max:save.max||1});
+  };
+  let code=await put();
+  if(!v4Code(code)&&await resumeClaimHold(pid))code=await put();
+  if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true)await resumeClaimHold(pid);code=await put();}
+  if(pid!==save.pid)return false;
+  if(!v4Code(code)){backupStatus('verification');return false}
+  const changed=save.pcode!==code;save.pcode=code;if(changed){save.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+1);persistLocal()}clearPendingClaim(pid);backupStatus('saved');
+  return true;
+ }catch(e){if(pid===save.pid)backupStatus('offline');return false}
+}
+function fmtCode(c){return v4Code(c)?c.match(/.{4}/g).join('-'):''}
+async function playerCloudFind(code){
+ const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!v4Code(c))return{bad:1};
+ if(SB.captchaRequired)await sbAuth(true);
+ if(!await secureServer())throw new Error('secure backup service unavailable');
+ const rows=await sbRpc('parkle2_cloud_get',{p_code:c});const r=rows&&rows[0];if(!r)return{none:1};
+ let o=null;try{o=JSON.parse(r.save)}catch(e){}
+ return cloudSaveShape(o)?{pid:r.pid,max:r.max_level,save:o,code:c}:{none:1};
+}
+async function playerCloudByDevice(){return null}
+async function adoptFound(f){
+ if(!f||!v4Code(f.code)||!await secureServer())return false;
+ const before=save.pid;
+ if(await sbRpc('parkle2_recover',{p_pid:f.pid,p_code:f.code})!==true||before!==save.pid)return false;
+ return adoptVerified(f);
+}
+function adoptVerified(f){
+ if(!f||!(/^[0-9a-f]{32}$/.test(f.pid)))return false;
+ const keepName=save.lbName;
+ if(f.save&&!cloudSaveShape(f.save))return false;
+ const oldStamp=+save.identityStamp||0;
+ if(f.save){const remote={...f.save};delete remote.pid;delete remote.pcode;delete remote.identityStamp;save=mergeSave(save,remote)}
+ save.pid=f.pid;save.identityStamp=Math.max(Date.now(),oldStamp+1);
+ if(v4Code(f.code))save.pcode=f.code;else delete save.pcode;
+ if(!save.lbName&&keepName)save.lbName=keepName;save.fsAsked=1;save.lbSent=null;const written=writeSave();
+ if((!written.main&&!written.native)||save.pid!==f.pid||(v4Code(f.code)&&save.pcode!==f.code))return false;backupStatus('unknown');return true;
+}
+async function redeemVerifiedClaim(pid,token){
+ if(claimBusy||!(/^[0-9a-f]{32}$/.test(pid)))return false;
+ claimBusy=true;
+ try{
+  if(pcFlight)await pcFlight;
+  const n=String(token||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!/^[A-HJ-NP-Z2-9]{12}$/.test(n))return false;
+  if(SB.captchaRequired)await sbAuth(true);
+  if(!await secureServer())return false;
+  const before=save.pid;
+  markPendingClaim(pid);
+  try{await sbRpc('parkle2_claim',{p_pid:pid,p_claim:n})}catch(e){}
+  if(before!==save.pid)return false;
+  if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true)return await resumeClaimHold(pid);
+  if(await sbRpc('parkle2_v4_is_bound',{p_pid:pid})!==true){clearPendingClaim(pid);return false}
+  const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pid}),r=rows&&rows[0];
+  if(r){let o;try{o=JSON.parse(r.save)}catch(e){return false}if(!cloudSaveShape(o)||!adoptVerified({pid,save:o,code:r.code}))return false}
+  else if(!adoptVerified({pid,save:null,code:null}))return false;
+  clearPendingClaim(pid);return true;
+ }finally{claimBusy=false}
+}
+async function myBoundIdentities(){if(!await secureServer())return [];return await sbRpc('parkle2_v4_my_identities',{})}
+async function resumeBoundIdentity(pid){
+ if(!/^[0-9a-f]{32}$/.test(pid)||claimBusy)return false;claimBusy=true;
+ try{if(pcFlight)await pcFlight;if(!await secureServer())return false;
+  if(await sbRpc('parkle2_v4_is_bound',{p_pid:pid})!==true)return false;
+  if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true){markPendingClaim(pid);return await resumeClaimHold(pid)}
+  const rows=await sbRpc('parkle2_v4_my_backup',{p_pid:pid}),r=rows&&rows[0];
+  if(!r)return adoptVerified({pid,save:null,code:null});
+  let o;try{o=JSON.parse(r.save)}catch(e){return false}
+  return adoptVerified({pid,save:o,code:r.code});
+ }finally{claimBusy=false}
+}
+// Explicit escape hatch for users who lost access to an old PID or whose
+// browser retained auth but lost the local save. Never claim or alter the old
+// identity; only create a fresh auth identity after they export their progress.
+async function startNewCloudIdentity(){
+ if(!SB||claimBusy||typeof crypto?.getRandomValues!=='function')return false;
+ claimBusy=true;let prior=null,oldSession=null,persistedSession=false,identityPublished=false,ckKey=null,switched=false;
+ try{
+  if(pcFlight)await pcFlight;
+  await flairQueue;
+  if(sbAuthFlight){try{await sbAuthFlight}catch(e){if(!SB.captchaRequired||e.code!=='captcha-required')throw e}}
+  if(SB.captchaRequired)await sbAuth(true);
+  if(!await secureServer())return false;
+  prior=JSON.stringify(save);oldSession=sbSess;
+  // Durable local checkpoint; if unavailable, do not silently switch.
+  ckKey='parkle2.beforeNewIdentity.'+Date.now();try{localStorage.setItem(ckKey,prior)}catch(e){ckKey=null;return false}
+  const r=await sbSignup(true);
+  if(!r.ok)return false;const j=await r.json(),uid=j.user?.id;
+  if(typeof uid!=='string'||!j.access_token||!j.refresh_token||uid===oldSession?.uid)return false;
+  const next={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid};
+  const bytes=crypto.getRandomValues(new Uint8Array(16)),pid=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+  const up={...save};delete up.pid;delete up.pcode;delete up.anaQ;delete up.identityStamp;
+  // Reserve and back up the new PID under the new UID before publishing it
+  // to other tabs. A stale prior session cannot win first-registration race.
+  const put=await fetch(SB.url+'/rest/v1/rpc/parkle2_cloud_put',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+next.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_device:null,p_save:JSON.stringify(up),p_max:save.max||1})});
+  if(!put.ok)return false;const code=await put.json();if(!v4Code(code))return false;
+  const packed=JSON.stringify(next);
+  try{localStorage.setItem('parkle2.sb',packed);persistedSession=true;if(NATIVE&&NATIVE.putSb&&NATIVE.putSb(packed)===false)throw Error('session persistence failed')}catch(e){throw Error('session persistence failed')}
+  sbSess=next;secureUid=null;recoveryRejected=null;
+  identityPublished=true;save.pid=pid;save.pcode=code;save.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+1);save.lbSent=null;save.fsAsked=1;
+  const written=writeSave();
+  if((!written.main&&!written.native)||save.pid!==pid)throw Error('identity persistence failed');
+  clearPendingClaim(pendingClaimPid());backupStatus('saved');
+  switched=true;return true;
+ }catch(e){
+  // Restore previous auth/save best effort; the offline export is the
+  // ultimate recovery copy. No existing server identity was touched.
+  if(prior&&identityPublished){try{const old=JSON.parse(prior);const progress=mergeSave(save,old);if(old.pid){progress.pid=old.pid;if(old.pcode)progress.pcode=old.pcode;else delete progress.pcode;progress.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+2)}else{delete progress.pid;delete progress.pcode;delete progress.identityStamp}save=progress;writeSave()}catch(err){}}
+  if(persistedSession&&oldSession){try{const old=JSON.stringify(oldSession);localStorage.setItem('parkle2.sb',old);if(NATIVE&&NATIVE.putSb)NATIVE.putSb(old)}catch(err){}}
+  if(persistedSession||identityPublished){sbSess=oldSession;secureUid=null}return false;
+ }finally{
+  // A failed attempt that never published a new identity leaves the live save untouched,
+  // so its own identical checkpoint copy is removed to avoid filling storage. Older
+  // checkpoints and any checkpoint from a switch that happened are always kept.
+  if(ckKey&&!switched&&!identityPublished){try{if(localStorage.getItem(ckKey)===prior)localStorage.removeItem(ckKey)}catch(e){}}
+  claimBusy=false}
+}
+function syncBorder(){return syncFlairV4('border',()=>borderKey()||null)}
+async function sbList(){let r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,pid,name,level,streak,week_levels,week_key,badge,color,banner,name_border,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,pid,name,level,streak,week_levels,week_key,badge,color,banner,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,pid,name,level,streak,week_levels,week_key,badge,color,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,pid,name,level,streak,week_levels,week_key,badge,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok)r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,pid,name,level,streak,week_levels,week_key,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});
+ if(!r.ok){r=await fetch(SB.url+'/rest/v1/parkle2_leaders?select=id,pid,name,level,updated_at&order=level.desc,updated_at.asc&limit=200',{headers:{apikey:SB.key}});if(!r.ok)throw new Error('list '+r.status)}
  const rows=await r.json(),seen=new Set(),out=[];for(const x of rows){const k=String(x.name||'').trim().toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=100)break}return out}
 
 let anaBusy=false,anaNextTry=0,anaBackoff=0;
@@ -255,9 +495,10 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
  for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:ownerKey(),p_limit:1000,p_offset:off})});
   if(!r.ok){if(r.status===404||r.status===401||r.status===403)return{locked:1};return null}
   const pg=await r.json();for(const x of pg)rows.push(x);if(pg.length<1000)break;off+=1000}
- const lv={},earn={},spend={},earnN={},spendN={},ecoDays={},pl={},tr={},sd={},sp={},bn={offers:0,offerAmt:0,claims:0,granted:0,tapMs:0,pos:0,byMult:{}},
+ const lv={},earn={},spend={},earnN={},spendN={},ecoDays={},pl=Object.create(null),tr=Object.create(null),sd={},sp={},bn={offers:0,offerAmt:0,claims:0,granted:0,tapMs:0,pos:0,byMult:{}},
   spin={n:0,amt:0,jack:0,seg:{},pow:{},ord:{}},rel={offers:0,takes:{}},shop={open:0,views:{}};
- let total=0,pidNames={};
+ let total=0,pidNames=Object.create(null);
+ for(const x of rows){if(typeof x.pid!=='string'||!(/^[0-9a-f]{32}$/.test(x.pid))){x.pid=null;x.pname=null}if(['__proto__','constructor','prototype'].includes(x.booster))x.booster=null}
  for(const x of rows){const c=x.count||1;total+=c;if(x.pid&&x.pname)pidNames[x.pid]=x.pname}
  for(const x of rows){const c=x.count||1,amt=x.amount||0,L=lv[x.level]=lv[x.level]||{starts:0,wins:0,dead:0,restarts:0,boosters:0,clean:0,boostWins:0,fc:0,reliefOff:0,reliefTake:0,rescues:0,unlocks:0,restartMoves:0,winMoves:0,winSec:0};
   if(x.event==='start')L.starts+=c;else if(x.event==='win'){L.wins+=c;L.winMoves+=x.moves||0;L.winSec+=x.sec||0;if(x.booster)L.boostWins+=c;else L.clean+=c}
@@ -286,22 +527,22 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
     if(x.level>T.last)T.last=x.level;if(x.event==='start')T.starts+=c;else if(x.event==='win')T.wins+=c;else if(x.event==='dead_end')T.dead+=c;
     if(x.event==='start'||x.event==='win'){const A=T.lv[x.level]=T.lv[x.level]||{starts:0,wins:0,winSec:0};if(x.event==='start')A.starts+=c;else{A.wins+=c;A.winSec+=x.sec||0}}}}}
  const quit={};for(const id in tr)quit[tr[id].last]=(quit[tr[id].last]||0)+1;
- const prof={};try{const prow=await anaPlayerRead();if(prow)for(const r of prow)if(r&&r.pid)prof[r.pid]=r}catch(e){}
+ const prof=Object.create(null);try{const prow=await anaPlayerRead();if(prow)for(const r of prow)if(r&&r.pid)prof[r.pid]=r}catch(e){}
  return{rows:total,lv,earn,spend,earnN,spendN,ecoDays,players:Object.values(pl),trails:Object.values(tr),quit,sessDays:sd,spin,bonus:bn,relief:rel,shop,prof}}catch(e){return null}}
-if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush();playerTouch()},1500);
+if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush();playerCloudPut().then(()=>playerTouch())},1500);
 function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
-async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return}
- if((!DB||!USR)&&!SB)return;ldBusy=true;
+async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return false}
+ if((!DB||!USR)&&!SB)return false;ldBusy=true;
  try{const lvl=myLevel(),stk=Math.max(0,Math.floor(+save.stkBest||0)),wk=wkNow();
   if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
-   const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);if(borderKey()&&!save.lbSent)syncBorder();save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
+   const sent=await sbUpsert(save.lbName,lvl,stk,wk.n,wk.key);await syncAllFlair();save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName,sb:1};persistLocal()}
   else{const id=await USR.id();if(!id)return;
    if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
    const cur=await DB.doc('leaders/'+id).get();const old=cur&&cur.exists&&cur.data()?Math.floor(+cur.data().level||0):0;const sent=Math.max(lvl,old);
    await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,streak:stk,week_levels:wk.n,week_key:wk.key,at:Date.now()});save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName};persistLocal()}
-  clearTimeout(ldRetry);ldRetry=0;
- }catch(e){leaderRetry()}finally{ldBusy=false}}
+  clearTimeout(ldRetry);ldRetry=0;return true;
+ }catch(e){leaderRetry();return false}finally{ldBusy=false}}
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
 const boardOn=()=>!!(DB&&USR)||!!SB;
 // ===== Ranks panel: Levels board (with streak flames) + Week board =====
@@ -327,7 +568,7 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
    if(a==='ldweek'){if(ldMode!=='week')setMode('week');return}
    if(a==='ldlevels'){if(ldMode!=='levels'||ldSort!=='level')setMode('levels','level');return}
    if(a==='ldsortlv'||a==='ldsortst'){const s=a==='ldsortst'?'streak':'level';if(ldMode==='levels'&&ldSort!==s)setMode('levels',s);return}
-   if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(()=>leaderMenu(back));toast('You are on the board as '+v,2000);return}
+   if(a==='ldsave'){const v=cleanName($('ldName').value);if(!v){toast('Type a name first');return}save.lbName=v;save.lbSent=null;persist();submitLeader(true).then(ok=>{leaderMenu(back);toast(ok?'You are on the board as '+v:'Name saved locally. Rank sync pending.',2000)});return}
    clearInterval(ldRefresh);ldRefresh=0;closeModal();
    if(a==='ldplay'){if(back==='title'||state==='title'){$('title').hidden=true;begin()}else state='play';return}
    if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'pmc ranks');
@@ -339,13 +580,16 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
  const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+borderArt(borderKey())+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
  if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';bannerPlates(list);return}
  const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>';bannerPlates(el)}},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,border:x.name_border,at:Date.parse(x.updated_at)||0}}));me=sbSess&&sbSess.uid}clearTimeout(timer);
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.pid||x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,border:x.name_border,at:Date.parse(x.updated_at)||0}}));me=save.pid}clearTimeout(timer);
   const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,border:borderOf(v.border)?v.border:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0}})
    .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
-  if(!badgeHealDone){badgeHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.badge||'')!==((save.flair&&save.flair.badgeEq)||'')))flairBadgeSync()}catch(e){}}
-  if(!colorHealDone){colorHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.color||'')!==((save.flair&&save.flair.colorEq)||'')))flairColorSync()}catch(e){}}
-  const mine=rows.find(r=>r.id===me);if(mine&&mine.border!==borderKey())syncBorder();
-  if(!bannerHealDone){bannerHealDone=true;try{const mine=rows.find(r=>r.id===me);if(mine&&((mine.banner||'')!==((save.flair&&save.flair.bannerEq)||'')))flairBannerSync()}catch(e){}}
+  const mine=rows.find(r=>r.id===me);
+  if(mine){
+   if((mine.badge||'')!==(save.flair?.badgeEq||''))flairBadgeSync();
+   if((mine.color||'')!==(save.flair?.colorEq||''))flairColorSync();
+   if(mine.border!==borderKey())syncBorder();
+   if((mine.banner||'')!==(save.flair?.bannerEq||''))flairBannerSync();
+  }
   const L_=$('ldList');if(!L_)return;
   if(!rows.length){L_.innerHTML=ownRow+'<div class="pmrow muted">Nobody is on the board yet. Save your name to be first!</div>';bannerPlates(L_);return}
   L_.innerHTML=ldMode==='week'?'<div class="pmrow ldhead"><span class="pmrank"></span><span class="pmname">Player</span><span class="pmlv">This week</span></div>':'';
@@ -390,8 +634,8 @@ function staleDecision(build,latest,guard,now,online){
  if(guard&&guard.build===latest&&now-guard.at<10*60*1000)return'blocked';
  return'reload'}
 function clearStaleCache(){const jobs=[];
- try{if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))))}catch(e){}
- try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))))}catch(e){}
+ try{if(window.caches&&caches.keys)jobs.push(caches.keys().then(ks=>Promise.all(ks.filter(k=>k==='parkle2-v5'||k.startsWith('parkle2-frames-')).map(k=>caches.delete(k)))))}catch(e){}
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===new URL('./',location.href).href).map(r=>r.unregister()))))}catch(e){}
  return Promise.all(jobs).catch(()=>{})}
 function hardRestart(reason,target){
  try{persist()}catch(e){}

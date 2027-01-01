@@ -31,7 +31,24 @@ ok(S.coins === 20, 'fresh save balance is 20');
 ok(/free=\{\};warnT=-1/.test(g1) && !/free=\{lift:1/.test(g1), 'no free booster each attempt');
 ok(!/boost:\[/.test(g2), 'no system reward grants a booster');
 ok(!/save\.ch\[[^\]]+\]=\(save\.ch\[[^\]]+\]\|\|0\)\+1/.test(g2), 'daily/system code never increments booster inventory');
-ok(/level\/system rewards never grant boosters/.test(g2), 'grantReward enforces coins-only rewards');
+// Execute the real source function rather than requiring a historical comment.
+const rewardBegin = g2.indexOf('function grantReward(');
+const rewardEnd = g2.indexOf('function rewardText(', rewardBegin);
+if (rewardBegin < 0 || rewardEnd < 0) throw new Error('grantReward source not found');
+const rewardState = {coins: 20, ch: {lift: 3, spot: 4, pull: 5, mix: 6}};
+const originalInventory = JSON.stringify(rewardState.ch);
+const earned = [];
+const rewardFn = new Function('save', 'anaEco', 'lv', g2.slice(rewardBegin, rewardEnd) + '\nreturn grantReward;')(
+  rewardState, (...args) => earned.push(args), {n: 42});
+const rewardResult = rewardFn({coins: 15, boost: ['lift', 'pull'], boosts: ['mix']}, 'goal');
+ok(rewardState.coins === 35 && rewardResult.coins === 15 && rewardResult.boosts.length === 0 &&
+  rewardResult.converted.length === 0 && JSON.stringify(rewardState.ch) === originalInventory,
+  'grantReward adds only coins even with legacy booster fields');
+ok(earned.length === 1 && earned[0].join('|') === '42|coin_earn|goal|15', 'coin reward tracks the exact earned amount once');
+const noCoin = rewardFn({boost: ['spot']}, 'legacy');
+ok(rewardState.coins === 35 && noCoin.coins === 0 && noCoin.boosts.length === 0 &&
+  JSON.stringify(rewardState.ch) === originalInventory && earned.length === 1,
+  'booster-only legacy reward grants neither coins nor inventory');
 
 // Bonus rewards: exact new values, no booster field.
 ok(G.objectiveSetReward(41).coins === 10 && G.objectiveSetReward(46).coins === 15 && !G.objectiveSetReward(41).boost, 'Goal set 10 / gate set 15, no booster');

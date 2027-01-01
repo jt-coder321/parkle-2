@@ -18,8 +18,10 @@ const list=[{id:'u-2',name:'Ana',level:30,name_border:'stormline',banner:'stripe
  {id:'u-3',name:'Max',level:20,name_border:'<invalid>'}];
 global.fetch=async(url,opts)=>{
  let data=[];
- if(url.includes('signup'))data={access_token:'t',expires_in:3600,user:{id:'u-1'}};
- if(url.includes('set_border'))writes.push(JSON.parse(opts.body).p_border);
+ if(url.includes('signup'))data={access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u-1'}};
+ if(url.includes('parkle2_security_version'))data=42;
+ if(url.includes('set_border')){writes.push(JSON.parse(opts.body).p_border);data=true;}
+ if(url.includes('parkle2_set_')&&!url.includes('set_border'))data=true;
  if(url.includes('select=id'))data=list;
  if(url.includes('parkle2_submit'))data=40;
  return {ok:true,json:async()=>data}};
@@ -38,7 +40,7 @@ const G=window.__p2,sv=G.save,act=G.shopAct;
  assert.equal(sv.coins,100);assert.equal(sv.flair.borderEq,'stormline');
  const merged=G.mergeSave({max:30,flair:{borders:[]}},JSON.parse(JSON.stringify(sv)));
  assert(merged.flair.borders.includes('stormline'));
- G.leaderMenu('title');for(let i=0;i<12;i++)await new Promise(r=>setImmediate(r));
+ G.leaderMenu('title');for(let i=0;i<200;i++)await new Promise(r=>setImmediate(r));
  assert.equal(writes.at(-1),'stormline');
  const names=els.ldList.querySelectorAll('.pmname');
  assert.match(names.find(n=>n.textContent==='Ana').innerHTML,/rankBorder/);
