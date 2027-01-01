@@ -49,7 +49,7 @@ ok(/c\.className='coin scoin'/.test(g2) && /@keyframes scoinburst/.test(head), '
 ok(/if\(p\.c===100\)\{const j=document\.createElement\('div'\);j\.className='jack';j\.textContent='JACKPOT!'/.test(g2) && /@keyframes jackpop/.test(head), 'JACKPOT pop on the 100');
 ok(/btn\.innerHTML=`<span class="coin"><\/span>\+\$\{p\.c\} Nice!`;btn\.disabled=false;btn\.dataset\.a='back'/.test(g2), 'primary flips to +N Nice! in same slot');
 ok(/\.big\.spinwin\{background:linear-gradient\(#57c94b,#2e9e3f\)/.test(head), 'win button is green');
-ok(/btn\.dataset\.a='back'/.test(g2) && /if\(a==='back'\)\{cancelAnimationFrame\(raf\);rewardsMenu\(\);return\}/.test(g2), 'Nice button returns to rewards');
+ok(/btn\.dataset\.a='back'/.test(g2) && /if\(a==='back'\)\{cancelAnimationFrame\(raf\);if\(spinReturn==='pause'\)pauseRewardsMenu\(\);else rewardsMenu\(\);return\}/.test(g2), 'Nice button returns to rewards');
 
 // Reduced motion: instant result, no confetti/bulb chase.
 ok(/if\(reduced\)\{const dt=1\/60;let g=0;while\(vel>0/.test(g2), 'reduced motion resolves the throw instantly');

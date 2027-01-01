@@ -2243,9 +2243,12 @@ function pauseRewardsMenu(){
  const counts={};for(const p of PRIZES)counts[p.c]=(counts[p.c]||0)+1;
  const chips=Object.keys(counts).map(Number).sort((a,b)=>b-a).map(v=>'<span style="display:inline-flex;align-items:center;gap:5px;background:#fff3cf;border-radius:999px;padding:6px 11px;font:800 15px var(--display)"><span class="coin"></span>'+v+'<i style="font-style:normal;opacity:.55">'+counts[v]+'/12</i></span>').join('');
  const mini=(ic,cls,t,d)=>'<div class="pmmini"><span class="pmic '+cls+'" aria-hidden="true">'+ic+'</span><span class="pmgrow"><span class="pmt"'+(t.length>7?' style="font-size:12px;letter-spacing:-.5px"':'')+'>'+t+'</span><span class="pmd">'+d+'</span></span></div>';
- modal(`<div class="pmhead"><h2>\u{1F381} Rewards</h2></div><p class="pmsub">\u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmsec">\u{1F3A1} Daily Spin \u00b7 2 a day</div><div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div><div class="pmsec">Coins</div><div class="pmminis">`
+ const sr=supReady(),pr=spinReady(),su=spinUsed();
+ const spinStatus=pr?(su?'1 free spin left':'2 free spins today'):(su>=2?spinNextText():spinGapText());
+ const freeRow=sr?'<div class="pmmini" style="grid-column:1/-1"><span class="pmic gift" aria-hidden="true">\u{1F381}</span><span class="pmgrow"><span class="pmt">Free</span><span class="pmd">\u{1FA99} 15 \u00b7 ready now</span></span><button class="pmbtn sm gold" data-a="sup">Collect</button></div>':mini('\u{1F381}','gift','Free','\u{1FA99} 15 \u00b7 again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0))));
+ modal(`<div class="pmhead"><h2>\u{1F381} Rewards</h2></div><p class="pmsub">\u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmsec">\u{1F3A1} Daily Spin \u00b7 2 a day</div><div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span style="flex:1;font:700 13px var(--display);opacity:.75">${spinStatus}</span><button class="pmbtn sm gold" data-a="spin" ${pr?'':'disabled'}>\u{1F3A1} Spin</button></div><div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div><div class="pmsec">Coins</div><div class="pmminis">`
   +mini('\u{1F3C6}','s2','Win','\u{1FA99} 5 \u00b7 Hard 10 \u00b7 Super 15')
-  +mini('\u{1F381}','gift','Free','\u{1FA99} 15 \u00b7 6h')
+  +freeRow
   +mini('\u{1F5FA}\uFE0F','route','Route','\u{1FA99} 10 \u00b7 20')
   +mini('\u{1F68C}','mom','Momentum','\u{1FA99} 5-40')
   +mini('\u{1F6A9}','s1','Goals','\u{1FA99} 10-15')
@@ -2253,7 +2256,7 @@ function pauseRewardsMenu(){
   +mini('\u{1F9D1}','lift','Tasks','\u{1FA99} 10-20')
   +mini('\u2728','coin','Bonus','\u00d72 \u00b7 \u00d73 \u00b7 \u00d75')
   +'</div></div>'+bbFoot('pback','\u2039 Back','resume','\u25B6 Resume'),
-  a=>{if(a==='pback'){pauseMenu();return}closeModal();if(a==='resume')state='play'},'pmc')}
+  a=>{if(a==='pback'){pauseMenu();return}if(a==='spin'){spinReturn='pause';spinMenu();return}if(a==='sup'){collectSup('pause');return}closeModal();if(a==='resume')state='play'},'pmc')}
 function pauseMenu(){
  if(END.on){const best=endDisplayBest();
   modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
@@ -2444,7 +2447,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 
 function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`}
 function spinNextText(){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return 'Next spin at midnight, in '+fmtLeft(mid-now)}
-let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),su=spinUsed(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
+let rwBack='',spinReturn='rewards';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),su=spinUsed(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  const routeSub=(save.max||1)<41?'Opens at Level 41':rs.chip+' \u00b7 '+rs.count+(rs.claim?' \u00b7 reward ready':'');
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F381}</span>Rewards</h2></div><p class="pmsub">Free stuff, every day \u00b7 \u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmstack">
  <div class="pmcard${sr?' ring':''}"><span class="pmic coin" aria-hidden="true">\u{1FA99}</span><span class="pmgrow"><span class="pmt">15 free coins</span><span class="pmd nowrap">${sr?'Ready now \u00b7 6h':'Again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</span></span></div>
@@ -2452,10 +2455,10 @@ let rwBack='';function rewardsMenu(back){if(back!==undefined)rwBack=back;const s
  <div class="pmcard flat"><div style="display:flex;align-items:center;gap:12px"><span class="pmic mom" aria-hidden="true">\u{1F68C}</span><span class="pmgrow"><span class="pmt">Momentum ${M.count}${M.paused?' \u00b7 Paused':''}</span><span class="pmd">${M.paused?'Win a new level to resume. It never resets.':'Win to climb \u00b7 next '+next.label} \u00b7 Failing pauses it, never resets.</span></span></div>${momLadderHtml()}</div>
  <button class="pmcard" data-a="route"><span class="pmic route" aria-hidden="true">\u{1F5FA}\uFE0F</span><span class="pmgrow"><span class="pmt">District Route</span><span class="pmd nowrap">${routeSub}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>
  </div></div>${bbFoot('close','\u2039 Back','sup','Collect 15 \u2605','gold',!sr)}`,
- a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state},'pmc')}
+ a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinReturn='rewards';spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state},'pmc')}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
-function collectSup(){if(!supReady())return;
- save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);anaEco(0,'coin_earn','supply',15);rewardsMenu()}
+function collectSup(backTo){if(!supReady())return;
+ save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);anaEco(0,'coin_earn','supply',15);if(backTo==='pause')pauseRewardsMenu();else rewardsMenu()}
 const PRIZES=[{t:'100',c:100},{t:'2',c:2},{t:'10',c:10},{t:'4',c:4},{t:'10',c:10},{t:'2',c:2},{t:'20',c:20},{t:'4',c:4},{t:'10',c:10},{t:'2',c:2},{t:'10',c:10},{t:'2',c:2}];
 const PCOL=['#ff3b4f','#2aa6ff','#ffb321','#3fd94b','#9d52ff','#16bfae','#ff8a3d','#ff47b6','#ff6f4f','#00b8d9','#a06bff','#8bd450'];
 const SPIN_TUNE={
@@ -2472,7 +2475,7 @@ function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
  const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
  const bulbs=PRIZES.map((_,i)=>`<span class="bulb" style="--a:${i*seg+seg/2}deg;--i:${i}"></span>`).join('');
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">${spinUsed()?'Spin 2 of 2':'Spin 1 of 2'}</p><div class="pmbody"><div class="wheel${n>8?' dense':''}" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
- (a,btn)=>{if(a==='back'){cancelAnimationFrame(raf);rewardsMenu();return}
+ (a,btn)=>{if(a==='back'){cancelAnimationFrame(raf);if(spinReturn==='pause')pauseRewardsMenu();else rewardsMenu();return}
   if(a!=='go')return;
   if(phase!=='idle'||performance.now()-threwAt<700)return; 
   startHold();releaseHold(0.55)},'pmc'); 
