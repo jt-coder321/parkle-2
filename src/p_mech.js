@@ -595,7 +595,7 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
      const me=document.querySelector('.ldme');if(me)me.textContent=mode==='week'?weekLabel():'You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
      const sb=$('ldSortBar');if(sb)sb.hidden=mode!=='levels';
      const gd=$('ldGuide');if(gd)gd.hidden=mode!=='levels';
-     const list=$('ldList');if(list)list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders()};
+     const list=$('ldList');if(list){ldCacheLoad();if(ldRaw)renderLeaders(ldRaw,ldMeFor());else{list.innerHTML='<div class="pmrow muted">Loading players\u2026</div>';loadLeaders()}}};
    if(a==='ldweek'){if(ldMode!=='week')setMode('week');return}
    if(a==='ldlevels'){if(ldMode!=='levels'||ldSort!=='level')setMode('levels','level');return}
    if(a==='ldsortlv'||a==='ldsortst'){const s=a==='ldsortst'?'streak':'level';if(ldMode==='levels'&&ldSort!==s)setMode('levels',s);return}
@@ -605,14 +605,20 @@ function leaderMenu(back){ldMode='levels';ldSort='level';clearInterval(ldRefresh
    if(back==='settings')settingsMenu();else if(back==='pause')pauseMenu();else if(back==='title'){$('title').hidden=false}else if(wasPlay)state='play'},'pmc ranks');
  const nm=$('ldName');if(nm)nm.value=save.lbName||'';
  $('mcard').querySelector('.ldme').textContent='You have beaten '+myLevel()+' level'+(myLevel()===1?'':'s')+'.'+(save.lbName?'':' Pick a name to join the board.');
- loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},15000)}
-async function loadLeaders(){const list=$('ldList');if(!list)return;
+ loadLeaders();ldRefresh=setInterval(()=>{if(!$('ldList')){clearInterval(ldRefresh);ldRefresh=0;return}if(!document.hidden)loadLeaders()},30000)}
+// ===== Ranks speed: board cache + read-only display path =====
+// The last fetched board is kept in memory and in a dedicated localStorage
+// slot (parkle2.lbCache, never the save) so the panel paints instantly and
+// refreshes behind itself. The display path never submits: score submits
+// keep their existing triggers (progress debounce, 60s heal, name save).
+let ldRaw=null,ldMe=null,ldFetching=false;
+function ldMeFor(){return (DB&&USR)?ldMe:save.pid}
+function ldCacheLoad(){if(ldRaw)return;try{const c=JSON.parse(localStorage.getItem('parkle2.lbCache')||'null');if(c&&Array.isArray(c.raw)){ldRaw=c.raw;ldMe=c.me||null}}catch(e){}}
+function ldCacheSave(){try{localStorage.setItem('parkle2.lbCache',JSON.stringify({at:Date.now(),me:ldMe,raw:ldRaw}))}catch(e){}}
+function renderLeaders(raw,me){const L0=$('ldList');if(!L0||!raw)return;
  const wk=wkNow();
  const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+borderArt(borderKey())+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
- if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';bannerPlates(list);return}
- const timer=setTimeout(()=>{const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>';bannerPlates(el)}},10000);
- try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{await submitLeader(true);raw=(await sbList()).map(x=>({id:x.pid||x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,border:x.name_border,at:Date.parse(x.updated_at)||0}}));me=save.pid}clearTimeout(timer);
-  const rows=raw.map(({id,v})=>{return{id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,border:borderOf(v.border)?v.border:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0}})
+  const rows=raw.map(({id,v})=>{const r={id,name:cleanName(v.name)||'Player',level:Math.max(0,Math.floor(+v.level||0)),streak:Math.max(0,Math.floor(+v.streak||0)),week:(typeof v.week_key==='string'&&v.week_key===wk.key)?Math.max(0,Math.floor(+v.week_levels||0)):0,badge:badgeOk(v.badge)?v.badge:null,color:colorOk(v.color)?v.color:null,border:borderOf(v.border)?v.border:null,banner:bannerOk(v.banner)?v.banner:null,at:+v.at||0};if(id===me){r.level=Math.max(r.level,myLevel());r.streak=Math.max(r.streak,Math.max(0,Math.floor(+save.stkBest||0)));if(wk.n)r.week=Math.max(r.week,wk.n)}return r})
    .sort((a,b)=>ldMode==='week'?(b.week-a.week||b.level-a.level||a.at-b.at):ldSort==='streak'?(b.streak-a.streak||b.level-a.level||a.at-b.at):(b.level-a.level||a.at-b.at)).slice(0,50);
   const mine=rows.find(r=>r.id===me);
   if(mine){
@@ -632,7 +638,20 @@ async function loadLeaders(){const list=$('ldList');if(!list)return;
    if(ldMode==='week'){l.textContent=r.week?String(r.week):'\u2014';if(bg)row.append(a,n,bg,l);else row.append(a,n,l)}
    else{l.textContent=String(r.level);const st=document.createElement('span');st.className='pmstreak';st.innerHTML=streakChipHtml(r.streak);if(bg)row.append(a,n,bg,l,st);else row.append(a,n,l,st)}
    L_.appendChild(row)});bannerPlates(L_)}
- catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>';bannerPlates(el)}}}
+async function loadLeaders(){const list=$('ldList');if(!list)return;
+ const wk=wkNow();
+ const ownRow=save.lbName?'<div class="pmrow you"><span class="pmrank r3">\u2605</span><span class="pmname"'+(flairBannerEqKey()?' data-banner="'+flairBannerEqKey()+'"':'')+(flairColorEqKey()?' style="'+colorNameStyle(flairColorEqKey(),false)+'"':'')+'>'+save.lbName.replace(/</g,'&lt;')+borderArt(borderKey())+'</span>'+(flairEqKey()?badgeImg(flairEqKey(),'ldbdg'):'')+(ldMode==='week'?'<span class="pmlv">'+(wk.n?String(wk.n):'\u2014')+'</span>':'<span class="pmlv">'+myLevel()+'</span><span class="pmstreak">'+streakChipHtml(save.stkBest)+'</span>')+'</div>':'';
+ if(!boardOn()){list.innerHTML=ownRow+'<div class="pmrow muted">The shared board works when you open Parkle 2 from its claude.ai link while signed in. Your progress still saves on this phone.</div>';bannerPlates(list);return}
+ ldCacheLoad();
+ let painted=false;
+ if(ldRaw&&list.querySelector('.muted')){renderLeaders(ldRaw,ldMeFor());painted=true}
+ const timer=setTimeout(()=>{if(painted)return;const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">The board is taking too long to load. Try again in a moment.</div>';bannerPlates(el)}},10000);
+ if(ldFetching)return;
+ ldFetching=true;
+ try{let raw,me=null;if(DB&&USR){const snap=await DB.collection('leaders').orderBy('level','desc').limit(200).get();me=await USR.id();raw=snap.docs.map(d=>({id:d.id,v:d.data()||{}}))}else{raw=(await sbList()).map(x=>({id:x.pid||x.id,v:{name:x.name,level:x.level,streak:x.streak,week_levels:x.week_levels,week_key:x.week_key,badge:x.badge,color:x.color,banner:x.banner,border:x.name_border,at:Date.parse(x.updated_at)||0}}));me=save.pid}clearTimeout(timer);
+  ldRaw=raw;ldMe=me;ldCacheSave();renderLeaders(raw,me)}
+ catch(e){clearTimeout(timer);const el=$('ldList');if(el&&el.querySelector('.muted')){el.innerHTML=ownRow+'<div class="pmrow muted">Couldn\u2019t load the board right now.</div>';bannerPlates(el)}}
+ finally{ldFetching=false}}
 // Banner plates: an absolutely-positioned art layer behind each board
 // name cell (cell width + 10px, 34px tall in the 44px row), exactly as
 // the approved banner previews rendered it. The name text, badge,
