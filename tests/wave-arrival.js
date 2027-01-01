@@ -15,7 +15,8 @@ ok(/dropQueue\(b,rid,false\)/.test(g2),'campaign wave arrival queues a drop-off 
 ok(g2.includes('slice(0,b.cap)'),'riders out of a wave car are hard-capped at its capacity');
 ok(end.includes('F.q.push(q)'),'drop riders join the very back of the line');
 ok(!g2.includes('F.q.splice(i,0,q)'),'wave riders are no longer inserted mid-line by old seq');
-ok(g2.includes('if(q.wk!==undefined)continue; // a wave rider still walking'),'walking wave riders cannot step straight onto the loop');
+const frontPickBody=g2.slice(g2.indexOf('function frontPick0b('),g2.indexOf('function release('));
+ok(/if\(q\.wk!==undefined\)continue;/.test(frontPickBody)&&frontPickBody.indexOf('if(q.wk!==undefined)continue;')<frontPickBody.indexOf('best=q'), 'front picker excludes walking wave riders before selecting a rider; comment text is not the contract');
 ok(/phase===-1/.test(end)&&/dropLaneClear/.test(end),'bus waits for a clear south lane (no head-on with departures)');
 ok(/const LANE_X=175\.5/.test(end)&&end.includes('stopX:END.on?DROP_X:LANE_X'),'campaign BUS LANE anchor x175.5: dropQueue stopX is END.on?DROP_X:LANE_X');
 ok(/const DROP_X=343/.test(end)&&end.includes('busLanePaint(DROP_X,L.laneY+5,76,24,bright)'),'endless pad stays at DROP_X=343: busLanePaint(DROP_X,L.laneY+5,76,24,bright)');

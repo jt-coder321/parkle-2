@@ -20,8 +20,11 @@
   inspected; this validates parity with the existing app, not a new redesign.
 - Nine unrelated failing quick suites reproduce on the exact base client:
   bonus-minigame, daily-spin, vehicle-capacity, menu-redundancy, car-lights,
-  endless, endless-escalation, home-redesign, polished-menus. Other broader
-  quick checks also need investigation (arrows timeout, wave-arrival). Do not
+  endless, endless-escalation, home-redesign, polished-menus. Wave-arrival also failed on the base solely because an assertion depended on
+  a removed source comment; its corrected test checks the actual guard, all
+  census and drop-off behaviors passed. The arrows suite still times out;
+  earlier sampled high-level checks reproduced arrow/path mismatches on the
+  base and candidate (not a complete 1,000-level certification). Do not
   remove safety assertions or force a game behavior change to make CI green.
 - Android isolated debug upgrade CI builds baseline and candidate APKs with a
   test-only application ID suffix, debug signing and INTERNET permission removed.
