@@ -74,7 +74,7 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ba=endBestClean(ea.best),bb=endBestClean(eb.best);
   const pick=bb.score>ba.score||(bb.score===ba.score&&(bb.cars>ba.cars||(bb.cars===ba.cars&&bb.lv>ba.lv)))?bb:ba;
   r.endless={best:pick,runs:Math.max(endInt(ea.runs),endInt(eb.runs)),lastAt:Math.max(endInt(ea.lastAt),endInt(eb.lastAt))}}
- if((+a.stkAt||0)!==(+b.stkAt||0)){const newerS=(+b.stkAt||0)>(+a.stkAt||0)?b:a;r.stkCur=Math.max(0,+newerS.stkCur||0)}
+ if((+a.stkAt||0)!==(+b.stkAt||0)){const newerS=(+b.stkAt||0)>(+a.stkAt||0)?b:a;r.stkCur=Math.max(0,+newerS.stkCur||0);r.stkRisk=Math.max(0,Math.floor(+newerS.stkRisk||0))}
  if(typeof a.wkKey==='string'&&typeof b.wkKey==='string'&&a.wkKey&&b.wkKey&&a.wkKey!==b.wkKey){
   const newerW=b.wkKey>a.wkKey?b:a;r.wkKey=newerW.wkKey;r.wkN=Math.max(0,+newerW.wkN||0)}
  if(r.flair&&typeof r.flair==='object'){
@@ -126,12 +126,17 @@ function weekKey(d){d=d||new Date();const x=new Date(d.getFullYear(),d.getMonth(
 function stkInit(){
  const cap=v=>Math.max(0,Math.min(100000,Math.floor(+v||0)));
  save.stkCur=cap(save.stkCur);save.stkBest=Math.max(cap(save.stkBest),save.stkCur);
+ save.stkRisk=cap(save.stkRisk);
+ save.stkRuleSeen=save.stkRuleSeen?1:0;
  save.stkAt=Math.max(0,Math.floor(+save.stkAt||0));if(save.stkAt>Date.now()+60000)save.stkAt=Date.now();
  save.wkN=cap(save.wkN);
  if(typeof save.wkKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(save.wkKey))save.wkKey='';
- if(save.stkAt&&Date.now()-save.stkAt>600000)save.stkCur=0;
  return save}
 stkInit();
+// A frontier level left on the line (stkRisk) when the game was closed was
+// given up: resolve the streak to 0 during load. No toast; the flame HUD
+// simply shows 0.
+if(+save.stkRisk||0){save.stkRisk=0;save.stkCur=0;try{persistLocal()}catch(e){}}
 function flairInit(){
  const f=save.flair&&typeof save.flair==='object'&&!Array.isArray(save.flair)?save.flair:{};
  const cleanList=v=>{const seen=new Set(),out=[];

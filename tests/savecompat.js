@@ -60,12 +60,14 @@ ok(s.endless.best.score===0&&s.endless.best.cars===0&&s.endless.runs===0&&s.coin
 s=boot({parkle2:JSON.stringify({level:131,max:131,coins:4321,lbName:'Glolunasky',spin:'2026-12-28',spinN:1,spinAt:1767000000000,own:{hat:['none','cap']},ch:{lift:3}})});
 ok(s.max===131&&s.coins===4321&&s.lbName==='Glolunasky'&&s.ch.lift===3&&s.own.hat.includes('cap')&&s.stkCur===0&&s.stkBest===0&&s.wkKey===''&&s.wkN===0,'pre-boards save: progress/name kept, streak+weekly default');
 // 18. a streak still warm (last active 5 min ago) survives a reload; one
-// left for 11+ minutes is over, but the best is never lost
+// left for 11+ minutes used to end on load under the old 10-minute rule.
+// Since the Jan 1, 2027 rule change (fail and reset, rescue saves it) a
+// streak is never lost to time away, so the older one survives too.
 const now18=Date.now();
 s=boot({parkle2:JSON.stringify({level:50,max:50,coins:10,stkCur:7,stkBest:9,stkAt:now18-5*60000,wkKey:'2026-12-28',wkN:4})});
 ok(s.stkCur===7&&s.stkBest===9&&s.wkN===4,'warm streak survives reload');
 s=boot({parkle2:JSON.stringify({level:50,max:50,coins:10,stkCur:7,stkBest:9,stkAt:now18-11*60000})});
-ok(s.stkCur===0&&s.stkBest===9,'stale streak ends on load, best kept');
+ok(s.stkCur===7&&s.stkBest===9,'streak survives an 11-minute absence at load, best kept');
 // 19. merges: the weekly pair travels with the later week (never a max
 // across weeks), and the current streak comes from the most recently
 // active copy while the best streak maxes
