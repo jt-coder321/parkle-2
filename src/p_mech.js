@@ -140,8 +140,10 @@ function sessStartNew(now){save.sess={sec:0,starts:0,wins:0,day:sessDay(now)};se
 function sessEmit(){const s=sessInit();if(!s)return;
  if(s.sec>=20||s.starts>0)anaQueue(s.wins,'session',s.day||sessDay(Date.now()),s.starts,Math.round(s.sec),{amt:Math.max(0,Math.floor(+save.coins||0)),id:1});
  try{crashClear()}catch(e){}} // the sitting this marker covered is now closed
-function sessClose(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{sessEmit();save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
-function sessBoot(){try{const crashed=typeof crashWasOpen==='function'&&crashWasOpen();if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}if(crashed)anaError('crash:reload')}catch(e){}}
+function sessClose(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{sessEmit();try{crashClear()}catch(e){}save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
+// A fatal error already reports itself (crash:frame/startup, see p_game1.js) once the restarted game is healthy,
+// so an on-screen marker left by that same fault is not reported a second time.
+function sessBoot(){try{const prev=typeof crashRead==='function'?crashRead():null;if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}let v=typeof crashVerdict==='function'?crashVerdict(prev):null;try{if(v&&typeof window!=='undefined'&&window.__p2fatalPending&&window.__p2fatalPending())v=null}catch(e){}if(v)anaError(v,prev.lv)}catch(e){}}
 function sessCount(k){try{const s=sessInit();if(!s)return;if(k==='start')s.starts++;else if(k==='win')s.wins++}catch(e){}}
 function sessTick(){try{const now=Date.now();if(!sessInit()){sessStartNew(now);return}
  const hid=typeof document!=='undefined'&&document.hidden;
@@ -808,6 +810,7 @@ function hardRestart(reason,target){
  const g=restartGuard(),now=Date.now();
  const n=g&&now-g.at<10*60*1000?(g.n||0)+1:1;
  setRestartGuard({build:target||BUILD,at:now,n});
+ try{crashPlanned()}catch(e){}
  recBump(reason==='stale'?'staleReloads':'recoveries');
  const go=()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{
    if(location.protocol==='https:')location.replace(location.pathname+'?v='+(target||BUILD)+'-'+now);
@@ -842,6 +845,7 @@ function forceUpdate(latest,blocked){
  updForcedFor=latest;
  try{sessionStorage.setItem('parkle2.updTry',JSON.stringify({build:latest,at:now,n:(g?g.n||0:0)+1}))}catch(e){}
  try{persist()}catch(e){} // progress/rewards saved before any restart
+ try{crashPlanned()}catch(e){}
  const go=()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{
    if(location.protocol==='file:')location.replace(P2_HOME+'?v='+latest+'-'+now);
    else location.replace(location.pathname+'?v='+latest+'-'+now);
@@ -860,7 +864,7 @@ function checkUpdate(reason){
   if((typeof window!=='undefined'&&window.__p2fatalStop)||!j||!j.build)return;
   if(location.protocol==='file:'){if(!updateSafePoint())return;
    try{const g=+sessionStorage.getItem('parkle2.fileEscape')||0;if(Date.now()-g<10*60*1000)return;sessionStorage.setItem('parkle2.fileEscape',String(Date.now()))}catch(e){}
-   try{persist()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
+   try{persist()}catch(e){}try{crashPlanned()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
   const d=staleDecision(BUILD,j.build,restartGuard(),Date.now(),true);
   if(d==='none'){if(j.build===BUILD)newBuild=null;return}
   newBuild=j.build; // queued if mid-level; forced below only at safe points

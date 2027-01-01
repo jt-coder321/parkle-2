@@ -417,20 +417,44 @@ ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed a
   const store3 = {};
   const ctx3 = {console, localStorage: {getItem: k => store3[k] ?? null, setItem: (k, v) => { store3[k] = String(v); }, removeItem: k => { delete store3[k]; }}, window: {}, navigator: {}, setTimeout, fetch: null};
   vm.createContext(ctx3);
-  vm.runInContext(sound.slice(a, b) + ';this.save=save;this.anaQueue=anaQueue;', ctx3);
-  vm.runInContext(mech.slice(mech.indexOf('// ===== sessions'), mech.indexOf('// sessBoot() is called')) + ';this.sessBoot=sessBoot;this.sessClose=sessClose;', ctx3);
+  vm.runInContext(sound.slice(a, b) + ';this.save=save;this.anaQueue=anaQueue;this.crashTouch=crashTouch;this.crashPlanned=crashPlanned;this.crashRead=crashRead;this.anaStart=anaStart;this.__errReset=()=>{errSeen={}};', ctx3);
+  vm.runInContext(mech.slice(mech.indexOf('// ===== sessions'), mech.indexOf('// ===== in-game streak flame')) + ';this.sessBoot=sessBoot;this.sessClose=sessClose;', ctx3);
   ctx3.persistLocal = () => {};
   ctx3.save.sess = null;
   const err3 = () => ctx3.save.anaQ.filter(x => x.event === 'error');
+  const mk = () => { try { return JSON.parse(store3['parkle2.open']); } catch (e) { return null; } };
   ctx3.sessBoot();
-  ok(store3['parkle2.open'] === '1' && err3().length === 0, 'crash marker: first boot sets the marker, no crash event');
-  ctx3.sessBoot(); // the previous sitting never closed (kill/crash)
-  ok(err3().length === 1 && err3()[0].booster === 'crash:reload' && !('pname' in err3()[0]), 'crash marker: a boot over an open marker queues exactly one crash:reload');
-  ok(store3['parkle2.open'] === '1', 'crash marker: the new sitting is marked open');
+  ok(mk() && mk().st === 'fg' && err3().length === 0, 'crash marker: first boot marks the sitting open on screen, no crash event');
+  ctx3.sessBoot(); // the previous sitting ended while on screen (real crash or kill)
+  ok(err3().length === 1 && err3()[0].booster === 'crash:onscreen' && !('pname' in err3()[0]), 'crash marker: a boot over an on-screen marker queues exactly one crash:onscreen');
+  ok(mk() && mk().st === 'fg', 'crash marker: the new sitting is marked open');
   ctx3.sessClose();
   ok(store3['parkle2.open'] === undefined, 'crash marker: a clean session close clears it');
   ctx3.sessBoot();
   ok(err3().length === 1, 'crash marker: after a clean close the next boot queues no crash event');
+  // backgrounded, then swiped away or closed by Android (no pagehide): a normal close
+  ctx3.document = {hidden: true}; ctx3.crashTouch();
+  ok(mk() && mk().st === 'bg', 'crash marker: going to the background marks the sitting bg');
+  ctx3.document = {hidden: false};
+  const errBefore = err3().length;
+  ctx3.__errReset(); ctx3.sessBoot();
+  ok(err3().length === errBefore, 'crash marker: a close from the background is not reported as a crash');
+  // old-build marker '1' (unknown state) is not reported
+  store3['parkle2.open'] = '1'; ctx3.__errReset(); ctx3.sessBoot();
+  ok(err3().length === errBefore, 'crash marker: an old-build marker is not reported as a crash');
+  // a reload the game asked for is not a crash
+  ctx3.crashPlanned(); ctx3.__errReset(); ctx3.sessBoot();
+  ok(err3().length === errBefore, 'crash marker: a planned reload is not reported as a crash');
+  // a crash mid-level keeps the level it happened on
+  ctx3.anaStart(57); ctx3.__errReset(); ctx3.sessBoot();
+  const last = err3()[err3().length - 1];
+  ok(err3().length === errBefore + 1 && last.booster === 'crash:onscreen' && last.level === 57, 'crash marker: an on-screen crash mid-level is reported with its level');
+  ok(!ctx3.crashRead() || ctx3.crashRead().st !== 'old', 'crash marker: the new marker is readable');
+  // a fatal error that reports itself after the guarded restart is not counted twice
+  const errBefore2 = err3().length;
+  ctx3.window.__p2fatalPending = () => true; ctx3.__errReset(); ctx3.sessBoot();
+  ok(err3().length === errBefore2, 'crash marker: a guarded fatal restart is not double-counted as crash:onscreen');
+  delete ctx3.window.__p2fatalPending;
   ok(!('open' in ctx3.save), 'crash marker: the marker never enters the save object');
   // touch + read doors, lifted with the playerKey..anaBusy range
   vm.runInContext(mech.slice(mech.indexOf('function playerKey'), mech.indexOf('let anaBusy')) + ';this.playerTouch=playerTouch;this.anaPlayerRead=anaPlayerRead;this.ownerKey=ownerKey;', ctx3);
