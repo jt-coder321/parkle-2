@@ -68,6 +68,7 @@ const titleEl = () => document.getElementById('title');
 // Real first paint: title visible, modal hidden (p_head.html).
 titleEl().hidden = false; modalEl().hidden = true;
 S.bakPrompt = 1;              // backup prompt already handled; keeps the boot chain quiet
+S.stkRuleSeen = 1;            // streak-rule splash already seen; same reason
 S.lbName = 'Tin';             // named player; keeps the name prompt quiet
 S.max = 238; S.level = 238; S.stkBest = 12; S.stkAt = Date.now();
 

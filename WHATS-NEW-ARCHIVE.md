@@ -1,5 +1,9 @@
 # Parkle 2 — What's New archive
 
+## v5.52 — Dec 22 — Faster level endings
+- Win and no-moves screens now arrive right away, no waiting for the last car to drive off
+- A stuck board is called sooner instead of sitting there
+
 ## v5.51 — Dec 22 — Polished menus
 - Every menu now has Back bottom-left and the main button bottom-right, always in the same spot for one thumb
 - Rewards, Ranks, Levels, District Route, How to Play and Pause share one clean sheet design
