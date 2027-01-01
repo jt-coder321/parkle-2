@@ -581,8 +581,10 @@ function anaSaved(w){return !!(w&&(w.main||w.native))}
 // Cut the next batch: remove exactly the events it covers from the queue,
 // remember their ids and store the batch, in one local write that must
 // succeed before anything is sent. Returns the batch, or null.
-function anaCut(){try{writeSave()}catch(e){} // take in other copies' queue and sent ids first
- const q=Array.isArray(save.anaQ)?save.anaQ:[];if(!q.length)return null;
+function anaCut(){try{writeSave()}catch(e){} // take in other copies' queue, sent ids and pending batch first
+ const other=anaPending();if(other)return other; // another tab's unsent batch arrived: send that one, never overwrite it
+ const legacyDone=+save.anaLegacy>0;
+ const q=(Array.isArray(save.anaQ)?save.anaQ:[]).filter(e=>!(legacyDone&&e&&typeof e==='object'&&typeof e.u!=='string'));if(!q.length){if(save.anaQ&&save.anaQ.length){save.anaQ=[];try{writeSave()}catch(e){}}return null}
  const sent=anaSentSet(),all=anaGroups(q,sent),gs=[];let evs=0;
  for(const g of all){if(gs.length>=ANA_MAX_ROWS||evs+g.row.count>ANA_MAX_EVENTS)break;gs.push(g);evs+=g.row.count}
  const used=new Set();for(const g of gs)for(const i of g.idx)used.add(i);

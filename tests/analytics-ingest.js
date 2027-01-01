@@ -215,5 +215,18 @@ const ev = (i, o = {}) => Object.assign({level: 1 + (i % 7), event: ['start', 'w
   // 25. new events carry an id
   { const sound = fs.readFileSync('src/p_sound.js', 'utf8'); ok(sound.includes('u:anaEid()'), '25 queued events carry a random id'); }
 
+  // 26. another tab's unsent batch pulled in at cut time is sent, never overwritten
+  { const S = server(); const store = {}; live(store); const c = client(S, {store});
+    const otherB = JSON.stringify({id: '99999999-9999-4999-8999-999999999999', at: 1, rows: [{level: 5, event: 'start', moves: 0, sec: 0, count: 1}]});
+    c.save.anaQ = [ev(1, {u: 'm1'})];
+    c.writeSave = () => { if (!c.save.anaB) c.save.anaB = otherB; c.persistLocal(); return {main: true, native: null}; };
+    c.__reset(); await c.anaFlush();
+    ok(S.bodies[0].p_batch === '99999999-9999-4999-8999-999999999999' && c.save.anaQ.length === 1, '26 the other tab\'s pending batch goes first; own events wait'); }
+  // 27. once old events have ids, an id-less copy arriving from an old tab is dropped
+  { const S = server(); const store = {}; live(store); const c = client(S, {store});
+    c.save.anaLegacy = 1; c.save.anaQ = [{level: 4, event: 'start', version: '5.56'}, ev(2, {u: 'k1'})];
+    c.__reset(); await c.anaFlush();
+    ok(S.rows.length === 1 && S.rows[0].level === 3 && c.save.anaQ.length === 0, '27 id-less copies after the id pass are dropped, not resent'); }
+
   console.log(fail ? fail + ' failed' : 'analytics-ingest all passed'); process.exitCode = fail ? 1 : 0;
 })();

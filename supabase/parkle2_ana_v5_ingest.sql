@@ -183,6 +183,9 @@ begin
   exception when lock_not_available then
     return jsonb_build_object('ok', false, 'code', 'rate', 'retry_after', 5);
   end;
+  if rt.uid is null then -- pruned by another call in between: ask for a retry, never skip the limits
+    return jsonb_build_object('ok', false, 'code', 'rate', 'retry_after', 5);
+  end if;
   if rt.m_start <= t - interval '1 minute' then rt.m_start := t; rt.m_req := 0; end if;
   if rt.w_start <= t - interval '10 minutes' then rt.w_start := t; rt.w_req := 0; rt.w_rows := 0; end if;
   if rt.h_start <= t - interval '1 hour' then rt.h_start := t; rt.h_rows := 0; rt.h_events := 0; end if;
@@ -290,18 +293,15 @@ begin
     update public.parkle2_ana_rate set w_rows = rt.w_rows + used, h_rows = rt.h_rows + used, h_events = rt.h_events + events,
       d_rows = rt.d_rows + used where uid = me;
     res := jsonb_build_object('ok', true, 'accepted', used, 'dropped', nrej);
+  exception when others then
+    -- anything unexpected: nothing from this block is kept, the request stays counted
+    k_rate := 1; k_acc := 0; k_rows := 0;
+    res := jsonb_build_object('ok', false, 'code', 'rate', 'retry_after', 600);
   end;
 
   if k_rate + k_inv > 0 or (k_acc = 1 and nrej > 0) then
     update public.parkle2_ana_rate set rejected = rejected + 1 where uid = me;
   end if;
-  -- monitoring counters last, so the shared daily row is held only briefly
-  insert into public.parkle2_ana_daily as d(day, requests, accepted_rows, dropped_rows, duplicates, rate_limited, invalid, unbound_pid)
-    values (today, 1, k_rows, case when k_acc = 1 then nrej else 0 end, k_dup, k_rate, k_inv, case when k_acc = 1 then nunb else 0 end)
-    on conflict (day) do update set requests = d.requests + 1, accepted_rows = d.accepted_rows + excluded.accepted_rows,
-      dropped_rows = d.dropped_rows + excluded.dropped_rows, duplicates = d.duplicates + excluded.duplicates,
-      rate_limited = d.rate_limited + excluded.rate_limited, invalid = d.invalid + excluded.invalid,
-      unbound_pid = d.unbound_pid + excluded.unbound_pid;
   -- bounded metadata: this caller's old markers, plus a few abandoned ones project-wide
   if k_acc = 1 then
     delete from public.parkle2_ana_batches where uid = me and created_at < t - interval '30 days';
@@ -310,6 +310,13 @@ begin
     delete from public.parkle2_ana_rate where ctid = any(array(
       select ctid from public.parkle2_ana_rate where last_at < t - interval '2 days' and uid <> me limit 100));
   end if;
+  -- monitoring counters last, so the shared daily row is held only briefly
+  insert into public.parkle2_ana_daily as d(day, requests, accepted_rows, dropped_rows, duplicates, rate_limited, invalid, unbound_pid)
+    values (today, 1, k_rows, case when k_acc = 1 then nrej else 0 end, k_dup, k_rate, k_inv, case when k_acc = 1 then nunb else 0 end)
+    on conflict (day) do update set requests = d.requests + 1, accepted_rows = d.accepted_rows + excluded.accepted_rows,
+      dropped_rows = d.dropped_rows + excluded.dropped_rows, duplicates = d.duplicates + excluded.duplicates,
+      rate_limited = d.rate_limited + excluded.rate_limited, invalid = d.invalid + excluded.invalid,
+      unbound_pid = d.unbound_pid + excluded.unbound_pid;
   return res;
 end $$;
 revoke all on function public.parkle2_ana_ingest(text, jsonb) from public, anon;

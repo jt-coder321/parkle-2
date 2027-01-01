@@ -113,6 +113,11 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const okBEq=v=>typeof v==='string'&&(ownedB.has(v)||v==='halo');
   const altBEq=altF&&typeof altF==='object'?altF.borderEq:null;
   r.flair.borderEq=okBEq(r.flair.borderEq)?r.flair.borderEq:okBEq(altBEq)?altBEq:null}
+ // Analytics queue: the array union above cannot see that two copies of an
+ // event are the same, so keep one per id and the newest 500, as anaQueue does.
+ // Without this, two tabs writing in turn grew the queue without bound.
+ if(Array.isArray(r.anaQ)){const seen=new Set(),q=[];for(const e of r.anaQ){if(e&&typeof e==='object'&&typeof e.u==='string'){if(seen.has(e.u))continue;seen.add(e.u)}q.push(e)}r.anaQ=q.slice(-500)}
+ if(Array.isArray(r.anaSent))r.anaSent=r.anaSent.filter(x=>typeof x==='string').slice(-2000);
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
@@ -255,6 +260,12 @@ try{window.addEventListener('storage',e=>{
 
 // ===== analytics queue (Dec 29, 2026: economy + identity build) =====
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
+// Events queued by builds before Jan 1, 2027 have no id. Give each one an id
+// made from its place and content, so every tab or app copy that loads the same
+// save names it the same way, and mark the save (anaLegacy) so an id-less
+// event that arrives later from an old copy is dropped at upload, not resent.
+function anaLegacyId(e,i){let h=5381;const t=JSON.stringify(e);for(let j=0;j<t.length;j++)h=((h*33)^t.charCodeAt(j))>>>0;return 'L'+i+'-'+h.toString(16)}
+try{if(!(+save.anaLegacy>0)){save.anaQ=save.anaQ.map((e,i)=>e&&typeof e==='object'&&typeof e.u!=='string'?Object.assign({},e,{u:anaLegacyId(e,i)}):e);save.anaLegacy=1}}catch(e){}
 // Each queued event carries a random id (u) so copies merged back from another tab, the app copy or a backup are recognized and sent once.
 function anaEid(){let h='';try{const b=new Uint8Array(8);crypto.getRandomValues(b);for(const x of b)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<16;i++)h+=Math.floor(Math.random()*16).toString(16)}return h}
 function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0),u:anaEid()};
@@ -6066,7 +6077,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 9f7ccc</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 367f90</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7069,8 +7080,10 @@ function anaSaved(w){return !!(w&&(w.main||w.native))}
 // Cut the next batch: remove exactly the events it covers from the queue,
 // remember their ids and store the batch, in one local write that must
 // succeed before anything is sent. Returns the batch, or null.
-function anaCut(){try{writeSave()}catch(e){} // take in other copies' queue and sent ids first
- const q=Array.isArray(save.anaQ)?save.anaQ:[];if(!q.length)return null;
+function anaCut(){try{writeSave()}catch(e){} // take in other copies' queue, sent ids and pending batch first
+ const other=anaPending();if(other)return other; // another tab's unsent batch arrived: send that one, never overwrite it
+ const legacyDone=+save.anaLegacy>0;
+ const q=(Array.isArray(save.anaQ)?save.anaQ:[]).filter(e=>!(legacyDone&&e&&typeof e==='object'&&typeof e.u!=='string'));if(!q.length){if(save.anaQ&&save.anaQ.length){save.anaQ=[];try{writeSave()}catch(e){}}return null}
  const sent=anaSentSet(),all=anaGroups(q,sent),gs=[];let evs=0;
  for(const g of all){if(gs.length>=ANA_MAX_ROWS||evs+g.row.count>ANA_MAX_EVENTS)break;gs.push(g);evs+=g.row.count}
  const used=new Set();for(const g of gs)for(const i of g.idx)used.add(i);
@@ -7269,7 +7282,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='9f7ccc';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='367f90';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7486,7 +7499,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 9f7ccc';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 367f90';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
