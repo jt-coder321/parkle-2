@@ -6060,7 +6060,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build ba3278</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 2b8d35</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -6118,7 +6118,7 @@ function backupMenu(back){modal(`<div class="pmhead"><h2>Back up progress</h2></
 function playerCodeMenu(back,onDone){const mine=pcState==='saved'&&v4Code(save.pcode)?fmtCode(save.pcode):'';
  
  if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(ok=>{if(ok&&save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
- modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Checking cloud backup. If verification is needed, use the button below.':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="19" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM-NPQR"></div><p class="ldme">If your old code no longer works, keep your local backup and request verified recovery.</p>${SB?.captchaRequired?'<button data-a="cloudverify">Verify cloud access</button>':''}<button data-a="claim">Verified recovery</button><button data-a="boundids">Find backups on this session</button><button data-a="newidentity">Keep local progress with a new cloud identity</button></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
+ modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Checking cloud backup. If verification is needed, use the button below.':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="19" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM-NPQR"></div><p class="ldme">If your old code no longer works, keep your local backup and request verified recovery.</p><div class="sgrp links" style="margin-top:10px">${SB?.captchaRequired?'<button data-a="cloudverify">✅ Verify cloud access</button>':''}<button data-a="claim">🔐 Verified recovery</button><button data-a="boundids">🔎 Find backups on this session</button><button data-a="newidentity">🆕 Keep local progress with a new cloud identity</button></div></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
   if(a==='cloudverify'){sbAuth(true).then(async()=>{if((save.max||1)>=2){if(await playerCloudPut())toast('Cloud backup saved');else toast('Cloud verification complete')}else toast('Cloud verification complete');if($('pcIn'))playerCodeMenu(back,onDone)}).catch(()=>toast('Cloud check unavailable'));return}
   if(a==='claim'){verifiedClaimMenu(back,onDone);return}
   if(a==='newidentity'){freshIdentityMenu(back,onDone);return}
@@ -6152,7 +6152,7 @@ function freshIdentityMenu(back,onDone){
 }
 function verifiedClaimMenu(back,onDone){
  const own=playerKey();
- modal(`<div class="pmhead"><h2>Verified recovery</h2></div><div class="pmbody"><p class="ldme">Keep your offline backup. Contact the game owner with your player ID and account ID for verification. Do not send a recovery token publicly. Pending claims retry automatically; keep the offline backup until verified.</p><label>Player ID</label><input id="claimPid" maxlength="32" value="${own}"><label>Account ID</label><input id="claimUid" readonly value="Connecting…"><label>Recovery token from owner</label><input id="claimToken" maxlength="15" autocomplete="off" autocapitalize="characters"></div>${bbFoot('back','‹ Back','redeem','Verify')}`,a=>{
+ modal(`<div class="pmhead"><h2>Verified recovery</h2></div><div class="pmbody"><p class="ldme">Keep your offline backup. Contact the game owner with your player ID and account ID for verification. Do not send a recovery token publicly. Pending claims retry automatically; keep the offline backup until verified.</p><p class="ldme"><b>Player ID</b></p><div class="ldform"><input id="claimPid" maxlength="32" value="${own}"></div><p class="ldme"><b>Account ID</b></p><div class="ldform"><input id="claimUid" readonly value="Connecting…"></div><p class="ldme"><b>Recovery code from the owner</b></p><div class="ldform"><input id="claimToken" maxlength="15" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM"></div></div>${bbFoot('back','‹ Back','redeem','Verify')}`,a=>{
   if(a==='back'){playerCodeMenu(back,onDone);return}
   if(a==='redeem'){const pid=$('claimPid').value.trim().toLowerCase(),token=$('claimToken').value;
    $('claimToken').value='';
@@ -6735,6 +6735,7 @@ let pcState='unknown',pcNotice='',pcNoticeAt=0;
 function backupStatus(state){
  pcState=state;
  if(state==='saved'){pcNotice='';return}
+ if(typeof window!=='undefined'&&window.__p2&&window.__p2.state==='play')return;
  const now=Date.now();if((state!==pcNotice||now-pcNoticeAt>300000)&&state!=='unknown'){
   pcNotice=state;pcNoticeAt=now;
   try{toast(sbCaptchaNeeded?'Verify cloud in Player code':state==='verification'?'Cloud backup paused. Local progress is unchanged. Open Player code to verify.':'Cloud backup unavailable. Local progress is unchanged.',3500)}catch(e){}
@@ -6808,6 +6809,7 @@ function playerCloudPut(){
  if(pcFlight)return pcFlight;
  pcFlight=playerCloudPutOnce().finally(()=>{pcFlight=null;pcBusy=false});return pcFlight;
 }
+let legacyAdoptTried=false;
 async function playerCloudPutOnce(){
  pcBusy=true;
  let pid=playerKey();
@@ -6828,6 +6830,10 @@ async function playerCloudPutOnce(){
   let code=await put();
   if(!v4Code(code)&&await resumeClaimHold(pid))code=await put();
   if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true)await resumeClaimHold(pid);code=await put();}
+  // Owner-approved auto-restore: the same signed-in account that wrote this player's rank before the update gets it back with no action.
+  if(!v4Code(code)&&!legacyAdoptTried&&pid===save.pid){legacyAdoptTried=true;try{if(await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid})===true)code=await put()}catch(e){}
+   // Owner-approved save match: only for pre-update saves with no other ownership record; the server compares to its frozen copy.
+   if(!v4Code(code))try{if(await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(save)})===true)code=await put()}catch(e){}}
   if(pid!==save.pid)return false;
   if(!v4Code(code)){backupStatus('verification');return false}
   const changed=save.pcode!==code;save.pcode=code;if(changed){save.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+1);persistLocal()}clearPendingClaim(pid);backupStatus('saved');
@@ -7097,7 +7103,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='ba3278';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='2b8d35';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7314,7 +7320,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · ba3278';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 2b8d35';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -17075,7 +17081,50 @@ function settleJit(b){if(b.tilt||b.belt||b.st!=='lot'||!lv||lv.n>500){b.jit=b.jx
 function settleAllJit(){if(!lv)return;_lotGeomKey='';const lot=buses.filter(b=>b.st==='lot'&&!b.tilt&&!b.belt);
  lot.sort((a,b)=>hashStr(lv.n+':ao:'+a.id)-hashStr(lv.n+':ao:'+b.id));
  for(const b of lot)if(b.jit===undefined)settleJit(b);
- for(const b of buses)if(b.jit===undefined){b.jit=b.jx=b.jy=0;b.jok=1}}
+ for(const b of buses)if(b.jit===undefined){b.jit=b.jx=b.jy=0;b.jok=1}
+ clearExitPaths(lot)}
+// Dec 31 (APK build check): each car's own settle checks its own drive out, but a car settled
+// later could tilt into a neighbour's drive out, so a car free to leave at the start could be
+// drawn driving over an angled car. Exact check for every car free to leave now: if its trip
+// crosses a tilted car deeper than the same trip with that car straight, that car parks straight.
+// Draw-only, like the tilt itself: logic, lanes, solver and win rate never change.
+function clearExitPaths(lot){if(!lv||lv.n>500||typeof routeHits!=='function')return;
+ const tilt=o=>!!(o.jit||o.jx||o.jy);if(!lot.some(tilt))return;
+ const truth=o=>{const[x,y]=busCenter(o);return sweepHits(o,x+(o.jx||0),y+(o.jy||0),hAng(o)+(o.jit||0))===laneChain(o)};
+ // cars whose arrow already tells the truth must keep telling it after any change here
+ const honest=()=>lot.filter(o=>o.st==='lot'&&o.jok&&truth(o));
+ const clears=(m,o)=>{try{const r=routeHits(m,2);return!(r.worst>3)||(o!==m&&!r.hits.includes('veh'+o.id))}catch(e){return true}};
+ // search q's angles and small slides for a pose with no new overlap where its own arrow and every
+ // other honest arrow tell the truth (the lot settle's own rules); false = q left as it was
+ const poseTrue=(q,keep,ok)=>{const j0=q.jit||0,x0=q.jx||0,y0=q.jy||0,A=hAng(q),fx=Math.cos(A),fy=Math.sin(A),near=lot.filter(o=>o!==q&&o.st==='lot');
+  q.jit=q.jx=q.jy=0;const sq=straightOBB(q),req=near.map(o=>Math.min(1,obbGap(sq,straightOBB(o))));let tries=0;
+  for(const mag of ANG_LADDER)for(const sg of[Math.sign(j0)||1,-(Math.sign(j0)||1)])for(const[lat,lon]of ANG_OFF){
+   q.jit=sg*mag*Math.PI/180;q.jx=-fy*lat+fx*lon;q.jy=fx*lat+fy*lon;if(!mag&&(lat||lon))continue;const ob=drawnOBB(q);
+   if(near.some((o,i)=>obbGap(ob,drawnOBB(o))<req[i]-1e-6))continue;
+   if(!truth(q)||keep.some(o=>o!==q&&!truth(o)))continue;
+   if(++tries>12)break;if(ok&&!ok())continue;q.jok=1;return true}
+  q.jit=j0;q.jx=x0;q.jy=y0;return false};
+ // ease o's tilt down until m's drive out clears it, never making another arrow lie; false = left as it was
+ const ease=(o,m)=>{const j0=o.jit||0,x0=o.jx||0,y0=o.jy||0,keep=honest().filter(q=>q!==o);
+  for(const k of[.6,.3,0]){o.jit=j0*k;o.jx=x0*k;o.jy=y0*k;
+   if(!clears(m,o))continue;const mine=truth(o);if(k&&!mine)continue;if(keep.some(q=>!truth(q)))continue;
+   o.jok=mine?1:0;return true}
+  o.jit=j0;o.jx=x0;o.jy=y0;if(poseTrue(o,keep,()=>clears(m,o)))return true
+  // last resort: park o straight and also straighten each car whose arrow that would bend
+  // (straight cars show their real lane), as long as every other honest arrow stays honest
+  o.jit=j0;o.jx=x0;o.jy=y0;const saved=lot.map(q=>[q,q.jit,q.jx,q.jy,q.jok]),honest0=keep.concat(o.jok&&truth(o)?[o]:[]);o.jit=o.jx=o.jy=0;
+  if(clears(m,o)){let flat=[o];
+   for(let t=0;t<3;t++){const liars=keep.filter(q=>!flat.includes(q)&&!truth(q));if(!liars.length){if(flat.some(q=>q!==o&&!truth(q)))break;if(!truth(o)&&honest0.includes(o))break;for(const q of flat)q.jok=truth(q)?1:0;return true}
+    for(const q of liars){if(!poseTrue(q,keep.filter(z=>z!==q&&!liars.includes(z)),()=>clears(m,o))){q.jit=q.jx=q.jy=0}flat.push(q)}}}
+  for(const[q,j,x,y,k]of saved){q.jit=j;q.jx=x;q.jy=y;q.jok=k}return false};
+ for(let round=0;round<3;round++){let changed=false;
+  for(const m of lot){if(m.st!=='lot'||m.hid||(m.lock>dep)||(lv.split&&!partOpen&&m.part===2))continue;
+   let free=false;try{free=pathCheck(m,occ,lv.cols,lv.rows).ok}catch(e){}if(!free)continue;
+   let r;try{r=routeHits(m,2)}catch(e){continue}if(!(r.worst>3))continue;
+   for(const h of r.hits){if(!String(h).startsWith('veh'))continue;const o=buses[+String(h).slice(3)];
+    if(o&&o!==m&&o.st==='lot'&&tilt(o)&&ease(o,m))changed=true}
+   if(tilt(m)&&ease(m,m))changed=true}
+  if(!changed)break}}
 function resettleAllJit(){settleAllJit()} 
 function drawRider(x,y,ci,k,lift,hx,hy,lean){lift=lift||0;if(G3&&G3.rec){rid3(x,y,ci,k,lift,hx,hy,lean);y-=lift;
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}

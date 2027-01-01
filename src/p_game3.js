@@ -259,7 +259,50 @@ function settleJit(b){if(b.tilt||b.belt||b.st!=='lot'||!lv||lv.n>500){b.jit=b.jx
 function settleAllJit(){if(!lv)return;_lotGeomKey='';const lot=buses.filter(b=>b.st==='lot'&&!b.tilt&&!b.belt);
  lot.sort((a,b)=>hashStr(lv.n+':ao:'+a.id)-hashStr(lv.n+':ao:'+b.id));
  for(const b of lot)if(b.jit===undefined)settleJit(b);
- for(const b of buses)if(b.jit===undefined){b.jit=b.jx=b.jy=0;b.jok=1}}
+ for(const b of buses)if(b.jit===undefined){b.jit=b.jx=b.jy=0;b.jok=1}
+ clearExitPaths(lot)}
+// Dec 31 (APK build check): each car's own settle checks its own drive out, but a car settled
+// later could tilt into a neighbour's drive out, so a car free to leave at the start could be
+// drawn driving over an angled car. Exact check for every car free to leave now: if its trip
+// crosses a tilted car deeper than the same trip with that car straight, that car parks straight.
+// Draw-only, like the tilt itself: logic, lanes, solver and win rate never change.
+function clearExitPaths(lot){if(!lv||lv.n>500||typeof routeHits!=='function')return;
+ const tilt=o=>!!(o.jit||o.jx||o.jy);if(!lot.some(tilt))return;
+ const truth=o=>{const[x,y]=busCenter(o);return sweepHits(o,x+(o.jx||0),y+(o.jy||0),hAng(o)+(o.jit||0))===laneChain(o)};
+ // cars whose arrow already tells the truth must keep telling it after any change here
+ const honest=()=>lot.filter(o=>o.st==='lot'&&o.jok&&truth(o));
+ const clears=(m,o)=>{try{const r=routeHits(m,2);return!(r.worst>3)||(o!==m&&!r.hits.includes('veh'+o.id))}catch(e){return true}};
+ // search q's angles and small slides for a pose with no new overlap where its own arrow and every
+ // other honest arrow tell the truth (the lot settle's own rules); false = q left as it was
+ const poseTrue=(q,keep,ok)=>{const j0=q.jit||0,x0=q.jx||0,y0=q.jy||0,A=hAng(q),fx=Math.cos(A),fy=Math.sin(A),near=lot.filter(o=>o!==q&&o.st==='lot');
+  q.jit=q.jx=q.jy=0;const sq=straightOBB(q),req=near.map(o=>Math.min(1,obbGap(sq,straightOBB(o))));let tries=0;
+  for(const mag of ANG_LADDER)for(const sg of[Math.sign(j0)||1,-(Math.sign(j0)||1)])for(const[lat,lon]of ANG_OFF){
+   q.jit=sg*mag*Math.PI/180;q.jx=-fy*lat+fx*lon;q.jy=fx*lat+fy*lon;if(!mag&&(lat||lon))continue;const ob=drawnOBB(q);
+   if(near.some((o,i)=>obbGap(ob,drawnOBB(o))<req[i]-1e-6))continue;
+   if(!truth(q)||keep.some(o=>o!==q&&!truth(o)))continue;
+   if(++tries>12)break;if(ok&&!ok())continue;q.jok=1;return true}
+  q.jit=j0;q.jx=x0;q.jy=y0;return false};
+ // ease o's tilt down until m's drive out clears it, never making another arrow lie; false = left as it was
+ const ease=(o,m)=>{const j0=o.jit||0,x0=o.jx||0,y0=o.jy||0,keep=honest().filter(q=>q!==o);
+  for(const k of[.6,.3,0]){o.jit=j0*k;o.jx=x0*k;o.jy=y0*k;
+   if(!clears(m,o))continue;const mine=truth(o);if(k&&!mine)continue;if(keep.some(q=>!truth(q)))continue;
+   o.jok=mine?1:0;return true}
+  o.jit=j0;o.jx=x0;o.jy=y0;if(poseTrue(o,keep,()=>clears(m,o)))return true
+  // last resort: park o straight and also straighten each car whose arrow that would bend
+  // (straight cars show their real lane), as long as every other honest arrow stays honest
+  o.jit=j0;o.jx=x0;o.jy=y0;const saved=lot.map(q=>[q,q.jit,q.jx,q.jy,q.jok]),honest0=keep.concat(o.jok&&truth(o)?[o]:[]);o.jit=o.jx=o.jy=0;
+  if(clears(m,o)){let flat=[o];
+   for(let t=0;t<3;t++){const liars=keep.filter(q=>!flat.includes(q)&&!truth(q));if(!liars.length){if(flat.some(q=>q!==o&&!truth(q)))break;if(!truth(o)&&honest0.includes(o))break;for(const q of flat)q.jok=truth(q)?1:0;return true}
+    for(const q of liars){if(!poseTrue(q,keep.filter(z=>z!==q&&!liars.includes(z)),()=>clears(m,o))){q.jit=q.jx=q.jy=0}flat.push(q)}}}
+  for(const[q,j,x,y,k]of saved){q.jit=j;q.jx=x;q.jy=y;q.jok=k}return false};
+ for(let round=0;round<3;round++){let changed=false;
+  for(const m of lot){if(m.st!=='lot'||m.hid||(m.lock>dep)||(lv.split&&!partOpen&&m.part===2))continue;
+   let free=false;try{free=pathCheck(m,occ,lv.cols,lv.rows).ok}catch(e){}if(!free)continue;
+   let r;try{r=routeHits(m,2)}catch(e){continue}if(!(r.worst>3))continue;
+   for(const h of r.hits){if(!String(h).startsWith('veh'))continue;const o=buses[+String(h).slice(3)];
+    if(o&&o!==m&&o.st==='lot'&&tilt(o)&&ease(o,m))changed=true}
+   if(tilt(m)&&ease(m,m))changed=true}
+  if(!changed)break}}
 function resettleAllJit(){settleAllJit()} 
 function drawRider(x,y,ci,k,lift,hx,hy,lean){lift=lift||0;if(G3&&G3.rec){rid3(x,y,ci,k,lift,hx,hy,lean);y-=lift;
   if(symOn()&&ci<SYM.length){const o=G3.ovx,kk=k||1;o.fillStyle='#fff';o.strokeStyle='rgba(20,24,40,.5)';o.lineWidth=1;o.beginPath();o.arc(x,y-8*kk,4.4*kk,0,7);o.fill();o.stroke();drawSym(o,ci,x,y-8*kk,2.9*kk)}return}
