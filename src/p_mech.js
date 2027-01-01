@@ -234,6 +234,7 @@ function playerKey(){if(typeof save.pid==='string'&&/^[0-9a-f]{32}$/.test(save.p
 function ownerKey(){try{const k=localStorage.getItem('parkle2.own');if(typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))return k}catch(e){}
  let h='';try{const u=new Uint8Array(16);crypto.getRandomValues(u);for(const x of u)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16)}
  try{localStorage.setItem('parkle2.own',h)}catch(e){}return h}
+function storedOwnerKey(){try{const k=localStorage.getItem('parkle2.own');if(typeof k==='string'&&/^[0-9a-f]{32}$/.test(k))return k}catch(e){}return ''}
 async function sbUpsert(name,level,streak,wkLevels,wkKey){
  const pid=playerKey();
  if(claimBusy)throw new Error('claim in progress');
