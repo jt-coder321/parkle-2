@@ -1,0 +1,114 @@
+'use strict';
+// Streak heads-up (Jan 1, 2027): players are told they are on a streak and
+// that it can be lost. Two placements only, no new save fields, streak rules
+// untouched.
+//  1. Victory milestone banner: a frontier win landing stkCur exactly on a
+//     multiple of 5 adds one banner row to THAT win's victory screen
+//     (flame + count + "A lost level ends it"). Not on any other win, never
+//     on replays.
+//  2. Pause risk line: with stkCur > 0 the pause menu shows
+//     "🔥 {n} · a lost level ends it"; absent at 0.
+// Copy note (J, Jan 1): the warning copy already speaks the incoming
+// fail-and-reset rule ("a lost level ends it"); the rule change itself ships
+// in a separate PR that must merge BEFORE this one. In this build the streak
+// still only dies by stepping away 10+ minutes, and the last two checks below
+// pin exactly that: this PR changes no streak rules.
+const fs = require('fs'), path = require('path');
+let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++ };
+
+function loadGame() {
+  const noop = () => {};
+  const ctxP = new Proxy({}, { get: (t, k) => k === 'measureText' ? (() => ({ width: 100 })) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true } });
+  const els = {}, handlers = {};
+  const el = id => ({ id, style: {}, classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
+    setAttribute: noop, removeAttribute: noop, offsetWidth: 1, offsetTop: 0, addEventListener: (t, f) => { handlers[id + ':' + t] = f },
+    appendChild: noop, querySelector: () => null, querySelectorAll: () => [], closest: () => null, remove: noop,
+    hidden: true, textContent: '', innerHTML: '', dataset: {},
+    getContext: () => ctxP, toDataURL: () => 'data:', width: 0, height: 0, focus: noop, click: noop });
+  global.document = { getElementById: id => els[id] || (els[id] = el(id)), createElement: () => el('c'),
+    addEventListener: noop, hidden: false, body: { appendChild: noop, style: {}, contains: () => false }, documentElement: { style: { setProperty: noop } },
+    querySelector: () => null, querySelectorAll: () => [] };
+  global.window = global; global.matchMedia = () => ({ matches: false });
+  const store = {}; global.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v) }, removeItem: k => { delete store[k] } };
+  global.sessionStorage = { getItem: () => null, setItem: noop };
+  global.innerWidth = 412; global.innerHeight = 760; global.devicePixelRatio = 2;
+  global.addEventListener = noop;
+  let raf = null, T = 0; const timers = [];
+  global.requestAnimationFrame = f => { raf = f };
+  global.performance = { now: () => T };
+  Object.defineProperty(global, 'navigator', { value: {}, configurable: true });
+  global.setTimeout = (f, ms) => { timers.push([T + ms, f]) };
+  global.clearTimeout = noop; global.setInterval = () => 0; global.clearInterval = noop;
+  eval(fs.readFileSync(path.join(__dirname, 'game.js'), 'utf8'));
+  const step = ms => { for (let t = 0; t < ms; t += 16) { T += 16; const f = raf; raf = null; if (f) f(T); for (const x of timers.slice()) if (x[0] <= T) { timers.splice(timers.indexOf(x), 1); x[1]() } } };
+  return { G: window.__p2, store, step };
+}
+const { G, store, step } = loadGame();
+const SB = G.sbTest();
+const setStk = n => { G.save.stkCur = n; G.save.stkAt = Date.now() };
+
+// ---- milestone flag via trackBoardWin (unit) ----
+SB.stkInit(); SB.trackBoardWin(true); // settle every streak/weekly field first
+const shape0 = Object.keys(G.save).sort().join(',');
+setStk(4); SB.trackBoardWin(true);
+ok(G.save.stkCur === 5, 'frontier win 4 -> 5');
+let mile = SB.streakMileHtml();
+ok(mile.includes('winstreak') && mile.includes('<b>5</b>') && mile.includes('A lost level ends it'), 'milestone banner html at 5: flame + count + the one line');
+SB.trackBoardWin(true);
+ok(G.save.stkCur === 6 && SB.streakMileHtml() === '', 'no banner at 6');
+setStk(8); SB.trackBoardWin(true); ok(G.save.stkCur === 9 && SB.streakMileHtml() === '', 'no banner at 9');
+setStk(9); SB.trackBoardWin(true); ok(G.save.stkCur === 10 && SB.streakMileHtml().includes('<b>10</b>'), 'banner at 10');
+SB.trackBoardWin(true); ok(G.save.stkCur === 11 && SB.streakMileHtml() === '', 'no banner at 11');
+setStk(3); SB.trackBoardWin(true); ok(G.save.stkCur === 4 && SB.streakMileHtml() === '', 'no banner at 4');
+setStk(14); SB.trackBoardWin(true); ok(G.save.stkCur === 15 && SB.streakMileHtml().includes('<b>15</b>'), 'banner at 15');
+// replays never fire it, even sitting on a multiple of 5
+setStk(5); SB.trackBoardWin(false);
+ok(G.save.stkCur === 5 && SB.streakMileHtml() === '', 'replay win at stkCur 5: no banner, streak untouched');
+setStk(10); SB.trackBoardWin(false);
+ok(G.save.stkCur === 10 && SB.streakMileHtml() === '', 'replay win at stkCur 10: no banner');
+ok(Object.keys(G.save).sort().join(',') === shape0, 'save shape unchanged by milestone tracking (no new keys)');
+
+// ---- pause risk line (unit) ----
+setStk(3);
+ok(SB.streakRiskHtml().includes('🔥 3 · a lost level ends it'), 'risk line html at stkCur 3');
+setStk(0);
+ok(SB.streakRiskHtml() === '', 'risk line empty at stkCur 0');
+
+// ---- victory screen integration ----
+G.save.won = { 1: 1, 2: 1, 3: 1, 4: 1 }; G.save.max = 5; setStk(4);
+G.startLevel(5); step(300);
+G.win(); step(1200);
+ok(G.mcard.includes('winwrap'), 'win screen rendered for level 5');
+ok(G.mcard.includes('winstreak') && G.mcard.includes('A lost level ends it'), 'milestone banner is IN the victory screen at streak 5');
+const saved = JSON.parse(store['parkle2'] || '{}');
+ok(saved.stkCur === 5 && !('stkMile' in saved), 'persisted save carries stkCur 5 and no transient milestone field');
+G.startLevel(6); step(300);
+ok(G.save.stkCur === 5, 'streak still 5 going into level 6');
+G.win(); step(1200);
+ok(G.save.stkCur === 6, 'frontier win on level 6 -> streak 6');
+ok(!G.mcard.includes('winstreak'), 'no banner on the streak-6 victory screen');
+
+// ---- pause menu integration ----
+G.startLevel(6); step(200); setStk(7);
+G.pauseMenu();
+ok(G.mcard.includes('pmstreakline') && G.mcard.includes('🔥 7 · a lost level ends it'), 'pause menu shows the risk line with the live count');
+setStk(0); G.pauseMenu();
+ok(!G.mcard.includes('pmstreakline') && !G.mcard.includes('a lost level ends it'), 'pause menu has no risk line at stkCur 0');
+const stkKeys = Object.keys(G.save).filter(k => /stk|mile/i.test(k)).sort();
+ok(!('stkMile' in G.save) && JSON.stringify(stkKeys) === JSON.stringify(['stkAt', 'stkBest', 'stkCur']),
+  'win/pause flows persist no feature field (streak keys are exactly the pre-existing stkAt/stkBest/stkCur)');
+
+// ---- streak loss rules untouched ----
+// failing a level does NOT end the streak
+G.startLevel(6); step(200); setStk(5);
+G.lose(); step(100);
+ok(G.save.stkCur === 5, 'failing a level keeps the streak');
+// stepping away 10+ minutes DOES end it (active tick first, so the away clock starts clean)
+G.startLevel(6); step(100); SB.stkTick();
+G.goHome();
+G.save.stkCur = 5; G.save.stkAt = Date.now() - 700000;
+SB.stkTick();
+ok(G.save.stkCur === 0, 'away 10+ minutes zeroes the streak (rule untouched)');
+
+console.log(fails ? ('\n' + fails + ' FAILURES') : '\nALL PASS');
+process.exit(fails ? 1 : 0);
