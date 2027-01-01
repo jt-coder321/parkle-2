@@ -103,6 +103,35 @@ setup();
  addRiders(3,3);step(14);
  ok(B.res===4&&C2.res===1,'d: second car fills before the newcomer gets anyone ('+B.res+','+C2.res+')');
 }
+// (e) L285 regression: an earlier-sequence rider in the soft priority
+// band (18.24..27.36px) must not block a still-eligible rider about to
+// leave the gate when the ordinary boarding cadence is not yet due.
+setup();
+{
+ const A=car(0,3,4,6,1),B=car(1,3,4,1,2);
+ addRiders(3,3);
+ const [early,urgent,urgent2]=G.ring.filter(Boolean);
+ early.ds=G.L.sG+ROWT*2.2;urgent.ds=G.L.sG+ROWT*3.2;urgent2.ds=G.L.sG+ROWT*3.2;
+ A.gNext=1e6;B.gNext=1e6;
+ G.updateCrowd(.02);
+ ok(A.res===2&&G.ring.includes(early)&&!G.ring.includes(urgent)&&!G.ring.includes(urgent2),
+  'e: two urgent riders board despite cooldown; earlier soft-priority rider waits');
+ ok(B.res===0,'e: urgency never bypasses first-parked fill priority');
+ A.gNext=undefined;
+ early.ds=G.L.sG+ROWT*2.2;G.updateCrowd(.02);
+ ok(A.res===3&&!G.ring.includes(early),'e: soft-priority rider boards normally when cadence is due');
+}
+setup();
+{
+ const A=car(0,3,16,6,1);A.sc=5;
+ addRiders(3,2);addRiders(5,2);
+ const [early,urgent,urgent2,urgent3]=G.ring.filter(Boolean);
+ early.ds=G.L.sG+ROWT*2.2;
+ for(const q of [urgent,urgent2,urgent3])q.ds=G.L.sG+ROWT*3.2;
+ A.gNext=1e6;G.updateCrowd(.02);
+ ok(A.res===3&&A.res2===2&&G.ring.includes(early)&&[urgent,urgent2,urgent3].every(q=>!G.ring.includes(q)),
+  'e2: urgent riders on both halves of Split Car board, while nonurgent one waits');
+}
 // Unit checks on the claim itself.
 setup();
 {
