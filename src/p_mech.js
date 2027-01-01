@@ -356,7 +356,9 @@ async function playerCloudPutOnce(){
   if(!v4Code(code)&&await resumeClaimHold(pid))code=await put();
   if(!v4Code(code)&&await recoverCurrent(pid)){if(await sbRpc('parkle2_v4_claim_pending',{p_pid:pid})===true)await resumeClaimHold(pid);code=await put();}
   // Owner-approved auto-restore: the same signed-in account that wrote this player's rank before the update gets it back with no action.
-  if(!v4Code(code)&&!legacyAdoptTried&&pid===save.pid){legacyAdoptTried=true;try{if(await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid})===true)code=await put()}catch(e){}}
+  if(!v4Code(code)&&!legacyAdoptTried&&pid===save.pid){legacyAdoptTried=true;try{if(await sbRpc('parkle2_v4_adopt_legacy',{p_pid:pid})===true)code=await put()}catch(e){}
+   // Owner-approved save match: only for pre-update saves with no other ownership record; the server compares to its frozen copy.
+   if(!v4Code(code))try{if(await sbRpc('parkle2_v4_adopt_by_save',{p_pid:pid,p_save:JSON.stringify(save)})===true)code=await put()}catch(e){}}
   if(pid!==save.pid)return false;
   if(!v4Code(code)){backupStatus('verification');return false}
   const changed=save.pcode!==code;save.pcode=code;if(changed){save.identityStamp=Math.max(Date.now(),(+save.identityStamp||0)+1);persistLocal()}clearPendingClaim(pid);backupStatus('saved');
