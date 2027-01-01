@@ -232,14 +232,19 @@ ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed a
 
 // flush failure keeps the queue; success drains exactly what was sent
 (async () => {
+  // Jan 1, 2027: uploads go to the parkle2_ana_ingest RPC with the live session only.
+  store['parkle2.sb'] = JSON.stringify({token: 'tok-1', refresh: 'r', exp: Math.floor(Date.now() / 1000) + 3600, uid: 'u-1'});
   ctx.save.anaQ = [{level: 1, event: 'win', booster: null, version: '5.56', moves: 3, sec: 9, pid: 'p1'}];
   ctx.fetch = async () => ({ok: false, status: 500});
   await ctx.anaFlush();
-  ok(ctx.save.anaQ.length === 1, 'flush failure: queue intact');
+  ok(ctx.save.anaQ.length === 0 && typeof ctx.save.anaB === 'string', 'flush failure: events kept in the saved pending batch');
   ctx.__resetFlush();
-  ctx.fetch = async () => ({ok: true, status: 201});
+  let sent = null;
+  ctx.fetch = async (u, o) => { sent = {u, o}; return {ok: true, status: 200, json: async () => ({ok: true, accepted: 1})}; };
   await ctx.anaFlush();
-  ok(ctx.save.anaQ.length === 0, 'flush success: sent events leave the queue');
+  ok(ctx.save.anaQ.length === 0 && !ctx.save.anaB, 'flush success: sent events leave the queue');
+  ok(sent && /\/rest\/v1\/rpc\/parkle2_ana_ingest$/.test(sent.u) && sent.o.headers.Authorization === 'Bearer tok-1', 'flush: protected RPC with the session token, never the open table');
+  delete store['parkle2.sb'];
 
   // ---------- read path: the owner-gate RPC (parkle2_ana_read)
   const anaCalls = [];
