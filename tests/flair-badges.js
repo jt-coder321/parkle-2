@@ -23,10 +23,12 @@ const SRV={level:0,row:{level:12,streak:0,week_levels:0,week_key:''},upserts:[],
 const MODE={rpc404:false,wide400:false,upsert400:false,rpcWide404:false,upsertFail:false,badgeFail:false};
 const rpcCalls=[],badgeCalls=[];
 global.fetch=async(u,o)=>{const b=o&&o.body?JSON.parse(o.body):null;
+ if(u.includes('parkle2_security_version'))return{ok:true,json:async()=>42};
  if(/signup/.test(u))return{ok:true,json:async()=>({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u-1'}})};
  if(/rpc\/parkle2_set_badge/.test(u)){badgeCalls.push(b);if(MODE.badgeFail)return{ok:false,status:500,json:async()=>({})};return{ok:true,json:async()=>true}}
  if(/rpc\/parkle2_submit/.test(u)){rpcCalls.push(b);
   if(MODE.rpc404||(MODE.rpcWide404&&b.p_streak!==undefined))return{ok:false,status:404,json:async()=>({})};SRV.lastRpc=b;SRV.level=Math.max(SRV.level||0,b.p_level);return{ok:true,json:async()=>SRV.level}}
+ if(/rpc\/parkle2_set_/.test(u))return{ok:true,json:async()=>true};
  if(/on_conflict/.test(u)){if(MODE.upsertFail)return{ok:false,status:403,json:async()=>({message:'permission denied for table'})};if(MODE.upsert400&&b.streak!==undefined)return{ok:false,status:400,json:async()=>({message:'column does not exist'})};SRV.upserts.push(b);return{ok:true}}
  if(/parkle2_leaders\?select=id/.test(u)){if(MODE.wide400&&/streak/.test(u))return{ok:false,status:400,json:async()=>({})};return{ok:true,json:async()=>SRV.list}}
  if(/select=level,streak/.test(u)){if(MODE.wide400)return{ok:false,status:400,json:async()=>({})};return{ok:true,json:async()=>[SRV.row]}}
@@ -36,7 +38,7 @@ eval(fs.readFileSync('game.js','utf8').replace('window.PARKLE2_SB={','window.PAR
 const G=window.__p2,S=G.sbTest(),sv=G.save;
 let fail=0;const ok=(c,m)=>{console.log(c?'ok':'FAIL',m);if(!c)fail++};
 const press=a=>handlers['mcard:click']({target:{closest:()=>({dataset:{a},disabled:false})}});
-const settle=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r))};
+const settle=async()=>{for(let i=0;i<200;i++)await new Promise(r=>setImmediate(r))};
 (async()=>{
  // --- catalog integrity -------------------------------------------------
  ok(S.BADGES.length===20,'catalog has exactly 20 buyable badges');
@@ -133,7 +135,7 @@ const settle=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r)
  SRV.list=[
   {id:'u-9',name:'Tin',level:232,streak:12,week_levels:20,week_key:wk,badge:'prism',updated_at:'2026-12-30T10:00:00Z'},
   {id:'u-8',name:'ViVi',level:209,streak:3,week_levels:9,week_key:wk,badge:'crown',updated_at:'2026-12-30T09:00:00Z'},
-  {id:'u-1',name:'Jonathan',level:182,streak:0,week_levels:0,week_key:wk,badge:'bus',updated_at:'2026-12-30T08:00:00Z'},
+  {id:'rotated-auth-id',pid:sv.pid,name:'Jonathan',level:182,streak:0,week_levels:0,week_key:wk,badge:'bus',updated_at:'2026-12-30T08:00:00Z'},
   {id:'u-7',name:'Bad\u{1F600}Name',level:150,streak:0,week_levels:0,week_key:wk,badge:'x<svg>',updated_at:'2026-12-30T07:00:00Z'},
   {id:'u-6',name:'Crazy  Carl',level:68,streak:0,week_levels:0,week_key:wk,badge:null,updated_at:'2026-12-30T06:00:00Z'}];
  sv.flair.badgeEq='crown'; // the own board row below still says 'bus': drift
@@ -149,7 +151,7 @@ const settle=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r)
  ok(nameOfRow(rows[3])==='BadName'&&!badgeOfRow(rows[3]),'board load cleans an emoji name and drops a junk badge');
  ok(nameOfRow(rows[4])==='Crazy Carl'&&!badgeOfRow(rows[4]),'board load collapses double spaces, no badge shows as none');
  const healN=badgeCalls.length;G.leaderMenu('title');await settle();
- ok(badgeCalls.length===healN,'self-heal fires once per session, not on every board load');
+ const refreshed=badgeCalls.slice(healN);ok(refreshed.length>=1&&refreshed.length<=2&&refreshed.every(b=>b.p_pid===sv.pid&&b.p_badge==='crown'),'forced rank refresh reconciles only our PID, with bounded retries');
  // --- damaged save: junk badge keys must never throw ----------------------
  // Mirror of the colors build-check damaged fixture: the structural
  // cleaner keeps unknown short strings, so catalog validity is enforced

@@ -618,7 +618,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}${swRow('t:goals','🎯','Show every level','Goals splash before each level',save.goalsSplash!==false,'goals')}</div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
-  <div class="sgrp links"><button data-a="spcode">🔑 Player code</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
+  <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
   <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
@@ -675,19 +675,54 @@ function backupMenu(back){modal(`<div class="pmhead"><h2>Back up progress</h2></
   try{navigator.clipboard.writeText(t.value).then(()=>{done();toast('Code copied')},()=>{t.select();toast('Press and hold the code to copy it')})}catch(e){t.select();toast('Press and hold the code to copy it')}return}
  if(back==='title'){closeModal();$('title').hidden=false;return}
  settingsMenu()},'pmc');$('bakCode').value=saveCode()}
-function playerCodeMenu(back,onDone){const mine=save.pcode?fmtCode(save.pcode):'';
+function playerCodeMenu(back,onDone){const mine=pcState==='saved'&&v4Code(save.pcode)?fmtCode(save.pcode):'';
  
- if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(()=>{if(save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
- modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Getting your code\u2026':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH"></div></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
+ if(!mine&&(save.max||1)>=2&&back!=='fresh'){playerCloudPut().then(ok=>{if(ok&&save.pcode&&$('modal')&&!$('modal').hidden&&$('pcIn')){const p=$('mcard').querySelector('.ldme');if(p)p.innerHTML='Your code is <b class="pcode">'+fmtCode(save.pcode)+'</b>. Type it on another phone, the app or a browser to pick up where you left off.'}}).catch(()=>{})}
+ modal(`<div class="pmhead"><h2>Player code</h2></div><div class="pmbody"><p class="ldme">${mine?'Your code is <b class="pcode">'+mine+'</b>. Type it on another phone, the app or a browser to pick up where you left off.':(save.max||1)>=2?'Checking cloud backup. If verification is needed, use the button below.':'Your code appears here after you beat level 1.'}</p><p class="ldme">Played on another copy? Type that code:</p><div class="ldform"><input id="pcIn" maxlength="19" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-JKLM-NPQR"></div><p class="ldme">If your old code no longer works, keep your local backup and request verified recovery.</p>${SB?.captchaRequired?'<button data-a="cloudverify">Verify cloud access</button>':''}<button data-a="claim">Verified recovery</button><button data-a="boundids">Find backups on this session</button><button data-a="newidentity">Keep local progress with a new cloud identity</button></div>${bbFoot('back',back==='fresh'?'I\u2019m new':'\u2039 Back','find','Find my game')}`,a=>{
+  if(a==='cloudverify'){sbAuth(true).then(async()=>{if((save.max||1)>=2){if(await playerCloudPut())toast('Cloud backup saved');else toast('Cloud verification complete')}else toast('Cloud verification complete');if($('pcIn'))playerCodeMenu(back,onDone)}).catch(()=>toast('Cloud check unavailable'));return}
+  if(a==='claim'){verifiedClaimMenu(back,onDone);return}
+  if(a==='newidentity'){freshIdentityMenu(back,onDone);return}
+  if(a==='boundids'){boundIdentityMenu(back,onDone);return}
   if(a==='find'){const v=$('pcIn').value;toast('Looking\u2026',1200);playerCloudFind(v).then(f=>{
-    if(f.bad){toast('Codes are 8 letters or numbers');return}if(f.none){toast('No game found for that code');return}
-    if(f.pid===save.pid){toast('That code is this game\u2019s');return}
+    if(f.bad){toast('Codes are 16 letters or numbers');return}if(f.none){toast('Code unavailable. Try recovery.');return}
+    
     foundMenu(f,back,onDone)}).catch(()=>toast('No connection, try again'));return}
   if(back==='fresh'){save.fsAsked=1;persist();closeModal();if(onDone)onDone();return}
   if(back==='settings')settingsMenu();else closeModal()},'pmc')}
+function boundIdentityMenu(back,onDone){
+ modal(`<div class="pmhead"><h2>Backups on this session</h2></div><div class="pmbody" id="boundList">Checking…</div><div class="pmfoot"><button data-a="back">‹ Back</button></div>`,a=>{
+  if(a==='back'){playerCodeMenu(back,onDone);return}
+  if(a.startsWith('resume:')){const pid=a.slice(7);if(!/^[0-9a-f]{32}$/.test(pid))return;
+   modal(`<div class="pmhead"><h2>Recover selected backup?</h2></div><div class="pmbody"><p>Your local progress and this backup are merged. This switches your cloud identity to the selected player; the original cloud backup is not deleted.</p></div>${bbFoot('back','‹ Back','go','Recover')}`,choice=>{
+    if(choice==='back'){boundIdentityMenu(back,onDone);return}
+    if(choice==='go')resumeBoundIdentity(pid).then(ok=>{if(!ok){toast('Keep your backup; retry recovery.');return}toast('Recovered');setTimeout(()=>location.reload(),700)}).catch(()=>toast('Recovery unavailable'))
+   },'pmc')}
+ },'pmc');
+ (SB?.captchaRequired?sbAuth(true):Promise.resolve()).then(()=>myBoundIdentities()).then(rows=>{const el=$('boundList');if(!el)return;el.innerHTML='';
+  const safe=Array.isArray(rows)?rows.filter(r=>/^[0-9a-f]{32}$/.test(r.pid)):[];if(!safe.length){el.textContent='No verified backups on this session. Use verified recovery for older progress.';return}
+  for(const r of safe){const b=document.createElement('button');b.dataset.a='resume:'+r.pid;b.textContent=(r.has_backup?'Backup':'Player identity')+' · Level '+Math.max(1,Number(r.max_level)||1)+' · '+r.pid.slice(-6);el.append(b)}
+ }).catch(()=>{const el=$('boundList');if(el)el.textContent='Offline — keep your local backup.'})
+}
+function freshIdentityMenu(back,onDone){
+ modal(`<div class="pmhead"><h2>New cloud identity</h2></div><div class="pmbody"><p>Your local levels, coins and purchases stay here. The original cloud backup and rank stay separate; this cannot restore or transfer that rank. Only use this if verified recovery isn't possible.</p><p>Copy and keep this private offline backup before continuing:</p><textarea id="newIdentityExport" class="code" readonly rows="3"></textarea><label><input id="newIdentityConfirm" type="checkbox"> I saved the offline backup and want a separate cloud identity.</label></div>${bbFoot('back','‹ Back','new','Create identity')}`,a=>{
+  if(a==='back'){playerCodeMenu(back,onDone);return}
+  if(a==='new'){if(!$('newIdentityConfirm').checked){toast('Save backup and confirm first');return}
+   startNewCloudIdentity().then(ok=>{if(!ok){toast('Identity failed. Backup is safe.');return}toast('New backup created. Progress kept');setTimeout(()=>location.reload(),700)}).catch(()=>toast('Keep backup; identity unavailable'))}
+ },'pmc');$('newIdentityExport').value=saveCode()
+}
+function verifiedClaimMenu(back,onDone){
+ const own=playerKey();
+ modal(`<div class="pmhead"><h2>Verified recovery</h2></div><div class="pmbody"><p class="ldme">Keep your offline backup. Contact the game owner with your player ID and account ID for verification. Do not send a recovery token publicly. Pending claims retry automatically; keep the offline backup until verified.</p><label>Player ID</label><input id="claimPid" maxlength="32" value="${own}"><label>Account ID</label><input id="claimUid" readonly value="Connecting…"><label>Recovery token from owner</label><input id="claimToken" maxlength="15" autocomplete="off" autocapitalize="characters"></div>${bbFoot('back','‹ Back','redeem','Verify')}`,a=>{
+  if(a==='back'){playerCodeMenu(back,onDone);return}
+  if(a==='redeem'){const pid=$('claimPid').value.trim().toLowerCase(),token=$('claimToken').value;
+   $('claimToken').value='';
+   redeemVerifiedClaim(pid,token).then(ok=>{if(!ok){toast('Keep backup; not yet verified');return}toast('Recovery verified');setTimeout(()=>location.reload(),700)}).catch(()=>toast('Keep backup; try recovery again'));return}
+ },'pmc');
+ sbAuth(!!SB?.captchaRequired).then(a=>{const el=$('claimUid');if(el)el.value=a.uid||'Unavailable'}).catch(()=>{const el=$('claimUid');if(el)el.value='Offline'});
+}
 function foundMenu(f,back,onDone){const here=save.max||1;
  modal(`<div class="pmhead"><h2>We found your game</h2></div><div class="pmbody"><p class="ldme">We found your progress at level ${f.max}. ${here>1?'This copy is at level '+here+'. ':''}Continue from there? You keep the furthest level, the most coins and everything owned in either.</p></div>${bbFoot('no','Not now','yes','Continue')}`,a=>{
-  if(a==='yes'){adoptFound(f);toast('Welcome back! Level '+save.max,2200);setTimeout(()=>location.reload(),900);return}
+  if(a==='yes'){adoptFound(f).then(ok=>{if(!ok){toast('Not verified. Progress unchanged');return}toast('Welcome back! Level '+save.max,2200);setTimeout(()=>location.reload(),900)}).catch(()=>toast('Offline. Local progress unchanged'));return}
   if(back==='fresh'||back==='device'){save.fsAsked=1;persist();closeModal();if(onDone)onDone();return}
   if(back==='settings')settingsMenu();else closeModal()},'pmc')}
 function freshAsk(go){if(save.fsAsked||(save.max||1)>1||!boardOn()||!SB||(typeof navigator!=='undefined'&&navigator.webdriver))return false;
@@ -749,7 +784,7 @@ function anaMenu(){
  
  
  
- const keyRow=arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. It lives only on this device: never uploaded, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')]);
+ const keyRow=arow('🔑','#fef9c3','Owner key',['Setup value for the data-page owner list. Stored on this device; sent to the analytics service when you request it, never in a backup.',esc(typeof ownerKey==='function'?ownerKey():'')]);
  const devRow=arowT('📱','#e0e7ff','This device',['Local difficulty detail and the JSON export'],'','aview:device');
  const byAmt=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
  const nm=p=>esc(p.name)||('Unnamed '+String(p.pid||'').slice(0,6));

@@ -69,7 +69,42 @@ ok(/unreadable\.'\+tag/.test(sound), 'unreadable save still set aside, never ove
 // --- stuck watchdog ---
 ok(/__p2frame/.test(g3) && /now-frameAt>6000/.test(mech), 'frozen frame loop detected while playing');
 ok(/invalid=!lv/.test(mech) && /Restart level/.test(mech) && /Go home/.test(mech), 'invalid board state offers restart level / home');
-ok(/document\.hidden/.test(mech.split('stuck watchdog')[1] || ''), 'watchdog ignores hidden tab');
+// Run the real interval body in a deterministic clock/visibility harness.
+const wdBegin = mech.indexOf('let stuckShownFor=');
+const wdEnd = mech.indexOf('function maybeAskName(', wdBegin);
+if (wdBegin < 0 || wdEnd < 0) throw new Error('watchdog source not found');
+function watchdogFixture(overrides = {}) {
+  const f = Object.assign({hidden: false, state: 'play', recoverShown: false, now: 9000, frameAt: 1000,
+    lv: {n: 42}, buses: [{x: 1, y: 1}], slots: [{}, {}]}, overrides);
+  let tick = null, cadence = 0;
+  const bumps = [], overlays = [];
+  const run = new Function('f', 'setInterval', 'recBump', 'recoverOverlay', 'hardRestart', 'startLevel', '$',
+    'const document={get hidden(){return f.hidden}},window={get __p2frame(){return f.frameAt}},performance={now:()=>f.now};' +
+    'let state=f.state,recoverShown=f.recoverShown,lv=f.lv,buses=f.buses,slots=f.slots,save={level:42};\n' +
+    mech.slice(wdBegin, wdEnd));
+  run(f, (fn, ms) => {tick=fn; cadence=ms;}, v => bumps.push(v), (...a) => overlays.push(a), ()=>{}, ()=>{}, ()=>({}));
+  return {tick, cadence, bumps, overlays, f};
+}
+const hiddenWatchdog = watchdogFixture({hidden:true});
+hiddenWatchdog.tick();
+ok(hiddenWatchdog.bumps.length === 0 && hiddenWatchdog.overlays.length === 0, 'watchdog ignores a hidden tab even when frame heartbeat is stale');
+hiddenWatchdog.f.hidden = false;
+hiddenWatchdog.f.frameAt = 8990;
+hiddenWatchdog.tick();
+ok(hiddenWatchdog.overlays.length === 0, 'healthy foreground resume does not show a false recovery');
+const foregroundWatchdog = watchdogFixture();
+foregroundWatchdog.tick(); foregroundWatchdog.tick();
+ok(foregroundWatchdog.cadence === 2000 && foregroundWatchdog.bumps.join(',') === 'stuck' &&
+  foregroundWatchdog.overlays.length === 1 && foregroundWatchdog.overlays[0][2].some(a => a[0] === 'Restart level'),
+  'foreground freeze triggers exactly one recovery overlay');
+const badBoard = watchdogFixture({frameAt:8990, slots:[]});
+badBoard.tick();
+ok(badBoard.overlays.length === 1, 'invalid foreground board triggers recovery even with recent frames');
+for (const [label, options] of [['paused',{state:'paused'}], ['existing recovery',{recoverShown:true}],
+  ['healthy',{frameAt:8990}], ['not yet framed',{frameAt:0}]]) {
+  const fixture = watchdogFixture(options); fixture.tick();
+  ok(fixture.bumps.length === 0 && fixture.overlays.length === 0, 'watchdog ignores '+label);
+}
 const archive = fs.readFileSync(__dirname + '/../WHATS-NEW-ARCHIVE.md', 'utf8');
 ok(/## v3\.9\.2 /.test(archive), "What's New v3.9.2 entry archived");
 ok(/## v3\.9\.3 /.test(archive) && /Weather off by default/.test(archive), "What's New v3.9.3 weather entry archived");
@@ -82,7 +117,7 @@ ok(/updateSafePoint\(\)\{return state==='title'\|\|state==='won'\}/.test(mech) &
 ok(/persist\(\);try\{checkUpdate\('win'\)\}/.test(g2), 'web update: checks again on level complete, after progress persisted');
 ok(/newBuild\)\{persist\(\);try\{checkUpdate\('win'\)\}/.test(g2), 'web update: known stale build blocks Next into another level');
 ok(!/askUpdate,1200/.test(g1), 'web update: no forced update at level start');
-ok(sw.includes('version') && sw.includes('network only, never cached') && sw.includes('parkle2-v5'),
+ok(sw.includes('version') && sw.includes("fetch(r.url,{cache:'no-store'})") && sw.includes('parkle2-frames-v45'),
   'web update: service worker never caches version.json, cache bumped');
 ok(/updateViaCache:'none'/.test(head), 'web update: service worker script itself bypasses HTTP cache');
 ok(/## v4\.4 /.test(archive), "What's New v4.4 entry archived");

@@ -10,6 +10,15 @@ const SAVE_V=1,NATIVE=(()=>{try{return window.ParkleNative||null}catch(e){return
 function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
  const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
  const base=(b.max||1)>(a.max||1)?b:a,r=mg(base,base===b?a:b);
+ // Progress merging must never choose a code independently of its PID.
+ // identityStamp records explicit local adoption/rotation, not server proof.
+ const validId=o=>typeof o.pid==='string'&&/^[0-9a-f]{32}$/.test(o.pid);
+ const stamp=o=>Number.isSafeInteger(o.identityStamp)&&o.identityStamp>=0?o.identityStamp:0;
+ const chosen=!validId(a)?b:!validId(b)?a:stamp(b)>stamp(a)?b:a;
+ if(validId(chosen)){r.pid=chosen.pid;r.identityStamp=stamp(chosen);if(typeof chosen.pcode==='string')r.pcode=chosen.pcode;else delete r.pcode}
+ else{delete r.pid;delete r.pcode;delete r.identityStamp}
+ if(typeof r.lbName!=='string')delete r.lbName;
+
  if(a.mom&&b.mom&&typeof a.mom==='object'&&typeof b.mom==='object'){
   const newer=(+b.mom.pauseSeq||0)>(+a.mom.pauseSeq||0)?b.mom:a.mom;
   r.mom.paused=newer.paused?1:0;r.mom.pauseSeq=Math.max(+a.mom.pauseSeq||0,+b.mom.pauseSeq||0)}

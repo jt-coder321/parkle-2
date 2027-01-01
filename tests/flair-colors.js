@@ -26,11 +26,13 @@ const SRV={level:0,row:{level:12,streak:0,week_levels:0,week_key:''},upserts:[],
 const MODE={rpc404:false,wide400:false,upsert400:false,rpcWide404:false,upsertFail:false,badgeFail:false,colorFail:false,listFail:false};
 const rpcCalls=[],badgeCalls=[],colorCalls=[];
 global.fetch=async(u,o)=>{const b=o&&o.body?JSON.parse(o.body):null;
+ if(u.includes('parkle2_security_version'))return{ok:true,json:async()=>42};
  if(/signup/.test(u))return{ok:true,json:async()=>({access_token:'t',refresh_token:'r',expires_in:3600,user:{id:'u-1'}})};
  if(/rpc\/parkle2_set_color/.test(u)){colorCalls.push(b);if(MODE.colorFail)return{ok:false,status:500,json:async()=>({})};return{ok:true,json:async()=>true}}
  if(/rpc\/parkle2_set_badge/.test(u)){badgeCalls.push(b);if(MODE.badgeFail)return{ok:false,status:500,json:async()=>({})};return{ok:true,json:async()=>true}}
  if(/rpc\/parkle2_submit/.test(u)){rpcCalls.push(b);
   if(MODE.rpc404||(MODE.rpcWide404&&b.p_streak!==undefined))return{ok:false,status:404,json:async()=>({})};SRV.lastRpc=b;SRV.level=Math.max(SRV.level||0,b.p_level);return{ok:true,json:async()=>SRV.level}}
+ if(/rpc\/parkle2_set_/.test(u))return{ok:true,json:async()=>true};
  if(/on_conflict/.test(u)){if(MODE.upsertFail)return{ok:false,status:403,json:async()=>({message:'permission denied for table'})};if(MODE.upsert400&&b.streak!==undefined)return{ok:false,status:400,json:async()=>({message:'column does not exist'})};SRV.upserts.push(b);return{ok:true}}
  if(/parkle2_leaders\?select=id/.test(u)){if(MODE.listFail)return{ok:false,status:400,json:async()=>({})};if(MODE.wide400&&/streak/.test(u))return{ok:false,status:400,json:async()=>({})};return{ok:true,json:async()=>SRV.list}}
  if(/select=level,streak/.test(u)){if(MODE.wide400)return{ok:false,status:400,json:async()=>({})};return{ok:true,json:async()=>[SRV.row]}}
@@ -40,7 +42,7 @@ eval(fs.readFileSync('game.js','utf8').replace('window.PARKLE2_SB={','window.PAR
 const G=window.__p2,S=G.sbTest(),sv=G.save;
 let fail=0;const ok=(c,m)=>{console.log(c?'ok':'FAIL',m);if(!c)fail++};
 const press=a=>handlers['mcard:click']({target:{closest:()=>({dataset:{a},disabled:false})}});
-const settle=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r))};
+const settle=async()=>{for(let i=0;i<200;i++)await new Promise(r=>setImmediate(r))};
 const spends=()=>(sv.anaQ||[]).filter(e=>e.event==='coin_spend');
 // Fixture saves (flair slices + the scalars the cases drive), inlined
 // from ~/workspace/parkle-preview/flair-colors/build-check/save-*.json.
@@ -151,7 +153,7 @@ const EXPECTED=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#8
  loadFx(FX.postA);
  G.openShop('title');press('tab:flair');press('fcat:colors');
  const badgeCalls0=badgeCalls.length;
- press('ceq:navy');
+ press('ceq:navy');await settle();
  ok(sv.flair.colorEq==='navy'&&sv.flair.badgeEq==='crown'&&sv.flair.badges.join()==='bus,crown'&&sv.flair.colors.length===4,'E1: equipping a color never touches the badge side');
  press('ceq:navy');
  ok(sv.flair.colorEq===null&&sv.flair.badgeEq==='crown','E2: unequipping the color leaves the badge equipped');
@@ -220,7 +222,7 @@ const EXPECTED=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#8
  SRV.list=[
   {id:'u-9',name:'Tin',level:232,streak:12,week_levels:20,week_key:wk,badge:'prism',color:'prism',updated_at:'2026-12-30T10:00:00Z'},
   {id:'u-8',name:'ViVi',level:209,streak:3,week_levels:9,week_key:wk,badge:'crown',color:'magenta',updated_at:'2026-12-30T09:00:00Z'},
-  {id:'u-1',name:'Color Starter',level:182,streak:2,week_levels:6,week_key:wk,badge:'crown',color:'royal',updated_at:'2026-12-30T08:00:00Z'},
+  {id:'rotated-auth-id',pid:sv.pid,name:'Color Starter',level:182,streak:2,week_levels:6,week_key:wk,badge:'crown',color:'royal',updated_at:'2026-12-30T08:00:00Z'},
   {id:'u-7',name:'Bad Name',level:150,streak:0,week_levels:0,week_key:wk,badge:null,color:'not-a-color',updated_at:'2026-12-30T07:00:00Z'},
   {id:'u-6',name:'Crazy Carl',level:68,streak:0,week_levels:0,week_key:wk,badge:null,color:null,updated_at:'2026-12-30T06:00:00Z'}];
  // the seeded own row says royal; local equip is teal: drift, on purpose
@@ -234,7 +236,7 @@ const EXPECTED=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#8
  ok(nameEl(rowByName('ViVi')).style.cssText==='color:#B70DAF;text-shadow:0 1px 2px rgba(18,32,58,.5)','D1: a solid color renders as fitted hex + dark shadow on a light row');
  ok(rowByName('Color Starter').className.includes('you')&&nameEl(rowByName('Color Starter')).style.cssText.includes('color:#3B5CD6'),'D1: own row renders the color the board holds for it');
  ok(!nameEl(rowByName('Bad Name')).style.cssText&&!nameEl(rowByName('Crazy Carl')).style.cssText,'D1: an unknown stored color and no color both render as the default');
- ok(colorCalls.length===heal0+1&&colorCalls[colorCalls.length-1].p_color==='teal','V3: board load self-heals the drifted color via set_color, once');
+ ok(colorCalls.length>=heal0+1&&colorCalls.length<=heal0+2&&colorCalls.slice(heal0).every(b=>b.p_pid===sv.pid&&b.p_color==='teal'),'V42: board load reconciles only our PID and color');
  created.length=0;press('ldweek');await settle();
  const wrows=created.filter(e=>typeof e.className==='string'&&e.className.split(' ').includes('pmrow'));
  const wnameEl=r=>r.children.find(c=>c.className==='pmname');
@@ -244,7 +246,7 @@ const EXPECTED=[['crimson','Crimson','#CA1642','#F07391'],['maroon','Maroon','#8
  ok(/pmrow you/.test(els.ldList.innerHTML)&&els.ldList.innerHTML.includes('color:#007563'),'D1: the gold own row carries the locally equipped color in its markup');
  MODE.listFail=false;
  G.leaderMenu('title');await settle();
- ok(colorCalls.length===heal0+1,'V3: self-heal fires once per session, not on every board load');
+ ok(colorCalls.length>=heal0+4&&colorCalls.length<=heal0+8&&colorCalls.slice(heal0).every(b=>b.p_pid===sv.pid&&b.p_color==='teal'),'V42: repeated loads reconcile only our PID, bounded by two calls per load');
  console.log(fail?fail+' FAILURES':'ALL PASS');
  process.exit(fail?1:0);
 })().catch(e=>{console.log('FAIL harness',e&&e.stack||e);process.exit(1)});
