@@ -39,6 +39,7 @@ const SUITES = [
   {id: 'player-code', name: 'Player code finds your game, never lowers progress', cmd: [node, ['player-code.js', '412', '915']], cwd: tests, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'settings-scroll', name: 'Settings scroll', cmd: [node, ['tests/settings-scroll.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory', name: 'Victory rotation/art', cmd: [node, ['tests/victory.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'legacy-recovery-integrity', name: 'Legacy recovery (held read, durable merge, retry)', cmd: [node, ['tests/legacy-recovery-integrity.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'recovery', name: 'Recovery (stale/crash/stuck/defaults audit)', cmd: [node, ['tests/recovery.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'whatsnew-silent', name: 'Silent What\'s New (tap-to-open only)', cmd: [node, ['tests/whatsnew-silent.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'victory-words', name: 'Victory words + hold ramp', cmd: [node, ['tests/victory-words.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
@@ -87,6 +88,7 @@ const SUITES = [
   {id: 'levels-quick', name: 'Levels 1-60 + every 10th', cmd: [node, ['tests/checkall.js']], cwd: root, env: {QUICK: '1'}, timeout: 900000, tiers: ['quick']},
   {id: 'levels-full', name: 'All 1,000 levels', cmd: [node, ['tests/checkall.js']], cwd: root, timeout: 3600000, tiers: ['full', 'all']},
   {id: 'beatability', name: 'Beatability 11-500 (solver win + random-tap floor 5%)', cmd: [node, ['tests/beatability.js']], cwd: root, env: {TRIALS: '200', OUT: '/tmp/parkle-beatability.json'}, timeout: 3600000, tiers: ['full', 'all']},
+  {id: 'captcha-auth', name: 'CAPTCHA/Auth browser integration (synthetic provider and API)', cmd: [node, ['tests/captcha-auth.js']], cwd: root, timeout: 300000, tiers: ['browser', 'all']},
   {id: 'browser', name: 'Browser smoke/visual', cmd: [node, ['tests/browser.js']], cwd: root, timeout: 300000, tiers: ['browser', 'all'], snapshot: 'visual'},
 ];
 

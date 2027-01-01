@@ -89,7 +89,11 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
   const ownedN=new Set(Array.isArray(r.flair.banners)?r.flair.banners:[]);
   const okNEq=v=>typeof v==='string'&&(ownedN.has(v)||v==='aurora');
   const altNEq=altF&&typeof altF==='object'?altF.bannerEq:null;
-  r.flair.bannerEq=okNEq(r.flair.bannerEq)?r.flair.bannerEq:okNEq(altNEq)?altNEq:null}
+  r.flair.bannerEq=okNEq(r.flair.bannerEq)?r.flair.bannerEq:okNEq(altNEq)?altNEq:null;
+  const ownedB=new Set(Array.isArray(r.flair.borders)?r.flair.borders:[]);
+  const okBEq=v=>typeof v==='string'&&(ownedB.has(v)||v==='halo');
+  const altBEq=altF&&typeof altF==='object'?altF.borderEq:null;
+  r.flair.borderEq=okBEq(r.flair.borderEq)?r.flair.borderEq:okBEq(altBEq)?altBEq:null}
  return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
