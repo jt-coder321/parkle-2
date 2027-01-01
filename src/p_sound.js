@@ -236,7 +236,9 @@ try{window.addEventListener('storage',e=>{
 
 // ===== analytics queue (Dec 29, 2026: economy + identity build) =====
 save.ana=save.ana&&typeof save.ana==='object'?save.ana:{};save.ana.lv=save.ana.lv||{};save.anaQ=Array.isArray(save.anaQ)?save.anaQ.slice(-500):[];
-function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0)};
+// Each queued event carries a random id (u) so copies merged back from another tab, the app copy or a backup are recognized and sent once.
+function anaEid(){let h='';try{const b=new Uint8Array(8);crypto.getRandomValues(b);for(const x of b)h+=x.toString(16).padStart(2,'0')}catch(e){for(let i=0;i<16;i++)h+=Math.floor(Math.random()*16).toString(16)}return h}
+function anaQueue(level,event,booster,moves,sec,x){if(typeof END!=='undefined'&&END.on)return;try{const e={level,event,booster:booster||null,version:(typeof NOTES!=='undefined'&&NOTES[0])?NOTES[0].version:'2.6',moves:moves||0,sec:Math.round(sec||0),u:anaEid()};
  try{const pid=typeof playerKey==='function'?playerKey():(save.pid||null);if(pid)e.pid=pid}catch(err){}
  if(x){if(x.amt!==undefined&&x.amt!==null)e.amount=Math.round(+x.amt||0);if(x.id&&save.lbName)e.pname=save.lbName}
  save.anaQ.push(e);if(save.anaQ.length>500)save.anaQ=save.anaQ.slice(-500);if((event==='win'||event==='dead_end'||event==='session')&&typeof anaFlush==='function')setTimeout(anaFlush,1500)}catch(e){}}

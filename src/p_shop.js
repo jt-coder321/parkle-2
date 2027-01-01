@@ -656,7 +656,7 @@ function tinCodeMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+TIN_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+TIN_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('kback','Cancel','kconfirm','Confirm')}`,a=>{
   if(a==='kconfirm'){if(tinCodeGrant()){try{sfx('coin')}catch(e){}toast('+3 each booster, +300 coins',2200)}}
   settingsMenu()},'pmc')}
-function saveCode(){return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(save))))}
+function saveCode(){const o=Object.assign({},save);delete o.anaQ;delete o.anaB;delete o.anaSent;return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 function readCode(s){try{s=(s||'').replace(/\s+/g,'');if(!/^P2-/.test(s))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(3)))));return o&&typeof o==='object'&&o.max?o:null}catch(e){return null}}
 function backupPromptDue(){const won=save.won&&typeof save.won==='object'?Object.keys(save.won).length:0;
  return !save.bakPrompt&&((save.max||1)>1||(save.level||1)>1||won>0)}
@@ -729,7 +729,7 @@ function freshAsk(go){if(save.fsAsked||(save.max||1)>1||!boardOn()||!SB||(typeof
  $('title').hidden=true;let done=false;const ask=()=>{if(done)return;done=true;playerCodeMenu('fresh',go)};
  playerCloudByDevice().then(f=>{if(done)return;if(f&&f.max>1&&f.pid!==save.pid){done=true;foundMenu(f,'device',go)}else ask()}).catch(ask);setTimeout(ask,2500);return true}
 function restoreMenu(){modal(`<div class="pmhead"><h2>Restore from a code</h2></div><div class="pmbody"><p class="ldme">Paste a backup code. Nothing you have now is lost: you keep the furthest level, the most coins and everything owned in either.</p><textarea id="resCode" class="code" rows="5" placeholder="P2-..."></textarea></div>${bbFoot('back','\u2039 Back','go','Restore')}`,a=>{
- if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}save=mergeSave(save,o);save.bakPrompt=1;anaQueue(0,'restore','restore');persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()},'pmc')}
+ if(a==='go'){const o=readCode($('resCode').value);if(!o){toast('Code not recognized');return}delete o.anaQ;delete o.anaB;delete o.anaSent;save=mergeSave(save,o);save.bakPrompt=1;anaQueue(0,'restore','restore');persist();toast('Restored: up to level '+save.max,2200);setTimeout(()=>location.reload(),900);return}settingsMenu()},'pmc')}
 let anaTaps=0,anaFilter='all',anaPinOk=false,anaPinBuf='',anaShared=undefined,anaSignBusy=false,anaOwnSnap=null;
 let anaView={kind:'home'},anaStack=[];
 function anaGo(v){anaStack.push(anaView);anaView=v;anaMenu()}

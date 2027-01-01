@@ -22,6 +22,7 @@ const aggSrc = mech.slice(mech.indexOf('let anaBusy'), mech.indexOf("if(SB)setTi
 vm.runInContext(aggSrc + ';this.anaAggregateQueue=anaAggregateQueue;this.anaFlush=anaFlush;this.anaAggregate=anaAggregate;this.__resetFlush=()=>{anaNextTry=0;anaBackoff=0};', ctx);
 ctx.SB = {url: 'https://example.invalid', key: 'k'};
 ctx.persistLocal = () => {};
+ctx.writeSave = () => ({main: true, native: null});
 ctx.sbAuth = async () => ({token: 'tok-1', uid: 'u-1'});
 const Q = () => ctx.save.anaQ;
 

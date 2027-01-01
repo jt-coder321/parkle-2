@@ -40,8 +40,10 @@ function client(S, opts = {}) {
   ctx.SB = {url: 'https://example.invalid', key: 'anon-key'};
   ctx.save = opts.save || {max: 40, coins: 1234, own: {hat: ['tophat']}, anaQ: []};
   ctx.persistLocal = () => { persisted.n++; persisted.last = JSON.stringify(ctx.save); store.parkle2 = persisted.last; };
+  ctx.saveOk = true;
+  ctx.writeSave = () => { if (!ctx.saveOk) return {main: false, native: false}; ctx.persistLocal(); return {main: true, native: null}; };
   ctx.authCalls = 0;
-  ctx.sbAuth = async (interactive) => { ctx.authCalls++; if (interactive) throw new Error('interactive auth from analytics'); const st = JSON.parse(store['parkle2.sb'] || 'null'); return st; };
+  ctx.sbAuth = async () => { ctx.authCalls++; throw new Error('analytics must never call sbAuth'); };
   ctx.fetchHook = null;
   ctx.fetch = async (u, o) => {
     if (!/\/rest\/v1\/rpc\/parkle2_ana_ingest$/.test(u)) throw new Error('unexpected url ' + u);
@@ -136,7 +138,7 @@ const ev = (i, o = {}) => Object.assign({level: 1 + (i % 7), event: ['start', 'w
     ok(c.anaPending() && c.anaPending().rows.length === 1, '12a failures keep the batch');
     ok(t401 >= 5 * 60 * 1000 && t404 >= 60 * 60 * 1000, '12b 401 backs off; 404 (endpoint missing) waits an hour');
     ok(max <= 6 * 60 * 60 * 1000 + 30000, '12c exponential backoff capped at 6 hours');
-    ok(c.authCalls > 0 && S.calls > 0, '12d only non-interactive auth used (interactive would throw)'); }
+    ok(c.authCalls === 0 && S.calls > 0, '12d analytics never calls sign-in or refresh, even after a 401'); }
   // 13. caps: a group closes before it would pass a server bound
   { const c = client(server());
     const q = Array.from({length: 1500}, () => ({level: 3, event: 'start', version: '5.57', pid: PID}));
@@ -164,7 +166,7 @@ const ev = (i, o = {}) => Object.assign({level: 1 + (i % 7), event: ['start', 'w
     let threw = false;
     for (const m of modes) { S.mode = m; c.save.anaQ.push(ev(2)); c.__reset(); try { await c.anaFlush(); } catch (e) { threw = true; } }
     c.fetch = async () => { throw new Error('boom'); }; c.save.anaQ.push(ev(3)); c.__reset(); try { await c.anaFlush(); } catch (e) { threw = true; }
-    c.sbAuth = async () => { throw new Error('auth down'); }; c.__reset(); try { await c.anaFlush(); } catch (e) { threw = true; }
+    c.save.anaB = null; c.saveOk = false; c.save.anaQ.push(ev(4)); c.__reset(); try { await c.anaFlush(); } catch (e) { threw = true; } c.saveOk = true;
     ok(!threw, '15a no failure mode throws out of anaFlush');
     ok(JSON.stringify({max: c.save.max, coins: c.save.coins, own: c.save.own}) === before, '15b level, coins and owned items unchanged'); }
   // 16. a broken leftover batch is cleared, not retried forever
@@ -172,9 +174,46 @@ const ev = (i, o = {}) => Object.assign({level: 1 + (i % 7), event: ['start', 'w
     c.save.anaB = '{not json'; c.save.anaQ = [ev(1)]; await c.anaFlush();
     ok(!c.save.anaB && S.rows.length === 1, '16 unreadable leftover batch cleared, queue continues'); }
   // 17. cloud save paths never carry the upload batch
-  ok((mech.match(/delete up\.anaB/g) || []).length === 2 && mech.includes('delete proof.anaB') && mech.includes('delete remote.anaB'), '17 cloud uploads, proofs and remote merges strip anaB');
+  ok((mech.match(/delete up\.anaB;delete up\.anaSent/g) || []).length === 2 && mech.includes('delete proof.anaB') && mech.includes('delete remote.anaB'), '17 cloud uploads, proofs and remote merges strip anaB');
   // 18. the old open-table path is gone
   ok(!mech.includes("'/rest/v1/parkle2_analytics'"), '18 no direct table insert left in the client');
+
+  // 19. copies of the same event (the app copy merged in at launch) are sent once
+  { const S = server(); const store = {}; live(store); const c = client(S, {store});
+    const base = Array.from({length: 10}, (_, i) => ev(i, {level: i + 1, event: 'start', booster: null, u: 'e' + i}));
+    c.save.anaQ = base.concat(base.map(e => Object.assign({}, e)));
+    c.__reset(); await c.anaFlush();
+    ok(S.rows.length === 10 && S.rows.reduce((a, r) => a + r.count, 0) === 10 && c.save.anaQ.length === 0, '19 duplicated copies (same id) folded away: 10 events sent once'); }
+  // 20. events already cut come back through a merge: never sent again
+  { const S = server(); const store = {}; live(store); const c = client(S, {store});
+    const evs = Array.from({length: 6}, (_, i) => ev(i, {level: i + 1, event: 'start', booster: null, u: 'x' + i}));
+    c.save.anaQ = evs.map(e => Object.assign({}, e));
+    c.__reset(); await c.anaFlush();
+    c.save.anaQ = c.save.anaQ.concat(evs.map(e => Object.assign({}, e)), [ev(99, {level: 99, event: 'start', booster: null, u: 'new1'})]);
+    for (let i = 0; i < 3; i++) { c.__reset(); await c.anaFlush(); }
+    ok(S.rows.reduce((a, r) => a + r.count, 0) === 7 && c.save.anaQ.length === 0, '20 merged-back copies of sent events skipped; only the new event sent');
+    ok(Array.isArray(c.save.anaSent) && c.save.anaSent.includes('x0') && c.save.anaSent.includes('new1'), '20b sent ids remembered'); }
+  // 21. the batch is sent only after it was durably saved
+  { const S = server(); const store = {}; live(store); const c = client(S, {store}); c.saveOk = false;
+    c.save.anaQ = [ev(1, {u: 'q1'}), ev(2, {u: 'q2'})];
+    c.__reset(); await c.anaFlush();
+    ok(S.calls === 0 && c.save.anaQ.length === 2 && !c.save.anaB && !(c.save.anaSent || []).length, '21 storage full: nothing sent, queue and ids untouched');
+    c.saveOk = true; c.__reset(); await c.anaFlush();
+    ok(S.rows.length === 2 && c.save.anaQ.length === 0, '21b once storage works, sent normally'); }
+  // 22. a 401 never touches the game's session
+  { const S = server(); const store = {}; live(store); const c = client(S, {store}); S.mode = 'http401';
+    vm.runInContext('var sbSess={token:"tok",refresh:"r",exp:Math.floor(Date.now()/1000)+3600,uid:"u1"}', c);
+    c.save.anaQ = [ev(1)]; c.__reset(); await c.anaFlush();
+    ok(vm.runInContext('sbSess.exp', c) > Date.now() / 1000 && c.store['parkle2.sb'] && c.authCalls === 0, '22 401: game session and stored session unchanged'); }
+  // 23. one out-of-range event is clamped, not refused
+  { const c = client(server());
+    const g = c.anaAggregateQueue([{level: 1, event: 'bonus_claim', booster: 'x2', version: '5.57', sec: 90000, moves: 20000, amount: 50, pid: PID}, {level: 1500, event: 'start', version: '5.57'}, {level: 2, event: 'coin_earn', booster: 'win_base', version: '5.57', amount: 9999}]);
+    ok(g[0].sec === 86400 && g[0].moves === 10000 && g[1].level === 1000 && g[2].amount === 5000, '23 single values clamped to the server bounds'); }
+  // 24. backup codes and restores carry no analytics queue
+  { const shop = fs.readFileSync('src/p_shop.js', 'utf8');
+    ok(/function saveCode\(\)\{const o=Object\.assign\(\{\},save\);delete o\.anaQ;delete o\.anaB;delete o\.anaSent;/.test(shop) && shop.includes('delete o.anaQ;delete o.anaB;delete o.anaSent;save=mergeSave(save,o)'), '24 backup codes and restores strip the analytics queue'); }
+  // 25. new events carry an id
+  { const sound = fs.readFileSync('src/p_sound.js', 'utf8'); ok(sound.includes('u:anaEid()'), '25 queued events carry a random id'); }
 
   console.log(fail ? fail + ' failed' : 'analytics-ingest all passed'); process.exitCode = fail ? 1 : 0;
 })();
