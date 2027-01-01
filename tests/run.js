@@ -91,6 +91,7 @@ const SUITES = [
   {id: 'levels-full', name: 'All 1,000 levels', cmd: [node, ['tests/checkall.js']], cwd: root, timeout: 3600000, tiers: ['full', 'all']},
   {id: 'beatability', name: 'Beatability 11-500 (solver win + random-tap floor 5%)', cmd: [node, ['tests/beatability.js']], cwd: root, env: {TRIALS: '200', OUT: '/tmp/parkle-beatability.json'}, timeout: 3600000, tiers: ['full', 'all']},
   {id: 'captcha-auth', name: 'CAPTCHA/Auth browser integration (synthetic provider and API)', cmd: [node, ['tests/captcha-auth.js']], cwd: root, timeout: 300000, tiers: ['browser', 'all']},
+  {id: 'crash-recovery-browser', name: 'Automatic crash recovery and save safety (fault injection)', cmd: [node, ['tests/crash-recovery-browser.js']], cwd: root, timeout: 180000, tiers: ['browser', 'all']},
   {id: 'browser', name: 'Browser smoke/visual', cmd: [node, ['tests/browser.js']], cwd: root, timeout: 300000, tiers: ['browser', 'all'], snapshot: 'visual'},
 ];
 

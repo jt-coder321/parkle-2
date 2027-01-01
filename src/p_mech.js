@@ -140,7 +140,7 @@ function sessStartNew(now){save.sess={sec:0,starts:0,wins:0,day:sessDay(now)};se
 function sessEmit(){const s=sessInit();if(!s)return;
  if(s.sec>=20||s.starts>0)anaQueue(s.wins,'session',s.day||sessDay(Date.now()),s.starts,Math.round(s.sec),{amt:Math.max(0,Math.floor(+save.coins||0)),id:1});
  try{crashClear()}catch(e){}} // the sitting this marker covered is now closed
-function sessClose(){try{sessEmit();save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
+function sessClose(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{sessEmit();save.sess=null;try{persistLocal()}catch(e){}try{playerTouch()}catch(e){}}catch(e){}}
 function sessBoot(){try{const crashed=typeof crashWasOpen==='function'&&crashWasOpen();if(sessInit())sessEmit();sessStartNew(Date.now());try{crashMark()}catch(e){}if(crashed)anaError('crash:reload')}catch(e){}}
 function sessCount(k){try{const s=sessInit();if(!s)return;if(k==='start')s.starts++;else if(k==='win')s.wins++}catch(e){}}
 function sessTick(){try{const now=Date.now();if(!sessInit()){sessStartNew(now);return}
@@ -166,9 +166,9 @@ function updateStreakHud(){try{
  el.innerHTML=hudFlameSvg(s);el.setAttribute('aria-label','Streak '+s);el.hidden=false}catch(e){}}
 function wkNow(){const k=weekKey();return{key:k,n:save.wkKey===k?Math.max(0,+save.wkN||0):0}}
 function weekLabel(){const d=new Date(),day=(d.getDay()+6)%7,m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-day),mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return 'Week of Mon '+mon[m.getMonth()]+' '+m.getDate()}
-async function cloudWrite(){try{const id=await USR.id();if(!id)return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
-function cloudPush(){leaderSoon();try{playerCloudSoon()}catch(e){}if(!cloudReady||!DB||!USR)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudWrite()},2500)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
+async function cloudWrite(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{const id=await USR.id();if(!id||(typeof window!=='undefined'&&window.__p2fatalStop))return;await DB.collection('data/users/'+id).doc('save').set({json:JSON.stringify(save),updatedAt:save.updatedAt||Date.now()})}catch(e){}}
+function cloudPush(){if((typeof window!=='undefined'&&window.__p2fatalStop))return;leaderSoon();try{playerCloudSoon()}catch(e){}if(!cloudReady||!DB||!USR)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudWrite()},2500)}
+document.addEventListener('visibilitychange',()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;if(document.hidden){if(cloudT&&cloudReady&&DB&&USR){clearTimeout(cloudT);cloudT=0;cloudWrite()}if(ldT){clearTimeout(ldT);ldT=0;submitLeader()}}else if(save.lbName)submitLeader(true)});
 async function cloudPull(){try{const id=await USR.id();if(!id){cloudReady=true;return}const snap=await DB.collection('data/users/'+id).doc('save').get();
   if(snap.exists){const d=snap.data()||{};if((d.updatedAt||0)>(save.updatedAt||0)&&(d.updatedAt||0)>BOOT_AT-864e5*3650&&d.json){const cs=JSON.parse(d.json),keepName=save.lbName;
    if((cs.max||1)>=(save.max||1)||(d.updatedAt||0)>(save.updatedAt||0)){save=mergeSave(save,cs);if(!save.lbName&&keepName)save.lbName=keepName;writeSave();updateBar();if(typeof updateNewsBadge==='function')updateNewsBadge();toast('Save loaded',1800);if(!started)refreshPlayLabel()}}}
@@ -277,7 +277,7 @@ async function sbUpsert(name,level,streak,wkLevels,wkKey){
 let pcT=0,pcBusy=false;
 async function devHash(){try{const id=NATIVE&&NATIVE.getDeviceId&&NATIVE.getDeviceId();if(!id||typeof id!=='string'||id.length<4||!crypto.subtle)return null;
  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('parkle2-device:'+id));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
-async function sbRpc(fn,body){const a=await sbAuth();const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){if(r.status===401){if(sbSess)sbSess.exp=0;secureUid=null}throw new Error(fn+' '+r.status)}return r.json()}
+async function sbRpc(fn,body){if((typeof window!=='undefined'&&window.__p2fatalStop))throw Error('runtime stopped');const a=await sbAuth();if((typeof window!=='undefined'&&window.__p2fatalStop))throw Error('runtime stopped');const r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok){if(r.status===401){if(sbSess)sbSess.exp=0;secureUid=null}throw new Error(fn+' '+r.status)}return r.json()}
 let secureUid=null,secureFlight=null;
 async function secureServer(){
  const a=await sbAuth();
@@ -322,8 +322,8 @@ function flairBadgeSync(){return syncFlairV4('badge',()=>save.flair?.badgeEq||''
 function flairColorSync(){return syncFlairV4('color',()=>save.flair?.colorEq||'')}
 function flairBannerSync(){return syncFlairV4('banner',()=>save.flair?.bannerEq||'')}
 function syncAllFlair(){return Promise.all([flairBadgeSync(),flairColorSync(),flairBannerSync(),syncBorder()])}
-async function playerTouch(){if(!SB||claimBusy)return;try{if(!await secureServer())return}catch(e){return}const p=typeof envProbe==='function'?envProbe():null;if(!p)return;
- try{const a=await sbAuth();if(!a||!a.token)return;
+async function playerTouch(){if((typeof window!=='undefined'&&window.__p2fatalStop)||!SB||claimBusy)return;try{if(!await secureServer())return}catch(e){return}const p=typeof envProbe==='function'?envProbe():null;if(!p)return;
+ try{const a=await sbAuth();if(!a||!a.token||(typeof window!=='undefined'&&window.__p2fatalStop))return;
  await fetch(SB.url+'/rest/v1/rpc/parkle2_player_touch',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:playerKey(),p_model:p.model,p_os:p.os,p_browser:p.browser,p_app:p.app,p_lang:p.lang,p_tz:p.tz,p_src:p.src,p_ref_host:p.ref_host,p_screen:p.screen})})}catch(e){}}
 async function anaPlayerRead(){if(!SB)return null;try{const a=await sbAuth();if(!a||!a.token)return null;const out=[];
  for(let p=0;p<40;p++){const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_player_read',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:ownerKey(),p_limit:1000,p_offset:p*1000})});
@@ -370,7 +370,7 @@ async function restoreBoundBackup(pid,requireHold=false){
 }
 async function resumeClaimHold(pid){return restoreBoundBackup(pid,true)}
 function playerCloudPut(){
- if(!SB||claimBusy||((save.max||1)<2&&!pendingClaimPid()))return Promise.resolve(false);
+ if((typeof window!=='undefined'&&window.__p2fatalStop)||!SB||claimBusy||((save.max||1)<2&&!pendingClaimPid()))return Promise.resolve(false);
  if(pcFlight)return pcFlight;
  pcFlight=playerCloudPutOnce().finally(()=>{pcFlight=null;pcBusy=false});return pcFlight;
 }
@@ -500,11 +500,12 @@ async function startNewCloudIdentity(){
   if(typeof uid!=='string'||!j.access_token||!j.refresh_token||uid===oldSession?.uid)return false;
   const next={token:j.access_token,refresh:j.refresh_token,exp:Math.floor(Date.now()/1000)+(j.expires_in||3600),uid};
   const bytes=crypto.getRandomValues(new Uint8Array(16)),pid=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+  if((typeof window!=='undefined'&&window.__p2fatalStop))return false;
   const up={...save};delete up.pid;delete up.pcode;delete up.anaQ;delete up.anaB;delete up.anaSent;delete up.identityStamp;
   // Reserve and back up the new PID under the new UID before publishing it
   // to other tabs. A stale prior session cannot win first-registration race.
   const put=await fetch(SB.url+'/rest/v1/rpc/parkle2_cloud_put',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+next.token,'Content-Type':'application/json'},body:JSON.stringify({p_pid:pid,p_device:null,p_save:JSON.stringify(up),p_max:save.max||1})});
-  if(!put.ok)return false;const code=await put.json();if(!v4Code(code))return false;
+  if(!put.ok)return false;const code=await put.json();if((typeof window!=='undefined'&&window.__p2fatalStop)||!v4Code(code))return false;
   const packed=JSON.stringify(next);
   try{localStorage.setItem('parkle2.sb',packed);persistedSession=true;if(NATIVE&&NATIVE.putSb&&NATIVE.putSb(packed)===false)throw Error('session persistence failed')}catch(e){throw Error('session persistence failed')}
   sbSess=next;secureUid=null;recoveryRejected=null;
@@ -607,7 +608,7 @@ function anaSession(){const now=Date.now()/1000;let best=null;
 function anaDefer(ms){anaNextTry=Date.now()+ms}
 function anaFail(retryMs){anaBackoff=anaBackoff?Math.min(anaBackoff*2,6*60*60*1000):5*60*1000;
  const jitter=Math.floor(Math.random()*30000);anaDefer(Math.max(anaBackoff,retryMs||0)+jitter)}
-async function anaFlush(){if(!SB||anaBusy||Date.now()<anaNextTry)return;
+async function anaFlush(){if((typeof window!=='undefined'&&window.__p2fatalStop)||!SB||anaBusy||Date.now()<anaNextTry)return;
  if(!anaPending()&&!(save.anaQ&&save.anaQ.length))return;
  if(typeof claimBusy!=='undefined'&&claimBusy){anaDefer(60000);return}
  if(!anaSession()){anaDefer(2*60*1000);return} // wait for the game's own sign-in; never start one here
@@ -618,13 +619,16 @@ async function anaFlush(){if(!SB||anaBusy||Date.now()<anaNextTry)return;
  catch(e){anaFail()}
  finally{anaBusy=false}}
 async function anaSend(){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  let b=anaPending();
  if(!b&&save.anaB){save.anaB=null;try{writeSave()}catch(e){}} // unreadable leftover: nothing to retry
  if(!b)b=anaCut();if(!b)return;
  const a=anaSession();if(!a){anaDefer(2*60*1000);return}
  const r=await fetch(SB.url+'/rest/v1/rpc/parkle2_ana_ingest',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+a.token,'Content-Type':'application/json'},body:JSON.stringify({p_batch:b.id,p_rows:b.rows})});
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  if(!r.ok){anaFail(r.status===429&&typeof sbRetryDelay==='function'?sbRetryDelay(r):r.status===404?60*60*1000:0);return} // a 401 leaves the game's session alone
  let j=null;try{j=await r.json()}catch(e){}
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  if(j&&(j.ok===true||j.code==='invalid')){ // accepted, already had it, or can never be accepted: done with this batch
   const cur=anaPending();if(cur&&cur.id===b.id){save.anaB=null;try{writeSave()}catch(e){}}
   anaBackoff=0;const more=save.anaQ&&save.anaQ.length>0,full=b.rows.length>=ANA_MAX_ROWS;
@@ -672,9 +676,9 @@ async function anaAggregate(){if(!SB)return null;try{const rows=[];let off=0;
  const prof=Object.create(null);try{const prow=await anaPlayerRead();if(prow)for(const r of prow)if(r&&r.pid)prof[r.pid]=r}catch(e){}
  return{rows:total,lv,earn,spend,earnN,spendN,ecoDays,players:Object.values(pl),trails:Object.values(tr),quit,sessDays:sd,spin,bonus:bn,relief:rel,shop,prof}}catch(e){return null}}
 if(SB)setTimeout(()=>{nameChecked=true;if(save.lbName)submitLeader();anaFlush();playerCloudPut().then(()=>playerTouch())},1500);
-function leaderSoon(){if(!save.lbName)return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
+function leaderSoon(){if(!save.lbName)return;if((typeof window!=='undefined'&&window.__p2fatalStop))return;clearTimeout(ldT);ldT=setTimeout(()=>{ldT=0;submitLeader()},2000)}
 function leaderRetry(){clearTimeout(ldRetry);ldRetry=setTimeout(()=>{ldRetry=0;submitLeader(true)},30000)}
-async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return false}
+async function submitLeader(force){if((typeof window!=='undefined'&&window.__p2fatalStop))return false;if(!save.lbName||ldBusy){if(save.lbName&&ldBusy)leaderSoon();return false}
  if((!DB||!USR)&&!SB)return false;ldBusy=true;
  try{const lvl=myLevel(),stk=Math.max(0,Math.floor(+save.stkBest||0)),wk=wkNow();
   if((!DB||!USR)&&SB){if(!force&&save.lbSent&&save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
@@ -682,7 +686,7 @@ async function submitLeader(force){if(!save.lbName||ldBusy){if(save.lbName&&ldBu
   else{const id=await USR.id();if(!id)return;
    if(!force&&save.lbSent&&!save.lbSent.sb&&save.lbSent.l>=lvl&&save.lbSent.s>=stk&&save.lbSent.wk===wk.key&&save.lbSent.w>=wk.n&&save.lbSent.n===save.lbName)return;
    const cur=await DB.doc('leaders/'+id).get();const old=cur&&cur.exists&&cur.data()?Math.floor(+cur.data().level||0):0;const sent=Math.max(lvl,old);
-   await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,streak:stk,week_levels:wk.n,week_key:wk.key,at:Date.now()});save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName};persistLocal()}
+   if((typeof window!=='undefined'&&window.__p2fatalStop))return false;await DB.doc('leaders/'+id).set({name:save.lbName,level:sent,streak:stk,week_levels:wk.n,week_key:wk.key,at:Date.now()});save.lbSent={l:sent,s:stk,w:wk.n,wk:wk.key,n:save.lbName};persistLocal()}
   clearTimeout(ldRetry);ldRetry=0;return true;
  }catch(e){leaderRetry();return false}finally{ldBusy=false}}
 const ldHeal=setInterval(()=>{if(save.lbName&&boardOn()&&!document.hidden)submitLeader(true)},60000);if(ldHeal&&ldHeal.unref)ldHeal.unref();
@@ -799,17 +803,19 @@ function clearStaleCache(){const jobs=[];
  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===new URL('./',location.href).href).map(r=>r.unregister()))))}catch(e){}
  return Promise.all(jobs).catch(()=>{})}
 function hardRestart(reason,target){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  try{persist()}catch(e){}
  const g=restartGuard(),now=Date.now();
  const n=g&&now-g.at<10*60*1000?(g.n||0)+1:1;
  setRestartGuard({build:target||BUILD,at:now,n});
  recBump(reason==='stale'?'staleReloads':'recoveries');
- const go=()=>{try{
+ const go=()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{
    if(location.protocol==='https:')location.replace(location.pathname+'?v='+(target||BUILD)+'-'+now);
    else location.replace(P2_HOME+'?v='+(target||BUILD)+'-'+now);
   }catch(e){try{location.reload()}catch(e2){}}};
  clearStaleCache().then(go);setTimeout(go,1200)}
 function recoverOverlay(title,body,actions){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  try{if(window.__p2bootDone)window.__p2bootDone()}catch(e){} // recovery always wins over loading
  if(recoverShown)return;recoverShown=true;
  const wasPlay=state==='play';if(wasPlay)state='paused';
@@ -822,6 +828,7 @@ function recoverOverlay(title,body,actions){
    else if(state==='won'&&pendingWinRender)pendingWinRender()})}
 function updateSafePoint(){return state==='title'||state==='won'}
 function forceUpdate(latest,blocked){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  newBuild=latest;
  if(updForcedFor===latest)return;
  const now=Date.now(),g=updTry(),rg=restartGuard();
@@ -835,12 +842,13 @@ function forceUpdate(latest,blocked){
  updForcedFor=latest;
  try{sessionStorage.setItem('parkle2.updTry',JSON.stringify({build:latest,at:now,n:(g?g.n||0:0)+1}))}catch(e){}
  try{persist()}catch(e){} // progress/rewards saved before any restart
- const go=()=>{try{
+ const go=()=>{if((typeof window!=='undefined'&&window.__p2fatalStop))return;try{
    if(location.protocol==='file:')location.replace(P2_HOME+'?v='+latest+'-'+now);
    else location.replace(location.pathname+'?v='+latest+'-'+now);
   }catch(e){try{location.reload()}catch(e2){}}};
  clearStaleCache().then(go);setTimeout(go,1200)}
 function checkUpdate(reason){
+ if((typeof window!=='undefined'&&window.__p2fatalStop))return;
  if(window.claude||typeof location==='undefined'||typeof fetch!=='function')return;
  if(!['https:','http:','file:'].includes(location.protocol))return;
  if(typeof navigator!=='undefined'&&navigator.onLine===false)return; // offline: never force anything
@@ -849,7 +857,7 @@ function checkUpdate(reason){
   if(d0!=='none'){if(reason==='open'||reason==='win')blockedShownFor=null;forceUpdate(newBuild,d0==='blocked');return}}
  const url=(location.protocol==='file:'?P2_HOME:'')+'version.json?t='+Date.now();
  fetch(url,{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{
-  if(!j||!j.build)return;
+  if((typeof window!=='undefined'&&window.__p2fatalStop)||!j||!j.build)return;
   if(location.protocol==='file:'){if(!updateSafePoint())return;
    try{const g=+sessionStorage.getItem('parkle2.fileEscape')||0;if(Date.now()-g<10*60*1000)return;sessionStorage.setItem('parkle2.fileEscape',String(Date.now()))}catch(e){}
    try{persist()}catch(e){}location.replace(P2_HOME+'?v='+j.build+'-'+Date.now());return}
@@ -869,19 +877,13 @@ addEventListener('pageshow',()=>{refreshPlayLabel();checkUpdate('open')});
 addEventListener('blur',()=>{updBlurAt=Date.now()});
 addEventListener('focus',()=>{const away=updBlurAt?Date.now()-updBlurAt:0;updBlurAt=0;refreshPlayLabel();if(away>=UPD_AWAY_MIN)checkUpdate('return')});
 addEventListener('online',()=>checkUpdate('return'));
-window.__p2recover=function(){
- recBump('crashes');
- const c=window.__p2crash,g=restartGuard(),now=Date.now();
- const tried=g&&now-g.at<10*60*1000?(g.n||0):0;
- if(c&&c.n>=2&&tried<1){toast('Restarting · progress saved',2200);
-  setTimeout(()=>hardRestart('crash'),600);return}
- recoverOverlay('Parkle hit a snag','Something crashed, but your progress is saved. Restarting usually fixes it.',
-  [['Restart game',()=>hardRestart('crash')],['Keep playing',null]])};
+// Critical-frame recovery is handled before the game block by __p2recoverCritical.
+ // Do not route generic promise/network errors through hardRestart (it persists state).
 (function bootCheck(){
  const prev=window.__p2prevBoot;
  if(window.__p2recovered){try{persist()}catch(e){}
   setTimeout(()=>toast('Backup restored ✓',2400),1200)}
- if(!prev||prev.ok||prev.build!==BUILD)return;
+ if(!prev||prev.ok||prev.build!==BUILD||window.__p2fatalPending?.())return;
  recBump('bootFails');
  setTimeout(()=>recoverOverlay('Parkle didn\'t finish loading','Last time Parkle stopped while loading. Your progress is saved. Clearing the stale copy and restarting usually fixes it.',
   [['Clear cache and restart',()=>hardRestart('boot')],['Continue anyway',null]]),800);
@@ -889,7 +891,7 @@ window.__p2recover=function(){
 let stuckShownFor=0;
 setInterval(()=>{
  try{
-  if(document.hidden||state!=='play'||recoverShown)return;
+  if((typeof window!=='undefined'&&window.__p2fatalStop)||document.hidden||state!=='play'||recoverShown)return;
   const now=performance.now(),frameAt=window.__p2frame||0;
   const invalid=!lv||!Array.isArray(buses)||!Array.isArray(slots)||slots.length<2||
    buses.some(b=>b&&(b.x!==undefined&&!isFinite(b.x)||b.y!==undefined&&!isFinite(b.y)));
