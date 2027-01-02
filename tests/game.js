@@ -5698,7 +5698,7 @@ const SHOP_BOOST={lift:{one:25,pack:60,d:'Any vehicle to the VIP spot'},spot:{on
  pull:{one:15,pack:35,d:'Matching riders to a bay car'},mix:{one:10,pack:25,d:'Shuffle colors in the lot'}};
 const STARTER={price:50,worth:70};
 const LOOKS={
- style:{title:'Vehicle styles',short:'Styles',free:'classic',items:[{k:'classic',n:'Classic',p:0},{k:'stripes',n:'Racing stripes',p:60},{k:'dots',n:'Polka dots',p:75},{k:'checker',n:'Checkers',p:90},{k:'gold',n:'Gold trim',p:150}]},
+ style:{title:'Vehicle styles',short:'Styles',free:'classic',items:[{k:'classic',n:'Classic',p:0,group:'pattern'},{k:'stripes',n:'Rally stripes',p:60,group:'pattern'},{k:'dots',n:'Polka dots',p:75,group:'pattern'},{k:'checker',n:'Checkers',p:90,group:'pattern'},{k:'gold',n:'Gold trim',p:150,group:'trim'},{k:'honeycomb',n:'Micro honeycomb',p:100,group:'pattern'},{k:'diagonal',n:'Diagonal weave',p:105,group:'pattern'},{k:'chrome',n:'Chrome trim',p:135,group:'trim'},{k:'copper',n:'Copper trim',p:130,group:'trim'},{k:'pearl',n:'Pearl finish',p:160,group:'trim'},{k:'pinstripe',n:'Twin pinstripe',p:80,group:'tour'},{k:'retro',n:'Retro band',p:90,group:'tour'},{k:'wave',n:'Wave trim',p:100,group:'tour'},{k:'stitch',n:'Stitched edge',p:115,group:'tour'},{k:'scallop',n:'Scallop trim',p:115,group:'tour'}]},
  hat:{title:'Rider attire',short:'Attire',free:'none',items:[{k:'none',n:'Classic',p:0},{k:'cap',n:'City cap',p:40},{k:'flower',n:'Daisy clip',p:50},{k:'party',n:'Party cone',p:65},{k:'tophat',n:'Velvet top hat',p:85},{k:'crown',n:'Royal crown',p:150},{k:'bucket',n:'Bucket hat',p:75},{k:'beanie',n:'Knit beanie',p:85},{k:'beret',n:'Artist beret',p:95},{k:'fedora',n:'Daytrip fedora',p:110},{k:'bow',n:'Bow tie',p:60},{k:'scarf',n:'Neckerchief',p:70},{k:'satchel',n:'Mini satchel',p:95},{k:'backpack',n:'Daypack',p:110},{k:'vest',n:'Open vest',p:120},{k:'headphones',n:'Ear warmers',p:100},{k:'cuffs',n:'Sleeve cuffs',p:65}]},
  theme:{title:'Lawn themes',short:'Lawns',free:'meadow',items:[{k:'meadow',n:'Meadow',p:0},{k:'autumn',n:'Autumn',p:100},{k:'candy',n:'Candy',p:120},{k:'snow',n:'Snowfield',p:140}]}};
 const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a',sh:['#4f9a55','#6fb36a','#7fc27a'],tr:['#3f8f47','#58a85a','#7cc477']},
@@ -5717,6 +5717,7 @@ const owns=(cat,k)=>save.own[cat].includes(k);
 const lookOf=(cat,k)=>LOOKS[cat]?.items.find(i=>i.k===k);
 const ATTIRE_HATS=new Set(LOOKS.hat.items.slice(0,10).map(i=>i.k));
 const LEGACY_HATS=new Set(LOOKS.hat.items.slice(0,6).map(i=>i.k));
+const LEGACY_STYLES=new Set(LOOKS.style.items.slice(0,5).map(i=>i.k));
 // Normalized rider coordinates (R=1); exact approved preview silhouettes. Keep the body and head color untouched.
 function drawHat(g,R,k){if(!k||k==='none')return;g.save();g.scale(R,R);
 function rr(x,y,w,h,r,fill){g.fillStyle=fill;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -5744,15 +5745,38 @@ case 'headphones':g.strokeStyle=ink;g.lineWidth=.13;g.beginPath();g.arc(0,-1.69,
 case 'cuffs':rr(-.86,-.02,.28,.24,.08,iv);rr(.58,-.02,.28,.24,.08,iv);ell(-.72,.1,.05,.05,gold);ell(.72,.1,.05,.05,gold);break;
 }
  g.restore()}
-function drawStyle(g,k,L2,W2,len,wid,r,d){if(!k||k==='classic')return;g.save();g.beginPath();g.roundRect(-L2,-W2,len,wid,r);g.clip();
- if(k==='stripes'){g.fillStyle=d;g.globalAlpha=.8;g.fillRect(-L2,-wid*.15,len,wid*.09);g.fillRect(-L2,wid*.06,len,wid*.09)}
- else if(k==='dots'){g.fillStyle='rgba(255,255,255,.6)';for(let x=-L2+4;x<L2;x+=7)for(let y=-W2+3.5,j=0;y<W2;y+=6,j++){g.beginPath();g.arc(x+(j%2)*3.5,y,1.5,0,7);g.fill()}}
- else if(k==='checker'){g.fillStyle='rgba(20,24,40,.14)';for(let x=-L2,i=0;x<L2;x+=5,i++)for(let y=-W2,j=0;y<W2;y+=5,j++)if((i+j)%2)g.fillRect(x,y,5,5)}
- g.restore();
- if(k==='gold'){g.strokeStyle='#f5b82e';g.lineWidth=2.2;g.beginPath();g.roundRect(-L2+1.4,-W2+1.4,len-2.8,wid-2.8,Math.max(0,r-1));g.stroke()}}
-
-function previewVehicle(k){const c=document.createElement('canvas'),S=2;c.width=96*S;c.height=48*S;const g=c.getContext('2d');g.scale(S,S);
- drawVehicleOn(g,{color:1,len:5,cap:16,load:0,st:'park'},48,20,0,74,26,{style:k,h:6});return c.toDataURL()}
+// Low-profile edge decals only. Central paint/glass remains untouched; arrows,
+// split seam, symbols, lamps and seat indicators paint above this layer.
+function drawStyle(g,k,L2,W2,len,wid,r,d){if(!k||k==='classic')return;g.save();g.beginPath();g.roundRect(-L2,-W2,len,wid,r);g.clip();const L=L2-4,edge=Math.max(2.7,W2*.83),run=L*2;
+ const cream='rgba(255,250,220,.78)',shade='rgba(25,38,55,.22)';
+ function begin(col,w){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath()}
+ function rim(col,width,offset){g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.roundRect(-L2+offset,-W2+offset,len-2*offset,wid-2*offset,Math.max(0,r-offset));g.stroke()}
+ function band(s,col,y,w){g.fillStyle=col;g.fillRect(-L,s*y-w/2,run,w)}
+ function pair(fn){fn(-1);fn(1)}
+ function line(x1,y1,x2,y2){g.moveTo(x1,y1);g.lineTo(x2,y2)}
+ switch(k){
+ case 'stripes':pair(s=>{band(s,'rgba(255,255,255,.76)',edge-.6,2.2);band(s,d,edge-3.2,.9)});break;
+ case 'dots':g.fillStyle=cream;g.beginPath();pair(s=>{for(let x=-L+2;x<L;x+=6){const y=s*(edge-.5);g.moveTo(x+1.25,y);g.arc(x,y,1.25,0,Math.PI*2)}});g.fill();break;
+ case 'checker':for(let parity=0;parity<2;parity++){g.fillStyle=parity?shade:cream;g.beginPath();pair(s=>{for(let x=-L+3*parity;x+3<L;x+=6)g.rect(x,s*edge-1.65,3,3.3)});g.fill()}break;
+ case 'honeycomb':begin(cream,.75);pair(s=>{for(let x=-L+2;x<L;x+=5){for(let i=0;i<6;i++){const a=i*Math.PI/3,px=x+2*Math.cos(a),py=s*(edge-.5)+1.7*Math.sin(a);i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath()}});g.stroke();break;
+ case 'diagonal':begin(cream,1.1);pair(s=>{for(let x=-L;x<L-2;x+=4)line(x,s*(edge+1),x+2.5,s*(edge-2))});g.stroke();break;
+ case 'gold':rim('#b57a21',2.4,1.5);rim('#f5d275',1.35,1.55);break;
+ case 'chrome':rim('#677f91',2.6,1.5);rim('#eaf6ff',1.45,1.5);break;
+ case 'copper':rim('#955d43',2.5,1.5);rim('#e7b38a',1.45,1.5);break;
+ case 'pearl':rim('rgba(255,255,255,.80)',2.15,2);rim('rgba(200,222,229,.6)',.6,4);break;
+ case 'pinstripe':pair(s=>{band(s,cream,edge,.9);band(s,cream,edge-2.2,.9)});break;
+ case 'retro':pair(s=>{band(s,'rgba(255,235,180,.7)',edge-.6,2.65);band(s,d,edge-1.9,.6)});break;
+ case 'wave':begin(cream,1.4);pair(s=>{for(let x=-L;x<=L;x+=1){const y=s*(edge-1+.9*Math.sin(x/4));x===-L?g.moveTo(x,y):g.lineTo(x,y)}});g.stroke();break;
+ case 'stitch':begin(cream,1.15);pair(s=>{for(let x=-L;x<L-2;x+=5)line(x,s*edge,x+2.2,s*edge)});g.stroke();begin(shade,.65);pair(s=>line(-L,s*(edge-2.3),L,s*(edge-2.3)));g.stroke();break;
+ case 'scallop':begin(cream,1.25);pair(s=>{for(let x=-L+1;x<L-3;x+=6){g.moveTo(x,s*(edge-.4));g.quadraticCurveTo(x+2.8,s*(edge-3.1),x+5.6,s*(edge-.4))}});g.stroke();break;
+ }
+ g.restore()
+}
+function previewVehicle(k,crowd=false){const c=document.createElement('canvas'),S=2,w=crowd?336:213,h=crowd?78:92;c.width=w*S;c.height=h*S;const g=c.getContext('2d');g.scale(S,S);
+ const one=(x,y,c1,c2,cap,len,wid,a=0)=>drawVehicleOn(g,{color:c1,...(c2!=null?{sc:c2}:{}),cap,len:5,load:0,load2:0,st:'lot'},x,y,a,len,wid,{style:k,h:5,arrow:true,seats:crowd&&cap>=24});
+ if(crowd){g.fillStyle='#d5cfb6';g.fillRect(0,0,w,h);g.strokeStyle='#f3f2e3';g.lineWidth=1.5;for(let x=11;x<w;x+=54){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}g.save();g.scale(.6,.6);
+  for(const a of [[44,56,0,null,8,65,30,-.6],[132,52,1,6,16,78,32,-.18],[228,54,3,null,24,89,33,.15],[332,58,4,null,40,94,37,-.28],[440,50,2,null,8,67,29,.5],[520,64,7,null,16,70,30,-.5]])one(...a);g.restore()}
+ else{one(63,24,0,null,8,72,31);one(156,26,1,null,16,84,32);one(105,68,3,null,24,118,33)}return c.toDataURL()}
 function previewRiders(k,crowd=false){const R=crowd?4.3:7,c=document.createElement('canvas'),S=3,w=crowd?316:96,h=crowd?55:48;c.width=w*S;c.height=h*S;const g=c.getContext('2d');g.scale(S,S);
  const one=(x,y,ci)=>{const kc=COL[ci];g.save();g.translate(x,y);
   g.fillStyle='rgba(20,24,40,.17)';g.beginPath();g.ellipse(.5,R*.95,R,R*.37,0,0,7);g.fill();
@@ -5763,7 +5787,7 @@ function previewRiders(k,crowd=false){const R=crowd?4.3:7,c=document.createEleme
  if(crowd){for(let j=0;j<3;j++)for(let i=0;i<23;i++)one(8+i*13.6,15+j*17.6,(Math.floor(i/4)+j*2)%(COL.length-1))}
  else [[19,0],[48,1],[77,3]].forEach(([x,ci])=>one(x,36,ci));return c.toDataURL()}
 function themeSwatch(k){const t=THEMES[k];return `<span class="tsw" style="background:${t.base}"><i style="background:${t.isl}"></i><b style="background:${t.tr[1]}"></b><b style="background:${t.sh[0]}"></b></span>`}
-const prevCache={};function prevImg(cat,k){if(cat==='theme')return themeSwatch(k);const key=cat+k+(cat==='hat'&&symOn()?':sym':'');if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):previewRiders(k)}catch(e){prevCache[key]=''}
+const prevCache={};function prevImg(cat,k){if(cat==='theme')return themeSwatch(k);const key=cat+k+((cat==='hat'||cat==='style')&&symOn()?':sym':'');if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):previewRiders(k)}catch(e){prevCache[key]=''}
  return prevCache[key]?`<img class="pv" src="${prevCache[key]}" alt="">`:''}
 
 
@@ -6219,14 +6243,14 @@ function bannerCard(k){const b=bannerOf(k);if(!b)return'';
  return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${bannerSample(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${b.n}</b>${btn}</div>`}
 
 function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day){
-  const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!owns(cat,it.k)&&(cat!=='hat'||LEGACY_HATS.has(it.k)))pool.push({t:'look',cat,k:it.k});
+  const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!owns(cat,it.k)&&(cat!=='hat'||LEGACY_HATS.has(it.k))&&(cat!=='style'||LEGACY_STYLES.has(it.k)))pool.push({t:'look',cat,k:it.k});
   if(!pool.length)pool.push({t:'pack',k:'mix'});let h=0;for(const ch of day)h=(h*31+ch.charCodeAt(0))>>>0;save.deal={day,...pool[h%pool.length],sold:0};persist()}
  return save.deal}
 function dealInfo(d){if(d.t==='pack'){const full=SHOP_BOOST[d.k].one*3;return{name:`3 ${boostName(d.k)} boosters`,full,price:Math.round(full*(1-DEAL_OFF)/5)*5,icon:tile(d.k)}}
  const it=lookOf(d.cat,d.k);return{name:it.n+' ('+LOOKS[d.cat].title.toLowerCase().replace(/s$/,'')+')',full:it.p,price:Math.round(it.p*(1-DEAL_OFF)/5)*5,icon:prevImg(d.cat,d.k)}}
 const msToMidnight=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);return m-n};
 function priceBtn(a,cost,label,cls){const short=cost-save.coins;return short>0?`<button data-a="${a}" disabled class="need${cls?' '+cls:''}"><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`:`<button data-a="${a}"${cls?` class="${cls}"`:''}><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`}
-let shopTab='boost',shopFrom='hud',lookCat='style',flairCat='badges',attireGroup='all',attirePreview=null;
+let shopTab='boost',shopFrom='hud',lookCat='style',flairCat='badges',attireGroup='all',attirePreview=null,stylePreview=null;
 function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.shop'),keep=list&&/shopc/.test($('mcard').className)?list.scrollTop:0;let body='';
  if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d),showStar=!save.starter&&save.max>=BOOST[0].lv;
   body+='<div class="blist">';
@@ -6238,11 +6262,14 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   if(showStar)body+=`<div class="fcard star"><span class="rib">One time</span><div class="fi quad">${['lift','spot','pull','mix'].map(k=>tile(k,'sm')).join('')}</div><span class="ft"><b>Starter bundle</b><small>1 of each booster</small><small class="was"><s>${STARTER.worth}</s> · save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</small></span>${priceBtn('starter',STARTER.price)}</div>`;
   body+='</div>'}
  else if(shopTab==='looks'){body+=`<div class="chips">${Object.keys(LOOKS).map(c=>`<button data-a="cat:${c}" class="${lookCat===c?'on':''}" aria-pressed="${lookCat===c}">${LOOKS[c].short}</button>`).join('')}</div>`;
-  const card=it=>{const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k,preview=lookCat==='hat',sel=preview&&attirePreview===it.k;
-   return `<div class="lcard${on?' on':''}${sel?' attireSelected':''}">${preview?`<button class="attireArt" data-a="attire-preview:${it.k}" aria-label="Preview ${it.n}" aria-pressed="${sel}">${prevImg(lookCat,it.k)}</button>`:prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`};
+  const card=it=>{const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k,preview=lookCat==='hat'||lookCat==='style',sel=lookCat==='hat'?attirePreview===it.k:lookCat==='style'&&stylePreview===it.k;
+   return `<div class="lcard${on?' on':''}${sel?' attireSelected':''}">${preview?`<button class="attireArt" data-a="${lookCat==='hat'?'attire':'style'}-preview:${it.k}" aria-label="Preview ${it.n}" aria-pressed="${sel}">${prevImg(lookCat,it.k)}</button>`:prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`};
   if(lookCat==='hat'){const it=lookOf('hat',attirePreview)||lookOf('hat',save.eq.hat)||LOOKS.hat.items[0];attirePreview=it.k;
    body+=`<div class="attireHero"><div><b>${it.n}</b><small> Crowd preview</small></div><img src="${previewRiders(it.k,true)}" alt="Preview of riders in their original colors"><small>Tap any look to preview. One item at a time.</small></div><div class="chips attireFilters">${[['all','All attire'],['hat','Hats'],['wear','Accessories']].map(([k,n])=>`<button data-a="attire-group:${k}" class="${attireGroup===k?'on':''}" aria-pressed="${attireGroup===k}">${n}</button>`).join('')}</div>`;
    for(const [kind,title] of [['hat','Hats & headwear'],['wear','Clothing & accessories']])if(attireGroup==='all'||attireGroup===kind)body+=`<h3>${title}</h3><div class="lgrid attireGrid">${LOOKS.hat.items.filter(i=>ATTIRE_HATS.has(i.k)===(kind==='hat')).map(card).join('')}</div>`
+  }else if(lookCat==='style'){const it=lookOf('style',stylePreview)||lookOf('style',save.eq.style)||LOOKS.style.items[0];stylePreview=it.k;
+   body+=`<div class="attireHero styleHero"><div><b>${it.n}</b><small> Vehicle preview</small></div><img src="${previewVehicle(it.k,true)}" alt="Standard, Split Car and bus retaining their original colors and arrows"><small>Tap any style to preview. Match colors as usual.</small></div>`;
+   for(const [kind,title] of [['pattern','Signature patterns'],['trim','Premium finishes'],['tour','Touring details']])body+=`<h3>${title}</h3><div class="lgrid attireGrid styleGrid">${LOOKS.style.items.filter(i=>i.group===kind).map(card).join('')}</div>`
   }else body+='<div class="lgrid">'+LOOKS[lookCat].items.map(card).join('')+'</div>'
  }
  else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors'],['banners','Banners'],['borders','Frames']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
@@ -6271,9 +6298,10 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
 function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title').hidden=true;begin()}else state='play';return}
  if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){anaQueue(0,'shop_view',a.slice(4),0,0,{id:1});const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
+ if(a.startsWith('style-preview:')){const k=a.slice(14);if(lookOf('style',k)){stylePreview=k;shopMenu()}return}
  if(a.startsWith('attire-preview:')){const k=a.slice(15);if(lookOf('hat',k)){attirePreview=k;shopMenu()}return}
  if(a.startsWith('attire-group:')){const k=a.slice(13);if(['all','hat','wear'].includes(k)){attireGroup=k;shopMenu()}return}
- if(a.startsWith('cat:')){lookCat=a.slice(4);if(lookCat==='hat')attirePreview=save.eq.hat;anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
+ if(a.startsWith('cat:')){lookCat=a.slice(4);if(lookCat==='hat')attirePreview=save.eq.hat;else if(lookCat==='style')stylePreview=save.eq.style;anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('fcat:')){flairCat=a.slice(5);anaQueue(0,'shop_view','fcat:'+flairCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
@@ -6332,7 +6360,7 @@ function coinSpendFx(before,cost){try{
    an.onfinish=()=>{try{c.remove()}catch(e){}}}
   else setTimeout(()=>{try{c.remove()}catch(e){}},700)}
 }catch(e){}}
-function equip(cat,k,quiet){if(!lookOf(cat,k)||!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat'){attirePreview=k;buildSprites()}if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
+function equip(cat,k,quiet){if(!lookOf(cat,k)||!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat'){attirePreview=k;buildSprites()}if(cat==='style')stylePreview=k;if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
 function openShop(from,tab){shopFrom=from||'hud';anaQueue(0,'shop_open',tab||shopTab,0,0,{id:1});shopMenu(tab||shopTab)}
 {const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} 
 
@@ -6347,7 +6375,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build f4028a</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 57eb0b</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7581,7 +7609,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='f4028a';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='57eb0b';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7843,7 +7871,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · f4028a';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 57eb0b';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -8068,9 +8096,9 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  else{ctx.fillStyle=glass;rr(-len*.28,-W2+3.6,len*.52,wid-7.2,6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-len*.24,-W2+5,len*.4,wid*.28,3);ctx.fill();
   ctx.strokeStyle='#fff';ctx.lineWidth=2;for(const sy of[-1,1]){ctx.beginPath();ctx.moveTo(-len*.3,sy*(W2-3.4));ctx.lineTo(len*.26,sy*(W2-3.4));ctx.stroke()}}
  }
+ if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
  if(b.sc!==undefined&&!hid&&!lk){ctx.fillStyle='#fff';ctx.fillRect(-1.3,-W2+1,2.6,wid-2);
   ctx.strokeStyle='rgba(20,24,40,.35)';ctx.lineWidth=.8;ctx.strokeRect(-1.3,-W2+1,2.6,wid-2)}
- if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
  if(symOn()&&!hid&&!lk){const sr=Math.min(6.2,wid*.27),badge=(ci,bx)=>{if(ci>=SYM.length)return;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(bx,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,bx,-W2-1,sr*.64)};
   if(b.sc!==undefined){badge(b.color,len/4);badge(b.sc,-len/4)}else badge(b.pc!==undefined?b.pc:b.color,0)}
  if(!o.deco){ 
