@@ -1,20 +1,12 @@
 'use strict';
-// Tin streak restore prompt: one player (pid match), one time, home only.
-// Each scenario runs in its own process (the once-only latch is page state);
-// with no argument this file runs all scenarios as child processes.
-const fs = require('fs');
-const SCEN = process.argv[2];
+// Retired individualized browser grants: synthetic accounts only, no real identifiers.
+const fs=require('fs');
+const SCEN=process.argv[2];
 if (!SCEN) {
-  const {execFileSync} = require('child_process');
-  let fail = 0;
-  for (const s of ['other', 'suppressed', 'flagged', 'nothanks', 'continue']) {
-    try { execFileSync(process.execPath, [__filename, s], {stdio: 'inherit'}); }
-    catch (e) { fail++; }
-  }
-  console.log(fail ? fail + ' tinfix scenario(s) failed' : 'tinfix all passed');
-  process.exit(fail ? 1 : 0);
+ const {execFileSync}=require('child_process');
+ for(const name of ['no-receipt','receipt','old-flags']) execFileSync(process.execPath,[__filename,name],{stdio:'inherit'});
+ console.log('legacy repair retirement: all scenarios passed');process.exit(0);
 }
-const TIN = '444f9fff0de436af29cc20b9eae5d63e';
 const noop = () => {};
 const ctxP = new Proxy({}, {
   get: (t, k) => k === 'measureText' ? (() => ({width: 100})) : (k in t ? t[k] : noop),
@@ -35,8 +27,8 @@ global.document = {getElementById: id => els[id] || (els[id] = el(id)),
   body: {appendChild: noop, style: {}}, documentElement: {style: {setProperty: noop}}};
 global.window = global;
 global.matchMedia = () => ({matches: false});
-const store = {'parkle2.tinfix3': '1'}; // Isolate the original offer from the later 10-streak prompt.
-if (SCEN === 'flagged') store['parkle2.tinfix1'] = '1'; // flag already spent
+const store = {};
+if (SCEN === 'old-flags') { store['parkle2.tinfix1']='1'; store['parkle2.tinfix3']='1'; store['parkle2.tin10']='1'; }
 global.localStorage = {getItem: k => store[k] || null,
   setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; }};
 global.innerWidth = 412; global.innerHeight = 915; global.devicePixelRatio = 2.6;
@@ -65,68 +57,25 @@ const press = a => handlers['mcard:click']({target: {closest: () => ({dataset: {
 const modalEl = () => document.getElementById('modal');
 const titleEl = () => document.getElementById('title');
 
-// Real first paint: title visible, modal hidden (p_head.html).
-titleEl().hidden = false; modalEl().hidden = true;
-S.bakPrompt = 1;              // backup prompt already handled; keeps the boot chain quiet
-S.stkRuleSeen = 1;            // streak-rule splash already seen; same reason
-S.lbName = 'Tin';             // named player; keeps the name prompt quiet
-S.max = 238; S.level = 238; S.stkBest = 12; S.stkAt = Date.now();
 
-if (SCEN === 'other') {
-  S.pid = '0123456789abcdef0123456789abcdef'; S.stkCur = 0;
-  step(2500); // boot prompt chain runs here
-  ok(modalEl().hidden && !/Your streak/.test(G.mcard), 'no prompt for another player at boot');
-  ok(G.tinFixDue() === false && G.maybeTinFix() === false, 'not due for another pid');
-  const before = JSON.stringify(store);
-  G.maybeTinFix(); step(700);
-  ok(JSON.stringify(store) === before, 'another player\u2019s stored data completely untouched');
-  ok(S.stkCur === 0 && S.stkBest === 12, 'another player\u2019s streak fields untouched');
-} else if (SCEN === 'suppressed') {
-  S.pid = TIN; S.stkCur = 5;
-  step(2500);
-  ok(modalEl().hidden && G.maybeTinFix() === false, 'suppressed when stkCur is already 5');
-  S.stkCur = 9;
-  ok(G.maybeTinFix() === false && modalEl().hidden, 'suppressed when stkCur is above 5');
-  ok(store['parkle2.tinfix1'] === undefined, 'flag not spent by a suppressed check');
-} else if (SCEN === 'flagged') {
-  S.pid = TIN; S.stkCur = 0;
-  step(2500);
-  ok(modalEl().hidden && G.maybeTinFix() === false, 'never shows again once the flag is spent');
-} else if (SCEN === 'nothanks') {
-  S.pid = TIN; S.stkCur = 0; S.coins = 1234;
-  step(2500); // boot chain: the prompt itself must open it
-  ok(!modalEl().hidden && /Your streak/.test(G.mcard) && /Continue streak/.test(G.mcard)
-     && /No thanks/.test(G.mcard), 'prompt shows at boot for Tin');
-  ok(G.state === 'title', 'prompt lives on the home screen');
-  const before = store['parkle2'];
-  press('tinno');
-  ok(modalEl().hidden, 'No thanks closes the prompt');
-  ok(store['parkle2.tinfix1'] === '1', 'No thanks spends the flag');
-  ok(store['parkle2'] === before, 'No thanks leaves the save byte-identical');
-  ok(S.stkCur === 0, 'No thanks does not restore the streak');
-  ok(G.maybeTinFix() === false, 'shows once only after No thanks');
-  step(3000);
-  ok(modalEl().hidden, 'prompt never comes back on later timers');
-} else if (SCEN === 'continue') {
-  S.pid = TIN; S.stkCur = 2; S.coins = 4321;
-  step(2500);
-  ok(!modalEl().hidden && /Your streak/.test(G.mcard), 'prompt shows for Tin below 5');
-  // Snapshot at press time: boot settling before this point is not the tap's doing.
-  const restBefore = JSON.stringify(Object.assign({}, S,
-    {stkCur: 0, stkAt: 0, updatedAt: 0, lbSent: null}));
-  const t0 = Date.now();
-  press('tinkeep');
-  ok(modalEl().hidden, 'Continue closes the prompt');
-  ok(store['parkle2.tinfix1'] === '1', 'Continue spends the flag');
-  ok(S.stkCur === 5, 'Continue sets stkCur to exactly 5');
-  ok(S.stkAt >= t0 && S.stkAt <= Date.now(), 'Continue restarts the streak clock (stkAt = now)');
-  ok(S.stkBest === 12, 'stkBest (12) untouched');
-  const restAfter = JSON.stringify(Object.assign({}, S,
-    {stkCur: 0, stkAt: 0, updatedAt: 0, lbSent: null}));
-  ok(restAfter === restBefore, 'no save field other than stkCur/stkAt changed');
-  const persisted = JSON.parse(store['parkle2']);
-  ok(persisted.stkCur === 5 && persisted.stkAt === S.stkAt, 'restored streak persisted to storage');
-  ok(G.maybeTinFix() === false, 'shows once only after Continue');
-}
-console.log(fail ? fail + ' failed [' + SCEN + ']' : 'tinfix ' + SCEN + ' passed');
-process.exit(fail ? 1 : 0);
+titleEl().hidden=false;modalEl().hidden=true;
+S.pid='a'.repeat(32); S.lbName='Synthetic QA'; S.bakPrompt=1;S.stkRuleSeen=1;
+S.max=307;S.level=307;S.stkCur=3;S.stkBest=9;S.stkAt=Date.now();
+S.stkRestore1=SCEN==='receipt'?1:0;S.coins=812;S.ch={lift:2,pull:4,mix:3,spot:1};
+const data=()=>({max:S.max,level:S.level,cur:S.stkCur,best:S.stkBest,at:S.stkAt,receipt:S.stkRestore1,coins:S.coins,ch:{...S.ch},won:JSON.stringify(S.won||{})});
+const before=data();
+step(2500);
+ok(modalEl().hidden && !/Your streak/.test(G.mcard),'no individualized repair prompt or automatic grant');
+ok(JSON.stringify(data())===JSON.stringify(before),'home boot leaves levels, streak, receipt, balance, inventory and wins unchanged');
+const merged=G.mergeSave({...S,stkRestore1:1},{...S,stkRestore1:0});
+ok(merged.stkRestore1===1,'existing durable receipt survives stale save merge');
+ok(merged.stkBest===S.stkBest&&merged.coins===S.coins,'normal merge preserves streak best and balance');
+ok(typeof G.maybeTinFix==='undefined'&&typeof G.tinCodeGrant==='undefined','legacy client grant functions absent');
+const sb=G.sbTest();
+ok(typeof sb.STK_RESTORE1==='undefined'&&typeof sb.applyStreakRestore==='undefined','no debug export of individualized map or restore handler');
+handlers['btnSet2:click']({stopPropagation:noop});
+document.getElementById('setCode').value='UNRECOGNIZED';
+press('sredeem');
+ok(/Code not recognized/.test(document.getElementById('codeMsg').textContent),'unrecognized code cannot grant compensation');
+ok(JSON.stringify(data())===JSON.stringify(before),'settings redemption rejection makes no economy or progress changes');
+process.exit(fail?1:0);

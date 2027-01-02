@@ -5247,6 +5247,8 @@ function rescue(){if(END.on)return;const c=unlockCost();if(state!=='lost'||save.
 
 
 
+const UI_ICON={"play":"<path d=\"M8 5l12 7-12 7z\" fill=\"currentColor\" stroke=\"none\"/>","levels":"<path d=\"M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12Z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/>","shop":"<path d=\"M4 10h16l-2-6H6zM4 10v10h16V10M9 20v-6h6v6M4 10q2 4 4 0 2 4 4 0 2 4 4 0 2 4 4 0\"/>","leaderboard":"<path d=\"M7 4h10v6a5 5 0 0 1-10 0zM7 6H3v3a4 4 0 0 0 5 4M17 6h4v3a4 4 0 0 1-5 4M12 15v4M8 21h8\"/>","settings":"<path transform=\"scale(.75)\" fill=\"currentColor\" stroke=\"none\" fill-rule=\"evenodd\" d=\"M11.73 6.81Q12.14 6.61 12.56 6.47L12.88 6.36Q13.29 6.22 13.33 5.6L13.46 3.61Q13.5 2.99 14.12 2.99L17.88 2.99Q18.5 2.99 18.54 3.61L18.67 5.6Q18.71 6.22 19.14 6.37L19.48 6.48Q19.91 6.63 20.3 6.83L20.61 6.98Q21 7.17 21.47 6.76L22.97 5.44Q23.43 5.03 23.87 5.47L26.53 8.13Q26.97 8.57 26.56 9.03L25.24 10.53Q24.83 11 25.03 11.41L25.19 11.73Q25.39 12.14 25.53 12.56L25.64 12.88Q25.78 13.29 26.4 13.33L28.39 13.46Q29.01 13.5 29.01 14.12L29.01 17.88Q29.01 18.5 28.39 18.54L26.4 18.67Q25.78 18.71 25.63 19.14L25.52 19.48Q25.37 19.91 25.17 20.3L25.02 20.61Q24.83 21 25.24 21.47L26.56 22.97Q26.97 23.43 26.53 23.87L23.87 26.53Q23.43 26.97 22.97 26.56L21.47 25.24Q21 24.83 20.59 25.03L20.27 25.19Q19.86 25.39 19.44 25.53L19.12 25.64Q18.71 25.78 18.67 26.4L18.54 28.39Q18.5 29.01 17.88 29.01L14.12 29.01Q13.5 29.01 13.46 28.39L13.33 26.4Q13.29 25.78 12.86 25.63L12.52 25.52Q12.09 25.37 11.7 25.17L11.39 25.02Q11 24.83 10.53 25.24L9.03 26.56Q8.57 26.97 8.13 26.53L5.47 23.87Q5.03 23.43 5.44 22.97L6.76 21.47Q7.17 21 6.97 20.59L6.81 20.27Q6.61 19.86 6.47 19.44L6.36 19.12Q6.22 18.71 5.6 18.67L3.61 18.54Q2.99 18.5 2.99 17.88L2.99 14.12Q2.99 13.5 3.61 13.46L5.6 13.33Q6.22 13.29 6.37 12.86L6.48 12.52Q6.63 12.09 6.83 11.7L6.98 11.39Q7.17 11 6.76 10.53L5.44 9.03Q5.03 8.57 5.47 8.13L8.13 5.47Q8.57 5.03 9.03 5.44L10.53 6.76Q11 7.17 11.41 6.97ZM16 11.15a4.85 4.85 0 1 0 0 9.7a4.85 4.85 0 1 0 0-9.7Z\"/>","how":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1.5V14M12 17h.01\"/>","news":"<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9h8M8 13h8M8 17h5\"/>","daily":"<rect x=\"3\" y=\"9\" width=\"18\" height=\"5\" rx=\"1.5\"/><path d=\"M5 14v7h14v-7M12 9v12M12 9C4 9 6 1 10 5l2 4c8 0 6-8 2-4z\"/>","route":"<path d=\"M5 18c0-3 3-3 7-3s7-1 7-5M5 18v-2M19 10V7\"/><circle cx=\"5\" cy=\"19\" r=\"2.5\"/><circle cx=\"19\" cy=\"5\" r=\"2.5\"/>","album":"<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M9 3v18M12 8h4M12 12h4\"/>","home":"<path d=\"M3 11l9-8 9 8M6 10v11h12V10M10 21v-6h4v6\"/>","pause":"<path d=\"M8 5v14M16 5v14\" stroke-width=\"3.6\"/>","restart":"<path d=\"M4 11a8 8 0 1 1 3 7M4 4v7h7\"/>","back":"<path d=\"m15 5-7 7 7 7\"/>","close":"<path d=\"m6 6 12 12M18 6 6 18\"/>","next":"<path d=\"m9 5 7 7-7 7\"/>","sound":"<path d=\"M4 9h4l5-4v14l-5-4H4zM16 9q4 3 0 6M19 6q7 6 0 12\"/>","music":"<path d=\"M9 18V6l11-2v12M9 9l11-2\"/><ellipse cx=\"6\" cy=\"18\" rx=\"3\" ry=\"2.5\"/><ellipse cx=\"17\" cy=\"16\" rx=\"3\" ry=\"2.5\"/>","vibration":"<rect x=\"8\" y=\"3\" width=\"8\" height=\"18\" rx=\"2\"/><path d=\"M5 8 3 10l2 2-2 2 2 2M19 8l2 2-2 2 2 2-2 2\"/>","g3":"<path d=\"m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9\"/>","fx":"<path d=\"m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5zM19 3v4M17 5h4\"/>","wx":"<path d=\"M5 15a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6zM8 18l-1 3M13 18l-1 3M18 18l-1 3\"/>","sym":"<path d=\"m7 3 4 4-4 4-4-4zM15 14h6v6h-6z\"/><circle cx=\"17\" cy=\"7\" r=\"3\"/><path d=\"m3 20 4-7 4 7z\"/>","goals":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/>","backup":"<path d=\"M5 17H4a4 4 0 0 1 .5-8 7 7 0 0 1 13-2 5 5 0 0 1 2 10M12 20V11m-4 4 4-4 4 4\"/>","restore":"<path d=\"M5 16H4a4 4 0 0 1 .5-8 7 7 0 0 1 13-2 5 5 0 0 1 2 10M12 11v10m-4-4 4 4 4-4\"/>","key":"<circle cx=\"8\" cy=\"8\" r=\"4\"/><path d=\"m11 11 9 9m-5-5 3-3m0 6 3-3\"/>","profile":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21v-2a8 8 0 0 1 16 0v2\"/>","code":"<path d=\"m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16\"/>","share":"<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"m9 10 6-4m-6 8 6 4\"/>","coins":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><path d=\"M12 8v8M10 10h3q2 0 2 2t-2 2h-4\"/>","spin":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\"/><circle cx=\"12\" cy=\"12\" r=\"2.4\" fill=\"currentColor\"/>","mom":"<rect x=\"4\" y=\"5\" width=\"16\" height=\"14\" rx=\"4\"/><path d=\"M4 12h16M8 5V3M16 5V3M8 19v2M16 19v2M8 15h.01M16 15h.01\"/>","lift":"<path d=\"M4 20h16M12 20V4M5 8h14M5 8v7h4m10-7v4M9 15v-2l3-3\"/>","spot":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"M9 17V7h4a3 3 0 0 1 0 6H9\"/>","pull":"<path d=\"M5 4v9a7 7 0 0 0 14 0V4h-5v9a2 2 0 0 1-4 0V4z\"/>","mix":"<path d=\"M4 6h3c4 0 5 12 10 12h3m-3-3 3 3-3 3M4 18h3c2 0 4-4 5-6s3-6 5-6h3m-3-3 3 3-3 3\"/>","star":"<path d=\"m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z\"/>"};
+function uiIcon(k){return '<svg class="uiicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(UI_ICON[k==='resume'?'play':k]||UI_ICON.star)+'</svg>'}
 const MB={play:['▶️','#22b84a'],levels:['🗺️','#2f7df6'],shop:['🛍️','#f58220'],leaderboard:['🏆','#eab308'],settings:['⚙️','#8b5cf6'],how:['❓','#06b6c4'],news:['✨','#ec4899'],daily:['🎁','#ef4444'],route:['🧭','#ff7a59'],album:['📖','#6366f1'],home:['🏠','#9a6a3f'],pause:['⏸️','#64748b'],resume:['▶️','#84cc16'],restart:['🔁','#f59e0b'],back:['⬅️','#94a3b8'],close:['❌','#b91c1c'],next:['➡️','#059669'],sound:['🔊','#38bdf8'],music:['🎵','#7c3aed'],vibration:['📳','#f472b6'],lift:['🏗️','#60a5fa'],spot:['🅿️','#facc15'],pull:['🧲','#2dd4bf'],mix:['🎨','#d946ef'],backup:['🛡️','#0d9488'],restore:['♻️','#2563eb'],share:['📤','#fb923c'],coins:['🪙','#ca8a04']};
 const MB_ID={btnPlay:'play',btnLevels:'levels',btnShop2:'shop',btnLead:'leaderboard',btnGift:'daily',btnSet2:'settings',btnRoute:'route',btnPause:'pause'};
 const MB_A={resume:'resume',restart:'restart','relief-restart':'restart',route:'route',levels:'levels',shop:'shop',set:'settings',leaders:'leaderboard',slead:'leaderboard',news:'news',snews:'news',how:'how',show:'how',home:'home',hhome:'home',shome:'home',gift:'daily',close:'close',back:'back',hback:'back',ldback:'back',nback:'back',rback:'back',lvback:'back',sback:'back',sdone:'back',aback:'back',no:'back',next:'next',rplay:'play',copy:'backup',sbak:'backup',sres:'restore',ok:'next',yes:'coins',buy:'coins',rescue:'coins',spot:'spot'};
@@ -5268,7 +5270,11 @@ function mbKeyFor(b){
 function decorateButtons(root){
  const scope=root&&root.querySelectorAll?root:(typeof document!=='undefined'?document:null);
  if(!scope||!scope.querySelectorAll)return;
+ // Existing Ranks header is owned by the leaderboard module; polish only the visual glyph.
+ const rankHead=scope.querySelector&&scope.querySelector('.pmhead h2 .hi');
+ if(rankHead&&rankHead.parentElement&&rankHead.parentElement.textContent.replace(/[^A-Za-z]/g,'')==='Ranks'){rankHead.className='rwtitleicon';rankHead.innerHTML=uiIcon('leaderboard')}
  scope.querySelectorAll('button.big,.sgrp.links button,.x.back,.newsx,.routenav button,.levelsearch button,.routecard,#btnPause').forEach(b=>{
+  if(b.classList&&b.classList.contains('setlink'))return;
   const k=mbKeyFor(b);if(!k||!MB[k]||!b.classList||!b.dataset)return;
   b.classList.add('mb');b.dataset.mb=k;
   if(b.id==='btnPlay'||b.id==='btnPause')return; 
@@ -5277,11 +5283,12 @@ function decorateButtons(root){
   if(b.classList.contains('routecard')){const h=b.querySelector('b');if(h)h.textContent=h.textContent.replace(/^[^A-Za-z]+/,MB[k][0]+' ');return}
   if(b.querySelector('.mbico'))return;
   for(const n of b.childNodes){if(n.nodeType===3){n.textContent=n.textContent.replace(/^[^A-Za-z0-9+]+/,'');break}}
-  const s=document.createElement('span');s.className='mbico';s.setAttribute('aria-hidden','true');s.textContent=MB[k][0];
+  const s=document.createElement('span');s.className='mbico';s.setAttribute('aria-hidden','true');s.innerHTML=uiIcon(k);
   b.insertBefore(s,b.firstChild)})}
 
 
-function bbFoot(exitA,exitLabel,primA,primLabel,primCls,primDis){return '<div class="pmfoot"><button class="bbexit" data-a="'+exitA+'">'+exitLabel+'</button><button class="bbprim'+(primCls?' '+primCls:'')+'" data-a="'+primA+'"'+(primDis?' disabled':'')+'>'+primLabel+'</button></div>'}
+function footerLabel(label){const t=String(label),m=t.match(/^([‹⌂▶➜→])\s*/u);if(!m)return t;const k=m[1]==='‹'?'back':m[1]==='⌂'?'home':m[1]==='▶'?'play':'next';return uiIcon(k)+t.slice(m[0].length).replace(/^\uFE0F\s*/u,'')}
+function bbFoot(exitA,exitLabel,primA,primLabel,primCls,primDis){return '<div class="pmfoot"><button class="bbexit" data-a="'+exitA+'">'+footerLabel(exitLabel)+'</button><button class="bbprim'+(primCls?' '+primCls:'')+'" data-a="'+primA+'"'+(primDis?' disabled':'')+'>'+footerLabel(primLabel)+'</button></div>'}
 let mcb=null;function modal(html,cb,cls){if(document.body.style)document.body.style.touchAction='pan-y';const c=$('mcard');c.className='card'+(cls?' '+cls:'');c.innerHTML=html;$('modal').hidden=false;mcb=cb;const oos=cls==='oos';$('ovCoins').hidden=!(oos||cls==='win');$('modal').classList.toggle('dim',cls==='win');$('modal').classList.toggle('page',!!cls&&/(shopc|newsc|leadc|routec|levelsc)/.test(cls));$('modal').classList.toggle('bb',!!cls&&/(pmc|shopc|newsc)/.test(cls));$('modal').classList.toggle('winbb',cls==='win');$('peek').hidden=!oos;$('modal').classList.remove('peek');updateBar();decorateButtons(c)}
 function closeModal(){$('modal').classList.remove('page','bb','winbb');if(document.body.style)document.body.style.touchAction='';$('modal').hidden=true;$('modal').classList.remove('dim');$('modal').classList.remove('peek');mcb=null}
 $('mcard').addEventListener('click',e=>{let b=e.target.closest('button[data-a]');
@@ -5442,7 +5449,7 @@ function goHome(){try{stkRiskLose()}catch(e){} const wasEnd=END.on;DROPS.length=
  if(!wasEnd)persist(); 
  closeModal();started=false;state='title';tinSkipApply();floorPrepare(frontierLevel());
  $('title').hidden=false;refreshPlayLabel();
- updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{applyStreakRestore()}catch(e){}try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt()&&!maybeAskName())maybeStkRule()}catch(e){}},600)}
+ updateHomeProgress();updateGift();try{checkUpdate('open')}catch(e){}setTimeout(()=>{try{if(!maybeBackupPrompt()&&!maybeAskName())maybeStkRule()}catch(e){}},600)}
 function howToMenu(back){
  modal('<div class="pmhead"><h2>How to Play</h2></div><p class="pmsub">Tap \u00b7 Park \u00b7 Clear</p><div class="pmbody"><div class="pmstack">'
   +'<div class="pmcard pmstep"><span class="pmic s1" aria-hidden="true">1</span><span class="pmgrow"><span class="pmt">Tap a vehicle</span><span class="pmd">It drives where its arrow points, if the road is clear.</span></span><span class="art" aria-hidden="true">\u{1F697}</span></div>'
@@ -5474,25 +5481,25 @@ function pauseRewardsMenu(){
  const mini=(ic,cls,t,d)=>'<div class="pmmini"><span class="pmic '+cls+'" aria-hidden="true">'+ic+'</span><span class="pmgrow"><span class="pmt"'+(t.length>7?' style="font-size:12px;letter-spacing:-.5px"':'')+'>'+t+'</span><span class="pmd">'+d+'</span></span></div>';
  const sr=supReady(),pr=spinReady(),su=spinUsed();
  const spinStatus=pr?(su?'1 free spin left':'2 free spins today'):(su>=2?spinNextText():spinGapText());
- const freeRow=sr?'<div class="pmmini" style="grid-column:1/-1"><span class="pmic gift" aria-hidden="true">\u{1F381}</span><span class="pmgrow"><span class="pmt">Free</span><span class="pmd">\u{1FA99} 15 \u00b7 ready now</span></span><button class="pmbtn sm gold" data-a="sup">Collect</button></div>':mini('\u{1F381}','gift','Free','\u{1FA99} 15 \u00b7 again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0))));
- modal(`<div class="pmhead"><h2>\u{1F381} Rewards</h2></div><p class="pmsub">\u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmsec">\u{1F3A1} Daily Spin \u00b7 2 a day</div><div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span style="flex:1;font:700 13px var(--display);opacity:.75">${spinStatus}</span><button class="pmbtn sm gold" data-a="spin" ${pr?'':'disabled'}>\u{1F3A1} Spin</button></div><div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div><div class="pmsec">Coins</div><div class="pmminis">`
-  +mini('\u{1F3C6}','s2','Win','\u{1FA99} 5 \u00b7 Hard 10 \u00b7 Super 15')
+ const freeRow=sr?'<div class="pmmini" style="grid-column:1/-1"><span class="pmic gift" aria-hidden="true">' +uiIcon('daily')+'</span><span class="pmgrow"><span class="pmt">Free</span><span class="pmd">\u{1FA99} 15 \u00b7 ready now</span></span><button class="pmbtn sm gold" data-a="sup">Collect</button></div>':mini(uiIcon('daily'),'gift','Free','\u{1FA99} 15 \u00b7 again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0))));
+ modal(`<div class="pmhead"><h2>${uiIcon('daily')} Rewards</h2></div><p class="pmsub">\u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmsec">${uiIcon('spin')} Daily Spin \u00b7 2 a day</div><div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span style="flex:1;font:700 13px var(--display);opacity:.75">${spinStatus}</span><button class="pmbtn sm gold" data-a="spin" ${pr?'':'disabled'}>Spin</button></div><div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div><div class="pmsec">Coins</div><div class="pmminis">`
+  +mini(uiIcon('leaderboard'),'s2','Win','\u{1FA99} 5 \u00b7 Hard 10 \u00b7 Super 15')
   +freeRow
-  +mini('\u{1F5FA}\uFE0F','route','Route','\u{1FA99} 10 \u00b7 20')
-  +mini('\u{1F68C}','mom','Momentum','\u{1FA99} 5-40')
-  +mini('\u{1F6A9}','s1','Goals','\u{1FA99} 10-15')
-  +mini('\u2B50','spin','Mastery','\u{1FA99} 15-25')
-  +mini('\u{1F9D1}','lift','Tasks','\u{1FA99} 10-20')
-  +mini('\u2728','coin','Bonus','\u00d72 \u00b7 \u00d73 \u00b7 \u00d75')
+  +mini(uiIcon('route'),'route','Route','\u{1FA99} 10 \u00b7 20')
+  +mini(uiIcon('mom'),'mom','Momentum','\u{1FA99} 5-40')
+  +mini(uiIcon('goals'),'s1','Goals','\u{1FA99} 10-15')
+  +mini(uiIcon('star'),'spin','Mastery','\u{1FA99} 15-25')
+  +mini(uiIcon('profile'),'lift','Tasks','\u{1FA99} 10-20')
+  +mini(uiIcon('fx'),'coin','Bonus','\u00d72 \u00b7 \u00d73 \u00b7 \u00d75')
   +'</div></div>'+bbFoot('pback','\u2039 Back','resume','\u25B6 Resume'),
   a=>{if(a==='pback'){pauseMenu();return}if(a==='spin'){spinReturn='pause';spinMenu();return}if(a==='sup'){collectSup('pause');return}closeModal();if(a==='resume')state='play'},'pmc')}
 function pauseMenu(){
  if(state==='paused'&&maybeLawnRefund(performance.now(),pauseMenu))return;
  if(END.on){const best=endDisplayBest();
-  modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
+  modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">${uiIcon('restart')} Restart run</button><button class="pmbtn ghost" data-a="set">${uiIcon('settings')} Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">${uiIcon('leaderboard')} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
   a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()},'pmc');return}
  const arcL=arcLabelFor(lv.n);
- modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody"><div class="huddetail goalbox">${arcL?'<div class="garc">\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5</div>':''}<div class="goalrows">${goalRowsHtml(true)}</div></div>${streakRiskHtml()}<div class="pmlist"><button class="pmrow" data-a="ranks"><span class="pmic coin" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F3C6}</span><span class="pmname">Ranks</span><span class="pmchev" aria-hidden="true">\u203A</span></button><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">\u{1F6CD}\uFE0F</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="rew">\u{1F381} Rewards${giftReady()?'<i class="dot" aria-hidden="true"></i>':''}</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
+ modal(`<div class="pmhead"><h2>Paused \u00b7 Level ${lv.n}</h2></div><div class="pmbody"><div class="huddetail goalbox">${arcL?'<div class="garc">\u{1F5FA}\uFE0F '+arcL.focus+' \u00b7 Arc '+arcL.pos+'/5</div>':''}<div class="goalrows">${goalRowsHtml(true)}</div></div>${streakRiskHtml()}<div class="pmlist"><button class="pmrow" data-a="ranks"><span class="pmic coin" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">${uiIcon('leaderboard')}</span><span class="pmname">Ranks</span><span class="pmchev" aria-hidden="true">\u203A</span></button><button class="pmrow" data-a="shop"><span class="pmic ana" style="width:44px;height:44px;border-radius:14px;font-size:22px" aria-hidden="true">${uiIcon('shop')}</span><span class="pmname">Shop</span><span class="pmpill">\u{1FA99} ${save.coins}</span><span class="pmchev" aria-hidden="true">\u203A</span></button></div></div><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">${uiIcon('restart')} Restart</button><button class="pmbtn ghost" data-a="set">${uiIcon('settings')} Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="rew">${uiIcon('daily')} Rewards${giftReady()?'<i class="dot" aria-hidden="true"></i>':''}</button></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
  a=>{if(a==='rew'){pauseRewardsMenu();return}if(a==='ranks'){leaderMenu('pause');return}if(a==='set'){settingsMenu('pause');return}if(a==='shop'){openShop('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart'){coinShow=null;breakTrip();startLevel(lv.n)}},'pmc');
 }
 
@@ -5591,7 +5598,7 @@ function levelBrowserMenu(back,focus){
  const jumps=[['Current',cur],['1',1],['41',41],['101',101],['501',501],['1000',1000]].filter(([label,n],i)=>i===0||n!==cur)
   .map(([label,n])=>`<button type="button" data-a="lvjump:${n}" class="${levelFocus===n?'on':''}">${label}</button>`).join('');
  const showAll=levelShowAll||!!results;
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F4CD}</span>Levels</h2></div><p class="pmsub">${beat} beaten \u00b7 you are on ${cur}</p>
+ modal(`<div class="pmhead"><h2><span class="rwtitleicon">${uiIcon('levels')}</span>Levels</h2></div><p class="pmsub">${beat} beaten \u00b7 you are on ${cur}</p>
   <div class="pmbody"><div class="pmstack"><div class="pmcard flat"><div style="display:flex;align-items:center;gap:12px"><span class="pmt" style="flex:1;min-width:0">${g.district}</span><span class="pmpill" style="height:34px">${g.start}\u2013${g.end}</span></div><div class="pmbar"><i style="width:${g.done*10}%"></i></div><p class="pmd" style="margin-top:8px">${g.done} of 10 beaten${g.start>=41?' \u00b7 gate at '+g.end:''}</p></div></div>
   <div class="pmtiles">${tiles}</div>
   ${previewHtml}
@@ -5671,7 +5678,7 @@ $('btnShop2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx
 $('btnSet2').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;settingsMenu('title')});
 $('btnLead').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;leaderMenu('title')});
 refreshPlayLabel();decorateButtons(document);updateHomeProgress();updateGift();bootSet(82,'Loading town…');
-setTimeout(()=>{try{applyStreakRestore()}catch(e){}try{if(!maybeTinFix()&&!maybeTinFix3()&&!maybeBackupPrompt()&&!maybeAskName())maybeStkRule()}catch(e){}},2000);
+setTimeout(()=>{try{if(!maybeBackupPrompt()&&!maybeAskName())maybeStkRule()}catch(e){}},2000);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden&&state==='paused'){closeModal();state='play'}else if(state==='play'){state='paused';pauseMenu()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';pauseMenu()}});
 
@@ -5679,13 +5686,13 @@ function fmtLeft(ms){const h=Math.floor(ms/3600000),m=Math.ceil(ms%3600000/60000
 function spinNextText(){const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return 'Next spin at midnight, in '+fmtLeft(mid-now)}
 let rwBack='',spinReturn='rewards';function rewardsMenu(back){if(back!==undefined)rwBack=back;const sr=supReady(),pr=spinReady(),su=spinUsed(),M=momInit(),next=momNext(M.count),rs=routeSummaryText();
  const routeSub=(save.max||1)<41?'Opens at Level 41':rs.chip+' \u00b7 '+rs.count+(rs.claim?' \u00b7 reward ready':'');
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">\u{1F381}</span>Rewards</h2></div><p class="pmsub">Free stuff, every day \u00b7 \u{1FA99} ${save.coins}</p><div class="pmbody"><div class="pmstack">
- <div class="pmcard${sr?' ring':''}"><span class="pmic coin" aria-hidden="true">\u{1FA99}</span><span class="pmgrow"><span class="pmt">15 free coins</span><span class="pmd nowrap">${sr?'Ready now \u00b7 6h':'Again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</span></span></div>
- <div class="pmcard${pr?' ring':''}"><span class="pmic spin" aria-hidden="true">\u{1F3A1}</span><span class="pmgrow"><span class="pmt">Daily spin</span><span class="pmd nowrap">${pr?(su?'1 free left':'2 free today'):(su>=2?spinNextText():spinGapText())}</span></span><button class="pmbtn sm gold" data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
- <div class="pmcard flat"><div style="display:flex;align-items:center;gap:12px"><span class="pmic mom" aria-hidden="true">\u{1F68C}</span><span class="pmgrow"><span class="pmt">Momentum ${M.count}${M.paused?' \u00b7 Paused':''}</span><span class="pmd">${M.paused?'Win a new level to resume. It never resets.':'Win to climb \u00b7 next '+next.label} \u00b7 Failing pauses it, never resets.</span></span></div>${momLadderHtml()}</div>
- <button class="pmcard" data-a="route"><span class="pmic route" aria-hidden="true">\u{1F5FA}\uFE0F</span><span class="pmgrow"><span class="pmt">District Route</span><span class="pmd nowrap">${routeSub}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>
- </div></div>${bbFoot('close','\u2039 Back','sup','Collect 15 \u2605','gold',!sr)}`,
- a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinReturn='rewards';spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state},'pmc')}
+ modal(`<div class="pmhead"><h2><span class="rwtitleicon">${uiIcon('daily')}</span>Rewards</h2></div><div class="rwsummary"><span>Coin balance</span><span class="rwbal"><span class="coin"></span>${save.coins.toLocaleString()}</span></div><div class="pmbody"><div class="pmstack rwstack">
+ <div class="pmcard${sr?' ring':''}"><span class="pmic rwcoin">${uiIcon('coins')}</span><span class="pmgrow"><span class="pmt">15 free coins</span><span class="pmd nowrap">${sr?'Ready to collect · every 6 hours':'Again in '+fmtLeft(SUP_MS-(Date.now()-(save.sup||0)))}</span></span></div>
+ <div class="pmcard${pr?' ring':''}"><span class="pmic spin">${uiIcon('spin')}</span><span class="pmgrow"><span class="pmt">Daily spin</span><span class="pmd nowrap">${pr?(su?'1 free left':'2 free today'):(su>=2?spinNextText():spinGapText())}</span></span><button class="pmbtn sm gold" data-a="spin" ${pr?'':'disabled'}>Spin</button></div>
+ <div class="pmcard flat"><div style="display:flex;align-items:center;gap:12px"><span class="pmic mom">${uiIcon('mom')}</span><span class="pmgrow"><span class="pmt">Momentum ${M.count}${M.paused?' \u00b7 Paused':''}</span><span class="pmd">${M.paused?'Win a new level to resume. It never resets.':'Win to climb \u00b7 next '+next.label} \u00b7 Failing pauses it, never resets.</span></span></div>${momLadderHtml()}</div>
+ <button class="pmcard" data-a="route"><span class="pmic route">${uiIcon('route')}</span><span class="pmgrow"><span class="pmt">District Route</span><span class="pmd nowrap">${routeSub}</span></span><span class="pmchev" aria-hidden="true">\u203A</span></button>
+ </div></div>${bbFoot('close','\u2039 Back','sup','Collect 15','gold',!sr)}`,
+ a=>{if(a==='sup'){collectSup();return}if(a==='spin'){spinReturn='rewards';spinMenu();return}if(a==='route'){routeMenu(rwBack==='title'?'rewards-title':'menu');return}closeModal();updateGift();if(rwBack==='menu')pauseMenu();else if(rwBack==='title'){$('title').hidden=false;updateHomeProgress()}else state=lv?'play':state},'pmc rewardsc')}
 function boostName(k){return BOOST.find(b=>b.k===k).name}
 function collectSup(backTo){if(!supReady())return;
  save.sup=Date.now();save.coins+=15;persist();sfx('coin');barKey='';updateBar();toast('+15 coins',2200);anaEco(0,'coin_earn','supply',15);if(backTo==='pause')pauseRewardsMenu();else rewardsMenu()}
@@ -5704,7 +5711,7 @@ function spinMenu(){if(!spinReady())return;const n=PRIZES.length,seg=360/n;
  const labels=PRIZES.map((p,i)=>`<span class="wlab${p.c===100?' jlab':''}" style="--a:${i*seg+seg/2}deg"><span class="coin"></span>${p.t}${p.c===100?'<span class="jstar">★</span>':''}</span>`).join('');
  const pegs=PRIZES.map((_,i)=>`<span class="peg" style="--a:${i*seg}deg"></span>`).join('');
  const bulbs=PRIZES.map((_,i)=>`<span class="bulb" style="--a:${i*seg+seg/2}deg;--i:${i}"></span>`).join('');
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎡</span>Daily spin</h2></div><p class="pmsub" id="spinsub">${spinUsed()?'Spin 2 of 2':'Spin 1 of 2'}</p><div class="pmbody"><div class="wheel${n>8?' dense':''}" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
+ modal(`<div class="pmhead"><h2><span class="rwtitleicon">${uiIcon('spin')}</span>Daily spin</h2></div><p class="pmsub" id="spinsub">${spinUsed()?'Spin 2 of 2':'Spin 1 of 2'}</p><div class="pmbody"><div class="wheel${n>8?' dense':''}" id="wheel"><div class="stand"></div><div class="rim"></div>${bulbs}<div class="disc" id="disc" style="background:conic-gradient(${grad})">${labels}${pegs}</div><div class="hub">★</div><div class="ptr" id="sptr"></div></div></div>${bbFoot('back','‹ Back','go','Hold to spin!','gold spinbtn')}`,
  (a,btn)=>{if(a==='back'){cancelAnimationFrame(raf);if(spinReturn==='pause')pauseRewardsMenu();else rewardsMenu();return}
   if(a!=='go')return;
   if(phase!=='idle'||performance.now()-threwAt<700)return; 
@@ -6496,16 +6503,18 @@ function openShop(from,tab){if(maybeLawnRefund(performance.now(),()=>openShop(fr
 
 let setFrom='hud';
 const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',goals:'#f97316',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; 
-function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
-function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
- modal(`<div class="shead"><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}${swRow('t:goals','🎯','Show every level','Goals splash before each level',save.goalsSplash!==false,'goals')}</div>
-  <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
-  <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
-  <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
-  <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d3d75f</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
- const n=$('setName');if(n)n.value=save.lbName||''}
+function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${uiIcon(cat==='vib'?'vibration':cat)}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
+function setLink(a,key,label,sub='',tail=''){return `<button class="setlink" data-a="${a}"><span class="si" style="--sc:${SET_CATS[key]||'#526e9e'}">${uiIcon(key)}</span><span class="st"><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span>${tail}<span class="setchev" aria-hidden="true">${uiIcon('next')}</span></button>`}
+function settingsMenu(from){const prev=!from&&$('mcard').className&&$('mcard').className.includes('setc')&&$('mcard').querySelector('.setl'),scroll=prev?prev.scrollTop:0;if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
+ modal(`<div class="shead sethead"><span class="setheadicon">${uiIcon('settings')}</span><h2>Settings</h2></div><div class="shop setl">
+  <h3 class="setsection">Sound &amp; haptics</h3>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}</div><h3 class="setsection">Display &amp; accessibility</h3><div class="sgrp">${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}${swRow('t:goals','🎯','Show every level','Goals splash before each level',save.goalsSplash!==false,'goals')}</div>
+  <h3 class="setsection">Player profile</h3><div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
+  <h3 class="setsection">Progress &amp; codes</h3><div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
+  <div class="sgrp links">${setLink('spcode','key','Player code',pcState==='verification'?'Verification needed':pcState==='offline'?'Offline':'Sync across devices')}${setLink('sbak','backup','Back up progress')}${setLink('sres','restore','Restore from a code')}</div>
+  <h3 class="setsection">Game &amp; help</h3><div class="sgrp links">${setLink('slead','leaderboard','Ranks')}${setLink('snews','news',"What's new",'',newsBadgeHtml())}${setLink('show','how','How to Play')}</div>
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0a2f43</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+ const n=$('setName');if(n)n.value=save.lbName||'';const list=$('mcard').querySelector('.setl');if(prev&&list)list.scrollTop=scroll}
 
 
 
@@ -6515,30 +6524,6 @@ const GIFT_CODE='GLORIA10',GIFT_CH=10,GIFT_COINS=1000;
 function giftMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${name}</b><span class="giftamt">${amt}</span></div>`;
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+GIFT_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+GIFT_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('gback','Cancel','gconfirm','Confirm')}`,a=>{
   if(a==='gconfirm'){save.ch=save.ch&&typeof save.ch==='object'&&!Array.isArray(save.ch)?save.ch:{};for(const b of BOOST)save.ch[b.k]=(save.ch[b.k]||0)+GIFT_CH;save.coins=(+save.coins||0)+GIFT_COINS;anaEco(0,'coin_earn','redeem',GIFT_COINS);save.redeemed=Object.assign({},save.redeemed&&typeof save.redeemed==='object'&&!Array.isArray(save.redeemed)?save.redeemed:{});save.redeemed[GIFT_CODE]=1;persist();try{sfx('coin')}catch(e){}toast('+10 each booster, +1,000 coins',2200)}
-  settingsMenu()},'pmc')}
-// ===== Tin compensation code (one player, one time) =====
-// J's order, Dec 30, 2026: the level-238 bug cost Tin his session, so a
-// one-player code pays him back: +300 coins and +3 charges of every
-// booster (boosters are inventory: save.ch, spent by pay0 before coins).
-// Only Tin's pid can redeem it; anyone else gets the plain invalid-code
-// answer, exactly like an unknown code. The spent flag lives in
-// localStorage (parkle2.tin10), outside the save, tinfix-style, so a save
-// merge can never resurrect it. Coins flow through anaEco 'redeem', the
-// same recording GLORIA10 uses.
-const TIN_CODE='TIN10',TIN_CH=3,TIN_COINS=300;
-function tinCodeState(){ // 'ok' | 'used' | 'no' (no = not this player)
- if(typeof save.pid!=='string'||save.pid!==TIN_FIX_PID)return 'no';
- try{if(localStorage.getItem('parkle2.tin10'))return 'used'}catch(e){}
- return 'ok'}
-function tinCodeGrant(){if(tinCodeState()!=='ok')return false;
- save.ch=save.ch&&typeof save.ch==='object'&&!Array.isArray(save.ch)?save.ch:{};
- for(const b of BOOST)save.ch[b.k]=(save.ch[b.k]||0)+TIN_CH;
- save.coins=(+save.coins||0)+TIN_COINS;anaEco(0,'coin_earn','redeem',TIN_COINS);
- try{localStorage.setItem('parkle2.tin10','1')}catch(e){}
- persist();return true}
-function tinCodeMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${name}</b><span class="giftamt">${amt}</span></div>`;
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+TIN_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+TIN_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('kback','Cancel','kconfirm','Confirm')}`,a=>{
-  if(a==='kconfirm'){if(tinCodeGrant()){try{sfx('coin')}catch(e){}toast('+3 each booster, +300 coins',2200)}}
   settingsMenu()},'pmc')}
 function saveCode(){const o=Object.assign({},save);delete o.anaQ;delete o.anaB;delete o.anaSent;return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 function readCode(s){try{s=(s||'').replace(/\s+/g,'');if(!/^P2-/.test(s))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(3)))));return o&&typeof o==='object'&&o.max?o:null}catch(e){return null}}
@@ -6926,8 +6911,7 @@ function setAct(a){
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}if(badName(v)){toast('That name is not allowed');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sredeem'){const inp=$('setCode'),msg=$('codeMsg');const v=(inp&&inp.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const say=t=>{if(msg){msg.textContent=t;msg.hidden=false}};
   if(v===GIFT_CODE&&save.redeemed&&save.redeemed[GIFT_CODE]){say('This code was already redeemed.');return}
-  if(v===TIN_CODE){const tst=tinCodeState();if(tst==='used'){say('This code was already redeemed.');return}if(tst==='ok'){tinCodeMenu();return}say('Code not recognized. Check it and try again.');return}
-  if(v!==GIFT_CODE){say(v?'Code not recognized. Check it and try again.':'Type a code first.');return}
+   if(v!==GIFT_CODE){say(v?'Code not recognized. Check it and try again.':'Type a code first.');return}
   giftMenu();return}
  if(a==='spcode'){playerCodeMenu('settings');return}if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
  if(a==='sver'){anaTaps=(anaTaps||0)+1;if(anaTaps>=7){anaTaps=0;if(anaPinOk)anaMenu();else anaPinMenu()}else if(anaTaps>=4)toast((7-anaTaps)+' more taps…');return}
@@ -7738,7 +7722,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='d3d75f';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='0a2f43';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7878,26 +7862,10 @@ function maybeStkRule(){if(stkRuleShown||save.stkRuleSeen)return false;
  modal(`<div class="pmhead"><h2>Streaks changed</h2></div><div class="pmbody"><p class="pmsub">Away time no longer ends a streak.<br>A lost level ends the streak.<br>Rescue or clear it to keep it.</p></div><div class="pmfoot"><button class="bbprim" data-a="stkruleok">Got it</button></div>`,
   a=>{save.stkRuleSeen=1;persist();closeModal();$('title').hidden=false},'pmc');return true}
 
-// ===== Tin streak restore (one-time, one player) =====
-// Level 238 stranded Tin on Dec 30, 2026; the wait zeroed his live streak
-// run (stkCur was 5). Offer it back once, on his device only. The flag
-// lives in localStorage (parkle2.tinfix1), outside the save, so a save
-// merge can never resurrect the prompt. stkBest (12) was never lost and
-// is not touched. Reads save.pid directly: no side effects for anyone else.
-const TIN_FIX_PID='444f9fff0de436af29cc20b9eae5d63e',TIN_FIX_STREAK=5;
-let tinFixShown=false;
-function tinFixDue(){try{if(localStorage.getItem('parkle2.tinfix1'))return false}catch(e){}
- return typeof save.pid==='string'&&save.pid===TIN_FIX_PID&&(+save.stkCur||0)<TIN_FIX_STREAK}
-function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
- if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
- if(typeof recoverShown!=='undefined'&&recoverShown)return false;tinFixShown=true;
- modal(`<div class="pmhead"><h2>Your streak</h2></div><div class="pmbody"><p class="pmsub">A bug stopped your streak at ${TIN_FIX_STREAK}.<br>Want to pick it back up?</p></div>${bbFoot('tinno','No thanks','tinkeep','Continue streak')}`,
-  a=>{try{localStorage.setItem('parkle2.tinfix1','1')}catch(e){}
-   if(a==='tinkeep'){save.stkCur=TIN_FIX_STREAK;save.stkAt=Date.now();stkAwaySince=0;persist();try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
-   closeModal();$('title').hidden=false},'pmc tinc');return true}
-
+// Historical individualized repairs are retired after durable delivery.
+// Future account-specific support must use verified, owner-controlled recovery.
 // Disable a campaign level until repaired. The merged won record is
-// the durable receipt, independent of device, pid or Tin's local flags.
+// the durable receipt, independent of device or player identity.
 const SKIP_LEVELS={238:false};
 tinSkipApply(); // synchronous boot, after initialization
 function tinSkipDue(){const n=frontierLevel();return !!SKIP_LEVELS[n]&&!(save.won||{})[n]}
@@ -7906,7 +7874,7 @@ function tinSkipApply(){if(!tinSkipDue())return false;return applyFrontierSkip(f
 // it: the exact writes a no-booster frontier clear makes (win_base by
 // tier, won record, mastery star with the perfect best, clean record,
 // set-completion grant evaluated on the real save, relief win). Shared
-// by the 238 emergency skip above and Tin's fixup-3 passage below.
+// by the emergency campaign skip above.
 // Streak and weekly counters are NOT ticked: those are session-evaluated
 // and a granted passage must not fake them.
 function applyFrontierSkip(n){
@@ -7925,70 +7893,6 @@ function applyFrontierSkip(n){
  try{updateBar();updateHomeProgress();refreshPlayLabel()}catch(e){}
  return true}
 
-// ===== Tin fixup 3: passage + streak continuation at 10 (one-time, one player) =====
-// Dec 30, 2026 evening: the 239+ wave levels stranded Tin again near
-// level 250, and the stall cost him his live streak run (10, per J).
-// One home-screen offer, his pid only, once: the flag lives in
-// localStorage (parkle2.tinfix3), outside the save, so a save merge can
-// never resurrect it. Continue applies both parts: passage past the
-// frontier level he is stuck on (only while that frontier is 239-280,
-// via applyFrontierSkip) and his streak continued at 10. stkBest (12)
-// is never touched. The streak clock restarts at the tap (stkAt=now
-// and the in-memory away clock reset), after load, so the stale-streak
-// zeroing cannot wipe the restored value in the same session — the
-// ordering tinfix1 proved, with the away-clock reset its handler also
-// gained here (a save already at stkCur 0 never trips the zeroing
-// branch that refreshes that clock, so without the reset the first
-// idle tick after the tap would re-zero the restore).
-const TIN_FIX3_STREAK=10,TIN_FIX3_MIN=239,TIN_FIX3_MAX=280;
-let tinFix3Shown=false;
-function tinFix3Frontier(){const n=frontierLevel();
- return n>=TIN_FIX3_MIN&&n<=TIN_FIX3_MAX&&!(save.won||{})[n]?n:0}
-function tinFix3Due(){try{if(localStorage.getItem('parkle2.tinfix3'))return false}catch(e){}
- return typeof save.pid==='string'&&save.pid===TIN_FIX_PID&&
-  ((+save.stkCur||0)<TIN_FIX3_STREAK||!!tinFix3Frontier())}
-function maybeTinFix3(){if(tinFix3Shown||!tinFix3Due())return false;
- if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
- if(typeof recoverShown!=='undefined'&&recoverShown)return false;tinFix3Shown=true;
- const skipN=tinFix3Frontier();
- const body=skipN?'A bug in these levels broke your run.<br>Want to skip this level and pick your streak back up at 10?':'A bug broke your streak.<br>Want to pick it back up at 10?';
- modal(`<div class="pmhead"><h2>Your streak</h2></div><div class="pmbody"><p class="pmsub">${body}</p></div>${bbFoot('tin3no','No thanks','tin3keep','Continue streak')}`,
-  a=>{try{localStorage.setItem('parkle2.tinfix3','1')}catch(e){}
-   if(a==='tin3keep'){if(skipN)applyFrontierSkip(skipN);
-    if((+save.stkCur||0)<TIN_FIX3_STREAK){save.stkCur=TIN_FIX3_STREAK;save.stkAt=Date.now();stkAwaySince=0;persist()}
-    try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
-   closeModal();$('title').hidden=false},'pmc tinc');return true}
-
-// ===== Streak restore (one-time, four players, silent) =====
-// Jan 1, 2027: PR #235 changed the streak rule (fail and reset, rescue
-// saves it), but the old one-sitting rule had already zeroed live runs
-// that would still be going under the new rule. A replay of each
-// player's recorded clears under the new rule gives the floor of the
-// run the old rule cut short. This restores that floor, max-only, once
-// per save: stkCur and stkBest can only rise, stkRisk is never touched,
-// and a player already past the floor (they keep playing) sees no
-// change. The flag is the additive save field stkRestore1, so it
-// travels with the save; old saves have no field and read as not
-// applied. Silent — no prompt, no toast — a data repair in the Tin-fix
-// shape, applied at the same title-chain points those fixes use, after
-// the save state has settled, with the streak clock restarted
-// (stkAt=now) so a later save merge keeps the lifted values.
-const STK_RESTORE1={
- '444f9fff0de436af29cc20b9eae5d63e':{cur:68,best:68}, // Tin: the run is unbroken, so the floor lands as his live streak
- '3699e86dc7a96367d706970444f778c1':{cur:33,best:50}, // Jonathan
- '2e5375c9cb71c881ef4fd1ccc6d1767d':{cur:28,best:28}, // Glolunasky
- '7926e3edd7ed8ddae09911c40edfd7fe':{cur:2,best:5}}; // ViVi
-function streakRestoreDue(){return !save.stkRestore1&&typeof save.pid==='string'&&!!STK_RESTORE1[save.pid]}
-function applyStreakRestore(){
- if(save.stkRestore1||typeof save.pid!=='string')return false;
- const f=STK_RESTORE1[save.pid];save.stkRestore1=1;
- if(!f){try{persistLocal()}catch(e){}return false}
- const cur=Math.max(0,+save.stkCur||0),best=Math.max(0,+save.stkBest||0);
- save.stkCur=Math.max(cur,f.cur);save.stkBest=Math.max(best,f.best,save.stkCur);
- save.stkAt=Date.now();stkAwaySince=0;persist();
- try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}
- return save.stkCur!==cur||save.stkBest!==best}
-
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
@@ -8000,7 +7904,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d3d75f';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 0a2f43';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -23613,7 +23517,7 @@ addEventListener('resize',()=>{if(!window.__p2fatalStop)layout()});
 try{layout();init3d();updateBar();floorPrepare(frontierLevel());pregen(save.level||1);bootSet(96,'Ready');requestAnimationFrame(frame)}catch(e){criticalFrameFailure('startup',e)}
 window.claude?.hot?.snapshot?.(()=>save);
 
-window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({visualCarBox,visualContact,visibleLotContact,blockedVisual,liveDeparture,visualRouteClear,sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,applyStreakRestore,streakRestoreDue,STK_RESTORE1,streakMileHtml,streakRiskHtml,badName,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync,BANNERS,BANNER_KEYS,BANNER_PRICE,BANNER_SVG,bannerOf,bannerOk,flairBannerOwns,flairBannerComplete,flairBannerEqKey,bannerCard,flairBannerSync,bannerPlates,flairCardSwap,flairEqRefresh}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,brkFire,brkTest:()=>({fires:brkFires,swaps:brkSwaps,t:brkT,window:BRK_WINDOW,stage:brkStage,sends:brkSends}),lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,emitSmoke,smokeStyle,drawExhaustPuff,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,maybeTinFix,tinFixDue,maybeTinFix3,tinFix3Due,tinFix3Frontier,maybeStkRule,applyFrontierSkip,tinSkipApply,tinSkipDue,tinCodeState,tinCodeGrant,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,fillClaimed,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
+window.__p2={set hold(v){hold3=v},get occ(){return occ},openSpots,laneMax,setSalt:(n,s)=>{SALT[n]=s;LVCACHE.delete(n)},setLSalt:(n,s)=>{LSALT[n]=s;LVCACHE.delete(n)},routeHits:(id,si)=>routeHits(buses[id],si),shapeMask,set g3(v){G3=v},get view(){return{s,ox}},get scene(){return scene},set scene(v){scene=v;wxInit();bg=null},genSteps,ringRoute,dubinsAll,arcFor,arcLabelFor,previewFor,feats,tierOf,get L(){return L},arrowTest:()=>({visualCarBox,visualContact,visibleLotContact,blockedVisual,liveDeparture,visualRouteClear,sweepHits,laneChain,hAng,busCenter,pathCheck,boardSize,drawnSize,drawnOBB,straightOBB,obbGap,settleJit,settleAllJit}),sbTest:()=>({SB,sbAuth,sbUpsert,sbList,submitLeader,flairBadgeSync,boardOn,cloudPush,leaderSoon,playerCloudPut,playerCloudFind,playerCloudByDevice,adoptFound,freshAsk,fmtCode,trackBoardWin,streakMileHtml,streakRiskHtml,badName,stkTick,stkInit,weekKey,wkNow,streakTier,streakChipHtml,updateStreakHud,hudFlameSvg,cleanName,badgeOf,badgeOk,flairOwns,flairComplete,flairEqKey,flairInit,BADGES,BADGE_KEYS,BADGE_SVG,badgeCard,FLAIR_COLORS,COLOR_KEYS,COLOR_PRICE,colorOf,colorOk,flairColorOwns,flairColorComplete,flairColorEqKey,colorNameStyle,colorCard,flairColorSync,BANNERS,BANNER_KEYS,BANNER_PRICE,BANNER_SVG,bannerOf,bannerOk,flairBannerOwns,flairBannerComplete,flairBannerEqKey,bannerCard,flairBannerSync,bannerPlates,flairCardSwap,flairEqRefresh}),winTest:()=>({WIN_PHRASES,WIN_DESIGNS,pickWin}),pos(){const o=[];const rp=RP.length===NR?RP:rowPos();for(let i=0;i<ring.length;i++){const q=ring[i];if(!q)continue;const[x,y]=cellXY(rp,Math.floor(i/NLR),i%NLR);o.push([q,q.dx??x+(q.ox||0),q.dy??y+(q.oy||0)])}for(const F of feeders)for(const q of F.q)if(q.y>-16)o.push([q,q.x,q.y]);return o},get ringN(){return ringN},cellPos(i){const rp=RP.length===NR?RP:rowPos();return cellXY(rp,Math.floor(i/NLR),i%NLR)},set ringN(v){ringN=v},get NLR(){return NLR},get L(){return L},get FP(){return FP},get lv(){return lv},drain,canGo,beltCol,beltPos,get belt(){return belt},cellsOf,feats,get dep(){return dep},get camY(){return camY},get trans(){return trans},transition,genLevel,params,get state(){return state},get buses(){return buses},get ring(){return ring},get feeders(){return feeders},get slots(){return slots},get crowd(){return crowdLeft()},get NR(){return NR},startLevel,busTap:id=>busTap(buses[id]),pathCheck:b=>pathCheck(b,occ,lv.cols,lv.rows),canTap:b=>b.st==='belt'?beltVis(b)&&beltCol(occ,lv.cols,lv.rows,clamp(Math.round(b.x),0,lv.cols-VW))>=0:b.st==='lot'&&!(lv.split&&!partOpen&&b.part===2)&&!(b.lock>dep)&&canGo(b,occ,lv.cols,lv.rows)>=0,get lv(){return lv},get partOpen(){return partOpen},get gars(){return gars},get bars(){return bars},get err(){return window.__lastErr},freeSlot,planBay,bayFree,sendOff,tandemGo,checkEnd,brkFire,brkTest:()=>({fires:brkFires,swaps:brkSwaps,t:brkT,window:BRK_WINDOW,stage:brkStage,sends:brkSends}),lose,boost,pullTargets,pullCandidates,applyPull,get pullPick(){return pullPick},rescue,continueSpot,waveTick,get coins(){return save.coins},set coins(v){save.coins=v},get save(){return save},anaExport,anaStart,anaMove,anaBoost,anaEnd,anaMenu,openShop,shopAct,updateBar,get barKey(){return barKey},set barKey(v){barKey=v},buildSprites,drawBg,get mcard(){return $('mcard').innerHTML},get fx(){return fx},SYM,symOn,mergeSave,momInit,momNext,awardMomentum,pauseMomentum,claimMomentumChoice,routeStartFor,routeState,routeRewardFor,claimRouteReward,routeMenu,updateHomeProgress,districtStyleFor,forkInit,forkOffer,forkPendingForWin,chooseFork,destinationForLevel,FORK_QUEUE,FORK_BY_ID,forkMenu,roleTrim,landmarkSvg,landmarkHtml,chainNext,CHAIN_WINDOW,get chainN(){return chainN},departureJuice,resetChain,motionStill,smokeStyle,burstSmoke,emitSmoke,smokeStyle,drawExhaustPuff,SMOKE_LIFE,vehDrawSize,bgKey,OBJ_FAMILIES,OBJ_GROUPS,objectiveFacts,objectiveAvailable,objectiveChoiceFor,objectiveFor,objectiveSetStart,objInit,objectiveSetState,objectiveSetReward,objectiveHudText,objectiveChipText,objStart,get objRun(){return objRun},set objRun(v){objRun=v},objBlocked,objTap,objBooster,objReveal,objSend,objTandem,objSplitOpen,objBarrier,objBoard,objParked,objFullDeparture,objectiveEvaluate,awardObjective,objectiveWinHtml,relInit,relRecord,mastInit,masteryFor,masteryBest,masterySetState,masterySetReward,awardMastery,masteryWinHtml,reliefFails,reliefEligible,reliefOfferDue,reliefRecordFail,reliefRecordWin,reliefDismiss,reliefSnapshot,solveReliefHint,requestReliefHint,applyReliefBay,startScenic,startHintRetry,reliefMenu,losePanel,get reliefRun(){return reliefRun},set reliefRun(v){reliefRun=v},get mastRun(){return mastRun},set mastRun(v){mastRun=v},get cleanRun(){return cleanRun},set cleanRun(v){cleanRun=v},reqInit,REQ_CHARS,REQ_COLORS,reqPairStart,requestFor,ensureRequest,requestTaskFor,reqStart,reqBoard,reqSend,requestEvaluate,awardRequest,reqWinHtml,charAvatarSvg,reqCardHtml,reqHudText,reqChipText,masteryChipText,mastTap,mastBlocked,updateMasteryHud,updateReliefBtn,reliefShowing,staleDecision,hardRestart,recoverOverlay,checkUpdate,maybeSysSplash,maybeGoalSplash,entrySplashes,goalRowsHtml,cleanInit,awardClean,maybeBackupPrompt,backupPromptDue,maybeAskName,maybeStkRule,applyFrontierSkip,tinSkipApply,tinSkipDue,MECH_INTRO,mechIntroFor,maybeMechSplash,mechSeenInit,levelBrowserMenu,levelStateFor,levelGroupInfo,levelSearch,LEVEL_MAX,newsUnread,updateNewsBadge,whatsNew,holdSpeed,holdSpeedFor,resetHold,PPL_K,BOARD_K,CAR_K,regroupCrowd,crowdGather,crowdRuns,lineUp,crowdAdjacency,exitRoutePts,arcXY,arcProject,wrapArc,release,canBoard,fillClaimed,wantsMore,sideRoom,grpFits,needColors,targetFor,mixLot,get jumpers(){return jumpers},get rush(){return rush},get RT(){return RT},get phi(){return phi},set rush(v){rush=v},buzz,HAPTICS,MB,decorateButtons,mbKeyFor,entryLane,updateCrowd,get holdStart(){return holdStart},set holdStart(v){holdStart=v},get hold3(){return hold3},get reqRun(){return reqRun},set reqRun(v){reqRun=v},win,bonusMultAt,bonusPending,bonusOffer,claimBonus,update,startEndless,endHud,endNewBest,endlessTick,endlessCheck,endOver,endParkOk,endDropTick,endDrawDrops,dropTick,dropDraw,dropPaint,dropQueue,campArrivalRoute,campRouteCtx,campDubinsTry,campAstarInit,campAstarStep,DROP_STARTS,dropObstacles,dropPoseHit,dropPathClear,get DROPS(){return DROPS},DROP_STATS,endApplyFit,endFitValues,endObstacles,endPoseHit,endPathClear,endArrivalRoute,endDispatchRoute,arrivalPose,doorExit,get END(){return END},endInit,slotTap,pay,canPay,goHome,pauseMenu,leaderMenu,begin,requestReliefHint,reliefMenuAction,startHintRetry,get started(){return started},floorFor,floorPaints:()=>Object.keys(FLOOR_PAINTS).length,floorSubjects:()=>Object.keys(FLOOR_SUBJECTS),floorReady:()=>FLOOR_READY};
 
 let WX=[];
 function bgKey(n){const level=n||(lv?lv.n:1),d=districtStyleFor(level),a=arcLabelFor(level);
