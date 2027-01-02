@@ -138,7 +138,7 @@ const MANUAL = [
 ];
 
 function parseArgs(argv) {
-  const opts = {mode: 'quick', only: null, updateSnapshots: false};
+  const opts = {mode: 'quick', only: null, quickShard: null, updateSnapshots: false};
   for (const arg of argv) {
     if (arg === '--quick') opts.mode = 'quick';
     else if (arg === '--full') opts.mode = 'full';
@@ -146,10 +146,12 @@ function parseArgs(argv) {
     else if (arg === '--all') opts.mode = 'all';
     else if (arg === '--list') opts.mode = 'list';
     else if (arg === '--update-snapshots') opts.updateSnapshots = true;
+    else if (arg.startsWith('--quick-shard=')) opts.quickShard = arg.slice(14);
     else if (arg.startsWith('--only=')) opts.only = arg.slice(7).split(',').filter(Boolean);
     else if (arg === '--help' || arg === '-h') opts.mode = 'help';
     else throw new Error(`unknown argument: ${arg}`);
   }
+  if (opts.quickShard !== null && (!['core','arrows','hidden-cars','levels'].includes(opts.quickShard) || opts.mode !== 'quick' || opts.only || opts.updateSnapshots)) throw new Error('invalid quick shard or incompatible options');
   return opts;
 }
 
@@ -198,7 +200,7 @@ function runCommand(label, command, args, opts = {}) {
   catch (err) { console.error(err.message); process.exit(2); }
 
   if (opts.mode === 'help') {
-    console.log('Usage: node tests/run.js [--quick|--full|--browser|--all|--list] [--only=id,id] [--update-snapshots]');
+    console.log('Usage: node tests/run.js [--quick|--full|--browser|--all|--list] [--only=id,id] [--quick-shard=core|arrows|hidden-cars|levels] [--update-snapshots]');
     return;
   }
   if (opts.mode === 'list') { printList(); return; }
@@ -215,6 +217,16 @@ function runCommand(label, command, args, opts = {}) {
     // Dependencies: game.js must be fresh for game-loading suites. Build drift is the
     // guard that committed outputs match src before the local build refreshes game.js.
     selected = SUITES.filter(s => ['build-drift','legacy-repair-privacy'].includes(s.id) || opts.only.includes(s.id));
+  }
+  // Parallel CI partitions the same complete quick tier; integrity gates run
+  // in every shard. Unclassified/new suites default to core.
+  if (opts.quickShard !== null) {
+    const shardFor = {'arrows':'arrows','hidden-cars-chunk':'hidden-cars','levels-quick':'levels'};
+    selected = SUITES.filter(s => s.tiers.includes('quick') &&
+      (['build-drift','legacy-repair-privacy'].includes(s.id) || (shardFor[s.id] || 'core') === opts.quickShard));
+    if (!selected.some(s => !['build-drift','legacy-repair-privacy'].includes(s.id))) {
+      console.error('Empty quick shard: ' + opts.quickShard); process.exit(2);
+    }
   }
   if (opts.updateSnapshots) {
     selected = SUITES.filter(s => ['build-drift', 'legacy-repair-privacy', 'level-snapshots', 'browser'].includes(s.id));

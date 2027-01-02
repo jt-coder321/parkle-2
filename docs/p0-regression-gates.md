@@ -1,7 +1,7 @@
 # Regression gate maintenance
 
 The Release integrity job runs before quick, browser and scheduled full-level
-regression jobs. Android release and manual visual-refresh workflows run the
+regression jobs. CI runs the complete quick tier across four parallel partitions (core, arrows, hidden-cars, levels); the stable Quick regression status passes only if every partition passes. Unclassified new quick tests default to core. Android release and manual visual-refresh workflows run the
 same non-mutating build-drift and player-data checks before release work. The
 local runner fails closed on either integrity check, even with --only.
 

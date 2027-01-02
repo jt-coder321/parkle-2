@@ -29,12 +29,16 @@ jobs:
       - name: Check build drift and player-data privacy
         run: node tests/build-drift.js && node tests/streak-restore.js
 
-  quick:
+  quick-shards:
     needs: release-integrity
-    name: Quick regression
+    name: Quick regression (${{ matrix.shard }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [core, arrows, hidden-cars, levels]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,16 +48,29 @@ jobs:
           cache-dependency-path: tests/package-lock.json
       - name: Install test dependencies
         run: npm ci --prefix tests
-      - name: Build drift, save, feature, snapshot, and sampled-level checks
-        run: node tests/run.js --quick
+      - name: Run complete quick-tier partition
+        run: node tests/run.js --quick-shard=${{ matrix.shard }}
       - name: Upload level-check details on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: quick-level-check
+          name: quick-level-check-${{ matrix.shard }}
           path: tests/checkall.last.json
           if-no-files-found: ignore
           retention-days: 14
+
+  quick:
+    name: Quick regression
+    needs: [release-integrity, quick-shards]
+    if: always() && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all quick partitions and integrity gate to pass
+        env:
+          INTEGRITY_RESULT: ${{ needs.release-integrity.result }}
+          QUICK_RESULT: ${{ needs.quick-shards.result }}
+        run: test "$INTEGRITY_RESULT" = success && test "$QUICK_RESULT" = success
 
   browser:
     needs: release-integrity
