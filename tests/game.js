@@ -2473,9 +2473,21 @@ function campaignReserved(b){return !END.on&&b.wt&&b.st==='lot'&&cellsOf(b).ever
 // an inbound car's private reservation: blocks other wave cars from the same spot, never lot cars' exits
 function inboundCell(x,y,self){for(const o of buses)if(o!==self&&o.inc&&o.st==='lot'&&cellsOf(o).some(([a,c])=>a===x&&c===y))return true;return false}
 // an inbound car starts driving in only onto free cells, with no other car still driving across the board
-function inboundReady(b){if(!b.inc)return true;
- if(!cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1))return false;
- for(const o of buses)if(o!==b&&o.st==='drive'&&o.rt&&o.d<o.rt.tot){const p=routeAt(o.rt,o.d);if(p.y>L.boardTop-12)return false}
+function inboundReady(b,rt){if(!b.inc)return true;
+ if(!inboundCellsFree(b))return false;
+ return driversClear(b,rt)}
+function inboundCellsFree(b){return cellsOf(b).every(([x,y])=>occ[y*lv.cols+x]===-1)}
+// Cars already driving across the board to the bays: without a route, any of them blocks the drive-in.
+// With the inbound car's route (Jan 1, late wave cars), only a driver whose remaining path comes within a
+// car's length of that route blocks it, so a wave car no longer waits seconds for unrelated departures.
+function driversClear(b,rt){let bl=0;
+ for(const o of buses){if(o===b||o.st!=='drive'||!o.rt||o.d>=o.rt.tot)continue;const p=routeAt(o.rt,o.d);if(p.y<=L.boardTop-12)continue;
+  if(!rt||!rt.tot)return false;
+  if(!bl)bl=vehDrawSize(b,...boardSize(b))[0];
+  const clr=(bl+vehDrawSize(o,...boardSize(o))[0])/2+10,A=[],B=[];
+  for(let d=o.d;d<=o.rt.tot;d+=8){const q=routeAt(o.rt,d);if(q.y<=L.boardTop-12)break;A.push(q)}
+  for(let d=0;d<=rt.tot;d+=8)B.push(routeAt(rt,d));B.push(routeAt(rt,rt.tot));
+  for(const q of A)for(const r of B)if(Math.abs(q.x-r.x)<clr&&Math.abs(q.y-r.y)<clr&&Math.hypot(q.x-r.x,q.y-r.y)<clr)return false}
  return true}
 function claimCells(b){if(!b.inc)return;b.inc=0;cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id)}
 // boxed-in spot: back in along the car's own exit lane (the lane it will leave by), once that lane is clear
@@ -2486,12 +2498,40 @@ function laneArrivalRoute(b){if(!b.inc||motionStill()||canGo(b,occ,lv.cols,lv.ro
  // start where the car can be delivered: the bus lane for an upward exit, otherwise off the screen edge
  if(fy<-.5)t=Math.max(t,(L.laneY+3-cy)/fy);else{let k=t;while(k<900){const x=cx+fx*k,y=cy+fy*k;if(x<-40||x>440||y>LH+60)break;k+=10}t=k}
  const rt=makeRoute([[cx+fx*t,cy+fy*t],[cx,cy]]);rt.revFrom=0;rt.lane=1;DROP_STATS.lane=(DROP_STATS.lane||0)+1;return rt}
+// Late wave cars (Jan 1, his pick). Under the inbound rule a wave car whose own spot is boxed in by parked
+// cars could wait unseen for a minute or more after its riders arrived. Now, when its spot has no way in,
+// it parks in the nearest open spot that does: same size and heading, inside the lot, on free cells that no
+// other car (waiting, inbound or due later) will use, off garage lanes, not in the way of any car that can
+// leave now, and with a real drive-in route (its exit lane clear to back in, or a checked route from the bus lane). It drives in like any wave car,
+// so nothing teleports and no hidden car ever holds cells. Split lots keep the old behaviour.
+function retargetInbound(b){
+ if(!b.inc||lv.split||b.tilt||motionStill())return null;
+ const M=shapeMask(lv.shape.k,lv.cols,lv.rows),[w,h]=dims(b),x0=b.x,y0=b.y,cols=lv.cols,rows=lv.rows;
+ const lane=new Set();gars.forEach(g=>g.lane.forEach(([x,y])=>lane.add(y*cols+x)));
+ const taken=new Set();for(const o of buses)if(o!==b&&(o.st==='wave'||o.inc))cellsOf(o).forEach(([x,y])=>taken.add(y*cols+x));
+ const c=[];
+ for(let y=0;y<=rows-h;y++)for(let x=0;x<=cols-w;x++){if(x===x0&&y===y0)continue;let ok=true;
+  for(let j=0;j<h&&ok;j++)for(let i=0;i<w&&ok;i++){const k=(y+j)*cols+x+i;if(!M[k]||occ[k]!==-1||lane.has(k)||taken.has(k))ok=false}
+  if(ok)c.push([x,y,Math.abs(x-x0)+Math.abs(y-y0)])}
+ c.sort((a,b2)=>a[2]-b2[2]);
+ // keep it a puzzle (his rule: moves stay consequential): first try nearby spots where the car arrives
+ // boxed in like its own spot was (a checked drive-in route, but its way out is blocked), then any spot
+ const near=c.slice(0,24),dub=()=>{const ctx=campRouteCtx(b);return ctx?campDubinsTry(ctx,DROP_STARTS()):null};
+ // and never a spot that would block another car's way out (the moved car must not jam the lot)
+ const lot=buses.filter(o=>o!==b&&o.st==='lot'&&!o.inc&&!o.tilt),before=new Map(lot.map(o=>[o,canGo(o,occ,cols,rows)>=0]));
+ const blocksOthers=()=>{const o2=occ.slice();cellsOf(b).forEach(([x,y])=>o2[y*cols+x]=b.id);return lot.some(o=>before.get(o)&&canGo(o,o2,cols,rows)<0)};
+ for(const pass of [0,1])for(const[x,y]of near){b.x=x;b.y=y;b.jit=undefined;settleJit(b);
+  const free=canGo(b,occ,cols,rows)>=0;if(pass===0&&free)continue;if(blocksOthers())continue;
+  const rt=pass===0?dub():(laneArrivalRoute(b)||dub());
+  if(rt){DROP_STATS.moved=(DROP_STATS.moved||0)+1;if(pass===0)DROP_STATS.movedBoxed=(DROP_STATS.movedBoxed||0)+1;return rt}}
+ b.x=x0;b.y=y0;b.jit=undefined;settleJit(b);return null}
 function dropReleaseCar(d){
  const b=d.b;d.carPark=1;
  if(b.endLate){b.endLate=0;
   if(buses.includes(b)){cellsOf(b).forEach(([x,y])=>occ[y*lv.cols+x]=b.id);refreshLot()}}
  if(d.preRouted){b.dropWait=0;b.drv=1;if(b.drvRt)DROP_STATS.routed++;return}
- const rt=motionStill()||!inboundReady(b)?null:campArrivalRoute(b)||laneArrivalRoute(b);
+ let rt=motionStill()||!inboundCellsFree(b)?null:campArrivalRoute(b)||laneArrivalRoute(b)||(inboundRule()&&retargetInbound(b));
+ if(rt&&!driversClear(b,rt))rt=null;
  if(rt)routeInCar(b,rt);
  else if(motionStill()||(!b.inc&&campaignReserved(b)&&!campRouteCtx(b)))dropPopIn(b);
  else{ 
@@ -2524,8 +2564,11 @@ function dropWaitTick(dt){
  dropWaitBeat=DROP_BEAT;
  const w=DROP_WAIT[0],b=w.b,shift=()=>{DROP_WAIT.push(DROP_WAIT.shift())};
  if(motionStill()){DROP_WAIT.shift();dropPopIn(b);return} 
- if(b.inc){if(!inboundReady(b)){w.st=null;shift();return}
-  const lr=laneArrivalRoute(b);if(lr){DROP_WAIT.shift();routeInCar(b,lr);refreshLot();return}}
+ if(b.inc){if(!inboundCellsFree(b)){w.st=null;shift();return}
+  const lr=laneArrivalRoute(b);if(lr){if(driversClear(b,lr)){DROP_WAIT.shift();routeInCar(b,lr);refreshLot()}else shift();return}
+  if(!driversClear(b)){const cr=campArrivalRoute(b);if(cr&&driversClear(b,cr)){DROP_WAIT.shift();routeInCar(b,cr);refreshLot();return}}
+  const mv=retargetInbound(b);if(mv){if(driversClear(b,mv)){DROP_WAIT.shift();routeInCar(b,mv);refreshLot()}else shift();return}
+  if(!driversClear(b)){w.st=null;shift();return}}
  if(w.st&&dropObstacles(b).length!==w.st.ctx.obs.length)w.st=null; 
  if(!w.st){
   const ctx=campRouteCtx(b);
@@ -2539,7 +2582,7 @@ function dropWaitTick(dt){
   const c=w.st.ctx,obsNow=dropObstacles(b),ri=r.revFrom!==undefined?r.len.indexOf(r.revFrom):-1;
   const ok=!dropPoseHit(c.cx,c.cy,c.endA,c.bl,c.bw,obsNow,-.5)&&dropPathClear(r.pts,c.bl,c.bw,obsNow,.5,ri>=0?ri:undefined,c.endA);
   DROP_WAIT.shift();
-  if(ok&&inboundReady(b)){routeInCar(b,r);refreshLot()}
+  if(ok&&inboundReady(b,r)){routeInCar(b,r);refreshLot()}
   else if(!b.inc&&campaignReserved(b))dropPopIn(b);
   else DROP_WAIT.push({b,st:null,t0:w.t0})
   return}
@@ -6272,7 +6315,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 8680ce</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 25925f</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7506,7 +7549,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='8680ce';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='25925f';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7768,7 +7811,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 8680ce';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 25925f';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

@@ -5,6 +5,8 @@
 //  - so no lot car is ever blocked by a car the player cannot see
 //  - no wave car pops into its spot (it always drives in or backs in along its lane)
 //  - no inbound car waits more than 1.2 s once its way in is clear, and none is left waiting at a win
+//  - no wave car stays unseen more than HELD_MAX s after its riders arrive (Jan 1, his pick: a car whose
+//    own spot is boxed in parks in the nearest open spot with a clear way in)
 // The inbound rule is switched on 100 levels at a time (his pick, Jan 1). Levels inside GHOST_FROM..GHOST_TO
 // must pass; levels outside it are listed as "not released yet" and do not fail the run.
 // Usage: node tests/hidden-cars.js                 (levels 100-1000, default route, 412x915)
@@ -15,6 +17,7 @@ const end=fs.readFileSync(path.join(__dirname,'..','src','p_endless.js'),'utf8')
 const m=end.match(/const GHOST_FROM=(\d+),GHOST_TO=(\d+);/);
 if(!m){console.log('FAIL GHOST_FROM/GHOST_TO not found in src/p_endless.js');process.exit(1)}
 const FROM=+m[1],TO=+m[2];
+const HELD_MAX=+(process.env.HELD_MAX||10);
 const A=+(process.env.A||100),B=+(process.env.B||1000);
 const FORKS=process.env.FORKS==='all'?['default','market','signal','ferry','terminus']:(process.env.FORKS||'default').split(',');
 const HS=(process.env.HS||'915').split(',').map(Number);
@@ -42,6 +45,7 @@ new Promise(pump).then(()=>{
   if(pops>0)probs.push(`${pops} car(s) popped into their spot`);
   if(r.incIdle>1.2)probs.push(`an inbound car waited ${r.incIdle} s with its way in clear`);
   if(r.result==='won'&&r.incEnd>0)probs.push(`${r.incEnd} car(s) still waiting at the win`);
+  if((r.heldMax||0)>HELD_MAX)probs.push(`a wave car stayed unseen ${r.heldMax} s after its riders arrived`);
   if(!probs.length)continue;
   if(r.n>=FROM&&r.n<=TO){fail++;bad.push(lab);console.log(`FAIL ${lab}: ${probs.join('; ')}`)}
   else outside.set(r.n,(outside.get(r.n)||0)+(r.ghostBlock||0)+pops)}
