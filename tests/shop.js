@@ -4,7 +4,7 @@ function el(id){return{id,style:{},classList:{add:noop,remove:noop,toggle:noop},
  getContext:()=>ctxP,toDataURL:()=>'data:',width:0,height:0}}
 const handlers={},els={};
 global.document={getElementById:id=>els[id]||(els[id]=el(id)),createElement:()=>el('c'),addEventListener:noop,hidden:false,body:{appendChild:noop}};
-global.window=global;global.matchMedia=()=>({matches:false});global.localStorage={getItem:()=>null,setItem:noop};
+global.window=global;global.matchMedia=()=>({matches:false});const store={parkle2:JSON.stringify({coins:20,own:{theme:['meadow','autumn']},eq:{theme:'autumn'}})};global.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}};
 global.innerWidth=+(process.env.W||412);global.innerHeight=+(process.env.H||915);global.devicePixelRatio=2.6;global.addEventListener=(t,f)=>{if(t==='error')global.__err=f};
 let raf=null;global.requestAnimationFrame=f=>{raf=f};global.performance={now:()=>T};let T=0;
 global.navigator={};global.setTimeout=(f,ms)=>{timers.push([T+ms,f])};global.clearTimeout=noop;const timers=[];
@@ -12,7 +12,7 @@ eval(require('fs').readFileSync('game.js','utf8'));
 const G=window.__p2;
 function step(ms){for(let t=0;t<ms;t+=16){T+=16;const f=raf;raf=null;f(T);for(const x of timers.slice())if(x[0]<=T){timers.splice(timers.indexOf(x),1);x[1]()}}}
 const S=G.save,log=(...a)=>console.log(...a);let fail=0;const ok=(c,m)=>{if(!c){fail++;log('FAIL',m)}else log('ok',m)};
-S.max=14;G.startLevel(14);step(200);
+ok(S.coins===120&&S.lawnRefunded.includes('autumn')&&S.eq.theme==='meadow','legacy wallet refunded at boot');S.max=14;G.startLevel(14);step(200);
 const press=a=>handlers['mcard:click']({target:{closest:()=>({dataset:{a},disabled:false})}});
 // No coin chip in the gameplay HUD (Midnight Confetti): shop opens from Menu.
 handlers['btnPause:click']();step(20);ok(/Paused/.test(G.mcard)&&/Shop/.test(G.mcard),'pause offers the shop');press('shop');step(50);ok(G.state==='paused','shop opens from Menu and pauses');
@@ -34,7 +34,7 @@ S.coins+=300;const beforeEx=S.coins;press('cat:exhaust');press('exhaust-preview:
 press('look:exhaust:bubbles');ok(S.eq.exhaust==='bubbles'&&S.coins===beforeEx-100&&S.own.exhaust.includes('bubbles'),'bubble trail purchase/equip');
 press('look:exhaust:bubbles');ok(S.coins===beforeEx-100,'duplicate exhaust purchase rejected');press('eq:exhaust:auto');ok(S.eq.exhaust==='auto','original exhaust restored');
 press('eq:exhaust:lightning');ok(S.eq.exhaust==='auto','unowned equip rejected');press('eq:exhaust:bubbles');
-S.own.theme.push('autumn');press('tab:mine');ok(/Legacy lawns/.test(G.mcard)&&/Autumn/.test(G.mcard),'owned lawns still accessible');press('eq:theme:autumn');ok(S.eq.theme==='autumn','legacy lawn can still be equipped');
+press('tab:mine');ok(/Lawns retired/.test(G.mcard)&&/100 coins credited/.test(G.mcard)&&!/data-a="eq:theme:/.test(G.mcard),'refund receipt visible and lawns removed');press('eq:theme:autumn');ok(S.eq.theme==='meadow','retired lawn cannot be equipped');
 const preRetired=S.coins;press('look:theme:snow');ok(S.coins===preRetired&&!S.own.theme.includes('snow'),'retired lawn not sold directly');
 press('tab:mine');ok(/Royal crown/.test(G.mcard)&&/[2-9] of 17/.test(G.mcard)&&/Using/.test(G.mcard),'my stuff shows owned attire'); // daily deal may add a 4th owned look
 press('eq:hat:none');ok(S.eq.hat==='none','switch back to Classic');press('eq:hat:crown');

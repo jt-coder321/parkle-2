@@ -5,7 +5,7 @@ const get=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 const keys=new Function(get(sound,'const EXHAUST_STYLES','function exhaustState')+'return EXHAUST_STYLES')();
 const catalog=new Function(get(shop,'const LOOKS=','const THEMES=')+'return LOOKS')();
 assert.equal(catalog.exhaust.items.length,15);assert.equal(new Set(catalog.exhaust.items.map(i=>i.k)).size,15);assert.deepEqual(Object.keys(keys).sort(),catalog.exhaust.items.map(i=>i.k).sort());
-assert.equal(catalog.theme.retired,true);assert.ok(catalog.theme.items.some(i=>i.k==='snow'&&i.p===140));assert.match(shop,/!LOOKS\[cat\].retired&&cat!=='exhaust'/);
+assert.equal(catalog.theme,undefined);assert.match(shop,/cat!=='exhaust'/);
 const makePicker=new Function('Math','save','LIMO',get(sound,'const EXHAUST_STYLES','function exhaustState')+get(g2,'function selectedExhaust','function puffRoom')+'return smokeStyle');
 const seen=new Set();
 for(const r of [.125,.375,.625,.875]){const b={color:3},save={own:{exhaust:['auto']},eq:{exhaust:'auto'}},p=makePicker({random:()=>r},save,10),sty=p(b);seen.add(sty);assert.equal(p(b),sty);assert.equal(p({color:10}),4)}

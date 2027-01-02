@@ -145,7 +145,7 @@ for (const raw of ['null', '42', '"hello"', 'true']) {
     });
     propertiesHold &&=
       m.max === Math.max(a.max, b.max) &&
-      m.coins === Math.max(a.coins, b.coins) &&
+      m.coins === Math.max(a.coins, b.coins) + union(a.own.theme,b.own.theme).reduce((n,k)=>n+({autumn:100,candy:120,snow:140}[k]||0),0) &&
       m.ch.lift === Math.max(a.ch.lift, b.ch.lift) &&
       eq(Object.keys(m.won).sort((p, q) => p - q),
          union(Object.keys(a.won), Object.keys(b.won)).sort((p, q) => p - q)) &&

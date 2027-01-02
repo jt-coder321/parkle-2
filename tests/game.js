@@ -35,9 +35,40 @@ function exhaustState(s){
  return{own,k:exhaustKey(k)&&own.includes(k)?k:'auto',seq:Number.isSafeInteger(s?.exhaustSeq)&&s.exhaustSeq>=0?s.exhaustSeq:0};
 }
 function initExhaust(s){const e=exhaustState(s);s.own=Object.assign({},s.own,{exhaust:e.own});s.eq=Object.assign({},s.eq,{exhaust:e.k});s.exhaustSeq=e.seq}
+// Lawn purchases are retired, not erased. Keep the old ownership keys as
+// hidden receipts so older clients cannot resell them; the ledger prevents
+// re-credit when stale backups, tabs or native copies are merged.
+const LAWN_REFUNDS=Object.freeze({autumn:100,candy:120,snow:140});
+const lawnKeys=v=>Array.isArray(v)?Object.keys(LAWN_REFUNDS).filter(k=>v.includes(k)):[];
+const lawnCredit=ks=>ks.reduce((n,k)=>n+LAWN_REFUNDS[k],0);
+function refundRetiredLawns(s){
+ const paid=lawnKeys(s?.lawnRefunded),owned=lawnKeys(s?.own?.theme),missing=owned.filter(k=>!paid.includes(k)),amount=lawnCredit(missing);
+ const union=Object.keys(LAWN_REFUNDS).filter(k=>owned.includes(k)||paid.includes(k));
+ if(union.length){
+  s.own=Object.assign({},s.own,{theme:[...new Set(['meadow',...(Array.isArray(s.own?.theme)?s.own.theme:[]),...union])]});
+  s.lawnRefunded=union;
+  if(Array.isArray(s.lawnRefundSeen))s.lawnRefundSeen=lawnKeys(s.lawnRefundSeen).filter(k=>union.includes(k));
+ }
+ if(amount)s.coins=Math.min(1e9,endInt(s.coins)+amount);
+ const equipped=s.eq?.theme&&s.eq.theme!=='meadow',deal=s.deal?.t==='look'&&s.deal.cat==='theme';
+ if(equipped)s.eq=Object.assign({},s.eq,{theme:'meadow'});
+ if(deal)delete s.deal;
+ return {amount,changed:!!(amount||equipped||deal)}
+}
 function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
  const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
  const base=(b.max||1)>(a.max||1)?b:a,r=mg(base,base===b?a:b);
+ const la=lawnKeys(a.lawnRefunded),lb=lawnKeys(b.lawnRefunded);
+ const onlyA=la.filter(k=>!lb.includes(k)),onlyB=lb.filter(k=>!la.includes(k));
+ if(la.length||lb.length)r.lawnRefunded=Object.keys(LAWN_REFUNDS).filter(k=>la.includes(k)||lb.includes(k));
+ const seenA=lawnKeys(a.lawnRefundSeen),seenB=lawnKeys(b.lawnRefundSeen);
+ if(seenA.length||seenB.length)r.lawnRefundSeen=Object.keys(LAWN_REFUNDS).filter(k=>seenA.includes(k)||seenB.includes(k));
+ 
+ // If two offline devices already credited different items, retain both
+ // one-time credits under the existing max-balance merge. A stale subset
+ // receives no extra credit; normal max-balance semantics remain unchanged.
+ if(onlyA.length&&onlyB.length)r.coins=Math.min(1e9,Math.max(endInt(a.coins)+lawnCredit(onlyB),endInt(b.coins)+lawnCredit(onlyA)));
+ 
  // Newer deliberate exhaust equips win, independent of level progress; retain all
  // owned effects from either device, including when an older client saves.
  if(a.own?.exhaust||b.own?.exhaust||a.exhaustSeq||b.exhaustSeq){
@@ -134,7 +165,7 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  // Without this, two tabs writing in turn grew the queue without bound.
  if(Array.isArray(r.anaQ)){const seen=new Set(),q=[];for(const e of r.anaQ){if(e&&typeof e==='object'&&typeof e.u==='string'){if(seen.has(e.u))continue;seen.add(e.u)}q.push(e)}r.anaQ=q.slice(-500)}
  if(Array.isArray(r.anaSent))r.anaSent=r.anaSent.filter(x=>typeof x==='string').slice(-2000);
- return r}
+ refundRetiredLawns(r);return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
  try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
@@ -205,6 +236,7 @@ if(!(+save.pullSeq>=1)){const srt=Math.max(0,+save.ch.sort||0);if(srt>0){save.ch
  if(save.deal&&save.deal.k==='sort')save.deal.k='pull'}
 if(save.spin==='2026-12-29'&&!(+save.spinReset>=1)){save.spin='2026-12-28';save.spinReset=1}
 save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;initExhaust(save);
+const lawnBootMigration=refundRetiredLawns(save);
 function momInit(){
  const oldTrip=Math.max(0,Math.min(4,+save.trip||0));
  save.mom=save.mom&&typeof save.mom==='object'&&!Array.isArray(save.mom)?save.mom:{};
@@ -257,6 +289,7 @@ function writeSave(){
   if(cur0&&cur0!==saveLastJSON){const o=readJSON(cur0,'main');if(o)save=mergeSave(save,o)}}catch(e){}
  try{if(NATIVE&&NATIVE.getSave){const nv=NATIVE.getSave();
   if(nv&&nv!==saveLastNative&&nv!==saveLastJSON){const o=readJSON(nv,'app');if(o)save=mergeSave(save,o)}}}catch(e){}
+ refundRetiredLawns(save);
  let j;try{j=JSON.stringify(save)}catch(e){return{main:false,prev:null,native:null,recovered:false}}
  const r={main:false,prev:null,native:null,recovered:false};let cur=null,curOk=false;
  try{cur=localStorage.getItem('parkle2')}catch(e){}
@@ -273,6 +306,11 @@ function writeSave(){
   try{localStorage.removeItem('parkle2.import')}catch(e){}}
  refreshPlayLabel(); // merge-on-write may have raised the frontier
  return r}
+// Reconcile the migrated local/native copies before the player can spend
+// refunded coins. A retry after storage failure still has the same ledger.
+if(lawnBootMigration.changed||lawnKeys(save.lawnRefunded).length&&(()=>{
+ try{const main=JSON.parse(saveLastJSON||'{}');return lawnKeys(main.lawnRefunded).length!==lawnKeys(save.lawnRefunded).length||main.eq?.theme!=='meadow'}catch(e){return true}
+})()){save.updatedAt=Date.now();writeSave()}
 try{window.addEventListener('storage',e=>{
  if(!e||e.key!=='parkle2'||!e.newValue||e.newValue===saveLastJSON)return;
  const o=readJSON(e.newValue,'main');if(!o)return;
@@ -5733,8 +5771,7 @@ const LOOKS={
  {k:'petals',n:'Petal drift',p:105,group:'special',d:'Soft pink drifting petals'},
  {k:'stardust',n:'Stardust',p:130,group:'special',d:'Small silver-violet stars'},
  {k:'neon',n:'Neon rings',p:150,group:'special',d:'Teal and violet light rings'},
- {k:'gold',n:'Gold glow',p:160,group:'special',d:'Gold vapor with glimmers'}]},
- theme:{title:'Legacy lawns',short:'Lawns',free:'meadow',retired:true,items:[{k:'meadow',n:'Meadow',p:0},{k:'autumn',n:'Autumn',p:100},{k:'candy',n:'Candy',p:120},{k:'snow',n:'Snowfield',p:140}]}};
+ {k:'gold',n:'Gold glow',p:160,group:'special',d:'Gold vapor with glimmers'}]}};
 const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a',sh:['#4f9a55','#6fb36a','#7fc27a'],tr:['#3f8f47','#58a85a','#7cc477']},
  autumn:{base:'#e6b560',speck:'#d9a24c',isl:'#f2cd86',tuft:'#c4883a',sh:['#c8642a','#e08a3a','#f0b04a'],tr:['#b8452a','#d86a2e','#f0a040']},
  candy:{base:'#f5b9d3',speck:'#eda5c6',isl:'#ffd6ea',tuft:'#de8ab3',sh:['#c76aa8','#e38ac4','#f4b0da'],tr:['#9b5fd0','#b985e8','#d7b2f7']},
@@ -5743,7 +5780,7 @@ const DEAL_OFF=.25;
 
 const SCENES=[{l:'meadow',w:'sun'},{l:'meadow',w:'rain'},{l:'meadow',w:'petals'},{l:'autumn',w:'leaves'},{l:'autumn',w:'rain'},{l:'snow',w:'snow'},{l:'candy',w:'petals'},{l:'candy',w:'sun'}];
 let scene={l:'meadow',w:'none'},nextScene=null;
-function rollScene(prev){if(save.wx!==true){const l=save.eq.theme||'meadow';return{l,w:'none'}}
+function rollScene(prev){if(save.wx!==true)return{l:'meadow',w:'none'}
  const pool=SCENES.filter(c=>!prev||c.l!==prev.l||c.w!==prev.w);return pool[Math.floor(Math.random()*pool.length)]}
 function pickScene(){scene=nextScene&&save.wx===true?nextScene:rollScene(scene);nextScene=rollScene(scene);nextBg=null}
 const theme=()=>THEMES[scene.l]||THEMES.meadow;
@@ -5847,8 +5884,7 @@ function drawExhaustDemo(force=false,now=performance.now()){
  const g=c.getContext('2d');if(!g)return;const phase=motionStill()?.11:(now/950)%1;
  g.setTransform(2,0,0,2,0,0);paintExhaustPreview(g,336,88,exhaustPreview||'auto',phase,motionStill()?2:Math.floor(now/2200)%4);exhaustDemoAt=now;
 }
-function themeSwatch(k){const t=THEMES[k];return `<span class="tsw" style="background:${t.base}"><i style="background:${t.isl}"></i><b style="background:${t.tr[1]}"></b><b style="background:${t.sh[0]}"></b></span>`}
-const prevCache={};function prevImg(cat,k){if(cat==='theme')return themeSwatch(k);const key=cat+k+((cat==='hat'||cat==='style')&&symOn()?':sym':'');if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):cat==='exhaust'?previewExhaust(k):previewRiders(k)}catch(e){prevCache[key]=''}
+const prevCache={};function prevImg(cat,k){const key=cat+k+((cat==='hat'||cat==='style')&&symOn()?':sym':'');if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):cat==='exhaust'?previewExhaust(k):previewRiders(k)}catch(e){prevCache[key]=''}
  return prevCache[key]?`<img class="pv" src="${prevCache[key]}" alt="">`:''}
 
 
@@ -6303,8 +6339,8 @@ function bannerCard(k){const b=bannerOf(k);if(!b)return'';
   :priceBtn('banner:'+k,BANNER_PRICE);
  return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${bannerSample(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${b.n}</b>${btn}</div>`}
 
-function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day){
-  const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!LOOKS[cat].retired&&cat!=='exhaust'&&!owns(cat,it.k)&&(cat!=='hat'||LEGACY_HATS.has(it.k))&&(cat!=='style'||LEGACY_STYLES.has(it.k)))pool.push({t:'look',cat,k:it.k});
+function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day||(save.deal.t==='look'&&save.deal.cat==='theme')){
+  const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&cat!=='exhaust'&&!owns(cat,it.k)&&(cat!=='hat'||LEGACY_HATS.has(it.k))&&(cat!=='style'||LEGACY_STYLES.has(it.k)))pool.push({t:'look',cat,k:it.k});
   if(!pool.length)pool.push({t:'pack',k:'mix'});let h=0;for(const ch of day)h=(h*31+ch.charCodeAt(0))>>>0;save.deal={day,...pool[h%pool.length],sold:0};persist()}
  return save.deal}
 function dealInfo(d){if(d.t==='pack'){const full=SHOP_BOOST[d.k].one*3;return{name:`3 ${boostName(d.k)} boosters`,full,price:Math.round(full*(1-DEAL_OFF)/5)*5,icon:tile(d.k)}}
@@ -6322,7 +6358,7 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   body+=`<div class="feat${showStar?'':' one'}"><div class="fcard deal"><span class="rib">${Math.round(DEAL_OFF*100)}% off</span><div class="fi">${di.icon}</div><span class="ft"><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> · ${d.sold?'sold out':fmtLeft(msToMidnight())+' left'}</small></span>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
   if(showStar)body+=`<div class="fcard star"><span class="rib">One time</span><div class="fi quad">${['lift','spot','pull','mix'].map(k=>tile(k,'sm')).join('')}</div><span class="ft"><b>Starter bundle</b><small>1 of each booster</small><small class="was"><s>${STARTER.worth}</s> · save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</small></span>${priceBtn('starter',STARTER.price)}</div>`;
   body+='</div>'}
- else if(shopTab==='looks'){body+=`<div class="chips">${Object.keys(LOOKS).filter(c=>!LOOKS[c].retired).map(c=>`<button data-a="cat:${c}" class="${lookCat===c?'on':''}" aria-pressed="${lookCat===c}">${LOOKS[c].short}</button>`).join('')}</div>`;
+ else if(shopTab==='looks'){body+=`<div class="chips">${Object.keys(LOOKS).map(c=>`<button data-a="cat:${c}" class="${lookCat===c?'on':''}" aria-pressed="${lookCat===c}">${LOOKS[c].short}</button>`).join('')}</div>`;
   const card=it=>{const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k,preview=['hat','style','exhaust'].includes(lookCat),sel=lookCat==='hat'?attirePreview===it.k:lookCat==='style'?stylePreview===it.k:lookCat==='exhaust'&&exhaustPreview===it.k;
    return `<div class="lcard${on?' on':''}${sel?' attireSelected':''}">${preview?`<button class="attireArt" data-a="${lookCat==='hat'?'attire':lookCat}-preview:${it.k}" aria-label="Preview ${it.n}" aria-pressed="${sel}">${prevImg(lookCat,it.k)}</button>`:prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`};
   if(lookCat==='hat'){const it=lookOf('hat',attirePreview)||lookOf('hat',save.eq.hat)||LOOKS.hat.items[0];attirePreview=it.k;
@@ -6348,14 +6384,14 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
    body+=`<h3>Banners <small>${n} of 20 · behind your name on Ranks</small></h3><div class="bdgrid bngrid">`+BANNER_KEYS.map(bannerCard).join('')+bannerCard('aurora')+'</div>'}
   else{const n=save.flair.badges.length;
    body+=`<h3>Badges <small>${n} of 20 · beside your name on Ranks</small></h3><div class="bdgrid">`+BADGE_KEYS.map(badgeCard).join('')+badgeCard('prism')+'</div>'}}
- else{body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
+ else{const refunded=lawnCredit(lawnKeys(save.lawnRefunded));if(refunded)body+=`<div class="attireHero"><div><b>Lawns retired</b><small>Refund completed</small></div><small>${refunded} coins credited for previously purchased lawns.</small></div>`;body+=`<h3>Boosters</h3><div class="have4">${BOOST.map(b=>`<span>${tile(b.k,'sm')}<b>${save.ch[b.k]||0}</b><small>${b.name}</small></span>`).join('')}</div>`;
   const fb=save.flair.badges;body+=`<h3>Badges <small>${fb.length} of 20${flairComplete()?' · Prism Star unlocked':''}</small></h3>`+(fb.length||flairComplete()?`<div class="bdgrid">`+fb.map(badgeCard).join('')+(flairComplete()?badgeCard('prism'):'')+'</div>':'<p class="fine">No badges yet. Find them in the Flair tab.</p>');
   const frames=RANK_BORDERS.filter(b=>(save.flair.borders||[]).includes(b.key));
   if(frameComplete())frames.push(HALO);
   if(frames.length)body+='<h3>Frames</h3><div class="frameGrid">'+frames.map(borderCard).join('')+'</div>';
   const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 13${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   const fn=save.flair.banners;body+=`<h3>Banners <small>${fn.length} of 20${flairBannerComplete()?' · Prism Aurora unlocked':''}</small></h3>`+(fn.length||flairBannerComplete()?`<div class="bdgrid bngrid">`+fn.map(bannerCard).join('')+(flairBannerComplete()?bannerCard('aurora'):'')+'</div>':'<p class="fine">No banners yet. Find them in the Flair tab.</p>');
-  for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));if(LOOKS[cat].retired&&mine.every(it=>it.k===LOOKS[cat].free))continue;body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
+  for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
  const tabs=[['boost','Boosters'],['looks','Looks'],['flair','Flair'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
@@ -6368,7 +6404,7 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
  if(a.startsWith('style-preview:')){const k=a.slice(14);if(lookOf('style',k)){stylePreview=k;shopMenu()}return}
  if(a.startsWith('attire-preview:')){const k=a.slice(15);if(lookOf('hat',k)){attirePreview=k;shopMenu()}return}
  if(a.startsWith('attire-group:')){const k=a.slice(13);if(['all','hat','wear'].includes(k)){attireGroup=k;shopMenu()}return}
- if(a.startsWith('cat:')){const cat=a.slice(4);if(!lookOf(cat,LOOKS[cat]?.free)||LOOKS[cat].retired)return;lookCat=cat;if(lookCat==='hat')attirePreview=save.eq.hat;else if(lookCat==='style')stylePreview=save.eq.style;else if(lookCat==='exhaust')exhaustPreview=save.eq.exhaust;anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
+ if(a.startsWith('cat:')){const cat=a.slice(4);if(!lookOf(cat,LOOKS[cat]?.free))return;lookCat=cat;if(lookCat==='hat')attirePreview=save.eq.hat;else if(lookCat==='style')stylePreview=save.eq.style;else if(lookCat==='exhaust')exhaustPreview=save.eq.exhaust;anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('fcat:')){flairCat=a.slice(5);anaQueue(0,'shop_view','fcat:'+flairCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('eq:')){const[,cat,k]=a.split(':');if(!lookOf(cat,k)||!owns(cat,k))return;equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
@@ -6386,7 +6422,7 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
 function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold||(d.t==='look'&&owns(d.cat,d.k)))return null;const di=dealInfo(d);return{a,name:di.name,cost:di.price}}
  if(a==='starter')return save.starter?null:{a,name:'the starter bundle',cost:STARTER.price};
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
- if(t==='look'){const it=lookOf(x,y);if(!it||LOOKS[x].retired||owns(x,y)||!it.p)return null;return{a,name:it.n,cost:it.p}}
+ if(t==='look'){const it=lookOf(x,y);if(!it||owns(x,y)||!it.p)return null;return{a,name:it.n,cost:it.p}}
  if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}
  if(t==='border'){const b=RANK_BORDERS.find(it=>it.key===x);return b&&!frameOwned(x)?{a,name:b.name+' border',cost:b.price}:null}
  if(t==='color'){if(flairColorOwns(x))return null;const c=colorOf(x);return c&&c.k!=='prism'?{a,name:c.n+' color',cost:COLOR_PRICE}:null}
@@ -6427,7 +6463,27 @@ function coinSpendFx(before,cost){try{
    an.onfinish=()=>{try{c.remove()}catch(e){}}}
   else setTimeout(()=>{try{c.remove()}catch(e){}},700)}
 }catch(e){}}
-function equip(cat,k,quiet){if(!lookOf(cat,k)||!owns(cat,k))return;save.eq[cat]=k;if(cat==='exhaust'){save.exhaustSeq=Math.min(Number.MAX_SAFE_INTEGER,(+save.exhaustSeq||0)+1);exhaustPreview=k;fx=fx.filter(f=>f.k!=='puff'&&!f.gold)}persist();if(cat==='hat'){attirePreview=k;buildSprites()}if(cat==='style')stylePreview=k;if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
+function equip(cat,k,quiet){if(!lookOf(cat,k)||!owns(cat,k))return;save.eq[cat]=k;if(cat==='exhaust'){save.exhaustSeq=Math.min(Number.MAX_SAFE_INTEGER,(+save.exhaustSeq||0)+1);exhaustPreview=k;fx=fx.filter(f=>f.k!=='puff'&&!f.gold)}persist();if(cat==='hat'){attirePreview=k;buildSprites()}if(cat==='style')stylePreview=k;}
+// Show only on a safe home screen, never during a puzzle, recovery, or
+// another modal. The per-item acknowledgement follows the normal save merge.
+let lawnNoticeNext=0;
+function maybeLawnRefund(now=performance.now()){
+ if(now<lawnNoticeNext||state!=='title'||$('title').hidden||!$('modal').hidden||document.hidden)return false;
+ lawnNoticeNext=now+700;
+ if(typeof recoverShown!=='undefined'&&recoverShown)return false;
+ let pending=lawnKeys(save.lawnRefunded).filter(k=>!lawnKeys(save.lawnRefundSeen).includes(k));
+ if(!pending.length)return false;
+ // Only announce once the refund and its receipt can be saved together.
+ const stored=writeSave();if(!stored.main&&!stored.native)return false;
+ pending=lawnKeys(save.lawnRefunded).filter(k=>!lawnKeys(save.lawnRefundSeen).includes(k));
+ if(!pending.length)return false;
+ const amt=lawnCredit(pending),labels={autumn:'Autumn',candy:'Candy',snow:'Snowfield'};
+ modal(`<div class="lawnRefundTitle"><span class="coin" aria-hidden="true"></span><h2>A little thank-you!</h2></div><div class="lawnRefundAmount">+${amt} <small>coins refunded</small></div><p>We've brought new Styles, Attire and Exhausts to the Shop. Lawns has been retired, so we've refunded your previous lawn purchases.</p><p class="lawnRefundItems">${pending.map(k=>labels[k]).join(' · ')}</p><button class="big green" data-a="lawn-refund-ok">Got it!</button>`,a=>{
+  if(a!=='lawn-refund-ok')return;
+  save.lawnRefundSeen=Object.keys(LAWN_REFUNDS).filter(k=>pending.includes(k)||lawnKeys(save.lawnRefundSeen).includes(k));
+  persist();closeModal()
+ },'lawnrefundc');return true
+}
 function openShop(from,tab){shopFrom=from||'hud';anaQueue(0,'shop_open',tab||shopTab,0,0,{id:1});shopMenu(tab||shopTab)}
 {const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} 
 
@@ -6442,7 +6498,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 860fd0</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0c0dc9</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7676,7 +7732,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='860fd0';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='0c0dc9';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7938,7 +7994,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 860fd0';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 0c0dc9';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -23535,7 +23591,7 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.fillStyle='#ff6f4f';ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,-13);ctx.lineTo(6,0);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-3,1);ctx.lineTo(-10,11);ctx.lineTo(-5,11);ctx.lineTo(5,1);ctx.closePath();ctx.fill();
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
-let last=performance.now(),nsWas=false,bootFramed=false,recoveryHomeReady=false;
+let last=performance.now(),nsWas=false,bootFramed=false,recoveryHomeReady=false,lawnPromptAfter=last+2400;
 function criticalFrameFailure(stage,e){if(typeof window.__p2recoverCritical==='function'){window.__p2recoverCritical(stage,e&&(e.message||String(e)));return}throw e}
 function frame(now){if(window.__p2fatalStop)return;
  try{const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;try{stkTick()}catch(e){}
@@ -23544,6 +23600,7 @@ function frame(now){if(window.__p2fatalStop)return;
  window.__p2frame=now;
  if(!bootFramed){bootFramed=true;try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}
  if(!recoveryHomeReady&&state==='title'&&$('title')&&!$('title').hidden){recoveryHomeReady=true;try{if(window.__p2healthyHome)window.__p2healthyHome(anaError)}catch(e){}}
+ if(recoveryHomeReady&&now>=lawnPromptAfter)try{maybeLawnRefund(now)}catch(e){}
  requestAnimationFrame(frame);
 }
 addEventListener('resize',()=>{if(!window.__p2fatalStop)layout()});

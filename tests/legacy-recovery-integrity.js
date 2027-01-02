@@ -4,7 +4,7 @@
 const fs=require('fs'),assert=require('node:assert/strict');
 const mech=fs.readFileSync('src/p_mech.js','utf8'),sound=fs.readFileSync('src/p_sound.js','utf8');
 const piece=(s,a,b)=>{const x=s.indexOf(a),y=s.indexOf(b,x);assert(x>=0&&y>x);return s.slice(x,y)};
-const code=piece(sound,'const endInt=','function endInit')+piece(sound,'function mergeSave(','function readJSON')+
+const code=piece(sound,'const endInt=','function endInit')+piece(sound,'const EXHAUST_STYLES=','function readJSON')+
  piece(mech,'function pendingClaimPid(','function fmtCode(')+piece(mech,'function adoptVerified(','async function redeemVerifiedClaim');
 const PID='a'.repeat(32),CODE='ABCD2345EFGH6789',OLD='ABCDEFGH';
 const cloud={max:42,level:42,coins:700,won:{1:1,41:1},ch:{lift:9},own:{hat:['none','cap']},eq:{hat:'cap'},
