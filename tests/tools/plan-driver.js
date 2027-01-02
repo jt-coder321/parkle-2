@@ -99,10 +99,11 @@ function snap(){const w=waiting();const lot=bs.filter(b=>b.st==='lot'||b.st==='b
 let nextLog=0;
 // hidden-car checks (Jan 1): ghostF = frames where a wave car holds lot cells while still invisible
 // (held or its drop-off bus not yet handed it over); ghostBlock = frames where such a car is the only
-// thing stopping a lot car from leaving; incIdle = longest time an inbound car waited with its way in clear.
-let ghostF=0,ghostBlock=0,incIdle=0;const incSince={};const occOf=b=>G.cellsOf(b).some(([x,y])=>G.occ[y*G.lv.cols+x]===b.id);
+// thing stopping a lot car from leaving; incIdle = longest time an inbound car waited with its way in clear;
+// heldMax = longest time a wave car stayed unseen after its drop-off bus handed it over (its riders are out).
+let ghostF=0,ghostBlock=0,incIdle=0,heldMax=0;const heldT={};const incSince={};const occOf=b=>G.cellsOf(b).some(([x,y])=>G.occ[y*G.lv.cols+x]===b.id);
 function ghostTick(){const gh=bs.filter(b=>b.st==="lot"&&b.wt!==undefined&&b.wt&&occOf(b)&&(b.dropWait||G.DROPS.some(d=>d.b===b&&!d.carPark)));if(!gh.length)return;ghostF++;const o2=G.occ.slice();for(const g of gh)G.cellsOf(g).forEach(([x,y])=>{if(o2[y*G.lv.cols+x]===g.id)o2[y*G.lv.cols+x]=-1});for(const b of bs){if(b.st!=="lot"||gh.includes(b)||b.dropWait)continue;if(G.canGo(b,G.occ,G.lv.cols,G.lv.rows)<0&&G.canGo(b,o2,G.lv.cols,G.lv.rows)>=0){ghostBlock++;break}}}
-function incTick(){for(const b of bs){if(!b.inc){delete incSince[b.id];continue}const clear=G.canGo(b,G.occ,G.lv.cols,G.lv.rows)>=0&&!G.DROPS.some(d=>d.b===b&&!d.carPark)&&!bs.some(o=>o.st==="drive");if(clear){incSince[b.id]=incSince[b.id]??t;incIdle=Math.max(incIdle,t-incSince[b.id])}else delete incSince[b.id]}}
+function incTick(){for(const b of bs){const h=b.inc&&b.dropWait&&!G.DROPS.some(d=>d.b===b&&!d.carPark);if(h){heldT[b.id]=(heldT[b.id]||0)+0.096;heldMax=Math.max(heldMax,heldT[b.id])}else delete heldT[b.id]}for(const b of bs){if(!b.inc){delete incSince[b.id];continue}const clear=G.canGo(b,G.occ,G.lv.cols,G.lv.rows)>=0&&!G.DROPS.some(d=>d.b===b&&!d.carPark)&&!bs.some(o=>o.st==="drive");if(clear){incSince[b.id]=incSince[b.id]??t;incIdle=Math.max(incIdle,t-incSince[b.id])}else delete incSince[b.id]}}
 while(t<TMAX){
  if(G.state!=='play'){result=G.state;break}
  const w=waiting(),cands=bs.filter(tappable),serving=cands.filter(b=>serves(b,w));
@@ -124,7 +125,7 @@ while(t<TMAX){
  if(V&&t>=nextLog){console.log(snap());nextLog+=V}
  ghostTick();incTick();step(96);t+=0.096;
 }
-Object.assign(out,{ghostF,ghostBlock,incIdle:+incIdle.toFixed(2),incEnd:bs.filter(b=>b.inc).length,result,t:+t.toFixed(1),taps,stallMax:+stallMax.toFixed(1),stallAt:+stallAt.toFixed(1),litMax:+litMax.toFixed(1),litAt:+litAt.toFixed(1),left:G.crowd,wavesLeft:bs.filter(b=>b.st==='wave').length,held:bs.filter(b=>b.dropWait).length,plans,planWins,planFails,planUnk,greedyTaps,drop:G.DROP_STATS,decs:process.env.DECS?decs:undefined});
+Object.assign(out,{heldMax:+heldMax.toFixed(1),ghostF,ghostBlock,incIdle:+incIdle.toFixed(2),incEnd:bs.filter(b=>b.inc).length,result,t:+t.toFixed(1),taps,stallMax:+stallMax.toFixed(1),stallAt:+stallAt.toFixed(1),litMax:+litMax.toFixed(1),litAt:+litAt.toFixed(1),left:G.crowd,wavesLeft:bs.filter(b=>b.st==='wave').length,held:bs.filter(b=>b.dropWait).length,plans,planWins,planFails,planUnk,greedyTaps,drop:G.DROP_STATS,decs:process.env.DECS?decs:undefined});
 console.log(JSON.stringify(out));
 if(firstStall)console.log('FIRST_STALL '+firstStall);
 if(result!=='won')console.log('END '+snap());
