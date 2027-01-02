@@ -719,8 +719,8 @@ function laneArrivalRoute(b){if(!b.inc||motionStill()||canGo(b,occ,lv.cols,lv.ro
 // Late wave cars (Jan 1, his pick). Under the inbound rule a wave car whose own spot is boxed in by parked
 // cars could wait unseen for a minute or more after its riders arrived. Now, when its spot has no way in,
 // it parks in the nearest open spot that does: same size and heading, inside the lot, on free cells that no
-// other car (waiting, inbound or due later) will use, off garage lanes, and with a real drive-in route
-// (its exit lane clear to back in, or a checked route from the bus lane). It drives in like any wave car,
+// other car (waiting, inbound or due later) will use, off garage lanes, not in the way of any car that can
+// leave now, and with a real drive-in route (its exit lane clear to back in, or a checked route from the bus lane). It drives in like any wave car,
 // so nothing teleports and no hidden car ever holds cells. Split lots keep the old behaviour.
 function retargetInbound(b){
  if(!b.inc||lv.split||b.tilt||motionStill())return null;
@@ -735,8 +735,11 @@ function retargetInbound(b){
  // keep it a puzzle (his rule: moves stay consequential): first try nearby spots where the car arrives
  // boxed in like its own spot was (a checked drive-in route, but its way out is blocked), then any spot
  const near=c.slice(0,24),dub=()=>{const ctx=campRouteCtx(b);return ctx?campDubinsTry(ctx,DROP_STARTS()):null};
+ // and never a spot that would block another car's way out (the moved car must not jam the lot)
+ const lot=buses.filter(o=>o!==b&&o.st==='lot'&&!o.inc&&!o.tilt),before=new Map(lot.map(o=>[o,canGo(o,occ,cols,rows)>=0]));
+ const blocksOthers=()=>{const o2=occ.slice();cellsOf(b).forEach(([x,y])=>o2[y*cols+x]=b.id);return lot.some(o=>before.get(o)&&canGo(o,o2,cols,rows)<0)};
  for(const pass of [0,1])for(const[x,y]of near){b.x=x;b.y=y;b.jit=undefined;settleJit(b);
-  const free=canGo(b,occ,cols,rows)>=0;if(pass===0&&free)continue;
+  const free=canGo(b,occ,cols,rows)>=0;if(pass===0&&free)continue;if(blocksOthers())continue;
   const rt=pass===0?dub():(laneArrivalRoute(b)||dub());
   if(rt){DROP_STATS.moved=(DROP_STATS.moved||0)+1;if(pass===0)DROP_STATS.movedBoxed=(DROP_STATS.movedBoxed||0)+1;return rt}}
  b.x=x0;b.y=y0;b.jit=undefined;settleJit(b);return null}
