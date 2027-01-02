@@ -5,7 +5,23 @@ const STARTER={price:50,worth:70};
 const LOOKS={
  style:{title:'Vehicle styles',short:'Styles',free:'classic',items:[{k:'classic',n:'Classic',p:0,group:'pattern'},{k:'stripes',n:'Rally stripes',p:60,group:'pattern'},{k:'dots',n:'Polka dots',p:75,group:'pattern'},{k:'checker',n:'Checkers',p:90,group:'pattern'},{k:'gold',n:'Gold trim',p:150,group:'trim'},{k:'honeycomb',n:'Micro honeycomb',p:100,group:'pattern'},{k:'diagonal',n:'Diagonal weave',p:105,group:'pattern'},{k:'chrome',n:'Chrome trim',p:135,group:'trim'},{k:'copper',n:'Copper trim',p:130,group:'trim'},{k:'pearl',n:'Pearl finish',p:160,group:'trim'},{k:'pinstripe',n:'Twin pinstripe',p:80,group:'tour'},{k:'retro',n:'Retro band',p:90,group:'tour'},{k:'wave',n:'Wave trim',p:100,group:'tour'},{k:'stitch',n:'Stitched edge',p:115,group:'tour'},{k:'scallop',n:'Scallop trim',p:115,group:'tour'}]},
  hat:{title:'Rider attire',short:'Attire',free:'none',items:[{k:'none',n:'Classic',p:0},{k:'cap',n:'City cap',p:40},{k:'flower',n:'Daisy clip',p:50},{k:'party',n:'Party cone',p:65},{k:'tophat',n:'Velvet top hat',p:85},{k:'crown',n:'Royal crown',p:150},{k:'bucket',n:'Bucket hat',p:75},{k:'beanie',n:'Knit beanie',p:85},{k:'beret',n:'Artist beret',p:95},{k:'fedora',n:'Daytrip fedora',p:110},{k:'bow',n:'Bow tie',p:60},{k:'scarf',n:'Neckerchief',p:70},{k:'satchel',n:'Mini satchel',p:95},{k:'backpack',n:'Daypack',p:110},{k:'vest',n:'Open vest',p:120},{k:'headphones',n:'Ear warmers',p:100},{k:'cuffs',n:'Sleeve cuffs',p:65}]},
- theme:{title:'Lawn themes',short:'Lawns',free:'meadow',items:[{k:'meadow',n:'Meadow',p:0},{k:'autumn',n:'Autumn',p:100},{k:'candy',n:'Candy',p:120},{k:'snow',n:'Snowfield',p:140}]}};
+ exhaust:{title:'Exhausts',short:'Exhausts',free:'auto',items:[
+ {k:'auto',n:'Original mix',p:0,group:'smoke',d:'Original randomized drive trails'},
+ {k:'steam',n:'White smoke',p:55,group:'smoke',d:'Soft, clean white vapor'},
+ {k:'thick',n:'Thick smoke',p:70,group:'smoke',d:'Dense charcoal puffs'},
+ {k:'dust',n:'Road dust',p:65,group:'smoke',d:'Warm, dusty wisps'},
+ {k:'mist',n:'Cool mist',p:65,group:'smoke',d:'Light blue-gray haze'},
+ {k:'turbo',n:'Turbo vapor',p:90,group:'smoke',d:'Slim white speed streaks'},
+ {k:'bubbles',n:'Bubble trail',p:100,group:'element',d:'Clear iridescent bubbles'},
+ {k:'water',n:'Aqua spray',p:110,group:'element',d:'Crisp water droplets'},
+ {k:'lightning',n:'Lightning',p:140,group:'element',d:'Tiny blue electric arcs, no flashing'},
+ {k:'frost',n:'Frost crystals',p:115,group:'element',d:'Delicate icy crystals'},
+ {k:'embers',n:'Ember sparks',p:120,group:'element',d:'Warm, fading ember flecks'},
+ {k:'petals',n:'Petal drift',p:105,group:'special',d:'Soft pink drifting petals'},
+ {k:'stardust',n:'Stardust',p:130,group:'special',d:'Small silver-violet stars'},
+ {k:'neon',n:'Neon rings',p:150,group:'special',d:'Teal and violet light rings'},
+ {k:'gold',n:'Gold glow',p:160,group:'special',d:'Gold vapor with glimmers'}]},
+ theme:{title:'Legacy lawns',short:'Lawns',free:'meadow',retired:true,items:[{k:'meadow',n:'Meadow',p:0},{k:'autumn',n:'Autumn',p:100},{k:'candy',n:'Candy',p:120},{k:'snow',n:'Snowfield',p:140}]}};
 const THEMES={meadow:{base:'#98d474',speck:'#8cc96a',isl:'#b5e09c',tuft:'#79b85a',sh:['#4f9a55','#6fb36a','#7fc27a'],tr:['#3f8f47','#58a85a','#7cc477']},
  autumn:{base:'#e6b560',speck:'#d9a24c',isl:'#f2cd86',tuft:'#c4883a',sh:['#c8642a','#e08a3a','#f0b04a'],tr:['#b8452a','#d86a2e','#f0a040']},
  candy:{base:'#f5b9d3',speck:'#eda5c6',isl:'#ffd6ea',tuft:'#de8ab3',sh:['#c76aa8','#e38ac4','#f4b0da'],tr:['#9b5fd0','#b985e8','#d7b2f7']},
@@ -18,7 +34,7 @@ function rollScene(prev){if(save.wx!==true){const l=save.eq.theme||'meadow';retu
  const pool=SCENES.filter(c=>!prev||c.l!==prev.l||c.w!==prev.w);return pool[Math.floor(Math.random()*pool.length)]}
 function pickScene(){scene=nextScene&&save.wx===true?nextScene:rollScene(scene);nextScene=rollScene(scene);nextBg=null}
 const theme=()=>THEMES[scene.l]||THEMES.meadow;
-const owns=(cat,k)=>save.own[cat].includes(k);
+const owns=(cat,k)=>Array.isArray(save.own?.[cat])&&save.own[cat].includes(k);
 const lookOf=(cat,k)=>LOOKS[cat]?.items.find(i=>i.k===k);
 const ATTIRE_HATS=new Set(LOOKS.hat.items.slice(0,10).map(i=>i.k));
 const LEGACY_HATS=new Set(LOOKS.hat.items.slice(0,6).map(i=>i.k));
@@ -91,8 +107,35 @@ function previewRiders(k,crowd=false){const R=crowd?4.3:7,c=document.createEleme
   drawHat(g,R,k);if(symOn()){g.fillStyle='#fff';g.beginPath();g.arc(0,-R*.42,R*.58,0,7);g.fill();drawSym(g,ci,0,-R*.42,R*.38)}g.restore()};
  if(crowd){for(let j=0;j<3;j++)for(let i=0;i<23;i++)one(8+i*13.6,15+j*17.6,(Math.floor(i/4)+j*2)%(COL.length-1))}
  else [[19,0],[48,1],[77,3]].forEach(([x,ci])=>one(x,36,ci));return c.toDataURL()}
+// The catalog and animated hero share the gameplay puff painter, without
+// mutating game particles or consuming the gameplay RNG.
+function paintExhaustPreview(g,w,h,k,phase,autoIndex=0){
+ const sty=k==='auto'?autoIndex%4:(exhaustKey(k)?EXHAUST_STYLES[k]:0),carX=w*.69,carY=h*.52,len=Math.min(w*.33,h*.91),wid=len*.48;
+ g.clearRect(0,0,w,h);g.fillStyle='#414e60';g.fillRect(0,0,w,h);
+ g.strokeStyle='#718094';g.lineWidth=1;g.beginPath();g.moveTo(0,h*.79);g.lineTo(w,h*.79);g.stroke();
+ g.save();g.translate(carX-len*.55,carY+2);const scale=Math.max(1,h/72);g.scale(scale,scale);
+ const life=SMOKE_LIFE[sty][1];
+ for(let j=9;j>=0;j--){const t=((j/10+phase)%1),seed=j*2.399;
+  const x=-t*Math.min(72,w*.34/scale)-2,y=Math.sin(seed+t*2)*3-t*6;
+  drawExhaustPuff(g,{sty,x,y,ang:0,t:t*life,life,r:3.1,seed});
+  if(sty===4&&j%2===0)drawGoldExhaustSpark(g,{x,y:y-5,t:t*.5,life:.5,c:'#ffdc7b',r:1.6});
+ }
+ if(sty===2||sty===4){g.strokeStyle=sty===4?'rgba(255,196,48,.45)':'rgba(255,255,255,.48)';g.lineWidth=1.1;g.beginPath();g.moveTo(-2,-5);g.lineTo(-18,-5);g.moveTo(-2,5);g.lineTo(-14,5);g.stroke()}
+ g.restore();
+ drawVehicleOn(g,{color:1,cap:16,len:5,load:0,st:'drive'},carX,carY,0,len,wid,{style:'classic',h:Math.max(3,h*.055),arrow:true});
+}
+function previewExhaust(k){const c=document.createElement('canvas');c.width=300;c.height=150;const g=c.getContext('2d');g.scale(2,2);paintExhaustPreview(g,150,75,k,.11,2);return c.toDataURL()}
+let exhaustDemoAt=-Infinity;
+function drawExhaustDemo(force=false,now=performance.now()){
+ // One throttled paint on the existing frame loop; nothing scheduled when closed.
+ if(shopTab!=='looks'||lookCat!=='exhaust'||$('modal').hidden||document.hidden)return;
+ if(!force&&(motionStill()||now-exhaustDemoAt<33))return;
+ const c=document.getElementById('exhaustDemo');if(!c||!c.getContext)return;
+ const g=c.getContext('2d');if(!g)return;const phase=motionStill()?.11:(now/950)%1;
+ g.setTransform(2,0,0,2,0,0);paintExhaustPreview(g,336,88,exhaustPreview||'auto',phase,motionStill()?2:Math.floor(now/2200)%4);exhaustDemoAt=now;
+}
 function themeSwatch(k){const t=THEMES[k];return `<span class="tsw" style="background:${t.base}"><i style="background:${t.isl}"></i><b style="background:${t.tr[1]}"></b><b style="background:${t.sh[0]}"></b></span>`}
-const prevCache={};function prevImg(cat,k){if(cat==='theme')return themeSwatch(k);const key=cat+k+((cat==='hat'||cat==='style')&&symOn()?':sym':'');if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):previewRiders(k)}catch(e){prevCache[key]=''}
+const prevCache={};function prevImg(cat,k){if(cat==='theme')return themeSwatch(k);const key=cat+k+((cat==='hat'||cat==='style')&&symOn()?':sym':'');if(!prevCache[key])try{prevCache[key]=cat==='style'?previewVehicle(k):cat==='exhaust'?previewExhaust(k):previewRiders(k)}catch(e){prevCache[key]=''}
  return prevCache[key]?`<img class="pv" src="${prevCache[key]}" alt="">`:''}
 
 
@@ -548,14 +591,14 @@ function bannerCard(k){const b=bannerOf(k);if(!b)return'';
  return `<div class="bdcard${eq?' on':''}${locked?' locked':''}"><span class="bicon">${bannerSample(k)}${locked?'<i class="lockchip">\u{1F512}</i>':''}</span><b class="bname">${b.n}</b>${btn}</div>`}
 
 function dealToday(){const day=dayKey();if(!save.deal||save.deal.day!==day){
-  const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!owns(cat,it.k)&&(cat!=='hat'||LEGACY_HATS.has(it.k))&&(cat!=='style'||LEGACY_STYLES.has(it.k)))pool.push({t:'look',cat,k:it.k});
+  const pool=[];for(const b of BOOST)if(save.max>=b.lv)pool.push({t:'pack',k:b.k});for(const cat in LOOKS)for(const it of LOOKS[cat].items)if(it.p&&!LOOKS[cat].retired&&cat!=='exhaust'&&!owns(cat,it.k)&&(cat!=='hat'||LEGACY_HATS.has(it.k))&&(cat!=='style'||LEGACY_STYLES.has(it.k)))pool.push({t:'look',cat,k:it.k});
   if(!pool.length)pool.push({t:'pack',k:'mix'});let h=0;for(const ch of day)h=(h*31+ch.charCodeAt(0))>>>0;save.deal={day,...pool[h%pool.length],sold:0};persist()}
  return save.deal}
 function dealInfo(d){if(d.t==='pack'){const full=SHOP_BOOST[d.k].one*3;return{name:`3 ${boostName(d.k)} boosters`,full,price:Math.round(full*(1-DEAL_OFF)/5)*5,icon:tile(d.k)}}
  const it=lookOf(d.cat,d.k);return{name:it.n+' ('+LOOKS[d.cat].title.toLowerCase().replace(/s$/,'')+')',full:it.p,price:Math.round(it.p*(1-DEAL_OFF)/5)*5,icon:prevImg(d.cat,d.k)}}
 const msToMidnight=()=>{const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);return m-n};
 function priceBtn(a,cost,label,cls){const short=cost-save.coins;return short>0?`<button data-a="${a}" disabled class="need${cls?' '+cls:''}"><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`:`<button data-a="${a}"${cls?` class="${cls}"`:''}><span class="coin"></span>${cost}${label?'<i>'+label+'</i>':''}</button>`}
-let shopTab='boost',shopFrom='hud',lookCat='style',flairCat='badges',attireGroup='all',attirePreview=null,stylePreview=null;
+let shopTab='boost',shopFrom='hud',lookCat='style',flairCat='badges',attireGroup='all',attirePreview=null,stylePreview=null,exhaustPreview=null;
 function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.shop'),keep=list&&/shopc/.test($('mcard').className)?list.scrollTop:0;let body='';
  if(shopTab==='boost'){const d=dealToday(),di=dealInfo(d),showStar=!save.starter&&save.max>=BOOST[0].lv;
   body+='<div class="blist">';
@@ -566,15 +609,20 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   body+=`<div class="feat${showStar?'':' one'}"><div class="fcard deal"><span class="rib">${Math.round(DEAL_OFF*100)}% off</span><div class="fi">${di.icon}</div><span class="ft"><b>Today's deal</b><small>${di.name}</small><small class="was"><s>${di.full}</s> · ${d.sold?'sold out':fmtLeft(msToMidnight())+' left'}</small></span>${d.sold?'<button disabled>Bought</button>':(d.t==='look'&&owns(d.cat,d.k))?'<button disabled>Owned</button>':priceBtn('deal',di.price)}</div>`;
   if(showStar)body+=`<div class="fcard star"><span class="rib">One time</span><div class="fi quad">${['lift','spot','pull','mix'].map(k=>tile(k,'sm')).join('')}</div><span class="ft"><b>Starter bundle</b><small>1 of each booster</small><small class="was"><s>${STARTER.worth}</s> · save ${Math.round((1-STARTER.price/STARTER.worth)*100)}%</small></span>${priceBtn('starter',STARTER.price)}</div>`;
   body+='</div>'}
- else if(shopTab==='looks'){body+=`<div class="chips">${Object.keys(LOOKS).map(c=>`<button data-a="cat:${c}" class="${lookCat===c?'on':''}" aria-pressed="${lookCat===c}">${LOOKS[c].short}</button>`).join('')}</div>`;
-  const card=it=>{const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k,preview=lookCat==='hat'||lookCat==='style',sel=lookCat==='hat'?attirePreview===it.k:lookCat==='style'&&stylePreview===it.k;
-   return `<div class="lcard${on?' on':''}${sel?' attireSelected':''}">${preview?`<button class="attireArt" data-a="${lookCat==='hat'?'attire':'style'}-preview:${it.k}" aria-label="Preview ${it.n}" aria-pressed="${sel}">${prevImg(lookCat,it.k)}</button>`:prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`};
+ else if(shopTab==='looks'){body+=`<div class="chips">${Object.keys(LOOKS).filter(c=>!LOOKS[c].retired).map(c=>`<button data-a="cat:${c}" class="${lookCat===c?'on':''}" aria-pressed="${lookCat===c}">${LOOKS[c].short}</button>`).join('')}</div>`;
+  const card=it=>{const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k,preview=['hat','style','exhaust'].includes(lookCat),sel=lookCat==='hat'?attirePreview===it.k:lookCat==='style'?stylePreview===it.k:lookCat==='exhaust'&&exhaustPreview===it.k;
+   return `<div class="lcard${on?' on':''}${sel?' attireSelected':''}">${preview?`<button class="attireArt" data-a="${lookCat==='hat'?'attire':lookCat}-preview:${it.k}" aria-label="Preview ${it.n}" aria-pressed="${sel}">${prevImg(lookCat,it.k)}</button>`:prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`};
   if(lookCat==='hat'){const it=lookOf('hat',attirePreview)||lookOf('hat',save.eq.hat)||LOOKS.hat.items[0];attirePreview=it.k;
    body+=`<div class="attireHero"><div><b>${it.n}</b><small> Crowd preview</small></div><img src="${previewRiders(it.k,true)}" alt="Preview of riders in their original colors"><small>Tap any look to preview. One item at a time.</small></div><div class="chips attireFilters">${[['all','All attire'],['hat','Hats'],['wear','Accessories']].map(([k,n])=>`<button data-a="attire-group:${k}" class="${attireGroup===k?'on':''}" aria-pressed="${attireGroup===k}">${n}</button>`).join('')}</div>`;
    for(const [kind,title] of [['hat','Hats & headwear'],['wear','Clothing & accessories']])if(attireGroup==='all'||attireGroup===kind)body+=`<h3>${title}</h3><div class="lgrid attireGrid">${LOOKS.hat.items.filter(i=>ATTIRE_HATS.has(i.k)===(kind==='hat')).map(card).join('')}</div>`
   }else if(lookCat==='style'){const it=lookOf('style',stylePreview)||lookOf('style',save.eq.style)||LOOKS.style.items[0];stylePreview=it.k;
    body+=`<div class="attireHero styleHero"><div><b>${it.n}</b><small> Vehicle preview</small></div><img src="${previewVehicle(it.k,true)}" alt="Standard, Split Car and bus retaining their original colors and arrows"><small>Tap any style to preview. Match colors as usual.</small></div>`;
    for(const [kind,title] of [['pattern','Signature patterns'],['trim','Premium finishes'],['tour','Touring details']])body+=`<h3>${title}</h3><div class="lgrid attireGrid styleGrid">${LOOKS.style.items.filter(i=>i.group===kind).map(card).join('')}</div>`
+  }else if(lookCat==='exhaust'){
+   const it=lookOf('exhaust',exhaustPreview)||lookOf('exhaust',save.eq.exhaust)||LOOKS.exhaust.items[0];exhaustPreview=it.k;
+   body+=`<div class="attireHero exhaustHero"><div><b>${it.n}</b><small>Driving preview</small></div><canvas id="exhaustDemo" width="672" height="176" role="img" aria-label="${it.n} behind a moving vehicle"></canvas><small>${it.d} · ${motionStill()?'Static preview (motion off)':'Tap any effect to preview'}</small></div>`;
+   for(const [kind,title] of [['smoke','Smoke & vapor'],['element','Elemental effects'],['special','Special effects']])body+=`<h3>${title}</h3><div class="lgrid attireGrid exhaustGrid">${LOOKS.exhaust.items.filter(i=>i.group===kind).map(card).join('')}</div>`;
+   body+='<p class="fine">Motion effects must be on in play. The gold limousine keeps its signature trail.</p>';
   }else body+='<div class="lgrid">'+LOOKS[lookCat].items.map(card).join('')+'</div>'
  }
  else if(shopTab==='flair'){body+=`<div class="chips">${[['badges','Badges'],['colors','Colors'],['banners','Banners'],['borders','Frames']].map(([k,n])=>`<button data-a="fcat:${k}" class="${flairCat===k?'on':''}" aria-pressed="${flairCat===k}">${n}</button>`).join('')}</div>`;
@@ -594,21 +642,22 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   if(frames.length)body+='<h3>Frames</h3><div class="frameGrid">'+frames.map(borderCard).join('')+'</div>';
   const fc=save.flair.colors;body+=`<h3>Colors <small>${fc.length} of 13${flairColorComplete()?' · Prism unlocked':''}</small></h3>`+(fc.length||flairColorComplete()?`<div class="bdgrid">`+fc.map(colorCard).join('')+(flairColorComplete()?colorCard('prism'):'')+'</div>':'<p class="fine">No colors yet. Find them in the Flair tab.</p>');
   const fn=save.flair.banners;body+=`<h3>Banners <small>${fn.length} of 20${flairBannerComplete()?' · Prism Aurora unlocked':''}</small></h3>`+(fn.length||flairBannerComplete()?`<div class="bdgrid bngrid">`+fn.map(bannerCard).join('')+(flairBannerComplete()?bannerCard('aurora'):'')+'</div>':'<p class="fine">No banners yet. Find them in the Flair tab.</p>');
-  for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
+  for(const cat in LOOKS){const mine=LOOKS[cat].items.filter(it=>owns(cat,it.k));if(LOOKS[cat].retired&&mine.every(it=>it.k===LOOKS[cat].free))continue;body+=`<h3>${LOOKS[cat].title} <small>${mine.length} of ${LOOKS[cat].items.length}</small></h3><div class="lgrid">`;
    for(const it of mine){const on=save.eq[cat]===it.k;body+=`<div class="lcard${on?' on':''}">${prevImg(cat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':`<button data-a="eq:${cat}:${it.k}" class="eq">Use</button>`}</div>`}
    body+='</div>'}}
  const tabs=[['boost','Boosters'],['looks','Looks'],['flair','Flair'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
  modal(`<div class="shead"><h2>Shop</h2><span class="bal"><span class="coin"></span><span class="baln">${save.coins}</span></span></div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div><div class="tabs">${tabs}</div>${bbFoot('close','\u2039 Back','splay',shopFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,shopAct,'shopc');
- const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep}
+ const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep;if(shopTab==='looks'&&lookCat==='exhaust')drawExhaustDemo(true)}
 function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title').hidden=true;begin()}else state='play';return}
  if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){anaQueue(0,'shop_view',a.slice(4),0,0,{id:1});const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
+ if(a.startsWith('exhaust-preview:')){const k=a.slice(16);if(lookOf('exhaust',k)){exhaustPreview=k;shopMenu()}return}
  if(a.startsWith('style-preview:')){const k=a.slice(14);if(lookOf('style',k)){stylePreview=k;shopMenu()}return}
  if(a.startsWith('attire-preview:')){const k=a.slice(15);if(lookOf('hat',k)){attirePreview=k;shopMenu()}return}
  if(a.startsWith('attire-group:')){const k=a.slice(13);if(['all','hat','wear'].includes(k)){attireGroup=k;shopMenu()}return}
- if(a.startsWith('cat:')){lookCat=a.slice(4);if(lookCat==='hat')attirePreview=save.eq.hat;else if(lookCat==='style')stylePreview=save.eq.style;anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
+ if(a.startsWith('cat:')){const cat=a.slice(4);if(!lookOf(cat,LOOKS[cat]?.free)||LOOKS[cat].retired)return;lookCat=cat;if(lookCat==='hat')attirePreview=save.eq.hat;else if(lookCat==='style')stylePreview=save.eq.style;else if(lookCat==='exhaust')exhaustPreview=save.eq.exhaust;anaQueue(0,'shop_view','cat:'+lookCat,0,0,{id:1});shopMenu();return}
  if(a.startsWith('fcat:')){flairCat=a.slice(5);anaQueue(0,'shop_view','fcat:'+flairCat,0,0,{id:1});shopMenu();return}
- if(a.startsWith('eq:')){const[,cat,k]=a.split(':');equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
+ if(a.startsWith('eq:')){const[,cat,k]=a.split(':');if(!lookOf(cat,k)||!owns(cat,k))return;equip(cat,k);toast(lookOf(cat,k).n+' is on',1400);shopMenu();return}
  if(a.startsWith('beq:')){const k=a.slice(4);if(flairEqKey()===k){save.flair.badgeEq=null;toast('Badge off',1200)}
   else if(flairOwns(k)&&badgeOk(k)){save.flair.badgeEq=k;toast(badgeOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairBadgeSync()}catch(e){}shopMenu();return}
@@ -621,10 +670,10 @@ function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title
   else if(flairBannerOwns(k)&&bannerOk(k)){save.flair.bannerEq=k;toast(bannerOf(k).n+' is on',1400)}else return;
   persist();leaderSoon();try{flairBannerSync()}catch(e){}flairEqRefresh('banner',k,prev);return}
  const it=buyItem(a);if(!it)return;doBuy(it)} 
-function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold)return null;const di=dealInfo(d);return{a,name:di.name,cost:di.price}}
+function buyItem(a){if(a==='deal'){const d=dealToday();if(d.sold||(d.t==='look'&&owns(d.cat,d.k)))return null;const di=dealInfo(d);return{a,name:di.name,cost:di.price}}
  if(a==='starter')return save.starter?null:{a,name:'the starter bundle',cost:STARTER.price};
  const[t,x,y]=a.split(':');if(t==='one')return{a,name:'1 '+boostName(x)+' booster',cost:SHOP_BOOST[x].one};if(t==='pack')return{a,name:'3 '+boostName(x)+' boosters',cost:SHOP_BOOST[x].pack};
- if(t==='look'){const it=lookOf(x,y);if(!it||owns(x,y)||!it.p)return null;return{a,name:it.n,cost:it.p}}
+ if(t==='look'){const it=lookOf(x,y);if(!it||LOOKS[x].retired||owns(x,y)||!it.p)return null;return{a,name:it.n,cost:it.p}}
  if(t==='badge'){if(flairOwns(x))return null;const b=badgeOf(x);return b&&b.p?{a,name:b.n+' badge',cost:b.p}:null}
  if(t==='border'){const b=RANK_BORDERS.find(it=>it.key===x);return b&&!frameOwned(x)?{a,name:b.name+' border',cost:b.price}:null}
  if(t==='color'){if(flairColorOwns(x))return null;const c=colorOf(x);return c&&c.k!=='prism'?{a,name:c.n+' color',cost:COLOR_PRICE}:null}
@@ -665,7 +714,7 @@ function coinSpendFx(before,cost){try{
    an.onfinish=()=>{try{c.remove()}catch(e){}}}
   else setTimeout(()=>{try{c.remove()}catch(e){}},700)}
 }catch(e){}}
-function equip(cat,k,quiet){if(!lookOf(cat,k)||!owns(cat,k))return;save.eq[cat]=k;persist();if(cat==='hat'){attirePreview=k;buildSprites()}if(cat==='style')stylePreview=k;if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
+function equip(cat,k,quiet){if(!lookOf(cat,k)||!owns(cat,k))return;save.eq[cat]=k;if(cat==='exhaust'){save.exhaustSeq=Math.min(Number.MAX_SAFE_INTEGER,(+save.exhaustSeq||0)+1);exhaustPreview=k;fx=fx.filter(f=>f.k!=='puff'&&!f.gold)}persist();if(cat==='hat'){attirePreview=k;buildSprites()}if(cat==='style')stylePreview=k;if(cat==='theme'){save.wx=false;save.wxSeq=Math.max(1,+save.wxSeq||0)+1;persist();scene=rollScene(null);nextScene=rollScene(scene);nextBg=null;bg=null;wxInit()}}
 function openShop(from,tab){shopFrom=from||'hud';anaQueue(0,'shop_open',tab||shopTab,0,0,{id:1});shopMenu(tab||shopTab)}
 {const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} 
 

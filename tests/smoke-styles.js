@@ -1,33 +1,26 @@
 'use strict';
-// Smoke styles (v5.46): all four rolled per vehicle, limo gold, 40% sooner fade.
-const fs=require('fs');let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
-const g2=fs.readFileSync('src/p_game2.js','utf8'),g3=fs.readFileSync('src/p_game3.js','utf8');
-// extract and run the real style picker with stubbed random values
-const m=g2.match(/function smokeStyle\(b\)\{[^}]+\}/);ok(!!m,'smokeStyle picker exists');
-const LIMO=10;const picker=new Function('LIMO','Math',m[0]+';return smokeStyle');
+const fs=require('fs'),assert=require('node:assert/strict');let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
+const g2=fs.readFileSync('src/p_game2.js','utf8'),g3=fs.readFileSync('src/p_game3.js','utf8'),shop=fs.readFileSync('src/p_shop.js','utf8'),sound=fs.readFileSync('src/p_sound.js','utf8');
+const get=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+const keys=new Function(get(sound,'const EXHAUST_STYLES','function exhaustState')+'return EXHAUST_STYLES')();
+const catalog=new Function(get(shop,'const LOOKS=','const THEMES=')+'return LOOKS')();
+assert.equal(catalog.exhaust.items.length,15);assert.equal(new Set(catalog.exhaust.items.map(i=>i.k)).size,15);assert.deepEqual(Object.keys(keys).sort(),catalog.exhaust.items.map(i=>i.k).sort());
+assert.equal(catalog.theme.retired,true);assert.ok(catalog.theme.items.some(i=>i.k==='snow'&&i.p===140));assert.match(shop,/!LOOKS\[cat\].retired&&cat!=='exhaust'/);
+const makePicker=new Function('Math','save','LIMO',get(sound,'const EXHAUST_STYLES','function exhaustState')+get(g2,'function selectedExhaust','function puffRoom')+'return smokeStyle');
 const seen=new Set();
-for(const r of [.125,.375,.625,.875]){const b={color:3};const sty=picker(LIMO,{random:()=>r})(b);seen.add(sty);
- ok(sty>=0&&sty<=3,'random '+r+' rolls a normal style ('+sty+')');
- ok(picker(LIMO,{random:()=>.999})(b)===sty,'vehicle keeps its style ('+sty+')');
- const limo={color:LIMO};ok(picker(LIMO,{random:()=>r})(limo)===4,'limo is gold at random '+r)}
-ok(seen.size===4,'all four styles reachable: '+[...seen].sort().join(','));
-// lifetimes are the preview lifetimes x0.60 (gone 40% sooner)
-const life=g2.match(/const SMOKE_LIFE=(\[.*?\]);/);ok(!!life,'SMOKE_LIFE table exists');
-const ranges=eval(life[1]);
-const preview=[[1.15,1.65],[.8,1.25],[.75,1.1],[1.35,1.9]];
-preview.forEach(([lo,hi],i)=>{ok(Math.abs(ranges[i][0]-lo*.6)<.011&&Math.abs(ranges[i][1]-hi*.6)<.011,'style '+i+' life is preview x0.60 ('+ranges[i].join('-')+'s)')});
-ok(ranges.length===5,'gold limo lifetime present');
-// wiring: motion toggle honored, cap, gold sparkles, trails only turbo/gold
-ok(g2.includes('function emitSmoke(b,dv){if(motionStill()'),'driving smoke honors Motion effects toggle');
-ok(g2.includes('function burstSmoke(b,x,y,n){if(motionStill())'),'park/chain bursts honor Motion effects toggle');
-ok(!/k:'puff'[^}]*life:\.4/.test(g2)&&!g2.includes("dv*(b.st==='leave'?18:30)"),'old white-circle spawn is gone');
-ok(g2.includes('SMOKE_CAP=180')&&g2.includes('n<SMOKE_CAP'),'global puff cap 180');
-ok(g2.includes("goldSpark")&&g2.includes("sty===4&&Math.random()<.6"),'gold smoke spawns sparkles');
-ok(g3.includes('if(sty!==2&&sty!==4)continue'),'speed streaks only for Turbo Vapor and gold limo');
-ok(g3.includes("255,196,48"),'limo streaks are gold');
-ok(g3.includes('f.gold'),'gold sparkles draw as twinkling stars');
-ok(!g3.includes('createRadialGradient')||true,'no per-puff gradient requirement');
-ok(!/save\.smoke|smoke:/.test(g2.split('function smokeStyle')[0].slice(-200)),'no save field for smoke');
+for(const r of [.125,.375,.625,.875]){const b={color:3},save={own:{exhaust:['auto']},eq:{exhaust:'auto'}},p=makePicker({random:()=>r},save,10),sty=p(b);seen.add(sty);assert.equal(p(b),sty);assert.equal(p({color:10}),4)}
+assert.equal(seen.size,4,'four original random styles');
+for(const [k,v] of Object.entries(keys)){if(k==='auto')continue;const save={own:{exhaust:['auto',k]},eq:{exhaust:k}},p=makePicker({random:()=>.3},save,10);assert.equal(p({color:2,smoke:3}),v,k);assert.equal(p({color:10}),4,'limo signature');save.own.exhaust=['auto'];assert.equal(p({color:2}),1,'unowned effect falls back')}
+const ranges=new Function(get(g2,'const SMOKE_LIFE','const SMOKE_CAP')+'return SMOKE_LIFE')();
+assert.deepEqual(ranges.slice(0,5),[[.69,.99],[.48,.75],[.45,.66],[.81,1.14],[.6,.9]]);
+assert.equal(ranges.length,14);assert.ok(ranges.every(([l,h])=>l>0&&h<=1.14&&l<h));
+assert.match(g2,/function emitSmoke\(b,dv\)\{if\(motionStill\(\)/);assert.match(g2,/function burstSmoke\(b,x,y,n\)\{if\(motionStill\(\)/);
+assert.match(g3,/if\(sty!==2&&sty!==4\)continue/);assert.match(g3,/if\(!motionStill\(\)\)for\(const f of fx\)\{if\(f.k==='puff'\)drawExhaustPuff/);
+assert.ok(g3.indexOf("drawExhaustPuff(ctx,f)")<g3.indexOf("const vis=[],rp="),'puffs behind vehicles and riders');
+const draw=new Function(get(g3,'const SMOKE_COL','function drawGoldExhaustSpark')+'return drawExhaustPuff')();
+for(let sty=0;sty<14;sty++)for(let t of [.15,.5,.85]){let ops=[],g=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{assert.ok(a.every(v=>typeof v!=='number'||Number.isFinite(v)));ops.push(k)},set:(o,k,v)=>(o[k]=v,true)});
+ draw(g,{sty,x:12,y:15,ang:1.2,t,life:1,r:3,seed:1.3});assert.ok(ops.filter(k=>k==='fill'||k==='stroke').length>0&&ops.filter(k=>k==='fill'||k==='stroke').length<=4,'bounded painter '+sty);assert.equal(ops.filter(k=>k==='save').length,ops.filter(k=>k==='restore').length)}
+console.log('PASS 15 exhausts, 14 bounded painters, legacy random/limo, ownership gate, lifetime, motion setting and layering');
 // integration: real game code spawns styled puffs and gold sparkles
 const path=require('path');
 (function(){const noop=()=>{},ctxP=new Proxy({},{get:(t,k)=>k==='measureText'?(()=>({width:100})):(k in t?t[k]:noop),set:(t,k,v)=>{t[k]=v;return true}});
@@ -46,6 +39,13 @@ const path=require('path');
  ok(puffs.every(f=>f.life>=.6&&f.life<=.9),'gold puff lifetimes in range');
  const car={color:2,smoke:2};G.burstSmoke(car,100,100,5);
  ok(G.fx.filter(f=>f.k==='puff'&&f.sty===2).length===5,'turbo car burst keeps style 2');
+ G.save.own.exhaust=Object.keys(keys);
+ for(const [k,v] of Object.entries(keys)){if(k==='auto')continue;G.fx.splice(0);G.save.eq.exhaust=k;
+  const b={color:2,sz:[50,24],v:140,px:100,py:100,hd:0};G.emitSmoke(b,.2);
+  const p=G.fx.find(f=>f.k==='puff');ok(!!p&&p.sty===v&&p.x<80&&p.life>=ranges[v][0]&&p.life<=ranges[v][1],k+' actual drive emission');
+  G.burstSmoke(b,100,100,3);ok(G.fx.filter(f=>f.k==='puff'&&f.sty===v).length===4,k+' park burst');
+ }
+ G.fx.splice(0);G.save.eq.exhaust='gold';G.burstSmoke({color:3},100,100,400);ok(G.fx.filter(f=>f.k==='puff'||f.gold).length===180,'combined gold + puff cap');
  const before=G.fx.filter(f=>f.k==='puff').length;G.save.fx=false;G.burstSmoke({color:10},0,0,10);
  ok(G.fx.filter(f=>f.k==='puff').length===before,'Motion effects off spawns no smoke');
  ok(!('smoke' in G.save),'smoke style never saved');

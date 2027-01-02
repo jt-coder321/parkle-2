@@ -7,9 +7,25 @@ function endInit(){save.endless=save.endless&&typeof save.endless==='object'&&!A
  save.endless.best=endBestClean(save.endless.best);save.endless.runs=endInt(save.endless.runs);save.endless.lastAt=endInt(save.endless.lastAt);return save.endless}
 function refreshPlayLabel(){try{if(typeof document==='undefined')return;const b=document.getElementById('btnPlay');if(b)b.textContent=frontierLevel()>1?'Play level '+frontierLevel():'Play'}catch(e){}}
 const SAVE_V=1,NATIVE=(()=>{try{return window.ParkleNative||null}catch(e){return null}})();
+// Exhausts are additive: old clients round-trip unfamiliar look keys.
+const EXHAUST_STYLES=Object.freeze({auto:-1,mist:0,dust:1,turbo:2,thick:3,gold:4,steam:5,bubbles:6,water:7,lightning:8,frost:9,embers:10,petals:11,stardust:12,neon:13});
+const exhaustKey=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(EXHAUST_STYLES,k);
+function exhaustState(s){
+ const owned=Array.isArray(s?.own?.exhaust)?s.own.exhaust.filter(k=>typeof k==='string'&&/^[a-z0-9_-]{1,24}$/.test(k)).slice(0,100):[];
+ const own=[...new Set(['auto',...owned])],k=s?.eq?.exhaust;
+ return{own,k:exhaustKey(k)&&own.includes(k)?k:'auto',seq:Number.isSafeInteger(s?.exhaustSeq)&&s.exhaustSeq>=0?s.exhaustSeq:0};
+}
+function initExhaust(s){const e=exhaustState(s);s.own=Object.assign({},s.own,{exhaust:e.own});s.eq=Object.assign({},s.eq,{exhaust:e.k});s.exhaustSeq=e.seq}
 function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
  const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
  const base=(b.max||1)>(a.max||1)?b:a,r=mg(base,base===b?a:b);
+ // Newer deliberate exhaust equips win, independent of level progress; retain all
+ // owned effects from either device, including when an older client saves.
+ if(a.own?.exhaust||b.own?.exhaust||a.exhaustSeq||b.exhaustSeq){
+  const ea=exhaustState(a),eb=exhaustState(b),e=eb.seq>ea.seq?eb:ea;
+  r.own=Object.assign({},r.own,{exhaust:[...new Set(ea.own.concat(eb.own))]});
+  r.eq=Object.assign({},r.eq,{exhaust:e.k});r.exhaustSeq=e.seq;
+ }
  // Progress merging must never choose a code independently of its PID.
  // identityStamp records explicit local adoption/rotation, not server proof.
  const validId=o=>typeof o.pid==='string'&&/^[0-9a-f]{32}$/.test(o.pid);
@@ -169,7 +185,7 @@ save.ch=save.ch||{};
 if(!(+save.pullSeq>=1)){const srt=Math.max(0,+save.ch.sort||0);if(srt>0){save.ch.pull=Math.max(0,+save.ch.pull||0)+srt;save.ch.sort=0}save.pullSeq=1;
  if(save.deal&&save.deal.k==='sort')save.deal.k='pull'}
 if(save.spin==='2026-12-29'&&!(+save.spinReset>=1)){save.spin='2026-12-28';save.spinReset=1}
-save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;
+save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;initExhaust(save);
 function momInit(){
  const oldTrip=Math.max(0,Math.min(4,+save.trip||0));
  save.mom=save.mom&&typeof save.mom==='object'&&!Array.isArray(save.mom)?save.mom:{};
