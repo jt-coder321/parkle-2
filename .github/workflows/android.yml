@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check build drift and player-data privacy before release work
         run: node tests/build-drift.js && node tests/streak-restore.js
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
