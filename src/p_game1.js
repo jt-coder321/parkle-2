@@ -1002,8 +1002,8 @@ function buildSprites(){const R=RIDER_R,sc=Math.max(1,s*dpr*1.5);
   g.fillStyle=mix(k.c,'#ffffff',.28);g.beginPath();g.arc(-R*.18,-R*1.84,R*.42,0,7);g.fill();
   g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(-R*.3,-R*1.98,R*.16,0,7);g.fill();
   g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.ellipse(-R*.4,-R*.75,R*.22,R*.48,0,0,7);g.fill();
-  if(symOn()&&ci<COL.length){g.fillStyle='#fff';g.strokeStyle='rgba(20,24,40,.45)';g.lineWidth=1;g.beginPath();g.arc(0,-R*.42,R*.58,0,7);g.fill();g.stroke();drawSym(g,ci,0,-R*.42,R*.38)}
   if(ci!==LIMO&&ci<COL.length)drawHat(g,R,save.eq.hat);
+  if(symOn()&&ci<COL.length){g.fillStyle='#fff';g.strokeStyle='rgba(20,24,40,.45)';g.lineWidth=1;g.beginPath();g.arc(0,-R*.42,R*.58,0,7);g.fill();g.stroke();drawSym(g,ci,0,-R*.42,R*.38)}
   if(ci===LIMO){g.fillStyle='#1a1a22';g.fillRect(-R*.75,-R*2.32,R*1.5,R*.22);g.fillRect(-R*.45,-R*3.05,R*.9,R*.8);g.fillStyle='#ffcd3c';g.fillRect(-R*.45,-R*2.5,R*.9,R*.16)}
   return{c,w,h,ax,ay}})}
 
