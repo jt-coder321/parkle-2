@@ -744,16 +744,18 @@ function openShop(from,tab){if(maybeLawnRefund(performance.now(),()=>openShop(fr
 
 let setFrom='hud';
 const SET_CATS={music:'#7c3aed',sound:'#38bdf8',vib:'#f472b6',g3:'#93c5fd',fx:'#a3e635',wx:'#67e8f9',sym:'#c084fc',goals:'#f97316',name:'#fda4af',backup:'#0d9488',lead:'#eab308',news:'#ec4899',how:'#06b6c4'}; 
-function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${icon}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
-function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
- modal(`<div class="shead"><h2>Settings</h2></div><div class="shop setl">
-  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}${swRow('t:goals','🎯','Show every level','Goals splash before each level',save.goalsSplash!==false,'goals')}</div>
-  <div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
-  <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
-  <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
-  <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
+function swRow(a,icon,name,sub,on,cat){return `<div class="setr"><span class="si" style="--sc:${SET_CATS[cat]||'#ffc94d'}">${uiIcon(cat==='vib'?'vibration':cat)}</span><span class="st"><b>${name}</b>${sub?`<small>${sub}</small>`:''}</span><button class="sw${on?' on':''}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${name}"><i></i></button></div>`}
+function setLink(a,key,label,sub='',tail=''){return `<button class="setlink" data-a="${a}"><span class="si" style="--sc:${SET_CATS[key]||'#526e9e'}">${uiIcon(key)}</span><span class="st"><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span>${tail}<span class="setchev" aria-hidden="true">${uiIcon('next')}</span></button>`}
+function settingsMenu(from){const prev=!from&&$('mcard').className&&$('mcard').className.includes('setc')&&$('mcard').querySelector('.setl'),scroll=prev?prev.scrollTop:0;if(from)setFrom=from;if(state==='play')state='paused';const has3d=!!window.THREE;
+ modal(`<div class="shead sethead"><span class="setheadicon">${uiIcon('settings')}</span><h2>Settings</h2></div><div class="shop setl">
+  <h3 class="setsection">Sound &amp; haptics</h3>
+  <div class="sgrp">${swRow('t:music','🎵','Music',MUSIC.name()?'Now playing: '+MUSIC.name():MUSIC.count+' songs, shuffled',save.music!==false,'music')}${swRow('t:sound','🔊','Sound effects','',!!save.sound,'sound')}${swRow('t:vib','📳','Vibration','Buzz on taps, bumps and wins',save.vib!==false,'vib')}</div><h3 class="setsection">Display &amp; accessibility</h3><div class="sgrp">${has3d?swRow('t:g3','🧊','3D look','Turn off for a lighter, flat look',!!(G3&&G3.on),'g3'):''}${swRow('t:fx','✨','Motion effects','Shake, speed trails and hops',save.fx!==false,'fx')}${swRow('t:wx','🌦️','Weather','Rain, snow, leaves or petals over the board',save.wx===true,'wx')}${swRow('t:sym','🔷','Color symbols','A shape on every rider and vehicle',save.sym===true,'sym')}${swRow('t:goals','🎯','Show every level','Goals splash before each level',save.goalsSplash!==false,'goals')}</div>
+  <h3 class="setsection">Player profile</h3><div class="sgrp"><div class="setr col"><span class="st"><b>Your name</b><small>Shown on Ranks</small></span><div class="ldform"><input id="setName" maxlength="16" placeholder="Your name" autocomplete="nickname"><button class="big blue" data-a="sname">Save</button></div></div></div>
+  <h3 class="setsection">Progress &amp; codes</h3><div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
+  <div class="sgrp links">${setLink('spcode','key','Player code',pcState==='verification'?'Verification needed':pcState==='offline'?'Offline':'Sync across devices')}${setLink('sbak','backup','Back up progress')}${setLink('sres','restore','Restore from a code')}</div>
+  <h3 class="setsection">Game &amp; help</h3><div class="sgrp links">${setLink('slead','leaderboard','Ranks')}${setLink('snews','news',"What's new",'',newsBadgeHtml())}${setLink('show','how','How to Play')}</div>
   <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build @BUILDCODE@</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
- const n=$('setName');if(n)n.value=save.lbName||''}
+ const n=$('setName');if(n)n.value=save.lbName||'';const list=$('mcard').querySelector('.setl');if(prev&&list)list.scrollTop=scroll}
 
 
 
@@ -763,30 +765,6 @@ const GIFT_CODE='GLORIA10',GIFT_CH=10,GIFT_COINS=1000;
 function giftMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${name}</b><span class="giftamt">${amt}</span></div>`;
  modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+GIFT_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+GIFT_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('gback','Cancel','gconfirm','Confirm')}`,a=>{
   if(a==='gconfirm'){save.ch=save.ch&&typeof save.ch==='object'&&!Array.isArray(save.ch)?save.ch:{};for(const b of BOOST)save.ch[b.k]=(save.ch[b.k]||0)+GIFT_CH;save.coins=(+save.coins||0)+GIFT_COINS;anaEco(0,'coin_earn','redeem',GIFT_COINS);save.redeemed=Object.assign({},save.redeemed&&typeof save.redeemed==='object'&&!Array.isArray(save.redeemed)?save.redeemed:{});save.redeemed[GIFT_CODE]=1;persist();try{sfx('coin')}catch(e){}toast('+10 each booster, +1,000 coins',2200)}
-  settingsMenu()},'pmc')}
-// ===== Tin compensation code (one player, one time) =====
-// J's order, Dec 30, 2026: the level-238 bug cost Tin his session, so a
-// one-player code pays him back: +300 coins and +3 charges of every
-// booster (boosters are inventory: save.ch, spent by pay0 before coins).
-// Only Tin's pid can redeem it; anyone else gets the plain invalid-code
-// answer, exactly like an unknown code. The spent flag lives in
-// localStorage (parkle2.tin10), outside the save, tinfix-style, so a save
-// merge can never resurrect it. Coins flow through anaEco 'redeem', the
-// same recording GLORIA10 uses.
-const TIN_CODE='TIN10',TIN_CH=3,TIN_COINS=300;
-function tinCodeState(){ // 'ok' | 'used' | 'no' (no = not this player)
- if(typeof save.pid!=='string'||save.pid!==TIN_FIX_PID)return 'no';
- try{if(localStorage.getItem('parkle2.tin10'))return 'used'}catch(e){}
- return 'ok'}
-function tinCodeGrant(){if(tinCodeState()!=='ok')return false;
- save.ch=save.ch&&typeof save.ch==='object'&&!Array.isArray(save.ch)?save.ch:{};
- for(const b of BOOST)save.ch[b.k]=(save.ch[b.k]||0)+TIN_CH;
- save.coins=(+save.coins||0)+TIN_COINS;anaEco(0,'coin_earn','redeem',TIN_COINS);
- try{localStorage.setItem('parkle2.tin10','1')}catch(e){}
- persist();return true}
-function tinCodeMenu(){const row=(art,name,amt)=>`<div class="giftrow">${art}<b>${name}</b><span class="giftamt">${amt}</span></div>`;
- modal(`<div class="pmhead"><h2><span class="hi" aria-hidden="true">🎁</span>Code Redemption</h2></div><div class="pmbody"><p class="ldme">This code gives you:</p><div class="huddetail giftlist">${BOOST.map(b=>row(tile(b.k),b.name,'×'+TIN_CH)).join('')}${row('<span class="bt k-coin"><span class="coin"></span></span>','Coins','×'+TIN_COINS.toLocaleString('en-US'))}</div></div>${bbFoot('kback','Cancel','kconfirm','Confirm')}`,a=>{
-  if(a==='kconfirm'){if(tinCodeGrant()){try{sfx('coin')}catch(e){}toast('+3 each booster, +300 coins',2200)}}
   settingsMenu()},'pmc')}
 function saveCode(){const o=Object.assign({},save);delete o.anaQ;delete o.anaB;delete o.anaSent;return 'P2-'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 function readCode(s){try{s=(s||'').replace(/\s+/g,'');if(!/^P2-/.test(s))return null;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(3)))));return o&&typeof o==='object'&&o.max?o:null}catch(e){return null}}
@@ -1174,8 +1152,7 @@ function setAct(a){
  if(a==='sname'){const v=cleanName($('setName').value);if(!v){toast('Type a name first');return}if(badName(v)){toast('That name is not allowed');return}save.lbName=v;save.lbSent=null;persist();try{submitLeader()}catch(e){}toast('Saved. You are '+v+' on the board',1800);return}
  if(a==='sredeem'){const inp=$('setCode'),msg=$('codeMsg');const v=(inp&&inp.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const say=t=>{if(msg){msg.textContent=t;msg.hidden=false}};
   if(v===GIFT_CODE&&save.redeemed&&save.redeemed[GIFT_CODE]){say('This code was already redeemed.');return}
-  if(v===TIN_CODE){const tst=tinCodeState();if(tst==='used'){say('This code was already redeemed.');return}if(tst==='ok'){tinCodeMenu();return}say('Code not recognized. Check it and try again.');return}
-  if(v!==GIFT_CODE){say(v?'Code not recognized. Check it and try again.':'Type a code first.');return}
+   if(v!==GIFT_CODE){say(v?'Code not recognized. Check it and try again.':'Type a code first.');return}
   giftMenu();return}
  if(a==='spcode'){playerCodeMenu('settings');return}if(a==='sbak'){backupMenu();return}if(a==='sres'){restoreMenu();return}
  if(a==='sver'){anaTaps=(anaTaps||0)+1;if(anaTaps>=7){anaTaps=0;if(anaPinOk)anaMenu();else anaPinMenu()}else if(anaTaps>=4)toast((7-anaTaps)+' more taps…');return}

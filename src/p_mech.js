@@ -939,26 +939,10 @@ function maybeStkRule(){if(stkRuleShown||save.stkRuleSeen)return false;
  modal(`<div class="pmhead"><h2>Streaks changed</h2></div><div class="pmbody"><p class="pmsub">Away time no longer ends a streak.<br>A lost level ends the streak.<br>Rescue or clear it to keep it.</p></div><div class="pmfoot"><button class="bbprim" data-a="stkruleok">Got it</button></div>`,
   a=>{save.stkRuleSeen=1;persist();closeModal();$('title').hidden=false},'pmc');return true}
 
-// ===== Tin streak restore (one-time, one player) =====
-// Level 238 stranded Tin on Dec 30, 2026; the wait zeroed his live streak
-// run (stkCur was 5). Offer it back once, on his device only. The flag
-// lives in localStorage (parkle2.tinfix1), outside the save, so a save
-// merge can never resurrect the prompt. stkBest (12) was never lost and
-// is not touched. Reads save.pid directly: no side effects for anyone else.
-const TIN_FIX_PID='444f9fff0de436af29cc20b9eae5d63e',TIN_FIX_STREAK=5;
-let tinFixShown=false;
-function tinFixDue(){try{if(localStorage.getItem('parkle2.tinfix1'))return false}catch(e){}
- return typeof save.pid==='string'&&save.pid===TIN_FIX_PID&&(+save.stkCur||0)<TIN_FIX_STREAK}
-function maybeTinFix(){if(tinFixShown||!tinFixDue())return false;
- if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
- if(typeof recoverShown!=='undefined'&&recoverShown)return false;tinFixShown=true;
- modal(`<div class="pmhead"><h2>Your streak</h2></div><div class="pmbody"><p class="pmsub">A bug stopped your streak at ${TIN_FIX_STREAK}.<br>Want to pick it back up?</p></div>${bbFoot('tinno','No thanks','tinkeep','Continue streak')}`,
-  a=>{try{localStorage.setItem('parkle2.tinfix1','1')}catch(e){}
-   if(a==='tinkeep'){save.stkCur=TIN_FIX_STREAK;save.stkAt=Date.now();stkAwaySince=0;persist();try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
-   closeModal();$('title').hidden=false},'pmc tinc');return true}
-
+// Historical individualized repairs are retired after durable delivery.
+// Future account-specific support must use verified, owner-controlled recovery.
 // Disable a campaign level until repaired. The merged won record is
-// the durable receipt, independent of device, pid or Tin's local flags.
+// the durable receipt, independent of device or player identity.
 const SKIP_LEVELS={238:false};
 tinSkipApply(); // synchronous boot, after initialization
 function tinSkipDue(){const n=frontierLevel();return !!SKIP_LEVELS[n]&&!(save.won||{})[n]}
@@ -967,7 +951,7 @@ function tinSkipApply(){if(!tinSkipDue())return false;return applyFrontierSkip(f
 // it: the exact writes a no-booster frontier clear makes (win_base by
 // tier, won record, mastery star with the perfect best, clean record,
 // set-completion grant evaluated on the real save, relief win). Shared
-// by the 238 emergency skip above and Tin's fixup-3 passage below.
+// by the emergency campaign skip above.
 // Streak and weekly counters are NOT ticked: those are session-evaluated
 // and a granted passage must not fake them.
 function applyFrontierSkip(n){
@@ -985,70 +969,6 @@ function applyFrontierSkip(n){
  try{leaderSoon()}catch(e){}
  try{updateBar();updateHomeProgress();refreshPlayLabel()}catch(e){}
  return true}
-
-// ===== Tin fixup 3: passage + streak continuation at 10 (one-time, one player) =====
-// Dec 30, 2026 evening: the 239+ wave levels stranded Tin again near
-// level 250, and the stall cost him his live streak run (10, per J).
-// One home-screen offer, his pid only, once: the flag lives in
-// localStorage (parkle2.tinfix3), outside the save, so a save merge can
-// never resurrect it. Continue applies both parts: passage past the
-// frontier level he is stuck on (only while that frontier is 239-280,
-// via applyFrontierSkip) and his streak continued at 10. stkBest (12)
-// is never touched. The streak clock restarts at the tap (stkAt=now
-// and the in-memory away clock reset), after load, so the stale-streak
-// zeroing cannot wipe the restored value in the same session — the
-// ordering tinfix1 proved, with the away-clock reset its handler also
-// gained here (a save already at stkCur 0 never trips the zeroing
-// branch that refreshes that clock, so without the reset the first
-// idle tick after the tap would re-zero the restore).
-const TIN_FIX3_STREAK=10,TIN_FIX3_MIN=239,TIN_FIX3_MAX=280;
-let tinFix3Shown=false;
-function tinFix3Frontier(){const n=frontierLevel();
- return n>=TIN_FIX3_MIN&&n<=TIN_FIX3_MAX&&!(save.won||{})[n]?n:0}
-function tinFix3Due(){try{if(localStorage.getItem('parkle2.tinfix3'))return false}catch(e){}
- return typeof save.pid==='string'&&save.pid===TIN_FIX_PID&&
-  ((+save.stkCur||0)<TIN_FIX3_STREAK||!!tinFix3Frontier())}
-function maybeTinFix3(){if(tinFix3Shown||!tinFix3Due())return false;
- if(state!=='title'||!$('title')||$('title').hidden||!$('modal').hidden)return false;
- if(typeof recoverShown!=='undefined'&&recoverShown)return false;tinFix3Shown=true;
- const skipN=tinFix3Frontier();
- const body=skipN?'A bug in these levels broke your run.<br>Want to skip this level and pick your streak back up at 10?':'A bug broke your streak.<br>Want to pick it back up at 10?';
- modal(`<div class="pmhead"><h2>Your streak</h2></div><div class="pmbody"><p class="pmsub">${body}</p></div>${bbFoot('tin3no','No thanks','tin3keep','Continue streak')}`,
-  a=>{try{localStorage.setItem('parkle2.tinfix3','1')}catch(e){}
-   if(a==='tin3keep'){if(skipN)applyFrontierSkip(skipN);
-    if((+save.stkCur||0)<TIN_FIX3_STREAK){save.stkCur=TIN_FIX3_STREAK;save.stkAt=Date.now();stkAwaySince=0;persist()}
-    try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}}
-   closeModal();$('title').hidden=false},'pmc tinc');return true}
-
-// ===== Streak restore (one-time, four players, silent) =====
-// Jan 1, 2027: PR #235 changed the streak rule (fail and reset, rescue
-// saves it), but the old one-sitting rule had already zeroed live runs
-// that would still be going under the new rule. A replay of each
-// player's recorded clears under the new rule gives the floor of the
-// run the old rule cut short. This restores that floor, max-only, once
-// per save: stkCur and stkBest can only rise, stkRisk is never touched,
-// and a player already past the floor (they keep playing) sees no
-// change. The flag is the additive save field stkRestore1, so it
-// travels with the save; old saves have no field and read as not
-// applied. Silent — no prompt, no toast — a data repair in the Tin-fix
-// shape, applied at the same title-chain points those fixes use, after
-// the save state has settled, with the streak clock restarted
-// (stkAt=now) so a later save merge keeps the lifted values.
-const STK_RESTORE1={
- '444f9fff0de436af29cc20b9eae5d63e':{cur:68,best:68}, // Tin: the run is unbroken, so the floor lands as his live streak
- '3699e86dc7a96367d706970444f778c1':{cur:33,best:50}, // Jonathan
- '2e5375c9cb71c881ef4fd1ccc6d1767d':{cur:28,best:28}, // Glolunasky
- '7926e3edd7ed8ddae09911c40edfd7fe':{cur:2,best:5}}; // ViVi
-function streakRestoreDue(){return !save.stkRestore1&&typeof save.pid==='string'&&!!STK_RESTORE1[save.pid]}
-function applyStreakRestore(){
- if(save.stkRestore1||typeof save.pid!=='string')return false;
- const f=STK_RESTORE1[save.pid];save.stkRestore1=1;
- if(!f){try{persistLocal()}catch(e){}return false}
- const cur=Math.max(0,+save.stkCur||0),best=Math.max(0,+save.stkBest||0);
- save.stkCur=Math.max(cur,f.cur);save.stkBest=Math.max(best,f.best,save.stkCur);
- save.stkAt=Date.now();stkAwaySince=0;persist();
- try{leaderSoon()}catch(e){}try{updateStreakHud()}catch(e){}
- return save.stkCur!==cur||save.stkBest!==best}
 
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};

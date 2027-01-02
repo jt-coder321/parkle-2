@@ -1,0 +1,33 @@
+'use strict';
+const fs=require('fs'), http=require('http'), path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),file=path.join(root,u.pathname==='/'?'index.html':u.pathname);if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.statusCode=404;return res.end()}res.setHeader('Content-Type',file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.json')?'application/json':'application/octet-stream');fs.createReadStream(file).pipe(res)});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const b=await chromium.launch({...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),args:['--no-sandbox']});try{
+for(const [w,h] of [[360,640],[390,844],[744,844]]){
+const page=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,reducedMotion:w===360?'reduce':'no-preference',deviceScaleFactor:1});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+await page.addInitScript(()=>{if(!localStorage.getItem('parkle2'))localStorage.setItem('parkle2',JSON.stringify({v:1,level:307,max:307,coins:1000,lbName:'Polish QA',pid:'b'.repeat(32),sound:false,music:false,vib:false,fx:true,wx:false,g3:false,sym:true,symSeq:2,goalsSplash:false,bakPrompt:1,stkRuleSeen:1,seenSys:{goal:1,req:1,par:1,route:1,mom:1},own:{theme:['meadow']},eq:{theme:'meadow'}}));localStorage.setItem('parkle2.tinfix1','1');localStorage.setItem('parkle2.tinfix3','1');window.__noPresim=true});
+await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
+await page.waitForFunction(()=>window.__p2&&window.__p2.floorReady());
+const shot=async name=>{if(process.env.QA_SCREENSHOTS){await page.waitForTimeout(400);await page.screenshot({path:path.join(process.env.QA_SCREENSHOTS,name+'-'+w+'.png')})}};
+const click=async sel=>{await page.locator(sel).click({timeout:10000})};
+const action=a=>click('[data-a="'+a+'"]');
+const state=()=>page.evaluate(()=>({coins:window.__p2.save.coins,max:window.__p2.save.max,level:window.__p2.save.level,eq:window.__p2.save.eq,owned:window.__p2.save.own}));
+const original=await state();
+assert.equal(await page.locator('#btnSet2 svg').count(),1);
+assert.equal(await page.locator('#title .dockbtn').count(),4);
+assert.equal(await page.locator('#btnEndless').isDisabled(),true);
+const play=await page.locator('#btnPlay').evaluate(el=>({label:el.textContent,icon:getComputedStyle(el,'::before').content,clip:getComputedStyle(el,'::before').clipPath}));assert.match(play.label,/Play level 307/);assert.match(play.clip,/polygon/);
+await shot('home');
+await click('#btnSet2');const settings=page.locator('.setc');await settings.waitFor({state:'visible'});assert.equal(await settings.locator('.setsection').count(),5);assert.equal(await settings.locator('.setlink').count(),6);assert.equal(await settings.locator('.setlink .si svg').count(),6);assert.equal(await settings.locator('[role=switch]').count(),8);
+await shot('settings');
+const vib=settings.locator('[data-a="t:vib"]');await vib.click();assert.equal(await vib.getAttribute('aria-checked'),'true');await vib.click();assert.equal(await vib.getAttribute('aria-checked'),'false');
+const fx=settings.locator('[data-a="t:fx"]');await fx.scrollIntoViewIfNeeded();await page.evaluate(()=>{document.getElementById('mcard').addEventListener('click',()=>{window.__settingsBeforeToggle=document.querySelector('.setl').scrollTop},{capture:true,once:true})});await fx.click();const before=await page.evaluate(()=>window.__settingsBeforeToggle);const after=await settings.locator('.setl').evaluate(el=>el.scrollTop);assert.ok(Number.isFinite(before)&&Math.abs(after-before)<=5,'toggle preserves settings scroll ('+before+' -> '+after+')');await fx.click();
+await settings.locator('[data-a="show"]').scrollIntoViewIfNeeded();await shot('settings-bottom');assert.ok(await settings.locator('[data-a="show"]').isVisible());await action('sdone');await page.locator('#btnPlay').waitFor({state:'visible'});
+assert.deepEqual(await state(),original);
+await click('#btnGift');await page.locator('.rewardsc').waitFor({state:'visible'});await shot('rewards');assert.match(await page.locator('.rwbal').innerText(),/1,000|1000/);
+await action('sup');assert.equal((await state()).coins,original.coins+15);assert.equal(await page.locator('[data-a="sup"]').isDisabled(),true);await action('spin');await page.locator('#wheel').waitFor({state:'visible'});await shot('spin');await action('back');await page.locator('.rewardsc').waitFor({state:'visible'});await action('close');await page.locator('#btnPlay').waitFor({state:'visible'});
+await click('#btnLevels');await page.locator('#mcard h2').filter({hasText:'Levels'}).waitFor({state:'visible'});await action('lvback');await page.locator('#btnPlay').waitFor({state:'visible'});
+await click('#btnShop2');await page.locator('#mcard h2').filter({hasText:'Shop'}).waitFor({state:'visible'});await action('close');await page.locator('#btnPlay').waitFor({state:'visible'});
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),w,'no page overflow');assert.deepEqual(await state(),{...original,coins:original.coins+15});assert.deepEqual(errors,[]);console.log('PASS',w+'×'+h,'Home, Settings, toggles/scroll, real reward once, spin/back, Levels, Shop, no save drift');await page.close();
+}}finally{await b.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1;server.close()});
