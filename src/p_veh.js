@@ -71,9 +71,9 @@ function drawVehicleOn(ctx,b,x,y,a,len,wid,o){
  else{ctx.fillStyle=glass;rr(-len*.28,-W2+3.6,len*.52,wid-7.2,6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';rr(-len*.24,-W2+5,len*.4,wid*.28,3);ctx.fill();
   ctx.strokeStyle='#fff';ctx.lineWidth=2;for(const sy of[-1,1]){ctx.beginPath();ctx.moveTo(-len*.3,sy*(W2-3.4));ctx.lineTo(len*.26,sy*(W2-3.4));ctx.stroke()}}
  }
+ if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
  if(b.sc!==undefined&&!hid&&!lk){ctx.fillStyle='#fff';ctx.fillRect(-1.3,-W2+1,2.6,wid-2);
   ctx.strokeStyle='rgba(20,24,40,.35)';ctx.lineWidth=.8;ctx.strokeRect(-1.3,-W2+1,2.6,wid-2)}
- if(!hid&&!lk)drawStyle(ctx,o.style??save.eq.style,L2,W2,len,wid,r,d);
  if(symOn()&&!hid&&!lk){const sr=Math.min(6.2,wid*.27),badge=(ci,bx)=>{if(ci>=SYM.length)return;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(20,24,40,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(bx,-W2-1,sr,0,7);ctx.fill();ctx.stroke();drawSym(ctx,ci,bx,-W2-1,sr*.64)};
   if(b.sc!==undefined){badge(b.color,len/4);badge(b.sc,-len/4)}else badge(b.pc!==undefined?b.pc:b.color,0)}
  if(!o.deco){ 

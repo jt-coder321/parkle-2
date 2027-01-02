@@ -24,9 +24,12 @@ press('pack:pull');ok((S.ch.pull||0)===(ch0.pull||0)+3&&S.coins===940,'buy 3 Pul
 press('pack:lift');ok(S.coins===880&&S.ch.lift===(ch0.lift||0)+4&&!/Buy .*\?<\/h2>/.test(G.mcard),'60 coin pack buys at once, no confirm prompt');
 press('starter');ok(S.starter===1&&S.coins===830,'starter bundle bought for 50, no confirm');press('tab:boost');ok(!/Starter bundle/.test(G.mcard),'starter is one time only');
 const d=S.deal;log('deal',JSON.stringify(d));press('deal');ok(S.deal.sold===1,'deal bought, no confirm');press('tab:boost');ok(/sold out/.test(G.mcard),'deal shows sold out');
-press('tab:looks');ok(/Racing stripes/.test(G.mcard),'looks tab shows styles');press('cat:hat');ok(/Royal crown/.test(G.mcard)&&/Attire/.test(G.mcard)&&/Mini satchel/.test(G.mcard),'Attire chip and both groups');press('cat:theme');ok(/Snowfield/.test(G.mcard),'lawns chip');S.coins+=700;
+press('tab:looks');ok(/Rally stripes/.test(G.mcard)&&/Micro honeycomb/.test(G.mcard)&&/Premium finishes/.test(G.mcard)&&/Touring details/.test(G.mcard),'looks tab shows 15 styles in three groups');press('cat:hat');ok(/Royal crown/.test(G.mcard)&&/Attire/.test(G.mcard)&&/Mini satchel/.test(G.mcard),'Attire chip and both groups');press('cat:theme');ok(/Snowfield/.test(G.mcard),'lawns chip');S.coins+=700;
 press('look:hat:crown');ok(S.own.hat.includes('crown')&&S.eq.hat==='crown','crown bought and worn');
-S.coins+=500;press('look:style:stripes');ok(S.eq.style==='stripes','stripes bought and used');
+S.coins+=500;press('look:style:stripes');ok(S.eq.style==='stripes','legacy stripes bought and used');
+press('cat:style');const preStyleCoins=S.coins,preStyleOwn=JSON.stringify(S.own.style);press('style-preview:wave');ok(/Wave trim/.test(G.mcard)&&S.eq.style==='stripes'&&S.coins===preStyleCoins&&JSON.stringify(S.own.style)===preStyleOwn,'style preview is free and preserves equipment');
+press('look:style:wave');ok(S.eq.style==='wave'&&S.coins===preStyleCoins-100&&S.own.style.includes('wave'),'wave purchased at approved price');
+press('look:style:wave');ok(S.coins===preStyleCoins-100,'duplicate purchase rejected');press('eq:style:stripes');ok(S.eq.style==='stripes'&&S.own.style.includes('wave'),'legacy style remains equippable');
 S.coins+=300;press('look:theme:autumn');ok(S.eq.theme==='autumn','autumn bought and used');
 press('tab:mine');ok(/Royal crown/.test(G.mcard)&&/[2-9] of 17/.test(G.mcard)&&/Using/.test(G.mcard),'my stuff shows owned attire'); // daily deal may add a 4th owned look
 press('eq:hat:none');ok(S.eq.hat==='none','switch back to Classic');press('eq:hat:crown');
