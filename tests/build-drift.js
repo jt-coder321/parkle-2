@@ -1,5 +1,5 @@
 'use strict';
-// Verify committed index.html/version.json exactly match a fresh build from src/ + vendor/.
+// Verify committed index.html/version.json/murals.js/tests/game.js exactly match a fresh build from src/ + vendor/.
 // The build happens in a temp directory, so this check never rewrites the working tree.
 const crypto = require('crypto');
 const fs = require('fs');
@@ -38,7 +38,7 @@ try {
     throw new Error('temp build failed\n' + (build.stdout || '') + (build.stderr || ''));
   }
 
-  for (const name of ['index.html', 'version.json']) {
+  for (const name of ['index.html', 'version.json', 'murals.js', 'tests/game.js']) {
     const committed = fs.readFileSync(path.join(root, name));
     const fresh = fs.readFileSync(path.join(tmp, name));
     if (committed.equals(fresh)) {
@@ -59,7 +59,7 @@ try {
 }
 
 if (failed) {
-  console.error('Run python3 build.py and commit index.html + version.json with the src/ change.');
+  console.error('Run python3 build.py and commit index.html, version.json, murals.js and tests/game.js with the src/ change.');
   process.exit(1);
 }
 console.log('build drift all passed');
