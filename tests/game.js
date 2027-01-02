@@ -6513,7 +6513,7 @@ function settingsMenu(from){const prev=!from&&$('mcard').className&&$('mcard').c
   <h3 class="setsection">Progress &amp; codes</h3><div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links">${setLink('spcode','key','Player code',pcState==='verification'?'Verification needed':pcState==='offline'?'Offline':'Sync across devices')}${setLink('sbak','backup','Back up progress')}${setLink('sres','restore','Restore from a code')}</div>
   <h3 class="setsection">Game &amp; help</h3><div class="sgrp links">${setLink('slead','leaderboard','Ranks')}${setLink('snews','news',"What's new",'',newsBadgeHtml())}${setLink('show','how','How to Play')}</div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0a2f43</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 171a24</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||'';const list=$('mcard').querySelector('.setl');if(prev&&list)list.scrollTop=scroll}
 
 
@@ -7722,7 +7722,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='0a2f43';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='171a24';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7904,7 +7904,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 0a2f43';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 171a24';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

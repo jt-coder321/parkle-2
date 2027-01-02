@@ -31,7 +31,18 @@ for(let n=A;n<=B;n+=STEP){G.startLevel(n);step(64);
   if(n>500&&deg>0.01){bad++;lie.push(n+':'+b.id+' angled past 500')}
   if(Math.abs(b.jit)>.02)tilted++;
   const[cx,cy]=X.busCenter(b),A0=X.hAng(b),want=X.laneChain(b),shown=X.sweepHits(b,cx+(b.jx||0),cy+(b.jy||0),A0+(b.jit||0));
-  if(shown!==want){if(b.jok){bad++;if(lie.length<8)lie.push(n+':'+b.id)}else blockMis++}}}
+  // The laneChain/sweep comparison is the jitter solver's contract only.
+  // Above 500 the pose is deliberately straight; logical path reservations
+  // can differ from visible clearance. Verify the actual tap decision instead.
+  if(n<=500&&shown!==want){if(b.jok){bad++;if(lie.length<8)lie.push(n+':'+b.id)}else blockMis++}
+  // Exhaustive visual-route exception checks live in movement-clearance.js.
+  // Here verify every disagreement in the straight-car sample.
+  if(n<=500||shown===want)continue;
+  const pc=G.pathCheck(b),plan=G.planBay(b),live=X.liveDeparture(b,pc,plan);
+  if(pc.ok&&!live.ok){bad++;lie.push(n+':'+b.id+' valid move rejected')}
+  if(live.visual&&(!plan||!live.route||Number.isFinite(X.visibleLotContact(b).dist)||!X.visualRouteClear(b,plan,undefined,live.route))){bad++;lie.push(n+':'+b.id+' unsafe visual exception')}
+  if(!live.ok){const h=X.visibleLotContact(b),v=X.blockedVisual(b);
+   if(v.dist<0||v.dist>24||v.dist>Math.max(0,h.limit-2)+1e-6||(Number.isFinite(h.dist)&&(v.blk!==h.id||v.dist>Math.max(0,h.dist-2)+1e-6))||(!Number.isFinite(h.dist)&&(v.blk!==-1||v.dist>3))){bad++;lie.push(n+':'+b.id+' misleading blocked nudge')}}}}
 if(overlaps)bad+=overlaps;
 // settle performance budget: dense L125 must settle fast (exact routeHits per candidate was 39s)
 G.startLevel(125);step(64);for(const b of G.buses)b.jit=undefined;

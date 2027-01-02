@@ -14,19 +14,17 @@ const title = (head.match(/<div class="ov" id="title">([\s\S]*?)<div class="ov" 
 ok(/class="gearbtn" id="btnSet2" aria-label="Settings"/.test(title), 'Settings gear on home');
 ok(/\.gearbtn\{position:absolute;top:calc\(env\(safe-area-inset-top/.test(head), 'gear pinned top-left');
 ok(!/id="btnNew"/.test(title) && !/\$\('btnNew'\)/.test(g2), 'no home What\'s new button or dead handler');
-ok(/data-a="snews">📝 What's new/.test(shop), 'What\'s new lives in Settings');
+ok(/setLink\('snews','news',"What's new"/.test(shop), 'What\'s new lives in Settings');
 ok(/function updateNewsBadge\(\)\{const b=\$\('btnSet2'\)/.test(mech), 'unread dot rides the gear');
 ok(/Settings, unread update in What's new/.test(mech), 'gear aria announces unread update');
 
-// Play primary + centered; Endless live (v5.56), same slot/size.
+// Play has its own handler. Endless remains locked pending launch.
 ok(/id="btnPlay" data-mb="play">Play<\/button>/.test(title), 'Play button kept');
 ok(/#btnPlay\{min-height:76px[^}]*justify-content:center;text-align:center/.test(head), 'Play text centered');
-ok(/class="endlessbtn" id="btnEndless" type="button" aria-label="Endless"><span aria-hidden="true">∞<\/span>Endless<\/button>/.test(title)
-  && !/COMING SOON/.test(title), 'Endless live, no Coming Soon badge');
-ok(/\.endlessbtn\{[^}]*min-height:62px[^}]*linear-gradient\(#18b8a6,#0b8578/.test(head), 'Endless teal, same 62px slot');
-ok(/\$\('btnEndless'\)\.addEventListener\('click'[\s\S]{0,80}startEndless/.test(g2), 'Endless handler starts a run');
-ok(/closest\('#btnLead,#btnSet2,#btnShop2,#btnRoute,#btnLevels,#btnGift,#btnEndless,\.dock,\.tbtns'\)/.test(g2),
-  'tapping Endless/gear/dock/chip never starts a level');
+ok(/id="btnEndless" type="button" disabled aria-label="Endless, coming soon"/.test(title) && /Coming soon/i.test(title), 'Endless locked, coming soon');
+ok(/#btnEndless:disabled\{cursor:default\}/.test(head), 'locked Endless has disabled treatment');
+ok(/\$\('btnEndless'\)\.addEventListener\('click',e=>\{e.stopPropagation\(\);if\(\$\('btnEndless'\).disabled\)return;/.test(g2), 'disabled Endless cannot start a run');
+ok(/\$\('btnPlay'\)\.onclick=begin/.test(g2) && !/\$\('title'\)\.onclick=begin/.test(g2), 'only explicit Play starts a level');
 
 // Slim Market chip keeps route states and claim badge.
 ok(/class="routechip" id="btnRoute"/.test(title) && /id="routeHomeBar"/.test(title), 'slim Market chip with progress bar');

@@ -16,6 +16,7 @@ const node = process.execPath;
 
 const SUITES = [
   {id: 'build-drift', name: 'Build drift', cmd: [node, ['tests/build-drift.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'browser', 'all']},
+  {id: 'legacy-repair-privacy', name: 'No individualized recovery data in client source/assets', cmd: [node, ['tests/streak-restore.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'browser', 'all']},
   {id: 'savecompat', name: 'Save compatibility', cmd: [node, ['tests/savecompat.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'save-fuzz', name: 'Save fuzz/properties', cmd: [node, ['tests/save-fuzz.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'analytics', name: 'Difficulty analytics', cmd: [node, ['tests/analytics.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
@@ -61,7 +62,6 @@ const SUITES = [
   {id: 'split-car', name: 'Split Car replaces belt (halves/boarding/census)', cmd: [node, ['tests/split-car.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'fill-priority', name: 'Fill priority (same color fills first-parked car, never splits)', cmd: [node, ['tests/fill-priority.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'breaker', name: 'No-progress breaker (238 sealed ring resolves; clean level never fires)', cmd: [node, ['tests/breaker.js']], cwd: root, timeout: 180000, tiers: ['quick', 'full', 'all']},
-  {id: 'legacy-repair-privacy', name: 'No individualized recovery data in client source/assets', cmd: [node, ['tests/streak-restore.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'tinfix', name: 'Retired individualized grants preserve progress and economy', cmd: [node, ['tests/tinfix.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'route-fork', name: 'Route Fork destinations/merge', cmd: [node, ['tests/route-fork.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'install-metadata', name: 'Home-screen icon/install metadata', cmd: [node, ['tests/install-metadata.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
@@ -138,7 +138,7 @@ const MANUAL = [
 ];
 
 function parseArgs(argv) {
-  const opts = {mode: 'quick', only: null, updateSnapshots: false};
+  const opts = {mode: 'quick', only: null, quickShard: null, updateSnapshots: false};
   for (const arg of argv) {
     if (arg === '--quick') opts.mode = 'quick';
     else if (arg === '--full') opts.mode = 'full';
@@ -146,10 +146,12 @@ function parseArgs(argv) {
     else if (arg === '--all') opts.mode = 'all';
     else if (arg === '--list') opts.mode = 'list';
     else if (arg === '--update-snapshots') opts.updateSnapshots = true;
+    else if (arg.startsWith('--quick-shard=')) opts.quickShard = arg.slice(14);
     else if (arg.startsWith('--only=')) opts.only = arg.slice(7).split(',').filter(Boolean);
     else if (arg === '--help' || arg === '-h') opts.mode = 'help';
     else throw new Error(`unknown argument: ${arg}`);
   }
+  if (opts.quickShard !== null && (!['core','arrows','hidden-cars','levels'].includes(opts.quickShard) || opts.mode !== 'quick' || opts.only || opts.updateSnapshots)) throw new Error('invalid quick shard or incompatible options');
   return opts;
 }
 
@@ -198,7 +200,7 @@ function runCommand(label, command, args, opts = {}) {
   catch (err) { console.error(err.message); process.exit(2); }
 
   if (opts.mode === 'help') {
-    console.log('Usage: node tests/run.js [--quick|--full|--browser|--all|--list] [--only=id,id] [--update-snapshots]');
+    console.log('Usage: node tests/run.js [--quick|--full|--browser|--all|--list] [--only=id,id] [--quick-shard=core|arrows|hidden-cars|levels] [--update-snapshots]');
     return;
   }
   if (opts.mode === 'list') { printList(); return; }
@@ -214,10 +216,20 @@ function runCommand(label, command, args, opts = {}) {
     selected = SUITES.filter(s => opts.only.includes(s.id));
     // Dependencies: game.js must be fresh for game-loading suites. Build drift is the
     // guard that committed outputs match src before the local build refreshes game.js.
-    if (!selected.some(s => s.id === 'build-drift')) selected.unshift(SUITES[0]);
+    selected = SUITES.filter(s => ['build-drift','legacy-repair-privacy'].includes(s.id) || opts.only.includes(s.id));
+  }
+  // Parallel CI partitions the same complete quick tier; integrity gates run
+  // in every shard. Unclassified/new suites default to core.
+  if (opts.quickShard !== null) {
+    const shardFor = {'arrows':'arrows','hidden-cars-chunk':'hidden-cars','levels-quick':'levels'};
+    selected = SUITES.filter(s => s.tiers.includes('quick') &&
+      (['build-drift','legacy-repair-privacy'].includes(s.id) || (shardFor[s.id] || 'core') === opts.quickShard));
+    if (!selected.some(s => !['build-drift','legacy-repair-privacy'].includes(s.id))) {
+      console.error('Empty quick shard: ' + opts.quickShard); process.exit(2);
+    }
   }
   if (opts.updateSnapshots) {
-    selected = SUITES.filter(s => ['build-drift', 'level-snapshots', 'browser'].includes(s.id));
+    selected = SUITES.filter(s => ['build-drift', 'legacy-repair-privacy', 'level-snapshots', 'browser'].includes(s.id));
   }
 
   const results = [];
@@ -231,7 +243,7 @@ function runCommand(label, command, args, opts = {}) {
     // Independent suites still run after a failure, so one stale check cannot
     // hide all later regressions. Never continue on stale build artifacts, or
     // update snapshots after a prerequisite failed.
-    if (!result.ok && (suite.id === 'build-drift' || opts.updateSnapshots)) break;
+    if (!result.ok && (['build-drift','legacy-repair-privacy'].includes(suite.id) || opts.updateSnapshots)) break;
 
     if (suite.id === 'build-drift') {
       // Drift passed, so refreshing gitignored tests/game.js cannot mask stale committed

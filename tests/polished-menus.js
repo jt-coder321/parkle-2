@@ -43,11 +43,11 @@ ok(/t==='leaderboard'\|\|t==='ranks'/.test(g2) && /\^rewards\$/.test(g2),
   'decorateButtons matchers cover new names');
 
 // Pause trimmed to level-local: no dock duplicates, no What's new door.
-const pause = g2.slice(g2.indexOf('function pauseMenu'), g2.indexOf('// ===== Level Browser'));
-for (const a of ['restart', 'how', 'shop', 'set'])
+const pause = g2.slice(g2.indexOf('function pauseMenu'), g2.indexOf('const LEVEL_MAX='));
+for (const a of ['restart', 'shop', 'set', 'ranks', 'rew'])
   ok(pause.includes('data-a="' + a + '"'), 'pause keeps ' + a);
 ok(pause.includes("bbFoot('home'") && pause.includes("'resume'"), 'pause Home exit + Resume primary in bottom bar');
-for (const a of ['route', 'levels', 'gift', 'lead', 'news'])
+for (const a of ['route', 'levels', 'gift', 'lead', 'news', 'how'])
   ok(!pause.includes('data-a="' + a + '"'), 'pause drops ' + a + ' door');
 ok(/Paused \\u00b7 Level/.test(pause), 'pause titled Paused · Level N');
 ok(!/whatsNew\('pause'\)/.test(g2 + mech + shop), "What's new has no pause door");
@@ -59,18 +59,17 @@ for (const a of ['spin', 'route'])
 ok(/bbFoot\('close','\\u2039 Back','sup','Collect 15/.test(g2), 'rewards Back exit + Collect primary in bottom bar');
 ok(/15 free coins/.test(g2) && /collectSup/.test(g2), 'free coins row intact');
 
-// Daily spin can be left before spinning; prize still credited at tap.
-ok(/bbFoot\('back','\\u2039 Back','go','Spin!'/.test(g2), 'spin has pre-spin Back in bottom bar');
-ok(/save\.spin=dayKey\(\);save\.coins\+=p\.c;persist\(\)/.test(g2), 'spin prize saved at tap');
+// Daily spin can be left before spinning; prize is credited at the stop.
+ok(/bbFoot\('back','‹ Back','go','Hold to spin!'/.test(g2), 'spin has pre-spin Back in bottom bar');
+ok(/save\.spinN=\(\+save\.spinN\|\|0\)\+1;save\.spinAt=Date.now\(\);\s*save\.coins\+=p\.c;persist\(\)/.test(g2), 'spin prize saved at wheel stop');
 
-// Ranks: Levels tab + Endless local best, real rows only, no fake players.
-ok(/pmtab on" data-a="ldlevels"/.test(mech) && /data-a="ldendless" aria-label="Endless best">\\u221E Endless<\/button>/.test(mech)
-  && /Your best/.test(mech) && /Shared Endless ranks coming soon/.test(mech),
-  'Ranks tabs Levels + Endless honest local best');
+// Ranks: Levels and Week tabs, real rows only, no fake players.
+ok(/pmtab on" data-a="ldlevels"/.test(mech) && /data-a="ldweek" aria-label="Levels this week"/.test(mech) && /Levels beaten this week/.test(mech), 'Ranks tabs Levels + Week');
 ok(/\.pmtabs\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);height:48px;box-sizing:border-box;[^}]*border-radius:16px;padding:4px;gap:4px/.test(head)
   && /\.pmtab\{height:100%;min-height:0;min-width:0;[^}]*border-radius:12px/.test(head),
   'Ranks toggle halves equal, selected segment stays inside 48px track');
-ok(!/Maya|Leo|Sam|Ava|Ben|Mia/.test(mech), 'no fake rank rows');
+const ranks=mech.slice(mech.indexOf('function renderLeaders'),mech.indexOf('async function loadLeaders'));
+ok(ranks.includes('raw.map(({id,v})=>') && ranks.includes('rows.forEach((r,i)=>') && ranks.includes('if(!rows.length)') && ranks.includes('Nobody is on the board yet'), 'ranks render actual rows and honest empty state, no placeholder competitors');
 ok(/pmrow you/.test(mech) && /myLevel\(\)/.test(mech), 'own row from save');
 ok(/bbFoot\('ldback','\\u2039 Back','ldplay'/.test(mech), 'Ranks Back exit + context Play/Resume primary');
 
@@ -85,7 +84,7 @@ ok(/Play level '\+frontierLevel\(\)/.test(g2), 'Levels Play opens frontier');
 
 // Route: landmark art real, Momentum lives in Rewards only.
 ok(/landmarkHtml\(st\)/.test(g2), 'route keeps real landmark art');
-const route = g2.slice(g2.indexOf('function routeMenu'), g2.indexOf('// ===== Route Fork'));
+const route = g2.slice(g2.indexOf('function routeMenu'), g2.indexOf('function forkCardHtml'));
 ok(!/momLadderHtml/.test(route), 'no Momentum ladder duplicated on Route');
 ok(/reqCardHtml\(\)/.test(route) && !/objCard/.test(route) && !/mastCard/.test(route) && /routeplay/.test(route),
   'A2 Route: request row + in-card Play kept; objectives/mastery cards removed (win screen carries them)');

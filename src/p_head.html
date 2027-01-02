@@ -1234,6 +1234,8 @@ button.pmrow:active{transform:translateY(2px)}
 .card.setc .st b{font-size:16px;line-height:1.25}
 .card.setc .st small{font-size:12px;line-height:1.35;color:#5b6e83;margin-top:2px}
 .card.setc .sw{width:54px;height:32px;box-shadow:none;background:#a9b5c4}
+/* Keep the compact switch artwork but restore the original 44px touch target. */
+.card.setc .sw::after{content:"";position:absolute;inset:-6px 0}
 .card.setc .sw i{width:24px;height:24px;top:4px;left:4px;box-shadow:0 1px 3px #19244f33}
 .card.setc .sw.on{background:#20884e}
 .card.setc .sw.on i{left:26px}

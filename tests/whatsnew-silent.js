@@ -28,7 +28,7 @@ ok(whatsNewCalls.sort().join(',') === 'settings',
   `What's new opens only from Settings tap handler (${whatsNewCalls})`);
 ok(!/id="btnNew"/.test(head), 'no home What\'s new button (gear dot is the cue)');
 ok(!/data-a="news"/.test(game2), 'no pause What\'s new door (v5.51, Settings only)');
-ok(/data-a="snews">📝 What's new/.test(shop) && /a==='snews'\)\{whatsNew\('settings'\)/.test(shop),
+ok(/setLink\('snews','news',"What's new"/.test(shop) && /a==='snews'\)\{whatsNew\('settings'\)/.test(shop),
   'Settings What\'s new is tap-to-open');
 ok(/function newsUnread\(\)\{return save\.seenVer!==NOTES\[0\]\.version\}/.test(mech),
   'unread state is seenVer vs latest entry');

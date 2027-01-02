@@ -11,19 +11,19 @@ ok(g2.includes("b.rv=!b.lift&&(rev||b.st==='back')?1:0"),'reverse lamp while rev
 ok(g2.includes('b.hub=(b.hub||0)+'),'hub dot rolls with signed distance');
 ok(!/save\.(brk|rv|hub)/.test(g2),'light state never saved');
 // pools painted after slots, before the crowd, gated by Motion effects
-const poolAt=g3.indexOf('light pools on the ground'),crowdAt=g3.indexOf('// the crowd:');
+const poolAt=g3.indexOf('const pool=(lx,ly,rx,ry,rgb,a)'),crowdAt=g3.indexOf('const vis=[],rp=');
 ok(poolAt>0&&crowdAt>poolAt,'light pools draw under the crowd/queue');
-ok(g3.slice(poolAt,crowdAt).includes('if(!motionStill())'),'pools honor Motion effects / reduced motion');
+ok(g3.slice(g3.lastIndexOf('if(!motionStill())',poolAt),poolAt).includes('if(!motionStill())for(const b of buses)'),'pools honor Motion effects / reduced motion');
 ok(!g3.slice(poolAt,crowdAt).includes('createRadialGradient'),'pools use layered ellipses, no per-frame gradients');
 // lenses + hub dot in the flat renderer; rejected variants stay out
-ok(veh.includes('DRL strip + bright lenses'),'DRL strip and bright head lenses');
+ok(veh.includes('if(moving){ctx.fillStyle=`rgba(255,246,200,')&&veh.includes("ctx.fillStyle=moving?'#fffbe0':'#fff6c2'"),'DRL strip and bright head lenses');
 ok(veh.includes("brk>.15?'#ff2222'"),'brake flare lens');
 ok(veh.includes("if(rv){ctx.fillStyle='#ffffff'"),'white reverse lamp');
 ok(veh.includes('(b.hub||0)*.03'),'hub dot capped roll rate');
 ok(!veh.includes('ffb020')&&!g3.includes('turn signal'),'no turn signals (not picked)');
 ok(!veh.includes('parkK'),'no arrival flash (not picked)');
 // 3D parity: tracked lens meshes, reverse lamp, hub dots, dim cars untouched
-ok(d3.includes("parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[]}"),'3D tracks head/tail/dot parts');
+ok(d3.includes("parts={paint:[],light:[],hub:[],head:[],tail:[],dots:[],half:[],seam:[]}"),'3D tracks head/tail/dot parts');
 ok(d3.includes('parts.rev=revM'),'3D reverse lamp mesh');
 ok(d3.includes('if(!V.dim){const moving='),'3D light swap gated off dim alpha-cloned cars');
 ok(d3.includes('matE('),'3D lenses use shared emissive materials');
