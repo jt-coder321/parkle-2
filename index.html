@@ -901,11 +901,11 @@ button.mb{background:linear-gradient(var(--mbl),var(--mb) 55%);color:var(--mbt);
 @media(max-width:380px){.mbtns .big.mb{font-size:15px}.tbtns .big.mb{font-size:15px}}
 
 
-.gearbtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:18px;z-index:2;width:52px;height:52px;padding:0;border:1px solid rgba(255,255,255,.27);border-radius:50%;background:linear-gradient(160deg,#303f79,#19244f 72%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 3px 0 #0b1030,0 6px 12px rgba(11,16,48,.3);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
-.gearbtn svg{display:block;width:34px;height:34px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.24))}
+.gearbtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:18px;z-index:2;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:#19244f;color:#fff;box-shadow:0 1px 6px rgba(11,16,48,.18);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.gearbtn svg{display:block;width:32px;height:32px}
 .gearbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.gearbtn:active{transform:translateY(2px)}
-#btnSet2 .newsdot{top:-2px;right:-2px;width:15px;height:15px;padding:0;font-size:0;border-width:2.5px}
+.gearbtn:active{background:#26366c}
+#btnSet2 .newsdot{top:3px;right:3px;width:10px;height:10px;padding:0;font-size:0;border:1.5px solid #19244f}
 .routechip{position:relative;z-index:1;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 12px;padding:8px 14px;border:0;border-radius:999px;background:rgba(255,248,234,.97);box-shadow:0 4px 0 rgba(34,40,58,.18),0 8px 16px rgba(20,30,60,.16);color:#1b2340;cursor:pointer;touch-action:manipulation;font-family:var(--display)}
 .routechip .ric{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(#ff9a4d,#ff7a2f);display:grid;place-items:center}
 .routechip .ric svg{width:19px;height:19px}
@@ -1252,7 +1252,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 
 
-const __P2_BUILD='7737f4';window.__p2build=__P2_BUILD;
+const __P2_BUILD='d3d75f';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -7812,7 +7812,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 7737f4</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d3d75f</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -9046,7 +9046,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='7737f4';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='d3d75f';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -9308,7 +9308,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 7737f4';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d3d75f';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
