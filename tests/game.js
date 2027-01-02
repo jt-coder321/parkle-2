@@ -6362,10 +6362,10 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
   const card=it=>{const o=owns(lookCat,it.k),on=save.eq[lookCat]===it.k,preview=['hat','style','exhaust'].includes(lookCat),sel=lookCat==='hat'?attirePreview===it.k:lookCat==='style'?stylePreview===it.k:lookCat==='exhaust'&&exhaustPreview===it.k;
    return `<div class="lcard${on?' on':''}${sel?' attireSelected':''}">${preview?`<button class="attireArt" data-a="${lookCat==='hat'?'attire':lookCat}-preview:${it.k}" aria-label="Preview ${it.n}" aria-pressed="${sel}">${prevImg(lookCat,it.k)}</button>`:prevImg(lookCat,it.k)}<b>${it.n}</b>${on?'<button disabled class="eqd">Using</button>':o?`<button data-a="eq:${lookCat}:${it.k}" class="eq">Use</button>`:priceBtn(`look:${lookCat}:${it.k}`,it.p)}</div>`};
   if(lookCat==='hat'){const it=lookOf('hat',attirePreview)||lookOf('hat',save.eq.hat)||LOOKS.hat.items[0];attirePreview=it.k;
-   body+=`<div class="attireHero"><div><b>${it.n}</b><small> Crowd preview</small></div><img src="${previewRiders(it.k,true)}" alt="Preview of riders in their original colors"><small>Tap any look to preview. One item at a time.</small></div><div class="chips attireFilters">${[['all','All attire'],['hat','Hats'],['wear','Accessories']].map(([k,n])=>`<button data-a="attire-group:${k}" class="${attireGroup===k?'on':''}" aria-pressed="${attireGroup===k}">${n}</button>`).join('')}</div>`;
+   body+=`<div class="attireHero"><div><b>${it.n}</b><small> Crowd preview</small></div><img width="316" height="55" src="${previewRiders(it.k,true)}" alt="Preview of riders in their original colors"><small>Tap any look to preview. One item at a time.</small></div><div class="chips attireFilters">${[['all','All attire'],['hat','Hats'],['wear','Accessories']].map(([k,n])=>`<button data-a="attire-group:${k}" class="${attireGroup===k?'on':''}" aria-pressed="${attireGroup===k}">${n}</button>`).join('')}</div>`;
    for(const [kind,title] of [['hat','Hats & headwear'],['wear','Clothing & accessories']])if(attireGroup==='all'||attireGroup===kind)body+=`<h3>${title}</h3><div class="lgrid attireGrid">${LOOKS.hat.items.filter(i=>ATTIRE_HATS.has(i.k)===(kind==='hat')).map(card).join('')}</div>`
   }else if(lookCat==='style'){const it=lookOf('style',stylePreview)||lookOf('style',save.eq.style)||LOOKS.style.items[0];stylePreview=it.k;
-   body+=`<div class="attireHero styleHero"><div><b>${it.n}</b><small> Vehicle preview</small></div><img src="${previewVehicle(it.k,true)}" alt="Standard, Split Car and bus retaining their original colors and arrows"><small>Tap any style to preview. Match colors as usual.</small></div>`;
+   body+=`<div class="attireHero styleHero"><div><b>${it.n}</b><small> Vehicle preview</small></div><img width="336" height="78" src="${previewVehicle(it.k,true)}" alt="Standard, Split Car and bus retaining their original colors and arrows"><small>Tap any style to preview. Match colors as usual.</small></div>`;
    for(const [kind,title] of [['pattern','Signature patterns'],['trim','Premium finishes'],['tour','Touring details']])body+=`<h3>${title}</h3><div class="lgrid attireGrid styleGrid">${LOOKS.style.items.filter(i=>i.group===kind).map(card).join('')}</div>`
   }else if(lookCat==='exhaust'){
    const it=lookOf('exhaust',exhaustPreview)||lookOf('exhaust',save.eq.exhaust)||LOOKS.exhaust.items[0];exhaustPreview=it.k;
@@ -6396,7 +6396,7 @@ function shopMenu(tab){if(tab)shopTab=tab;const list=$('mcard').querySelector('.
    body+='</div>'}}
  const tabs=[['boost','Boosters'],['looks','Looks'],['flair','Flair'],['mine','Owned']].map(([k,n])=>`<button data-a="tab:${k}" class="${shopTab===k?'on':''}" aria-pressed="${shopTab===k}">${n}</button>`).join('');
  modal(`<div class="shead"><h2>Shop</h2><span class="bal"><span class="coin"></span><span class="baln">${save.coins}</span></span></div><div class="shop">${body}<p class="fine">Coins come only from playing. No real money.</p></div><div class="tabs">${tabs}</div>${bbFoot('close','\u2039 Back','splay',shopFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,shopAct,'shopc');
- const nl=$('mcard').querySelector('.shop');if(nl&&keep)nl.scrollTop=keep;if(shopTab==='looks'&&lookCat==='exhaust')drawExhaustDemo(true)}
+ const nl=$('mcard').querySelector('.shop');if(nl&&keep){nl.style.scrollBehavior='auto';nl.scrollTop=keep;nl.style.scrollBehavior=''}if(shopTab==='looks'&&lookCat==='exhaust')drawExhaustDemo(true)}
 function shopAct(a){if(a==='splay'){closeModal();if(shopFrom==='title'){$('title').hidden=true;begin()}else state='play';return}
  if(a==='close'){closeModal();if(shopFrom==='pause')pauseMenu();else if(shopFrom==='title')$('title').hidden=false;else state=lv?'play':state;return}
  if(a.startsWith('tab:')){anaQueue(0,'shop_view',a.slice(4),0,0,{id:1});const nl=$('mcard').querySelector('.shop');if(nl)nl.scrollTop=0;shopMenu(a.slice(4));return}
@@ -6498,7 +6498,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0c0dc9</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 2637ad</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7732,7 +7732,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='0c0dc9';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='2637ad';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7986,7 +7986,7 @@ function applyStreakRestore(){
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.61',date:'Jan 1',category:'challenges',icon:'\u{1F525}',title:'Streak heads-up',body:['Every 5 streak levels, your win screen now shows your streak','A lost level ends the streak, so keep it rolling']},
+ {version:'5.62',date:'Jan 1',category:'challenges',icon:'\u{1F525}',title:'Streak heads-up',body:['Every 5 streak levels, your win screen now shows your streak','A lost level ends the streak, so keep it rolling']},
  {version:'5.58',date:'Jan 1',category:'news',icon:'🔥',title:'Streaks changed',body:['Away time no longer ends a streak','A lost level ends the streak','Rescue or clear it to keep it']},
  {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
@@ -7994,7 +7994,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 0c0dc9';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 2637ad';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}

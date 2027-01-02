@@ -1053,7 +1053,7 @@ function applyStreakRestore(){
 // ===== what's new (Sunny Cards) =====
 const NEWS_CATS={layout:{icon:'🚗',color:'#4db8ff'},victory:{icon:'🏆',color:'#b79cff'},home:{icon:'🏠',color:'#69d68a'},levels:{icon:'🗺️',color:'#ffb24a'},fix:{icon:'🛠️',color:'#ff9f68'},leaderboard:{icon:'🥇',color:'#ffd25a'},polish:{icon:'✨',color:'#7bd0ff'},music:{icon:'🎵',color:'#ff8ac2'},settings:{icon:'⚙️',color:'#9aa7ff'},look:{icon:'🎨',color:'#c39bff'},riders:{icon:'🧑‍🤝‍🧑',color:'#5fd4c4'},challenges:{icon:'🎯',color:'#ff7b7b'},shop:{icon:'🛍️',color:'#ffc94d'},news:{icon:'📝',color:'#ff9f43'},update:{icon:'✨',color:'#ff9f43'}};
 const NOTES=[
- {version:'5.61',date:'Jan 1',category:'challenges',icon:'\u{1F525}',title:'Streak heads-up',body:['Every 5 streak levels, your win screen now shows your streak','A lost level ends the streak, so keep it rolling']},
+ {version:'5.62',date:'Jan 1',category:'challenges',icon:'\u{1F525}',title:'Streak heads-up',body:['Every 5 streak levels, your win screen now shows your streak','A lost level ends the streak, so keep it rolling']},
  {version:'5.58',date:'Jan 1',category:'news',icon:'🔥',title:'Streaks changed',body:['Away time no longer ends a streak','A lost level ends the streak','Rescue or clear it to keep it']},
  {version:'5.56',date:'Dec 23',category:'news',icon:'∞',title:'Endless is here',body:['Cars keep arriving and it gets faster every 10 cars you clear','Clear down to 5 cars and 10 more drive in','No boosters, no VIP: 1 point per rider, beat your best']},
  {version:'5.55',date:'Dec 22',category:'levels',icon:'◐',title:'Split Car replaces the belt',body:['The conveyor belt is gone from every level','Split Cars park in the lot instead: two colors, half and half','A Split Car leaves only when both halves fill']},
