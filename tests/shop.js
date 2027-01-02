@@ -15,7 +15,7 @@ const S=G.save,log=(...a)=>console.log(...a);let fail=0;const ok=(c,m)=>{if(!c){
 ok(S.coins===120&&S.lawnRefunded.includes('autumn')&&S.eq.theme==='meadow','legacy wallet refunded at boot');S.max=14;G.startLevel(14);step(200);
 const press=a=>handlers['mcard:click']({target:{closest:()=>({dataset:{a},disabled:false})}});
 // No coin chip in the gameplay HUD (Midnight Confetti): shop opens from Menu.
-handlers['btnPause:click']();step(20);ok(/Paused/.test(G.mcard)&&/Shop/.test(G.mcard),'pause offers the shop');press('shop');step(50);ok(G.state==='paused','shop opens from Menu and pauses');
+handlers['btnPause:click']();step(20);ok(/A little thank-you/.test(G.mcard),'pending refund precedes pause menu');press('lawn-refund-ok');step(20);ok(/Paused/.test(G.mcard)&&/Shop/.test(G.mcard),'pause offers the shop');press('shop');step(50);ok(G.state==='paused','shop opens from Menu and pauses');
 ok(/Today's deal/.test(G.mcard)&&/Starter bundle/.test(G.mcard)&&/save 29%/.test(G.mcard)&&/Today's deal/.test(G.mcard),'boosters tab shows deal, starter, packs');
 S.coins=5;press('tab:boost');ok(/class="need/.test(G.mcard),'short on coins greys out the price');
 S.coins=1000;const ch0={...S.ch};

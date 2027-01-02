@@ -11,10 +11,9 @@ const {chromium}=require('playwright');
    const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true,reducedMotion:width===744?'reduce':'no-preference'});
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
    await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
-   await page.addInitScript(()=>{if(!localStorage.getItem('parkle2'))localStorage.setItem('parkle2',JSON.stringify({v:1,level:307,max:307,coins:1250,lbName:'Exhaust Test',pid:'a'.repeat(32),sound:false,music:false,vib:false,fx:true,wx:false,g3:false,sym:true,symSeq:2,goalsSplash:false,bakPrompt:1,seenSys:{goal:1,req:1,par:1,route:1,mom:1},anaQ:[],own:{style:['classic','stripes','gold'],hat:['none','cap','satchel'],theme:['meadow','snow']},eq:{style:'gold',hat:'satchel',theme:'snow'}}));localStorage.setItem('parkle2.tinfix1','1');localStorage.setItem('parkle2.tinfix3','1');window.__noPresim=true;});
+   await page.addInitScript(()=>{if(!localStorage.getItem('parkle2'))localStorage.setItem('parkle2',JSON.stringify({v:1,level:307,max:307,coins:1250,lbName:'Exhaust Test',pid:'a'.repeat(32),sound:false,music:false,vib:false,fx:true,wx:false,g3:false,sym:true,symSeq:2,goalsSplash:false,bakPrompt:1,stkRuleSeen:1,seenSys:{goal:1,req:1,par:1,route:1,mom:1},anaQ:[],own:{style:['classic','stripes','gold'],hat:['none','cap','satchel'],theme:['meadow','snow']},eq:{style:'gold',hat:'satchel',theme:'snow'}}));localStorage.setItem('parkle2.tinfix1','1');localStorage.setItem('parkle2.tinfix3','1');window.__noPresim=true;});
    await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__p2&&window.__p2.floorReady());
-   // Existing higher-priority home notice is not displaced by the refund.
-   const oldNotice=page.locator('[data-a="stkruleok"]');await oldNotice.waitFor({timeout:15000});await oldNotice.click();
+   // Pending receipt is delivered on the first safe Home frame.
    const notice=page.locator('[data-a="lawn-refund-ok"]');await notice.waitFor({timeout:10000});
    assert.match(await page.locator('.lawnRefundAmount').innerText(),/140/);assert.match(await page.locator('.lawnrefundc').innerText(),/new Styles, Attire and Exhausts/);
    assert.equal(await page.evaluate(()=>window.__p2.save.coins),1390);

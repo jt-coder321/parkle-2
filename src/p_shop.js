@@ -713,27 +713,32 @@ function coinSpendFx(before,cost){try{
   else setTimeout(()=>{try{c.remove()}catch(e){}},700)}
 }catch(e){}}
 function equip(cat,k,quiet){if(!lookOf(cat,k)||!owns(cat,k))return;save.eq[cat]=k;if(cat==='exhaust'){save.exhaustSeq=Math.min(Number.MAX_SAFE_INTEGER,(+save.exhaustSeq||0)+1);exhaustPreview=k;fx=fx.filter(f=>f.k!=='puff'&&!f.gold)}persist();if(cat==='hat'){attirePreview=k;buildSprites()}if(cat==='style')stylePreview=k;}
-// Show only on a safe home screen, never during a puzzle, recovery, or
-// another modal. The per-item acknowledgement follows the normal save merge.
+// Deliver pending refund notices on the first safe Home frame, or before
+// an explicit Play/Shop/Pause entry. Never interrupt a running puzzle or
+// replace a recovery notice; acknowledgements do not change the coin ledger.
 let lawnNoticeNext=0;
-function maybeLawnRefund(now=performance.now()){
- if(now<lawnNoticeNext||state!=='title'||$('title').hidden||!$('modal').hidden||document.hidden)return false;
- lawnNoticeNext=now+700;
- if(typeof recoverShown!=='undefined'&&recoverShown)return false;
+function maybeLawnRefund(now=performance.now(),after=null){
+ const entering=typeof after==='function';
+ if(document.hidden||(typeof recoverShown!=='undefined'&&recoverShown))return false;
+ if(!entering&&(now<lawnNoticeNext||state!=='title'||$('title').hidden||!$('modal').hidden))return false;
+ if(entering&&state!=='title'&&state!=='paused')return false;
+ if(entering&&!$('modal').hidden&&String($('mcard').className||'').includes('lawnrefundc'))return true;
  let pending=lawnKeys(save.lawnRefunded).filter(k=>!lawnKeys(save.lawnRefundSeen).includes(k));
  if(!pending.length)return false;
- // Only announce once the refund and its receipt can be saved together.
- const stored=writeSave();if(!stored.main&&!stored.native)return false;
+ lawnNoticeNext=now+700;
+ // The refund ledger already travels with the balance. A failed redundant
+ // local write must not suppress a valid pending receipt, e.g. on app resume.
+ try{writeSave()}catch(e){}
  pending=lawnKeys(save.lawnRefunded).filter(k=>!lawnKeys(save.lawnRefundSeen).includes(k));
  if(!pending.length)return false;
  const amt=lawnCredit(pending),labels={autumn:'Autumn',candy:'Candy',snow:'Snowfield'};
  modal(`<div class="lawnRefundTitle"><span class="coin" aria-hidden="true"></span><h2>A little thank-you!</h2></div><div class="lawnRefundAmount">+${amt} <small>coins refunded</small></div><p>We've brought new Styles, Attire and Exhausts to the Shop. Lawns has been retired, so we've refunded your previous lawn purchases.</p><p class="lawnRefundItems">${pending.map(k=>labels[k]).join(' · ')}</p><button class="big green" data-a="lawn-refund-ok">Got it!</button>`,a=>{
   if(a!=='lawn-refund-ok')return;
   save.lawnRefundSeen=Object.keys(LAWN_REFUNDS).filter(k=>pending.includes(k)||lawnKeys(save.lawnRefundSeen).includes(k));
-  persist();closeModal()
+  persist();closeModal();if(entering)after()
  },'lawnrefundc');return true
 }
-function openShop(from,tab){shopFrom=from||'hud';anaQueue(0,'shop_open',tab||shopTab,0,0,{id:1});shopMenu(tab||shopTab)}
+function openShop(from,tab){if(maybeLawnRefund(performance.now(),()=>openShop(from,tab)))return;shopFrom=from||'hud';anaQueue(0,'shop_open',tab||shopTab,0,0,{id:1});shopMenu(tab||shopTab)}
 {const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} 
 
 
