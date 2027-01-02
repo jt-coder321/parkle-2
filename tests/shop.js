@@ -24,12 +24,20 @@ press('pack:pull');ok((S.ch.pull||0)===(ch0.pull||0)+3&&S.coins===940,'buy 3 Pul
 press('pack:lift');ok(S.coins===880&&S.ch.lift===(ch0.lift||0)+4&&!/Buy .*\?<\/h2>/.test(G.mcard),'60 coin pack buys at once, no confirm prompt');
 press('starter');ok(S.starter===1&&S.coins===830,'starter bundle bought for 50, no confirm');press('tab:boost');ok(!/Starter bundle/.test(G.mcard),'starter is one time only');
 const d=S.deal;log('deal',JSON.stringify(d));press('deal');ok(S.deal.sold===1,'deal bought, no confirm');press('tab:boost');ok(/sold out/.test(G.mcard),'deal shows sold out');
-press('tab:looks');ok(/Racing stripes/.test(G.mcard),'looks tab shows styles');press('cat:hat');ok(/Crown/.test(G.mcard),'hats chip');press('cat:theme');ok(/Snowfield/.test(G.mcard),'lawns chip');S.coins+=700;
+press('tab:looks');ok(/Racing stripes/.test(G.mcard),'looks tab shows styles');press('cat:hat');ok(/Royal crown/.test(G.mcard)&&/Attire/.test(G.mcard)&&/Mini satchel/.test(G.mcard),'Attire chip and both groups');press('cat:theme');ok(/Snowfield/.test(G.mcard),'lawns chip');S.coins+=700;
 press('look:hat:crown');ok(S.own.hat.includes('crown')&&S.eq.hat==='crown','crown bought and worn');
 S.coins+=500;press('look:style:stripes');ok(S.eq.style==='stripes','stripes bought and used');
 S.coins+=300;press('look:theme:autumn');ok(S.eq.theme==='autumn','autumn bought and used');
-press('tab:mine');ok(/Crown/.test(G.mcard)&&/[2-9] of 6/.test(G.mcard)&&/Using/.test(G.mcard),'my stuff shows owned looks'); // daily deal may add a 4th owned look
-press('eq:hat:none');ok(S.eq.hat==='none','switch back to no hat');press('eq:hat:crown');
+press('tab:mine');ok(/Royal crown/.test(G.mcard)&&/[2-9] of 17/.test(G.mcard)&&/Using/.test(G.mcard),'my stuff shows owned attire'); // daily deal may add a 4th owned look
+press('eq:hat:none');ok(S.eq.hat==='none','switch back to Classic');press('eq:hat:crown');
+press('tab:looks');press('cat:hat');const preCoins=S.coins,preOwn=JSON.stringify(S.own.hat);
+press('attire-preview:satchel');ok(/Mini satchel/.test(G.mcard)&&S.eq.hat==='crown'&&S.coins===preCoins&&JSON.stringify(S.own.hat)===preOwn,'preview is free, no equip or ownership changes');
+press('attire-group:wear');ok(/Mini satchel/.test(G.mcard)&&!/Royal crown/.test(G.mcard),'accessories filter');
+press('look:hat:satchel');ok(S.own.hat.includes('satchel')&&S.eq.hat==='satchel'&&S.coins===preCoins-95,'buy mini satchel once at approved price');
+press('look:hat:satchel');ok(S.coins===preCoins-95,'reject duplicate accessory purchase');
+press('attire-group:hat');ok(/City cap/.test(G.mcard)&&!/Daypack/.test(G.mcard),'hats filter');
+press('eq:hat:crown');ok(S.eq.hat==='crown'&&S.own.hat.includes('satchel'),'old crown remains owned and equippable');
+press('attire-group:all');
 press('look:hat:crown');ok(S.own.hat.filter(x=>x==='crown').length===1,'cannot buy an owned look twice');
 press('close');step(20);ok(/Paused/.test(G.mcard),'shop close returns to Pause');press('resume');step(50);ok(G.state==='play','resume returns to play');
 G.barKey='';G.updateBar();const b0=els.b0.innerHTML,b2=els.b2.innerHTML;log('bar lift',b0.replace(/<svg.*?<\/svg>/,'[icon]'));log('bar pull',b2.replace(/<svg.*?<\/svg>/,'[icon]'));

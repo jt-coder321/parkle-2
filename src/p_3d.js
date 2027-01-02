@@ -124,14 +124,49 @@ function makeRiders3d(){const T=G3.T,N=1400;
  for(const m of[B,Hd]){m.castShadow=true;m.receiveShadow=false;m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G3.scene.add(m)}
  const c=new T.Color();for(let i=0;i<N;i++){B.setColorAt(i,c.set('#888'));Hd.setColorAt(i,c.set(SKIN3[i%SKIN3.length]))}
  G3.rb=B;G3.rh=Hd;G3.rN=N;G3.hats=null}
-function hats3d(){const T=G3.T,k=save.eq&&save.eq.hat;if(G3.hatK===k)return;G3.hatK=k;if(G3.hats){G3.scene.remove(G3.hats);G3.hats=null}
- if(!k||k==='none')return;let g,col='#2b3a6b';
- if(k==='cap'){g=new T.SphereGeometry(2.9,12,6,0,Math.PI*2,0,Math.PI/2);g.translate(0,12.3,0)}
- else if(k==='party'){g=new T.ConeGeometry(2.2,5.5,12);g.translate(0,16.4,0);col='#ffcd3c'}
- else if(k==='tophat'){g=new T.CylinderGeometry(2.2,2.2,4.6,14);g.translate(0,15.6,0);col='#1d1f2b'}
- else if(k==='crown'){g=new T.CylinderGeometry(2.6,2.4,2.6,6,1,true);g.translate(0,14.6,0);col='#ffcd3c'}
- else{g=new T.SphereGeometry(1.5,10,8);g.translate(1.8,14.2,0);col='#ffffff'}
- const m=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:col,roughness:.5,side:T.DoubleSide}),G3.rN);m.frustumCulled=false;m.castShadow=true;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G3.scene.add(m);G3.hats=m}
+// Each attire item is a small, vertex-colored geometry baked once on equip.
+// Exactly one InstancedMesh, no per-rider objects/material switches or extra shadows.
+function buildAttireGeometry(T,k){
+ const pieces=[],N='#28364d',I='#eee4cf',G='#d8a53e';
+ const add=(geo,col,x,y,z,sx=1,sy=1,sz=1,rz=0,rx=0,ry=0)=>{
+  if(sx!==1||sy!==1||sz!==1)geo.scale(sx,sy,sz);if(rx)geo.rotateX(rx);if(ry)geo.rotateY(ry);if(rz)geo.rotateZ(rz);geo.translate(x,y,z);
+  const flat=geo.index?geo.toNonIndexed():geo;if(flat!==geo)geo.dispose();const c=new T.Color(col),pos=flat.attributes.position;
+  const v=new Float32Array(pos.count*3);for(let j=0;j<pos.count;j++){v[3*j]=c.r;v[3*j+1]=c.g;v[3*j+2]=c.b}
+  flat.setAttribute('color',new T.BufferAttribute(v,3));pieces.push(flat);
+ };
+ const ball=(c,x,y,z,a,b,d)=>add(new T.SphereGeometry(1,8,5),c,x,y,z,a,b,d);
+ const cyl=(c,x,y,z,t,b,h,n=10)=>add(new T.CylinderGeometry(t,b,h,n,1),c,x,y,z);
+ const box=(c,x,y,z,w,h,d,rz=0,ry=0)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,1,1,1,rz,0,ry);
+ const hoop=(c,x,y,z,r,t)=>add(new T.TorusGeometry(r,t,4,12),c,x,y,z,1,1,1,0,Math.PI/2);
+ const strap=(c,points,r)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),6,r,4,false),c,0,0,0);
+ switch(k){
+ case 'cap':add(new T.SphereGeometry(2.35,10,5,0,Math.PI*2,0,Math.PI/2),'#32425c',0,13,0,1,.72,1);ball(N,0,13.02,1.65,2.16,.27,1.4);ball(I,0,14.72,0,.27,.2,.27);box(I,0,13.9,2.08,.92,.46,.12);break;
+ case 'flower':for(let j=0;j<5;j++){const a=j*Math.PI*2/5;ball('#fff2dc',1.48+Math.cos(a)*.48,13.45+Math.sin(a)*.48,1.55,.5,.5,.28)}ball(G,1.48,13.45,1.83,.32,.32,.22);break;
+ case 'party':cyl('#e8bd6b',0,14.3,0,.25,1.65,2.75);hoop(I,0,13.45,0,1.34,.13);hoop(I,0,14.28,0,.92,.11);ball(I,0,15.88,0,.32,.32,.32);break;
+ case 'tophat':cyl(N,0,13.35,0,2.4,2.4,.36);cyl('#303746',0,14.7,0,1.64,1.48,2.38);cyl('#a79478',0,13.85,0,1.50,1.5,.4);break;
+ case 'crown':cyl(G,0,13.6,0,1.95,2.08,.55);for(let j=0;j<5;j++){const a=j*2*Math.PI/5;add(new T.ConeGeometry(.7,1.35,3),'#eac25c',Math.cos(a)*1.7,14.2,Math.sin(a)*1.7,1,1,1,0,0,-a)}hoop('#f0d17d',0,13.35,0,1.9,.12);break;
+ case 'bucket':cyl('#a0ae90',0,14.03,0,1.97,2.18,1.62);cyl('#9bad8b',0,13.24,0,2.18,2.60,.54);hoop('#74836e',0,13.62,0,2.10,.1);break;
+ case 'beanie':add(new T.SphereGeometry(2.35,10,5,0,Math.PI*2,0,Math.PI/2),'#9d9c96',0,12.9,0,1,.95,1);cyl('#7a7c78',0,13.02,0,2.36,2.3,.62,12);ball('#c8c2b5',0,15.22,0,.42,.4,.42);break;
+ case 'beret':add(new T.SphereGeometry(1,10,5),'#4c4851',-.25,14.04,-.04,2.45,.83,2.2,.16);cyl('#3d3941',-.15,13.38,0,1.81,1.92,.3);ball('#3d3941',-.42,14.87,-.1,.19,.22,.19);break;
+ case 'fedora':cyl('#b99d76',0,13.35,0,2.55,2.55,.3);ball('#c9b391',0,14.18,0,1.87,1.38,1.58);cyl('#615748',0,13.7,0,1.87,1.89,.48);break;
+ case 'bow':box(N,-.73,8.54,2.44,1.25,.72,.27,-.22);box(N,.73,8.54,2.44,1.25,.72,.27,.22);ball(I,0,8.54,2.62,.28,.29,.19);break;
+ case 'scarf':hoop('#e5d1ad',0,8.85,0,2.27,.32);box('#ddc39a',.5,7.86,2.75,.74,1.48,.25,-.3);break;
+ case 'satchel':box('#a37b53',2.35,5.4,1.0,1.70,1.98,1.0,-.12);box('#d3b58a',2.35,5.96,1.49,1.6,.64,.25,-.12);box(G,2.35,5.68,1.64,.25,.24,.12);strap(I,[[-1.7,8.8,1.2],[-.7,7.8,2.5],[.65,6.5,2.65],[2.1,6,1.4]],.14);break;
+ case 'backpack':box('#a59580',0,6.5,-2.33,3.25,3.5,1.2);box(I,0,6.15,-2.96,2.3,1.10,.24);for(const side of [-1,1])strap('#d4c6a7',[[side*1.52,8.8,-1.35],[side*1.75,8.7,.15],[side*1.75,7.7,2.0],[side*1.8,5.5,2.05]],.19);break;
+ case 'vest':for(const side of [-1,1]){box('#c3aa82',side*2.15,5.85,1.65,.82,3.7,.24,side*.15,side*.62);strap(I,[[side*1.9,8.0,1.4],[side*2.05,7,2],[side*2.01,4.1,2]],.10)}break;
+ case 'headphones':add(new T.TorusGeometry(2.55,.18,4,12,Math.PI),N,0,11.65,0);for(const side of [-1,1]){ball('#354356',side*2.55,11.65,0,.48,.75,.62);ball('#d3ccb7',side*2.76,11.65,0,.18,.57,.42)}break;
+ case 'cuffs':for(const side of [-1,1]){box(I,side*2.38,4.5,1.32,.62,.65,.35,0,side*.5);box(G,side*2.45,4.48,1.54,.18,.18,.10)}break;
+ default:return null;
+ }
+ const total=pieces.reduce((n,g)=>n+g.attributes.position.count,0),pos=new Float32Array(total*3),norm=new Float32Array(total*3),color=new Float32Array(total*3);let off=0;
+ for(const g of pieces){pos.set(g.attributes.position.array,off);norm.set(g.attributes.normal.array,off);color.set(g.attributes.color.array,off);off+=g.attributes.position.array.length;g.dispose()}
+ const out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(pos,3));out.setAttribute('normal',new T.BufferAttribute(norm,3));out.setAttribute('color',new T.BufferAttribute(color,3));out.computeBoundingBox();out.computeBoundingSphere();return out
+}
+function hats3d(){const T=G3.T,k=save.eq&&save.eq.hat;if(G3.hatK===k)return;G3.hatK=k;
+ if(G3.hats){G3.scene.remove(G3.hats);G3.hats.geometry.dispose();G3.hats.material.dispose();G3.hats.dispose();G3.hats=null}
+ const g=buildAttireGeometry(T,k);if(!g)return;
+ const m=new T.InstancedMesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.58}),G3.rN);m.frustumCulled=false;m.castShadow=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G3.scene.add(m);G3.hats=m
+}
 // called from render() while recording
 function rid3(x,y,ci,k,lift,hx,hy,lean){G3.rq.push(x,y,ci,k||1,lift||0,hx||0,hy||0,lean||0)}
 function veh3(b,x,y,a,len,wid,o,alpha){G3.vq.push([b,x,y,a,len,wid,o||{},alpha])}
@@ -139,11 +174,11 @@ const _m4={},_c3={};
 function draw3d(shx){const T=G3.T;camera3d(shx||0);
  // riders
  const m=_m4.m||(_m4.m=new T.Matrix4()),q=_m4.q||(_m4.q=new T.Quaternion()),sc=_m4.s||(_m4.s=new T.Vector3()),ps=_m4.p||(_m4.p=new T.Vector3()),col=_c3.c||(_c3.c=new T.Color());
- const rq=G3.rq,RQ=8,n=Math.min(G3.rN,rq.length/RQ),ax=_m4.a||(_m4.a=new T.Vector3());hats3d();
+ const rq=G3.rq,RQ=8,n=Math.min(G3.rN,rq.length/RQ),ax=_m4.a||(_m4.a=new T.Vector3());hats3d();let hn=0;
  for(let i=0;i<n;i++){const o=i*RQ,x=rq[o],y=rq[o+1],ci=rq[o+2],k=rq[o+3]*RS3,lift=rq[o+4],hx=rq[o+5],hy=rq[o+6],lean=rq[o+7];
-  ps.set(x,lift,y+RIDER_R*.8);sc.set(k,k,k);if(lean>0&&(hx||hy)){ax.set(hy,0,-hx).normalize();q.setFromAxisAngle(ax,lean)}else q.set(0,0,0,1);m.compose(ps,q,sc);G3.rb.setMatrixAt(i,m);G3.rh.setMatrixAt(i,m);if(G3.hats)G3.hats.setMatrixAt(i,m);
+  ps.set(x,lift,y+RIDER_R*.8);sc.set(k,k,k);if(lean>0&&(hx||hy)){ax.set(hy,0,-hx).normalize();q.setFromAxisAngle(ax,lean)}else q.set(0,0,0,1);m.compose(ps,q,sc);G3.rb.setMatrixAt(i,m);G3.rh.setMatrixAt(i,m);if(G3.hats&&ci!==LIMO&&ci<COL.length)G3.hats.setMatrixAt(hn++,m);
   const hex=ci<COL.length?COL[ci].c:'#9aa0b4';G3.rb.setColorAt(i,col.set(hex));G3.rh.setColorAt(i,col.set(ci<COL.length?LIGHT[ci]:'#c4c8d4'))}
- G3.rb.count=G3.rh.count=n;if(G3.hats)G3.hats.count=n;
+ G3.rb.count=G3.rh.count=n;if(G3.hats)G3.hats.count=hn;
  G3.rb.instanceMatrix.needsUpdate=G3.rh.instanceMatrix.needsUpdate=true;if(G3.hats)G3.hats.instanceMatrix.needsUpdate=true;if(G3.rb.instanceColor)G3.rb.instanceColor.needsUpdate=true;if(G3.rh.instanceColor)G3.rh.instanceColor.needsUpdate=true;
  // vehicles
  const seen=new Set(),want=new Set(G3.vq.map(q=>q[0]));

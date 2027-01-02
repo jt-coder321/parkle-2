@@ -404,6 +404,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .two{display:flex;flex-direction:column;gap:9px;align-items:stretch}.pk{position:relative}.pk .save{position:absolute;top:-8px;right:-4px;z-index:1;background:#ff3b4f;color:#fff;font:700 9.5px var(--display);padding:1px 5px;border-radius:999px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
 .lcard{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 6px;border-radius:14px;background:var(--chip);border:2px solid transparent}.lcard.on{border-color:#3fc94b;background:#ecfbe9}
+
+/* Attire: lightweight catalog art, separate preview and purchase actions. */
+.attireHero{background:#e7f4dc;border:2px solid #c3d9b9;border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;gap:4px}
+.attireHero>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.attireHero b{font:700 17px var(--display);color:#17365d}.attireHero small{font:700 11px var(--body);color:#52766a}.attireHero img{display:block;max-width:100%;width:100%;background:#c4d3c6;border-radius:10px}
+.card.shopc .attireGrid .lcard{background:linear-gradient(#fff,#fffdf4);border-radius:14px;padding:6px 4px;gap:4px;min-width:0}.card.shopc .attireGrid .lcard.on{background:#ecfbe9}.card.shopc .attireGrid .lcard.attireSelected{border-color:#2c9d67}
+.card.shopc .attireGrid .lcard .attireArt{padding:0;background:#eaf3f7;box-shadow:none;border:0;border-radius:10px;min-height:0;height:auto;display:block;cursor:pointer}.attireArt .pv{display:block;width:100%;height:auto;max-width:none;max-height:74px;object-fit:contain}
+.card.shopc .attireGrid .lcard b{min-height:30px;display:flex;align-items:center;justify-content:center;line-height:1.15;font-size:12px;white-space:normal}.card.shopc .attireFilters button{font-size:12px;padding-inline:3px}
 .lcard b{font:700 13.5px var(--display);color:var(--ink);text-align:center}.lcard button{width:100%}
 .bdgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bdcard{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 7px;border-radius:14px;background:var(--chip);border:2px solid transparent;height:100%;box-sizing:border-box}
