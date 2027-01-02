@@ -18,7 +18,7 @@ ok(/btnGift:'daily'/.test(g2), 'Free Rewards uses daily menu color');
 ok(/\$\('btnGift'\)\.addEventListener\('click'[\s\S]{0,140}rewardsMenu\('title'\)/.test(g2),
   'home Rewards opens rewards');
 ok(/setLink\('show','how','How to Play'\)/.test(shop), 'How to Play lives in Settings');
-ok(/data-a="how"/.test(g2), 'How to Play is level-local in pause (v5.51)');
+ok(!/data-a="how"/.test(g2) && /settingsMenu\('pause'\)/.test(g2) && /a==='show'\)\{howToMenu\('settings'\)/.test(shop), 'How to Play reachable from pause through Settings only');
 
 // Ready badge shows when spin/supplies are available again.
 ok(/giftReady=\(\)=>supReady\(\)\|\|spinReady\(\)/.test(g2),

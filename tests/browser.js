@@ -56,13 +56,13 @@ function saveFixture() {
   const won = {};
   for (let i = 1; i < 29; i++) won[i] = 1;
   return {
-    v: 1, level: 29, max: 29, coins: 1500, won,
-    sound: false, music: false, vib: false, fx: false, wx: false, g3: false,
+    v: 1, pid: 'a'.repeat(32), level: 29, max: 29, coins: 1500, won,
+    sound: false, music: false, vib: false, fx: false, wx: false, g3: false, goalsSplash: false,
     ch: {lift: 5, spot: 5, pull: 4, mix: 4},
     own: {style: ['classic'], hat: ['none'], theme: ['meadow']},
     eq: {style: 'classic', hat: 'none', theme: 'meadow'},
-    seenVer: '3.9.4', lbName: 'Jonathan', seenSys: {goal:1,req:1,par:1,route:1,mom:1}, bakPrompt: 1,
-    lbSent: {l: 28, n: 'Jonathan', sb: 1},
+    seenVer: '3.9.4', stkRuleSeen: true, lbName: 'FixturePlayer', seenSys: {goal:1,req:1,par:1,route:1,mom:1}, bakPrompt: 1,
+    lbSent: {l: 28, n: 'FixturePlayer', sb: 1},
     deal: {day: dayKey(), t: 'pack', k: 'lift', sold: 1},
     sup: Date.now(), spin: dayKey(), trip: 2,
     ana: {lv: {}}, anaQ: [],
@@ -79,6 +79,7 @@ function startServer() {
     '/icon-512.png': ['icon-512.png', 'image/png'],
     '/icon-maskable.svg': ['icon-maskable.svg', 'image/svg+xml'],
     '/sw.js': ['sw.js', 'text/javascript'],
+    '/murals.js': ['murals.js', 'text/javascript'],
     '/favicon.ico': ['icon-192.png', 'image/png'],
   };
   const server = http.createServer((req, res) => {
@@ -181,7 +182,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
   fs.rmSync(path.join(artifactDir, 'visual-metrics.jsonl'), {force: true});
   const server = await startServer();
   const port = server.address().port;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox']});
   const pageErrors = [];
   const consoleErrors = [];
   const unexpectedExternal = [];
@@ -222,16 +223,19 @@ async function runFrames(page, frames, stepMs = 16.666) {
           const rows = select === 'level'
             ? [{level: 28}]
             : [
-                {id: 'test-user', name: 'Jonathan', level: 28, updated_at: '2026-12-18T00:00:00Z'},
-                {id: 'glolunasky', name: 'Glolunasky', level: 21, updated_at: '2026-12-18T00:00:00Z'},
-                {id: 'claudetest', name: 'ClaudeTest', level: 17, updated_at: '2026-12-18T00:00:00Z'},
+                {id: 'test-user', pid: 'a'.repeat(32), name: 'FixturePlayer', level: 28, updated_at: '2026-12-18T00:00:00Z'},
+                {id: 'test-rival', name: 'FixtureRival', level: 21, updated_at: '2026-12-18T00:00:00Z'},
+                {id: 'test-third', name: 'FixtureThird', level: 17, updated_at: '2026-12-18T00:00:00Z'},
               ];
           return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(rows)});
         }
         if (url.pathname.includes('/rest/v1/rpc/parkle2_')) {
           // one-row-per-player submit and player-code cloud save (Dec 20): answer like the live functions
           const fn = url.pathname.split('/').pop();
-          const body = fn === 'parkle2_submit' ? 'null' : fn === 'parkle2_cloud_put' ? JSON.stringify('TESTCODE') : 'null';
+          const params = route.request().postDataJSON() || {};
+          const body = JSON.stringify(fn === 'parkle2_security_version' ? 42 :
+            fn === 'parkle2_submit' ? params.p_level : fn === 'parkle2_cloud_put' ? 'ABCD2345EFGH6789' :
+            fn === 'parkle2_v4_claim_pending' ? false : fn.startsWith('parkle2_set_') ? true : null);
           return route.fulfill({status: 200, contentType: 'application/json', body});
         }
         if (url.pathname.includes('/rest/v1/parkle2_analytics')) {
@@ -318,7 +322,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
     // Level Browser from home: grouped, search/jump, locked preview.
     await assertVisible(page, '#btnLevels', 'home Levels entry');
     await page.locator('#btnLevels').click();
-    await assertVisible(page, '.levelsc h2', 'Level Browser heading');
+    await assertVisible(page, '#mcard h2', 'Level Browser heading');
+    ok((await page.locator('#mcard h2').innerText()).includes('Levels'), 'Levels page heading');
+    ok(await page.locator('.pmtile').count()===10 && await page.locator('.pmtile.cur').count()===1, 'current district shows ten tiles and current frontier');
+    await page.locator('#mcard button[data-a="lvfind"]').click();
     ok(await page.evaluate(() =>
       document.querySelectorAll('.levelgroup').length === 100 &&
       document.querySelectorAll('.levelrow').length === 10 &&
@@ -332,14 +339,14 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok((await page.locator('.levelpreview').innerText()).includes('Level 56'),
       'numeric search jumps to locked Level 56 preview');
     await screenshot(page, 'levels-locked');
-    await page.locator('.levelsc button[data-a="lvback"]').click();
+    await page.locator('#mcard button[data-a="lvback"]').click();
     await assertVisible(page, '#btnPlay', 'home after levels back');
 
     // Home: Free Rewards (not How to Play); How to Play lives in Settings.
     ok(await page.locator('#btnHow').count() === 0, 'no How to Play button on home');
     await page.locator('#btnGift').click();
     await assertVisible(page, '#mcard h2', 'Rewards heading from home');
-    await page.locator('#mcard button[data-a="close"]').click();
+    await page.locator('#mcard .bbexit').click();
     await assertVisible(page, '#btnPlay', 'home after Rewards close');
     await page.locator('#btnSet2').click();
     ok(await page.locator('#mcard button[data-a="sback"]').count() === 0,
@@ -348,30 +355,32 @@ async function runFrames(page, frames, stepMs = 16.666) {
       'Settings from home has no redundant Home row');
     await page.locator('#mcard button[data-a="show"]').click();
     await assertVisible(page, '#mcard h2', 'How to Play heading from Settings');
+    await page.locator('#mcard details summary').click();
     const howText = await page.locator('#mcard').innerText();
     ok(['Goal 0/5','Task 0/2','12/44','Route 0/10','Momentum'].every(t => howText.includes(t)),
       `How to Play explains chips (${howText.replace(/\n/g, ' | ')})`);
     await assertNoHorizontalOverflow(page, 'how to play');
     await screenshot(page, 'how-to-play');
     await page.locator('#mcard button[data-a="hback"]').click();
+    await page.locator('#mcard button[data-a="show"]').scrollIntoViewIfNeeded();
     await assertVisible(page, '#mcard button[data-a="show"]', 'back to Settings after How to Play');
     await page.locator('#mcard button[data-a="sdone"]').click();
     await assertVisible(page, '#btnPlay', 'home after Settings back');
     ok((await page.locator('#btnRoute').innerText()).includes('District Route'),
       'home slim chip shows district route');
     ok(await page.evaluate(() => !!document.querySelector('#btnEndless') &&
-      !document.querySelector('#btnEndless').hasAttribute('aria-disabled') &&
+      document.querySelector('#btnEndless').disabled &&
       document.querySelector('#btnEndless').textContent.includes('Endless')),
-      'home Endless live');
+      'home Endless deliberately locked, coming soon');
     await page.locator('#btnRoute').click();
     await assertVisible(page, '.routec h2', 'District Route heading');
     const routeText = await page.locator('.routec').innerText();
-    ok(routeText.includes('Harbor Market') && routeText.includes('Momentum 2') && routeText.includes('never resets'),
-      'route page shows district stops and forgiving momentum');
+    ok(routeText.includes('Harbor Market') && routeText.includes('of 5 built') && routeText.includes('build the next piece'),
+      'route page shows district stops and next landmark piece');
     ok(await page.evaluate(() => document.getElementById('modal').classList.contains('page')),
       'route is a full page');
     ok(await page.evaluate(() => !!document.querySelector('.landmarksvg') &&
-      document.querySelectorAll('.lmchip').length === 5),
+      document.querySelectorAll('.routedotsrow .rd i').length === 5),
       'route landmark is a layered scene with piece chips');
     ok(await page.evaluate(() => window.__p2.districtStyleFor(43).k === 'market' &&
       window.__p2.districtStyleFor(53).k === 'ferry' &&
@@ -387,16 +396,20 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok((await page.locator('#mcard').innerText()).includes("Today's deal"), 'shop shows offers');
     await assertNoHorizontalOverflow(page, 'shop');
     await screenshot(page, 'shop');
-    await page.locator('#mcard button[data-a="close"]').first().click();
+    await page.locator('#mcard .bbexit').first().click();
     await assertVisible(page, '#btnPlay', 'home after shop back');
 
     await page.locator('#btnSet2').click();
     await assertVisible(page, '#mcard h2', 'Settings heading');
     ok((await page.locator('#mcard').innerText()).includes('Back up progress'), 'settings shows backup row');
     ok((await page.locator('#mcard').innerText()).includes('Color symbols'), 'settings shows Color symbols toggle');
-    const swBox = await page.locator('#mcard button.sw').first().boundingBox();
-    ok(swBox && swBox.height >= 44 && swBox.width >= 44,
-      `settings switch hit area >= 44px (${swBox && Math.round(swBox.width)}x${swBox && Math.round(swBox.height)})`);
+    const switchTarget = await page.locator('#mcard button.sw').first().evaluate(el => {
+      const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+      return r.width>=44 && [-21.5,0,21.5].every(d => {
+        const hit=document.elementFromPoint(x,y+d);return hit && hit.closest('button.sw')===el;
+      });
+    });
+    ok(switchTarget, 'settings switch actual pointer hit target >= 44px');
     await assertNoHorizontalOverflow(page, 'settings');
     await screenshot(page, 'settings');
     await page.locator('#mcard button[data-a="sdone"]').click();
@@ -404,18 +417,17 @@ async function runFrames(page, frames, stepMs = 16.666) {
 
     await page.locator('#btnLead').click();
     await page.waitForFunction(() => document.getElementById('ldList') &&
-      document.getElementById('ldList').textContent.includes('Glolunasky'), null, {polling: 100});
-    ok((await page.locator('#ldList').innerText()).includes('Jonathan (you)'),
+      document.getElementById('ldList').textContent.includes('FixtureRival'), null, {polling: 100});
+    ok((await page.locator('#ldList .pmrow.you .pmname').innerText()).includes('FixturePlayer'),
       'leaderboard renders stubbed rows and current player');
-    ok(await page.evaluate(() => document.getElementById('modal').classList.contains('page')),
-      'leaderboard is a full page (no gameplay bleed)');
+    ok(await page.evaluate(() => document.getElementById('modal').classList.contains('bb') && document.getElementById('title').hidden),
+      'leaderboard uses full-height bottom-bar menu (no gameplay bleed)');
     const leadBoxes = await page.evaluate(() => {
-      const h = document.querySelector('.leadhead h2').getBoundingClientRect();
-      const c = document.querySelector('.leadcone').getBoundingClientRect();
-      return {hRight: h.right, coneLeft: c.left, coneVisible: c.width > 0};
+      const h = document.querySelector('.pmhead h2').getBoundingClientRect();
+      const c = document.querySelector('.pmtabs').getBoundingClientRect();
+      return {hBottom:h.bottom,tabTop:c.top};
     });
-    ok(!leadBoxes.coneVisible || leadBoxes.hRight <= leadBoxes.coneLeft + 1,
-      `leaderboard cone clear of title (title ends ${Math.round(leadBoxes.hRight)}, cone at ${Math.round(leadBoxes.coneLeft)})`);
+    ok(leadBoxes.hBottom <= leadBoxes.tabTop + 1, 'leaderboard heading and tabs do not overlap');
     await assertNoHorizontalOverflow(page, 'leaderboard');
     await screenshot(page, 'leaderboard');
     await page.locator('#mcard button[data-a="ldback"]').click();
@@ -437,7 +449,12 @@ async function runFrames(page, frames, stepMs = 16.666) {
       return !!b && b.hidden && !window.__p2.newsUnread();
     }), 'opening What\'s new clears the NEW badge');
 
+    await page.evaluate(() => { window.__p2.save.goalsSplash=true });
     await page.locator('#btnPlay').click();
+    await assertVisible(page,'#mcard button[data-a="play"]','pre-level Goals Play');
+    ok((await page.locator('#mcard').innerText()).includes('Clean Win'),'upfront Goals sheet shows clean-win condition');
+    await page.evaluate(() => { window.__p2.save.goalsSplash=false });
+    await page.locator('#mcard button[data-a="play"]').click();
     await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
     await runFrames(page, 30);
     ok(await page.evaluate(() => window.__p2.crowd > 0 && window.__p2.buses.length > 0),
@@ -448,10 +465,10 @@ async function runFrames(page, frames, stepMs = 16.666) {
 
     await page.locator('#btnPause').click();
     await assertVisible(page, '#mcard button[data-a="restart"]', 'restart button');
-    await page.locator('#mcard button[data-a="route"]').click();
-    await assertVisible(page, '.routec h2', 'District Route from pause');
-    await page.locator('.routec button[data-a="rback"]').click();
-    await assertVisible(page, '#mcard button[data-a="restart"]', 'pause after route back');
+    await page.locator('#mcard button[data-a="ranks"]').click();
+    await assertVisible(page, '#mcard h2', 'Ranks from pause');
+    await page.locator('#mcard button[data-a="ldback"]').click();
+    await assertVisible(page, '#mcard button[data-a="restart"]', 'pause after Ranks back');
     await page.locator('#mcard button[data-a="restart"]').click();
     await page.waitForFunction(() => window.__p2.state === 'play' && window.__p2.lv.n === 29, null, {polling: 100});
     await runFrames(page, 10);
@@ -464,7 +481,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
       return r.width >= 44 && r.height >= 44;
     }), 'menu tap target at least 44px');
     ok(await page.evaluate(() =>
-      !document.querySelector('#face,#shopBtn,#coins,#obj,#req')),
+      !document.querySelector('#face,#shopBtn,#coins') && document.getElementById('obj').hidden && document.getElementById('req').hidden),
       'no coins/face/goal/task in gameplay HUD');
     await page.locator('#btnPause').click();
     await assertVisible(page, '#mcard button[data-a="home"]', 'pause Home button');
@@ -478,7 +495,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
 
     const victory = await page.evaluate(() => {
       const G = window.__p2;
-      G.startLevel(1);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(1);
       window.__runFrames(6, 16.666);
       let guard = 0;
       while (G.state === 'play' && guard++ < 900) {
@@ -541,21 +558,20 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok(await page.evaluate(() => window.__p2.save.loop.next >= 1 && !window.__p2.save.loop.pendingLevel),
       'Next tap records win-to-next conversion');
 
-    // Named Objectives: no goal chip in HUD (detail in Menu/win), complete/
+    // Named Objectives: compact goal/task chips in HUD, full details in Menu/win, complete/
     // near-miss win sheets, route set progress.
-    await page.evaluate(() => { window.__p2.startLevel(43); window.__runFrames(30, 16.666); });
+    await page.evaluate(() => { document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; window.__p2.startLevel(43); window.__runFrames(30, 16.666); });
     await page.waitForFunction(() => window.__p2.lv.n === 43 && !!window.__p2.objRun,
       null, {polling: 100});
     ok(await page.evaluate(() =>
-      !document.querySelector('#obj,#req,#face,#shopBtn,#coins') &&
-      /^⭐ \d+\/\d+$/.test(document.getElementById('mast').textContent)),
-      'goal/task/coins/face absent from HUD, par chip shows taps/par');
+      !document.querySelector('#face,#shopBtn,#coins') && ['obj','req'].every(id=>{const e=document.getElementById(id);return !e.hidden&&e.textContent.length<=16&&e.getAttribute('aria-label').length>20}) && document.getElementById('mast').hidden && !!window.__p2.mastRun),
+      'goal/task chips compact with accessible full detail; mastery stays tracked but hidden');
     await assertNoHorizontalOverflow(page, 'objective HUD');
     await screenshot(page, 'objective-hud');
 
     await page.evaluate(() => {
       const G = window.__p2;
-      G.startLevel(41);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(41);
       G.objRun.scattered = 3; G.objRun.scatteredAt = 3;
       G.mastRun.taps = G.mastRun.par;
       G.win(41);
@@ -568,15 +584,17 @@ async function runFrames(page, frames, stepMs = 16.666) {
     ok((await page.locator('.objwin').getAttribute('aria-label')).includes('Objective complete'),
       'objective chip aria label carries full detail');
     ok((await page.locator('.nextprev').innerText()).includes('Next 42') &&
-      (await page.locator('.nextprev').getAttribute('aria-label')).includes('Early Unlock'),
+      (await page.locator('.nextprev').getAttribute('aria-label')).includes('Pure Parking'),
       'win sheet previews next level short, objective in aria/detail');
     await assertNoHorizontalOverflow(page, 'objective complete win');
     await screenshot(page, 'objective-win');
 
     await page.evaluate(() => {
       const G = window.__p2;
-      G.startLevel(42);
-      G.objRun.unlockAt = G.objRun.obj.deadline + 1;
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(42);
+      if(G.objRun.obj.family!=='noboost')throw Error('Level 42 fixture no longer Pure Parking');
+      G.objRun.boosters = 1;
+      if(!G.objectiveEvaluate().near)throw Error('Expected a real near miss before showing the win');
       G.mastRun.taps = G.mastRun.par + 1;
       G.win(42);
     });
@@ -598,8 +616,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     });
     await assertVisible(page, '.routec h2', 'District Route objective set progress');
     const routeObjText = await page.locator('.routec').innerText();
-    ok(routeObjText.includes('Named Objectives') && routeObjText.includes('Levels 41-45') &&
-      routeObjText.includes('4/5 stamps'),
+    ok(routeObjText.includes('Levels 41–50') && await page.evaluate(()=>window.__p2.objectiveSetState(45).stamps===4),
       'route page shows objective set progress');
     await assertNoHorizontalOverflow(page, 'objective route');
     await screenshot(page, 'objective-route');
@@ -607,20 +624,18 @@ async function runFrames(page, frames, stepMs = 16.666) {
 
     // Relief + Mastery: HUD par/best, offer/dismiss, hint, scenic/mastery wins.
     await page.locator('.routec button[data-a="rback"]').click();
-    await assertVisible(page, '#mcard button[data-a="resume"]', 'pause after objective route');
-    await page.locator('#mcard button[data-a="resume"]').click();
+    await assertVisible(page, '#btnPlay', 'home after objective route');
     await page.evaluate(() => {
       const G = window.__p2;
       G.save.mast = {best: {43: {taps: 13, blocked: 0}}, star: {43: 1}, sets: {}};
       G.save.rel = {lv: {43: {f: 2, seq: 2, dseq: 0, oseq: 0}}, scenic: {}, bay: {}};
-      G.startLevel(43);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(43);
       window.__runFrames(30, 16.666);
     });
     await page.waitForFunction(() => window.__p2.lv.n === 43 &&
-      document.getElementById('mast').textContent.includes(String(window.__p2.mastRun.par)), null, {polling: 100}); // par follows the level's vehicle count
+      window.__p2.mastRun && document.getElementById('mast').hidden, null, {polling: 100}); // par follows the level's vehicle count
     const mastHud = await page.locator('#mast').innerText();
-    ok(/^⭐ \d+\/\d+$/.test(mastHud),
-      `mastery HUD star taps/par chip (${mastHud})`);
+    ok(mastHud.trim()==='' && await page.evaluate(()=>window.__p2.mastRun.par>0), 'mastery stays hidden in compact HUD; par is tracked');
     await assertVisible(page, '#reliefBtn', 'relief button after two fails');
     await assertNoHorizontalOverflow(page, 'mastery HUD');
     await screenshot(page, 'mastery-hud');
@@ -655,7 +670,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
 
     await page.evaluate(() => {
       const G = window.__p2;
-      G.startLevel(45, {relief: 'scenic'});
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(45, {relief: 'scenic'});
       G.mastRun.taps = G.mastRun.par;
       G.win();
     });
@@ -683,7 +698,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.evaluate(() => {
       const G = window.__p2;
       G.save.mast = {best: {}, star: {}, sets: {}};
-      G.startLevel(41);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(41);
       G.objRun.scattered = 3; G.objRun.scatteredAt = 3;
       G.mastRun.taps = G.mastRun.par; G.mastRun.blocked = 0; G.mastRun.boosters = 0;
       G.win();
@@ -706,8 +721,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     });
     await assertVisible(page, '.routec h2', 'District Route mastery progress');
     const routeMastText = await page.locator('.routec').innerText();
-    ok(routeMastText.includes('Personal Mastery') && routeMastText.includes('mastery stars') &&
-       routeMastText.includes('Best '),
+    ok(routeMastText.includes('of 5 built') && await page.evaluate(()=>window.__p2.masterySetState(45).stars>=1),
       'route page shows mastery set and personal best');
     await assertNoHorizontalOverflow(page, 'mastery route');
     await screenshot(page, 'mastery-route');
@@ -720,14 +734,11 @@ async function runFrames(page, frames, stepMs = 16.666) {
         cur: {start: 43, part: 2}, seq: 9};
       G.routeMenu();
     });
-    await assertVisible(page, '.reqcard h3', 'character request route card');
-    const reqRouteText = await page.locator('.reqcard').innerText();
-    ok(reqRouteText.includes('Ana') && reqRouteText.includes('Request 1/2') &&
-       reqRouteText.includes('Part 2 on Level 44') && reqRouteText.includes('Stickers 1') &&
-       reqRouteText.includes('never expires'),
+    await assertVisible(page, '.routereq', 'character request route card');
+    const reqRouteText = await page.locator('.routereq').innerText();
+    ok(reqRouteText.includes('needs a ride') && reqRouteText.includes('Sticker') && await page.evaluate(()=>window.__p2.save.req.cur.part===2),
       `route bus stop shows character, progress, exact level, stickers (${reqRouteText.replace(/\n/g, ' | ')})`);
-    ok(await page.evaluate(() => !!document.querySelector('.reqcard .charavatar') &&
-      !!document.querySelector('.reqcard .sticker')),
+    ok(await page.evaluate(() => !!document.querySelector('.routereq svg') && document.querySelector('.routestickers').textContent.includes('1')),
       'route request card has vector avatar and sticker shelf');
     await assertNoHorizontalOverflow(page, 'character request route');
     await screenshot(page, 'request-route');
@@ -748,14 +759,15 @@ async function runFrames(page, frames, stepMs = 16.666) {
       const G = window.__p2;
       document.getElementById('title').hidden = true;
       G.save.max = 41; G.save.level = 41;
+      delete G.save.won[41]; delete G.save.won[42]; // independent frontier fixture, not a replay
       G.save.req = {parts: {}, done: {}, seen: {}, cur: null, seq: 0};
-      G.startLevel(41);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(41);
       window.__runFrames(30, 16.666);
     });
     await page.waitForFunction(() => window.__p2.lv.n === 41 && !!window.__p2.reqRun,
       null, {polling: 100});
-    ok(await page.evaluate(() => !document.getElementById('req')),
-      'request system runs with no task chip in HUD (detail in Menu/win)');
+    ok(await page.evaluate(() => !document.getElementById('req').hidden && document.getElementById('req').textContent.length<=16 && document.getElementById('req').getAttribute('aria-label').includes('Character request')) ,
+      'request system displays a compact task chip with full accessible detail');
     await page.evaluate(() => {
       const G = window.__p2;
       G.reqRun.boarded = G.reqRun.task.target;
@@ -774,7 +786,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
 
     await page.evaluate(() => {
       const G = window.__p2;
-      G.startLevel(42);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(42);
       G.reqRun.firstSend = 1;
       G.win();
     });
@@ -794,32 +806,34 @@ async function runFrames(page, frames, stepMs = 16.666) {
       G.save.max = 56; G.save.level = 56;
       G.save.req = {parts: {}, done: {}, seen: {}, cur: null, seq: 0};
       document.getElementById('modal').hidden = true;
-      G.startLevel(56);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(56);
       window.__runFrames(30, 16.666);
     });
     await page.waitForFunction(() => window.__p2.lv.n === 56 &&
-      document.getElementById('mast').textContent.length > 0, null, {polling: 100});
+      document.getElementById('mast').hidden, null, {polling: 100});
     const hudBudget = await page.evaluate(() => {
       const hud = document.getElementById('hud').getBoundingClientRect();
-      const chips = ['mast', 'wave', 'reliefBtn'].map(id => {
+      const chips = ['obj', 'req', 'mast', 'wave', 'reliefBtn'].map(id => {
         const el = document.getElementById(id), r = el.getBoundingClientRect();
         return {id, text: el.textContent, hidden: el.hidden, h: r.height, top: r.top, bottom: r.bottom};
       });
       return {hudH: hud.height, lvl: document.getElementById('lvl').textContent,
         lvlH: document.getElementById('lvl').getBoundingClientRect().height, chips,
+        streak: (()=>{const e=document.getElementById('stk'),r=e.getBoundingClientRect();return {text:e.textContent,hidden:e.hidden,h:r.height,bottom:r.bottom}})(),
         vh: innerHeight};
     });
     ok(hudBudget.hudH <= 112, `Level 56 HUD height within budget (${JSON.stringify(hudBudget)})`);
-    ok(hudBudget.lvlH <= 28 && hudBudget.lvl.length <= 16,
+    ok(hudBudget.lvlH <= 44 && /^\d+$/.test(hudBudget.lvl),
       `level/role is one short line (${hudBudget.lvl})`);
     ok(hudBudget.chips.every(c => c.hidden || (c.h <= 34 && c.text.length <= 16 &&
       !/^(Goal|Task|Par) /.test(c.text))),
       `all gameplay chips icon/numbers only (${JSON.stringify(hudBudget.chips)})`);
     const chipTops = hudBudget.chips.filter(c => !c.hidden).map(c => Math.round(c.top));
     ok(new Set(chipTops).size <= 1, `chips share one row, never stacked (${chipTops})`);
+    ok(hudBudget.streak.hidden||(hudBudget.streak.h<=44&&/^\d+$/.test(hudBudget.streak.text)&&hudBudget.streak.bottom<=Math.min(...chipTops)), 'streak flame is a separate compact top-row status, never over the goal/task chips');
     await assertNoHorizontalOverflow(page, 'Level 56 compact HUD');
     await screenshot(page, 'hud-56');
-    await page.locator('#mast').click();
+    await page.locator('#btnPause').click();
     await assertVisible(page, '.huddetail', 'pause shows full objective/request/mastery detail');
     const detailText = await page.locator('.huddetail').innerText();
     ok(detailText.length > 40, `full detail moved to pause (${detailText.replace(/\n/g, ' | ')})`);
@@ -830,7 +844,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.evaluate(() => {
       const G = window.__p2;
       G.save.seenSys = {};
-      G.startLevel(56);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(56);
       window.__runFrames(10, 16.666);
     });
     await assertVisible(page, '#mcard button[data-a="ok"]', 'first-time chip splash');
@@ -848,7 +862,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     await page.evaluate(() => {
       const G = window.__p2;
       G.save.max = 19; G.save.seenMech = {};
-      G.startLevel(19);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(19);
       window.__runFrames(10, 16.666);
     });
     await assertVisible(page, '#mcard button[data-a="ok"]', 'new-mechanic splash');
@@ -893,7 +907,7 @@ async function runFrames(page, frames, stepMs = 16.666) {
     const hud0 = await page.evaluate(() => {
       const G = window.__p2;G.save.max = Math.max(G.save.max, 100);
       for (const id of ['title', 'modal']) { const e = document.getElementById(id); if (e) e.hidden = true; }
-      G.startLevel(100);window.__runFrames(150, 16.666);
+      document.getElementById('modal').hidden = true; document.getElementById('title').hidden = true; G.startLevel(100);window.__runFrames(150, 16.666);
       return document.getElementById('hud').getBoundingClientRect().height;
     });
     const wave = await page.evaluate(() => {

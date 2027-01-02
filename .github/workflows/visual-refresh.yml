@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Check build drift and player-data privacy before release work
+        run: node tests/build-drift.js && node tests/streak-restore.js
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
