@@ -438,20 +438,22 @@ const chainNext=(prev,last,now)=>now-last<=CHAIN_WINDOW?prev+1:1;
 const motionStill=()=>reduced||save.fx===false;
 
 
-const SMOKE_LIFE=[[.69,.99],[.48,.75],[.45,.66],[.81,1.14],[.6,.9]];
+const SMOKE_LIFE=[[.69,.99],[.48,.75],[.45,.66],[.81,1.14],[.6,.9],[.55,.76],[.58,.86],[.34,.55],[.22,.38],[.44,.65],[.29,.48],[.48,.72],[.39,.61],[.38,.57]];
 const SMOKE_CAP=180;
-function smokeStyle(b){if(b.smoke===undefined)b.smoke=b.color===LIMO?4:(Math.random()*4|0);return b.smoke}
-function puffRoom(){let n=0;for(const f of fx)if(f.k==='puff')n++;return n<SMOKE_CAP}
-function goldSpark(x,y,ca,sa){fx.push({k:'spark',gold:1,x:x+(Math.random()-.5)*9,y:y+(Math.random()-.5)*9,vx:-(ca||0)*14+(Math.random()-.5)*28,vy:-14-Math.random()*24,t:0,life:.35+Math.random()*.3,c:Math.random()<.5?'#ffd02b':'#fff3b0',r:2+Math.random()*2})}
-function spawnPuff(b,sty,x,y,ang){if(!puffRoom())return;const ca=Math.cos(ang),sa=Math.sin(ang),[lo,hi]=SMOKE_LIFE[sty],back=sty===1?8:22;
- fx.push({k:'puff',sty,x,y,ang,vx:-ca*back+(Math.random()-.5)*10,vy:-sa*back+(sty===1?3:-7)+(Math.random()-.5)*6,t:0,life:lo+Math.random()*(hi-lo),r:(sty===1?2.8:2.3)+Math.random()*1.3,seed:Math.random()*7});
+function selectedExhaust(){const k=save.eq?.exhaust;return exhaustKey(k)&&Array.isArray(save.own?.exhaust)&&save.own.exhaust.includes(k)?EXHAUST_STYLES[k]:-1}
+function smokeStyle(b){if(b.color===LIMO)return 4;const selected=selectedExhaust();if(selected>=0)return selected;
+ if(!Number.isInteger(b.smoke)||b.smoke<0||b.smoke>3)b.smoke=Math.random()*4|0;return b.smoke}
+function puffRoom(){let n=0;for(const f of fx)if(f.k==='puff'||f.gold)n++;return n<SMOKE_CAP}
+function goldSpark(x,y,ca,sa){if(!puffRoom())return;fx.push({k:'spark',gold:1,x:x+(Math.random()-.5)*9,y:y+(Math.random()-.5)*9,vx:-(ca||0)*14+(Math.random()-.5)*28,vy:-14-Math.random()*24,t:0,life:.35+Math.random()*.3,c:Math.random()<.5?'#ffd02b':'#fff3b0',r:2+Math.random()*2})}
+function spawnPuff(b,sty,x,y,ang){if(!puffRoom()||!SMOKE_LIFE[sty])return;const ca=Math.cos(ang),sa=Math.sin(ang),[lo,hi]=SMOKE_LIFE[sty],back=sty===1?8:sty===7?37:sty===8?27:22;
+ fx.push({k:'puff',sty,x,y,ang,vx:-ca*back+(Math.random()-.5)*10,vy:-sa*back+(sty===1||sty===7?3:-7)+(Math.random()-.5)*6,t:0,life:lo+Math.random()*(hi-lo),r:(sty===1?2.8:2.3)+Math.random()*1.3,seed:Math.random()*7});
  if(sty===4&&Math.random()<.6)goldSpark(x,y,ca,sa)}
-function emitSmoke(b,dv){if(motionStill()||b.lift||b.v<25)return;const sty=smokeStyle(b),gap=sty===2?11:14;
+function emitSmoke(b,dv){if(motionStill()||b.lift||b.v<25)return;const sty=smokeStyle(b),gap=sty===2?11:sty>=6?13:14;
  b.smokeAcc=Math.min(gap,(b.smokeAcc||0)+b.v*dv);
- while(b.smokeAcc>=gap){b.smokeAcc-=gap;const ca=Math.cos(b.hd),sa=Math.sin(b.hd),[bl,bw]=b.sz;
+ while(b.smokeAcc>=gap){b.smokeAcc-=gap;const ca=Math.cos(b.hd),sa=Math.sin(b.hd),[bl,bw]=vehDrawSize(b,b.sz[0],b.sz[1]);
   const lat=sty===1?(b.smokeSide=-(b.smokeSide||1))*bw*.36:bw*.26; 
   spawnPuff(b,sty,b.px-ca*bl/2-sa*lat+(Math.random()-.5)*2,b.py-3-sa*bl/2+ca*lat+(Math.random()-.5)*2,b.hd)}}
-function burstSmoke(b,x,y,n){if(motionStill())return;const sty=b?smokeStyle(b):(Math.random()*4|0);
+function burstSmoke(b,x,y,n){if(motionStill())return;const selected=selectedExhaust(),sty=b?smokeStyle(b):selected>=0?selected:(Math.random()*4|0);
  for(let i=0;i<n;i++)spawnPuff(b,sty,x+(Math.random()-.5)*22,y+Math.random()*8,-Math.PI/2)}
 function departureJuice(b,sx,sy){
  chainN=chainNext(chainN,chainLast,time);chainLast=time;objFullDeparture(b);
@@ -543,7 +545,7 @@ function updateStep(dt,realDt){time+=dt;
  }
  for(const j of jumpers){if(j.del>0){j.del-=dt*pk*BOARD_K;continue}j.d+=(grouped()?WALK_V:250*BOARD_K*pk*(rush?1.8:1))*(END.on?(END.walkMul||1):1)*dt;  if(j.d>=j.rt.tot&&!j.done){j.done=1;j.b.load++;if(j.b.sc!==undefined&&j.c===j.b.sc)j.b.load2=(j.b.load2||0)+1;j.b.squ=1;sfx('board',boardNote(j.c))}}
  jumpers=jumpers.filter(j=>!j.done);
- for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr-(f.sty===1?2:9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
+ for(const f of fx){f.t+=dt;if(f.k==='puff'){const dr=Math.exp(-2.4*dt);f.vx*=dr;f.vy=f.vy*dr+(f.sty===7?36:f.sty===1?-2:-9)*dt;f.x+=Math.sin(f.seed+f.t*5)*7*dt}if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt}}fx=fx.filter(f=>f.t<f.life);
  if(state==='play'){checkEnd(dt);brkTick(dt);riderAudit(dt);if(END.on)endlessTick(dt)}
 }
 function crowdLeft(){let w=0;for(const k in waveRid)w+=waveRid[k].length;for(const d of DROPS)w+=(d.riders||[]).length;return ringN+feeders.reduce((a,F)=>a+F.q.length,0)+w}

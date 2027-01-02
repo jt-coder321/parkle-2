@@ -113,4 +113,13 @@ ok(s.flair.badges.includes('bus')&&s.flair.badges.includes('crown')&&s.flair.bad
  ok(s.anaQ.length===401&&new Set(s.anaQ.map(e=>e.u)).size===401&&s.max===60,'app copy merge keeps one copy of each queued event');
  let big=q;for(let r=0;r<6;r++){s=boot({parkle2:JSON.stringify({max:60,level:60,anaQ:big,anaLegacy:1})},{getSave:()=>JSON.stringify({max:60,level:60,anaQ:big.map(e=>Object.assign({},e)).concat(Array.from({length:50},(_,i)=>({level:3,event:'start',u:'r'+r+'-'+i}))),anaLegacy:1}),putSave:()=>{}});big=s.anaQ}
  ok(big.length<=500&&new Set(big.map(e=>e.u)).size===big.length,'repeated merges never grow the queue past 500 or duplicate it');}
+// Exhaust purchases survive old app saves; newest deliberate equip wins.
+s=boot({parkle2:JSON.stringify({max:55,coins:930,own:{theme:['meadow','snow']},eq:{theme:'snow'}})});
+ok(s.eq.exhaust==='auto'&&s.own.exhaust.length===1&&s.eq.theme==='snow'&&s.coins===930,'legacy lawns and coins intact, original exhaust default');
+s=boot({parkle2:JSON.stringify({max:55,coins:830,own:{exhaust:['auto','bubbles']},eq:{exhaust:'bubbles'},exhaustSeq:2})},{getSave:()=>JSON.stringify({max:56,coins:830,own:{exhaust:['auto','water']},eq:{exhaust:'water'},exhaustSeq:1}),putSave:()=>{}});
+ok(s.max===56&&s.eq.exhaust==='bubbles'&&s.own.exhaust.includes('water')&&s.own.exhaust.includes('bubbles'),'latest equip and cross-device ownership merge');
+s=boot({parkle2:JSON.stringify({max:55,own:{exhaust:['auto','bubbles']},eq:{exhaust:'bubbles'},exhaustSeq:2})},{getSave:()=>JSON.stringify({max:60,coins:830}),putSave:()=>{}});
+ok(s.max===60&&s.eq.exhaust==='bubbles'&&s.own.exhaust.includes('bubbles'),'older client cannot reset exhaust ownership or equip');
+s=boot({parkle2:JSON.stringify({max:55,own:{exhaust:'malformed'},eq:{exhaust:'lightning'}})});
+ok(s.eq.exhaust==='auto'&&s.own.exhaust.length===1,'invalid or unowned exhaust fails safe');
 process.exitCode=fail?1:0;console.log(fail?fail+' failed':'all passed');
