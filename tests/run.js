@@ -25,6 +25,7 @@ const SUITES = [
   {id: 'exhaust-browser', name: 'Exhaust shop and particle browser smoke', cmd: [node, ['exhaust-browser.js']], cwd: tests, timeout: 120000, tiers: ['browser', 'all']},
   {id: 'vehicle-styles-browser', name: 'Vehicle styles pixels, previews, purchases and save reload', cmd: [node, ['vehicle-styles-browser.js']], cwd: tests, timeout: 120000, tiers: ['browser', 'all']},
   {id: 'attire-browser', name: 'Attire shop preview, purchase and phone readability', cmd: [node, ['attire-browser.js']], cwd: tests, timeout: 90000, tiers: ['browser', 'all']},
+  {id: 'shop-bounce', name: 'Shop Looks preview taps never move scroll or hero height', cmd: [node, ['shop-bounce.js']], cwd: tests, timeout: 90000, tiers: ['browser', 'all']},
   {id: 'artwork-cache', name: 'Bounded artwork cache (decode, fallback, eviction)', cmd: [node, ['tests/artwork-cache.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'arc-director', name: 'Arc Director/open loop', cmd: [node, ['tests/arc-director.js']], cwd: root, timeout: 120000, tiers: ['quick', 'full', 'all']},
   {id: 'district-momentum', name: 'District Route/Momentum', cmd: [node, ['tests/district-momentum.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
