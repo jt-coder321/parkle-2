@@ -52,7 +52,7 @@ jobs:
         run: node tests/run.js --quick-shard=${{ matrix.shard }}
       - name: Upload level-check details on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: quick-level-check-${{ matrix.shard }}
           path: tests/checkall.last.json
@@ -105,7 +105,7 @@ jobs:
         run: node tests/run.js --browser
       - name: Upload browser screenshots and metrics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-visual
           path: tests/artifacts
@@ -131,7 +131,7 @@ jobs:
         run: node tests/run.js --full
       - name: Upload level-check details on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: full-level-check
           path: tests/checkall.last.json
