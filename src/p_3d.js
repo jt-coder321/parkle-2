@@ -171,6 +171,9 @@ function hats3d(){const T=G3.T,k=save.eq&&save.eq.hat;if(G3.hatK===k)return;G3.h
 function rid3(x,y,ci,k,lift,hx,hy,lean){G3.rq.push(x,y,ci,k||1,lift||0,hx||0,hy||0,lean||0)}
 function veh3(b,x,y,a,len,wid,o,alpha){G3.vq.push([b,x,y,a,len,wid,o||{},alpha])}
 const _m4={},_c3={};
+// Dimmed split cars own only these cloned materials. Geometry and cached
+// opaque materials are shared; disposing those would break other vehicles.
+function releaseDim3(V){if(V.dimMats){for(const m of V.dimMats)m.dispose();V.dimMats=null}}
 function draw3d(shx){const T=G3.T;camera3d(shx||0);
  // riders
  const m=_m4.m||(_m4.m=new T.Matrix4()),q=_m4.q||(_m4.q=new T.Quaternion()),sc=_m4.s||(_m4.s=new T.Vector3()),ps=_m4.p||(_m4.p=new T.Vector3()),col=_c3.c||(_c3.c=new T.Color());
@@ -182,7 +185,7 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  G3.rb.instanceMatrix.needsUpdate=G3.rh.instanceMatrix.needsUpdate=true;if(G3.hats)G3.hats.instanceMatrix.needsUpdate=true;if(G3.rb.instanceColor)G3.rb.instanceColor.needsUpdate=true;if(G3.rh.instanceColor)G3.rh.instanceColor.needsUpdate=true;
  // vehicles
  const seen=new Set(),want=new Set(G3.vq.map(q=>q[0]));
- const pool=G3.pool||(G3.pool={}),park=V=>{G3.scene.remove(V.g);const q=pool[V.kind]||(pool[V.kind]=[]);if(!V.dim&&q.length<60){V.hex=null;q.push(V)}};
+ const pool=G3.pool||(G3.pool={}),park=V=>{G3.scene.remove(V.g);const q=pool[V.kind]||(pool[V.kind]=[]);if(V.dim)releaseDim3(V);else if(q.length<60){V.hex=null;q.push(V)}};
  for(const[key,V]of G3.meshes)if(!want.has(key)){park(V);G3.meshes.delete(key)}
  for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const kind=vehKind(b),key=b;let V=G3.meshes.get(key);
   if(!V||V.kind!==kind){if(V)park(V);V=(pool[kind]||(pool[kind]=[])).pop()||buildVeh3(kind);G3.meshes.set(key,V);G3.scene.add(V.g)}
@@ -200,9 +203,9 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
   const roofH=V.roof*sy,lift=(o.lift||0)*wid*1.1;
   V.g.position.set(x,lift,y+K3*(roofH+lift)*.92);V.g.rotation.set(0,-a,0);V.g.scale.set(sx,sy,sz);
   V.body.rotation.z=sq>0?Math.sin(sq*Math.PI*3)*sq*.05:0;
-  if(alpha<1&&!V.dim){V.dim=1;for(const m of V.parts.head)m.material=mat3('#fffbe6',.3,0);for(const m of V.parts.tail)m.material=mat3('#ff4a4a',.35,0);if(V.parts.rev)V.parts.rev.visible=false;for(const d of V.parts.dots)d.m.visible=false;V.g.traverse(o_=>{if(o_.material){o_.material=o_.material.clone();o_.material.transparent=true;o_.material.opacity=.5}})}
-  else if(alpha>=1&&V.dim){V.dim=0;V.hex=null;G3.scene.remove(V.g);G3.meshes.delete(key)}}
- for(const[key,V]of G3.meshes)if(!seen.has(key)){G3.scene.remove(V.g);G3.meshes.delete(key)}
+  if(alpha<1&&!V.dim){V.dim=1;V.dimMats=[];for(const m of V.parts.head)m.material=mat3('#fffbe6',.3,0);for(const m of V.parts.tail)m.material=mat3('#ff4a4a',.35,0);if(V.parts.rev)V.parts.rev.visible=false;for(const d of V.parts.dots)d.m.visible=false;V.g.traverse(o_=>{if(o_.material){o_.material=o_.material.clone();V.dimMats.push(o_.material);o_.material.transparent=true;o_.material.opacity=.5}})}
+  else if(alpha>=1&&V.dim){releaseDim3(V);V.dim=0;V.hex=null;G3.scene.remove(V.g);G3.meshes.delete(key)}}
+ for(const[key,V]of G3.meshes)if(!seen.has(key)){G3.scene.remove(V.g);releaseDim3(V);G3.meshes.delete(key)}
  G3.R.render(G3.scene,G3.cam)}
 function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.frames<90)return;G3.slow=G3.slow*.97+(dt>.045?1:0)*.03;
  if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Flat look · 3D in Settings')}catch(e){}}}

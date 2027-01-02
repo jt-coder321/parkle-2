@@ -654,7 +654,10 @@ let last=performance.now(),nsWas=false,bootFramed=false,recoveryHomeReady=false;
 function criticalFrameFailure(stage,e){if(typeof window.__p2recoverCritical==='function'){window.__p2recoverCritical(stage,e&&(e.message||String(e)));return}throw e}
 function frame(now){if(window.__p2fatalStop)return;
  try{const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;try{stkTick()}catch(e){}
-  if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();try{drawExhaustDemo(false,now)}catch(e){}if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg();
+  if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;
+  // Home is an opaque independent screen (including its video and shop).
+  // Do not redraw the hidden old board; keep all timers, pregen and HUD work.
+  if(state!=='title'||$('title').hidden)render();try{drawExhaustDemo(false,now)}catch(e){}if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg();
  }catch(e){criticalFrameFailure(bootFramed?'frame':'startup',e);return}
  window.__p2frame=now;
  if(!bootFramed){bootFramed=true;try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}

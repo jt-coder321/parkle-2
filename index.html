@@ -1335,7 +1335,7 @@ button.pmrow:active{transform:translateY(2px)}
 <script>
 
 
-const __P2_BUILD='0f5175';window.__p2build=__P2_BUILD;
+const __P2_BUILD='d84d42';window.__p2build=__P2_BUILD;
 (function(){let prev=null;try{prev=JSON.parse(localStorage.getItem('parkle2.boot')||'null')}catch(e){}
  window.__p2prevBoot=prev;
  try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:0}))}catch(e){}
@@ -7910,7 +7910,7 @@ function settingsMenu(from){const prev=!from&&$('mcard').className&&$('mcard').c
   <h3 class="setsection">Progress &amp; codes</h3><div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links">${setLink('spcode','key','Player code',pcState==='verification'?'Verification needed':pcState==='offline'?'Offline':'Sync across devices')}${setLink('sbak','backup','Back up progress')}${setLink('sres','restore','Restore from a code')}</div>
   <h3 class="setsection">Game &amp; help</h3><div class="sgrp links">${setLink('slead','leaderboard','Ranks')}${setLink('snews','news',"What's new",'',newsBadgeHtml())}${setLink('show','how','How to Play')}</div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0f5175</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d84d42</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||'';const list=$('mcard').querySelector('.setl');if(prev&&list)list.scrollTop=scroll}
 
 
@@ -9119,7 +9119,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='0f5175';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='d84d42';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -9301,7 +9301,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 0f5175';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d84d42';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -9733,6 +9733,9 @@ function hats3d(){const T=G3.T,k=save.eq&&save.eq.hat;if(G3.hatK===k)return;G3.h
 function rid3(x,y,ci,k,lift,hx,hy,lean){G3.rq.push(x,y,ci,k||1,lift||0,hx||0,hy||0,lean||0)}
 function veh3(b,x,y,a,len,wid,o,alpha){G3.vq.push([b,x,y,a,len,wid,o||{},alpha])}
 const _m4={},_c3={};
+// Dimmed split cars own only these cloned materials. Geometry and cached
+// opaque materials are shared; disposing those would break other vehicles.
+function releaseDim3(V){if(V.dimMats){for(const m of V.dimMats)m.dispose();V.dimMats=null}}
 function draw3d(shx){const T=G3.T;camera3d(shx||0);
  // riders
  const m=_m4.m||(_m4.m=new T.Matrix4()),q=_m4.q||(_m4.q=new T.Quaternion()),sc=_m4.s||(_m4.s=new T.Vector3()),ps=_m4.p||(_m4.p=new T.Vector3()),col=_c3.c||(_c3.c=new T.Color());
@@ -9744,7 +9747,7 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
  G3.rb.instanceMatrix.needsUpdate=G3.rh.instanceMatrix.needsUpdate=true;if(G3.hats)G3.hats.instanceMatrix.needsUpdate=true;if(G3.rb.instanceColor)G3.rb.instanceColor.needsUpdate=true;if(G3.rh.instanceColor)G3.rh.instanceColor.needsUpdate=true;
  // vehicles
  const seen=new Set(),want=new Set(G3.vq.map(q=>q[0]));
- const pool=G3.pool||(G3.pool={}),park=V=>{G3.scene.remove(V.g);const q=pool[V.kind]||(pool[V.kind]=[]);if(!V.dim&&q.length<60){V.hex=null;q.push(V)}};
+ const pool=G3.pool||(G3.pool={}),park=V=>{G3.scene.remove(V.g);const q=pool[V.kind]||(pool[V.kind]=[]);if(V.dim)releaseDim3(V);else if(q.length<60){V.hex=null;q.push(V)}};
  for(const[key,V]of G3.meshes)if(!want.has(key)){park(V);G3.meshes.delete(key)}
  for(const[b,x,y,a,len,wid,o,alpha]of G3.vq){const kind=vehKind(b),key=b;let V=G3.meshes.get(key);
   if(!V||V.kind!==kind){if(V)park(V);V=(pool[kind]||(pool[kind]=[])).pop()||buildVeh3(kind);G3.meshes.set(key,V);G3.scene.add(V.g)}
@@ -9762,9 +9765,9 @@ function draw3d(shx){const T=G3.T;camera3d(shx||0);
   const roofH=V.roof*sy,lift=(o.lift||0)*wid*1.1;
   V.g.position.set(x,lift,y+K3*(roofH+lift)*.92);V.g.rotation.set(0,-a,0);V.g.scale.set(sx,sy,sz);
   V.body.rotation.z=sq>0?Math.sin(sq*Math.PI*3)*sq*.05:0;
-  if(alpha<1&&!V.dim){V.dim=1;for(const m of V.parts.head)m.material=mat3('#fffbe6',.3,0);for(const m of V.parts.tail)m.material=mat3('#ff4a4a',.35,0);if(V.parts.rev)V.parts.rev.visible=false;for(const d of V.parts.dots)d.m.visible=false;V.g.traverse(o_=>{if(o_.material){o_.material=o_.material.clone();o_.material.transparent=true;o_.material.opacity=.5}})}
-  else if(alpha>=1&&V.dim){V.dim=0;V.hex=null;G3.scene.remove(V.g);G3.meshes.delete(key)}}
- for(const[key,V]of G3.meshes)if(!seen.has(key)){G3.scene.remove(V.g);G3.meshes.delete(key)}
+  if(alpha<1&&!V.dim){V.dim=1;V.dimMats=[];for(const m of V.parts.head)m.material=mat3('#fffbe6',.3,0);for(const m of V.parts.tail)m.material=mat3('#ff4a4a',.35,0);if(V.parts.rev)V.parts.rev.visible=false;for(const d of V.parts.dots)d.m.visible=false;V.g.traverse(o_=>{if(o_.material){o_.material=o_.material.clone();V.dimMats.push(o_.material);o_.material.transparent=true;o_.material.opacity=.5}})}
+  else if(alpha>=1&&V.dim){releaseDim3(V);V.dim=0;V.hex=null;G3.scene.remove(V.g);G3.meshes.delete(key)}}
+ for(const[key,V]of G3.meshes)if(!seen.has(key)){G3.scene.remove(V.g);releaseDim3(V);G3.meshes.delete(key)}
  G3.R.render(G3.scene,G3.cam)}
 function watch3d(dt){if(!G3||!G3.on||state!=='play')return;G3.frames++;if(G3.frames<90)return;G3.slow=G3.slow*.97+(dt>.045?1:0)*.03;
  if(G3.frames>400&&G3.slow>.6){set3d(false);save.g3auto=1;persist();try{toast('Flat look · 3D in Settings')}catch(e){}}}
@@ -16219,7 +16222,10 @@ let last=performance.now(),nsWas=false,bootFramed=false,recoveryHomeReady=false;
 function criticalFrameFailure(stage,e){if(typeof window.__p2recoverCritical==='function'){window.__p2recoverCritical(stage,e&&(e.message||String(e)));return}throw e}
 function frame(now){if(window.__p2fatalStop)return;
  try{const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;try{stkTick()}catch(e){}
-  if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;render();try{drawExhaustDemo(false,now)}catch(e){}if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg();
+  if(shk>0)shk=Math.max(0,shk-dt);if(trans)updateTrans(dt);if(state==='play'||state==='won'||state==='lost')update(dt);else time+=dt;
+  // Home is an opaque independent screen (including its video and shop).
+  // Do not redraw the hidden old board; keep all timers, pregen and HUD work.
+  if(state!=='title'||$('title').hidden)render();try{drawExhaustDemo(false,now)}catch(e){}if(lv)updateBar();pregenTick(state==='trans'?6:state==='won'?8:4);if(state==='won'&&!preGen)prepNextBg();
  }catch(e){criticalFrameFailure(bootFramed?'frame':'startup',e);return}
  window.__p2frame=now;
  if(!bootFramed){bootFramed=true;try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}
