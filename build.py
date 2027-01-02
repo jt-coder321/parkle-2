@@ -9,7 +9,7 @@ murals=S('p_murals.js')
 g1=S('p_game1.js').replace('/*@SOUND@*/',S('p_sound.js')+'\n'+S('p_music.js')).replace('/*@FORK@*/',S('p_fork.js')).replace('/*@ROUTE@*/',S('p_route.js')).replace('/*@RING@*/',S('p_ring.js')).replace('/*@ENDLESS@*/',S('p_endless.js'))
 g2=S('p_game2.js').replace("'/*@WINBG@*/'",S('win-bg.b64')).replace("'/*@DESTBG@*/'",S('dest-bg.b64')).replace('/*@SHOP@*/',S('p_shop.js')).replace('/*@MECH@*/',S('p_mech.js'))
 g3=S('p_game3.js').replace('/*@VEH@*/',S('p_veh.js')).replace('/*@3D@*/',S('p_3d.js')).replace('/*@FLOOR@*/',S('p_floor.js'))
-g3t=g3  # p_floor.js already defines FLOOR_MURALS in this revision
+g3t=S('p_game3.js').replace('/*@VEH@*/',S('p_veh.js')).replace('/*@3D@*/',S('p_3d.js')).replace('/*@FLOOR@*/',murals+'\n'+S('p_floor.js'))
 head=S('p_head.html').replace('/*@TITLEBG@*/',''.join(S('title-bg.b64').split())).replace('/*@TITLELOOP@*/',''.join(S('title-loop.b64').split())).replace('/*@THREE@*/',open(os.path.join(d,'vendor','three.classic.js')).read())  # three.js r169 (MIT), see vendor/THREE-LICENSE
 out=head+g1+g2+g3
 import hashlib
