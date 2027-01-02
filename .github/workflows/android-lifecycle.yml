@@ -1,0 +1,92 @@
+name: Android lifecycle verification
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-lifecycle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-lifecycle-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    name: Android wrapper compile and policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Test retry policy
+        working-directory: android
+        run: |
+          mkdir -p "$RUNNER_TEMP/parkle-policy"
+          javac --release 17 -d "$RUNNER_TEMP/parkle-policy" app/src/main/java/com/jtcoder/parkle2/RendererRecoveryPolicy.java qa/RendererRecoveryPolicyTest.java
+          java -cp "$RUNNER_TEMP/parkle-policy" com.jtcoder.parkle2.RendererRecoveryPolicyTest
+      - name: Compile release wrapper without signing or publishing
+        working-directory: android
+        run: gradle --no-daemon :app:compileReleaseJavaWithJavac
+      - name: Build isolated QA app and instrumentation (debug signing only)
+        working-directory: android
+        run: gradle --no-daemon :app:assembleLifecycleQa :app:assembleLifecycleQaAndroidTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-lifecycle-test-apks
+          path: |
+            android/app/build/outputs/apk/lifecycleQa/*.apk
+            android/app/build/outputs/apk/androidTest/lifecycleQa/*.apk
+          if-no-files-found: error
+          retention-days: 3
+  emulator:
+    name: Android actual renderer crash recovery
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-lifecycle-test-apks
+          path: qa-apks
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 4096M
+          emulator-boot-timeout: 600
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            set -euo pipefail
+            find qa-apks -name '*.apk' -print
+            app="$(find qa-apks -name 'app-lifecycleQa.apk' -o -name 'app-lifecycle-qa.apk' | head -1)"
+            tests="$(find qa-apks -name '*androidTest.apk' | head -1)"
+            test -n "$app" && test -n "$tests"
+            adb install "$app"
+            adb install "$tests"
+            adb shell am instrument -w -r com.jtcoder.parkle2.nativeqa.test/com.jtcoder.parkle2.NativeLifecycleInstrumentation | tee "$RUNNER_TEMP/native-lifecycle.log"
+            grep -q 'PARKLE_QA_PASS' "$RUNNER_TEMP/native-lifecycle.log"
+            ! grep -q 'PARKLE_QA_FAIL' "$RUNNER_TEMP/native-lifecycle.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-lifecycle-test-log
+          path: ${{ runner.temp }}/native-lifecycle.log
+          if-no-files-found: ignore
+          retention-days: 7
