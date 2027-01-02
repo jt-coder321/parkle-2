@@ -22,6 +22,7 @@ const SUITES = [
   {id: 'analytics-ingest', name: 'Analytics upload (protected RPC, no loss, no duplicates, no sign-in)', cmd: [node, ['tests/analytics-ingest.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'analytics-eco', name: 'Analytics economy, privacy and recovery fixtures', cmd: [node, ['tests/analytics-eco.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
   {id: 'runner-gate', name: 'Regression runner failure propagation', cmd: [node, ['tests/runner-gate.js']], cwd: root, timeout: 60000, tiers: ['quick', 'full', 'all']},
+  {id: 'home-polish-browser', name: 'Home, Settings and Rewards visual/interaction regression', cmd: [node, ['home-polish-browser.js']], cwd: tests, timeout: 120000, tiers: ['browser', 'all']},
   {id: 'exhaust-browser', name: 'Exhaust shop and particle browser smoke', cmd: [node, ['exhaust-browser.js']], cwd: tests, timeout: 120000, tiers: ['browser', 'all']},
   {id: 'vehicle-styles-browser', name: 'Vehicle styles pixels, previews, purchases and save reload', cmd: [node, ['vehicle-styles-browser.js']], cwd: tests, timeout: 120000, tiers: ['browser', 'all']},
   {id: 'attire-browser', name: 'Attire shop preview, purchase and phone readability', cmd: [node, ['attire-browser.js']], cwd: tests, timeout: 90000, tiers: ['browser', 'all']},

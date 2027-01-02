@@ -1188,6 +1188,91 @@ button.pmrow:active{transform:translateY(2px)}
 .winpanel .pmfoot{width:100%;margin-top:8px;padding:0 calc(clamp(16px,8.5vw,33px) - 16px)}
 .winwrap .btns{width:100%}
 @media (max-height:780px){.winwrap{background-position:center calc(-40vw)}.winpanel{margin-top:min(330px,45dvh)}}
+
+/* Unified Home & menu chrome — vector symbols, restrained depth, responsive controls. */
+.uiicon{display:inline-block;width:1.2em;height:1.2em;flex:none;vertical-align:-.2em;overflow:visible}
+.mb .mbico{display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.25em}
+.mb .mbico .uiicon,.pmfoot .uiicon{width:1.1em;height:1.1em}
+.pmhead h2 .uiicon{width:1.05em;height:1.05em}
+.pmic .uiicon{width:26px;height:26px;color:#fff;stroke-width:2.15}
+.pmmini .pmic .uiicon{width:22px;height:22px}
+.pmsec .uiicon{width:18px;height:18px;margin-right:4px}
+.pmsecond .pmbtn .uiicon{width:16px;height:16px;margin-right:3px}
+.pmsecond .pmbtn{gap:2px}
+#btnPlay.mb{background:linear-gradient(180deg,#32c66a,#169548);box-shadow:0 4px 0 #0d7034,0 8px 16px #133d3433;color:#fff;gap:10px;letter-spacing:-.4px}
+#btnPlay::before{content:"";display:block;width:20px;height:22px;flex:none;margin:0;background:currentColor;clip-path:polygon(8% 0,100% 50%,8% 100%)}
+#btnEndless{gap:9px;background:#145c68;box-shadow:0 3px 0 #104754,0 6px 14px #132b3433;color:#eef6f7;font-size:clamp(20px,5.8vw,27px)}
+#btnEndless:disabled{cursor:default}
+#btnEndless>span[aria-hidden="true"]{display:none}
+#btnEndless .soonbadge{position:static;flex:none;font-size:10px;letter-spacing:.4px;border:0;background:#ffffff1f;color:#e8f3f5;padding:5px 8px;margin-left:4px}
+.routechip{box-shadow:0 3px 0 #24334625,0 7px 13px #24334620;border:1px solid #fff}
+.routechip .ric{background:#e36e36}
+.routeprog{background:#dce3ec;height:10px}
+.dock{padding:10px 5px 8px;gap:3px;border:1px solid #ffffffc9;background:#fff9ee;box-shadow:0 3px 0 #25304420,0 8px 16px #22334c26}
+.dockbtn+.dockbtn{border-left:0}
+.dockbtn{border-radius:16px;gap:4px;font-size:15px;min-height:70px;padding:3px 1px 2px;transition:background .16s ease,transform .16s ease}
+.dockbtn svg{transition:transform .16s ease;filter:drop-shadow(0 2px 1px #24364b18)}
+.dockbtn:active{background:#eae4d9;transform:none}
+.dockbtn:active svg{transform:scale(.94)}
+#giftReadyDot{top:-2px;right:1px;font-size:10px;padding:2px 5px;border-width:1.5px;box-shadow:0 1px 2px #0002}
+#btnPlay,#btnRoute,.gearbtn{transition:filter .16s ease,background .16s ease,transform .16s ease}
+@media(hover:hover) and (pointer:fine){.dockbtn:hover{background:#eee8dc}.dockbtn:hover svg{transform:translateY(-2px)}#btnPlay:hover,#btnRoute:hover,.gearbtn:hover{filter:brightness(1.07)}}
+#title button:focus-visible,.setc button:focus-visible,.rewardsc button:focus-visible{outline:3px solid #206bcd;outline-offset:3px}
+#title .gearbtn:focus-visible{outline-color:#fff}
+@media(max-height:680px){.dockbtn{min-height:60px;font-size:14px}#btnEndless .soonbadge{font-size:9px}}
+@media(max-width:380px){#btnPlay::before{width:17px;height:19px}#btnEndless{gap:6px}#btnEndless .soonbadge{padding:5px 6px;margin-left:1px}.dockbtn{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.dockbtn,.dockbtn svg,#btnPlay,#btnRoute,.gearbtn,.card.setc .sw,.card.setc .sw i{transition:none!important}.dockbtn:hover svg,.dockbtn:active svg{transform:none}}
+/* Settings: semantic groups, calm cards, compact legible toggles. */
+#modal.bb .card.setc{background:#f8f8f4;padding-left:clamp(14px,5vw,24px);padding-right:clamp(14px,5vw,24px)}
+#modal.bb .card.setc .sethead{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px}
+.setheadicon,.rwtitleicon{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#19244f;color:#fff;flex:none}
+.setheadicon .uiicon,.rwtitleicon .uiicon{width:23px;height:23px}
+.card.setc .setl{gap:9px}
+.card.setc .setsection{margin:8px 3px 0;color:#53647e;font:750 13px/1.3 var(--display);letter-spacing:.1px;text-align:left}
+.card.setc .sgrp{border:1px solid #e3e7ed;background:#fff;border-radius:17px;box-shadow:0 2px 6px #1a24400a}
+.card.setc .setr{padding:12px 11px;gap:10px;border-bottom:1px solid #edf0f4}
+.card.setc .setr:last-child{border-bottom:0}
+.card.setc .si{width:39px;height:39px;border:0;border-radius:12px;box-shadow:none;background:color-mix(in srgb,var(--sc,#526e9e) 25%,#fff);color:#102a4b;flex:none}
+.card.setc .si .uiicon{width:23px;height:23px;stroke-width:2}
+.card.setc .st{min-width:0;color:#1b2b49}
+.card.setc .st b{font-size:16px;line-height:1.25}
+.card.setc .st small{font-size:12px;line-height:1.35;color:#5b6e83;margin-top:2px}
+.card.setc .sw{width:54px;height:32px;box-shadow:none;background:#a9b5c4}
+.card.setc .sw i{width:24px;height:24px;top:4px;left:4px;box-shadow:0 1px 3px #19244f33}
+.card.setc .sw.on{background:#20884e}
+.card.setc .sw.on i{left:26px}
+.card.setc .sgrp.links .setlink{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 11px;border-radius:0;border-bottom:1px solid #edf0f4;margin:0;background:#fff;color:#1b2b49;box-shadow:none}
+.card.setc .sgrp.links .setlink:last-child{border-bottom:0}
+.card.setc .sgrp.links .setlink:after{content:none}
+.card.setc .setlink .st{flex:1;text-align:left}.card.setc .setlink .st b,.card.setc .setlink .st small{display:block}
+.card.setc .setchev{margin-left:auto;color:#64758b;display:flex;align-items:center}
+.card.setc .setchev .uiicon{width:18px;height:18px}
+.card.setc .setlink .newsdot{margin-left:0;font-size:10px;flex:none}
+.card.setc .ldform{margin-top:4px}
+.card.setc .ldform input{border:1px solid #cfd8e2;min-height:46px}
+.card.setc .ldform .big{min-height:46px;font-size:15px;border-radius:12px;box-shadow:0 2px 0 #235b9b;background:#3174c4}
+.card.setc .ldform input:focus-visible{outline:2px solid #206bcd}
+.card.setc .fine{margin:6px 0 0}
+.card.setc .pmfoot .bbprim{font-size:clamp(15px,4.3vw,19px)}
+/* Rewards: real balances, clearer claimable states and aligned reward cards. */
+.rwsummary{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#5d6c80;font:700 13px var(--display);margin:12px 0 1px;padding:0 2px;flex:none}
+.rwbal{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid #e9cf8b;border-radius:999px;background:#fff4cf;color:#66450b;font:800 16px var(--display);font-variant-numeric:tabular-nums}
+.rwbal .coin{width:18px;height:18px}
+.rewardsc .rwstack{gap:10px;margin-top:8px}
+.rewardsc .pmcard{padding:12px;gap:10px;border:1px solid #ebdfc3;border-radius:18px;min-height:74px;box-shadow:0 2px 0 #eadfc6}
+.rewardsc .pmcard.ring{border-color:#edba43;box-shadow:0 2px 0 #eadfc6;background:#fffdf5}
+.rewardsc .pmic{width:44px;height:44px;border-radius:13px;box-shadow:none}
+.rewardsc .pmic.rwcoin{background:#db970c}
+.rewardsc .pmic.spin{background:#8465c7}
+.rewardsc .pmic.mom{background:#3385c2}
+.rewardsc .pmic.route{background:#27875b}
+.rewardsc .pmic .uiicon{width:25px;height:25px}
+.rewardsc .pmd{color:#5b6f85}
+.rewardsc .pmd.nowrap{white-space:normal;overflow:visible;text-overflow:clip}
+.rewardsc .pmbtn.sm{width:72px;height:44px;border-radius:12px;font-size:15px;box-shadow:0 3px 0 #d98d12}
+.rewardsc .pmbtn[disabled]{box-shadow:none}
+.rewardsc .pmcard.flat{padding:12px}
+.rewardsc .pmhead h2 .rwtitleicon{background:#d87834}
 </style>
 </head>
 <body>
@@ -1232,7 +1317,7 @@ button.pmrow:active{transform:translateY(2px)}
   </ul>
   <div class="tspacer"></div>
   <button class="routechip" id="btnRoute" aria-label="Open district route"><span class="ric" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z"/></svg></span><b id="routeHomeTitle">District Route</b><span class="routeprog" aria-hidden="true"><i id="routeHomeBar"></i></span><span id="routeHomeSub"></span><span class="rchev" aria-hidden="true">›</span></button>
-  <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="endlessbtn" id="btnEndless" type="button" disabled aria-label="Endless, coming soon"><svg viewBox="0 0 24 24" fill="#eef1f6" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span aria-hidden="true">∞</span>Endless<span class="soonbadge">COMING SOON</span></button></div>
+  <div class="tbtns"><button class="big" id="btnPlay" data-mb="play">Play</button><button class="endlessbtn" id="btnEndless" type="button" disabled aria-label="Endless, coming soon"><svg viewBox="0 0 24 24" fill="#eef1f6" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg><span aria-hidden="true">∞</span>Endless<span class="soonbadge">Coming soon</span></button></div>
   <nav class="dock" aria-label="Home menu"><button class="dockbtn" id="btnLevels"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5db2ff"/><stop offset="1" stop-color="#1d6fe0"/></linearGradient></defs><path d="M24 44S8 29.5 8 17.5A16 16 0 0 1 40 17.5C40 29.5 24 44 24 44z" fill="url(#pinG)"/><ellipse cx="17" cy="11" rx="6" ry="3.6" fill="#fff" opacity=".45"/><path d="M15 30c6-1 3-7 9-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5"/><path d="M24 8.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.2" stroke-linejoin="round"/></svg><span>Levels</span></button><button class="dockbtn" id="btnShop2"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="shopG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35c"/><stop offset="1" stop-color="#f58220"/></linearGradient></defs><rect x="9" y="20" width="30" height="22" rx="3" fill="url(#shopG)"/><path d="M7 20l3.5-11h27L41 20a5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0 5.2 5.2 0 0 1-10.4 0A5.2 5.2 0 0 1 7 20z" fill="#19b8a6"/><path d="M14.5 9h5L18 20a5.2 5.2 0 0 1-6.4-2.6zM24 9h5l.6 11a5.2 5.2 0 0 1-6.4 0zM33.5 9h4L39.6 17a5.2 5.2 0 0 1-5.8 2.4z" fill="#fff" opacity=".9"/><rect x="13" y="27" width="10" height="9" rx="2" fill="#bfe9ff" stroke="#fff" stroke-width="1.6"/><path d="M18 27v9M13 31.5h10" stroke="#fff" stroke-width="1.4"/><path d="M29 42V30a4.5 4.5 0 0 1 9 0v12z" fill="#c2610a"/><circle cx="35.6" cy="36.5" r="1.4" fill="#ffd21f"/></svg><span>Shop</span></button><button class="dockbtn" id="btnLead" aria-label="Ranks"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cupG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient></defs><path d="M13 8h22v9a11 11 0 0 1-22 0z" fill="url(#cupG)"/><path d="M13 11H7a6.5 6.5 0 0 0 7.5 8M35 11h6a6.5 6.5 0 0 1-7.5 8" fill="none" stroke="#e8930c" stroke-width="3.4"/><ellipse cx="19" cy="12" rx="4.5" ry="2.4" fill="#fff" opacity=".55"/><path d="M24 13l1.8 3.7 4.1.6-3 2.9.7 4.1-3.6-2-3.6 2 .7-4.1-3-2.9 4.1-.6z" fill="#ff5d8f"/><path d="M21 27h6l1 7h-8z" fill="#e8930c"/><rect x="15" y="34" width="18" height="5" rx="2.5" fill="url(#cupG)"/><rect x="13" y="39" width="22" height="4.5" rx="2.2" fill="#c97a06"/></svg><span>Ranks</span></button><button class="dockbtn" id="btnGift" aria-label="Rewards"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="giftG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb5"/><stop offset="1" stop-color="#f04e7e"/></linearGradient></defs><path d="M24 13c-6 0-10-2.6-10-6.2C14 3.4 17 2 19.4 3.6 22 5.3 24 9 24 13zm0 0c6 0 10-2.6 10-6.2 0-3.4-3-4.8-5.4-3.2C26 5.3 24 9 24 13z" fill="#ffd21f" stroke="#e8a00c" stroke-width="1.4"/><rect x="8" y="14" width="32" height="9" rx="3" fill="url(#giftG)"/><rect x="11" y="23" width="26" height="20" rx="3" fill="url(#giftG)"/><rect x="21" y="14" width="6" height="29" fill="#ffd21f"/><ellipse cx="16" cy="17.5" rx="4" ry="1.8" fill="#fff" opacity=".5"/></svg><span>Rewards</span><span class="newsdot" id="giftReadyDot" hidden>Ready</span></button></nav>
  </div>
 </div>

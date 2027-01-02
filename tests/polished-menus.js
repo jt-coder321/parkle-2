@@ -38,7 +38,7 @@ ok(/function leaderMenu[\s\S]*?},\s*'pmc'\)/.test(mech), 'leaderMenu opens polis
 ok(!/Leaderboard/.test(g2 + mech + shop + head), 'no visible Leaderboard name');
 ok(!/Free rewards|All Levels/.test(g2), 'no Free rewards / All Levels');
 ok(!/'Streak/.test(g2), 'Momentum, never Streak');
-ok(/aria-label="Ranks"/.test(head) && />🏆 Ranks</.test(shop), 'Ranks named once, everywhere');
+ok(/aria-label="Ranks"/.test(head) && /setLink\('slead','leaderboard','Ranks'\)/.test(shop), 'Ranks named once, everywhere');
 ok(/t==='leaderboard'\|\|t==='ranks'/.test(g2) && /\^rewards\$/.test(g2),
   'decorateButtons matchers cover new names');
 
