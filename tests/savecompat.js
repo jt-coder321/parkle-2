@@ -115,11 +115,26 @@ ok(s.flair.badges.includes('bus')&&s.flair.badges.includes('crown')&&s.flair.bad
  ok(big.length<=500&&new Set(big.map(e=>e.u)).size===big.length,'repeated merges never grow the queue past 500 or duplicate it');}
 // Exhaust purchases survive old app saves; newest deliberate equip wins.
 s=boot({parkle2:JSON.stringify({max:55,coins:930,own:{theme:['meadow','snow']},eq:{theme:'snow'}})});
-ok(s.eq.exhaust==='auto'&&s.own.exhaust.length===1&&s.eq.theme==='snow'&&s.coins===930,'legacy lawns and coins intact, original exhaust default');
+ok(s.eq.exhaust==='auto'&&s.own.exhaust.length===1&&s.eq.theme==='meadow'&&s.coins===1070&&s.lawnRefunded.includes('snow'),'legacy lawn refunded, original exhaust default');
 s=boot({parkle2:JSON.stringify({max:55,coins:830,own:{exhaust:['auto','bubbles']},eq:{exhaust:'bubbles'},exhaustSeq:2})},{getSave:()=>JSON.stringify({max:56,coins:830,own:{exhaust:['auto','water']},eq:{exhaust:'water'},exhaustSeq:1}),putSave:()=>{}});
 ok(s.max===56&&s.eq.exhaust==='bubbles'&&s.own.exhaust.includes('water')&&s.own.exhaust.includes('bubbles'),'latest equip and cross-device ownership merge');
 s=boot({parkle2:JSON.stringify({max:55,own:{exhaust:['auto','bubbles']},eq:{exhaust:'bubbles'},exhaustSeq:2})},{getSave:()=>JSON.stringify({max:60,coins:830}),putSave:()=>{}});
 ok(s.max===60&&s.eq.exhaust==='bubbles'&&s.own.exhaust.includes('bubbles'),'older client cannot reset exhaust ownership or equip');
 s=boot({parkle2:JSON.stringify({max:55,own:{exhaust:'malformed'},eq:{exhaust:'lightning'}})});
 ok(s.eq.exhaust==='auto'&&s.own.exhaust.length===1,'invalid or unowned exhaust fails safe');
+// Retirement ledger must survive dirty/duplicate receipts, stale backups and repeat restarts.
+const retire={max:313,level:313,coins:1000,own:{theme:['meadow','autumn','snow','snow','unknown']},eq:{theme:'snow'},deal:{day:'2027-01-01',t:'look',cat:'theme',k:'candy',sold:0}};
+const retiredStore={parkle2:JSON.stringify(retire)};
+const first=boot(retiredStore,true);ok(first.save.coins===1240&&first.save.lawnRefunded.join(',')==='autumn,snow'&&first.save.eq.theme==='meadow'&&!first.save.deal,'240 credited once, pending lawn deal removed');
+const paid=JSON.parse(retiredStore.parkle2);ok(paid.coins===1240&&paid.lawnRefunded.length===2,'refund receipt and coins durably written at boot');
+s=boot(retiredStore);ok(s.coins===1240,'reload never refunds twice');
+s=boot(retiredStore,{getSave:()=>JSON.stringify(retire),putSave:()=>{}});ok(s.coins===1240,'unrefunded native copy cannot duplicate credit');
+const a={coins:1100,max:100,own:{theme:['meadow','autumn']},lawnRefunded:['autumn']};
+const b={coins:1140,max:101,own:{theme:['meadow','snow']},lawnRefunded:['snow']};
+s=boot({parkle2:JSON.stringify(a)},{getSave:()=>JSON.stringify(b),putSave:()=>{}});ok(s.coins===1240&&s.lawnRefunded.length===2,'disjoint already credited offline purchases reconcile once');
+const both={...s};s=boot({parkle2:JSON.stringify(both)},{getSave:()=>JSON.stringify(a),putSave:()=>{}});ok(s.coins===1240,'stale subset does not mint additional coins');
+s=boot({parkle2:JSON.stringify({max:1,coins:17,own:{theme:['meadow','unknown','snow','snow']},eq:{theme:'unknown'},lawnRefunded:['unknown']})});ok(s.coins===157&&s.lawnRefunded.length===1&&s.eq.theme==='meadow','unknown and duplicate keys never mint coins');
+s=boot({parkle2:JSON.stringify({max:1,coins:17,own:{theme:['meadow']},eq:{theme:'snow'}})});ok(s.coins===17&&s.eq.theme==='meadow','equip alone does not prove purchase');
+s=boot({parkle2:JSON.stringify({max:50,coins:250,own:{theme:['meadow','candy']},lawnRefunded:['candy'],lawnRefundSeen:['candy']})},{getSave:()=>JSON.stringify({max:51,coins:130,own:{theme:['meadow','candy']}}),putSave:()=>{}});
+ok(s.coins===250&&s.lawnRefundSeen.includes('candy'),'stale copy preserves acknowledgement and does not re-credit');
 process.exitCode=fail?1:0;console.log(fail?fail+' failed':'all passed');

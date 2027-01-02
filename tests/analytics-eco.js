@@ -380,7 +380,7 @@ ok(dHtml().includes('<small>Web</small>') && dHtml().includes('A link or typed a
   const ctx2 = {console, window: {}, navigator: {}, setTimeout, clearTimeout, fetch: null,
     localStorage: {getItem: k => store2[k] ?? null, setItem: (k, v) => { store2[k] = String(v); }, removeItem: k => { delete store2[k]; }}};
   vm.createContext(ctx2);
-  vm.runInContext(sound.slice(sound.indexOf('function mergeSave'), sound.indexOf('function readJSON')) + ';this.mergeSave=mergeSave;', ctx2);
+  vm.runInContext(sound.slice(sound.indexOf('const endInt='),sound.indexOf('function endInit'))+sound.slice(sound.indexOf('const EXHAUST_STYLES='), sound.indexOf('function readJSON')) + ';this.mergeSave=mergeSave;', ctx2);
   vm.runInContext(mech.slice(mech.indexOf('function playerKey'), mech.indexOf('let anaBusy')) + ';this.ownerKey=ownerKey;this.playerCloudPut=playerCloudPut;this.playerCloudFind=playerCloudFind;this.adoptFound=adoptFound;', ctx2);
   ctx2.SB = {url: 'https://example.invalid', key: 'k'};
   ctx2.sbAuth = async () => ({token: 'tok-1', uid: 'u-1'});

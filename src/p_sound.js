@@ -16,9 +16,40 @@ function exhaustState(s){
  return{own,k:exhaustKey(k)&&own.includes(k)?k:'auto',seq:Number.isSafeInteger(s?.exhaustSeq)&&s.exhaustSeq>=0?s.exhaustSeq:0};
 }
 function initExhaust(s){const e=exhaustState(s);s.own=Object.assign({},s.own,{exhaust:e.own});s.eq=Object.assign({},s.eq,{exhaust:e.k});s.exhaustSeq=e.seq}
+// Lawn purchases are retired, not erased. Keep the old ownership keys as
+// hidden receipts so older clients cannot resell them; the ledger prevents
+// re-credit when stale backups, tabs or native copies are merged.
+const LAWN_REFUNDS=Object.freeze({autumn:100,candy:120,snow:140});
+const lawnKeys=v=>Array.isArray(v)?Object.keys(LAWN_REFUNDS).filter(k=>v.includes(k)):[];
+const lawnCredit=ks=>ks.reduce((n,k)=>n+LAWN_REFUNDS[k],0);
+function refundRetiredLawns(s){
+ const paid=lawnKeys(s?.lawnRefunded),owned=lawnKeys(s?.own?.theme),missing=owned.filter(k=>!paid.includes(k)),amount=lawnCredit(missing);
+ const union=Object.keys(LAWN_REFUNDS).filter(k=>owned.includes(k)||paid.includes(k));
+ if(union.length){
+  s.own=Object.assign({},s.own,{theme:[...new Set(['meadow',...(Array.isArray(s.own?.theme)?s.own.theme:[]),...union])]});
+  s.lawnRefunded=union;
+  if(Array.isArray(s.lawnRefundSeen))s.lawnRefundSeen=lawnKeys(s.lawnRefundSeen).filter(k=>union.includes(k));
+ }
+ if(amount)s.coins=Math.min(1e9,endInt(s.coins)+amount);
+ const equipped=s.eq?.theme&&s.eq.theme!=='meadow',deal=s.deal?.t==='look'&&s.deal.cat==='theme';
+ if(equipped)s.eq=Object.assign({},s.eq,{theme:'meadow'});
+ if(deal)delete s.deal;
+ return {amount,changed:!!(amount||equipped||deal)}
+}
 function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='object')return b;
  const mg=(x0,y0)=>{const r=Object.assign({},x0);for(const k in y0){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const x=x0[k],y=y0[k];if(x===undefined||x===null)r[k]=y;else if(Array.isArray(x)&&Array.isArray(y))r[k]=[...new Set(x.concat(y))];else if(x&&y&&typeof x==='object'&&typeof y==='object')r[k]=mg(x,y);else if(typeof x==='number'&&typeof y==='number'&&k!=='level')r[k]=Math.max(x,y)}return r};
  const base=(b.max||1)>(a.max||1)?b:a,r=mg(base,base===b?a:b);
+ const la=lawnKeys(a.lawnRefunded),lb=lawnKeys(b.lawnRefunded);
+ const onlyA=la.filter(k=>!lb.includes(k)),onlyB=lb.filter(k=>!la.includes(k));
+ if(la.length||lb.length)r.lawnRefunded=Object.keys(LAWN_REFUNDS).filter(k=>la.includes(k)||lb.includes(k));
+ const seenA=lawnKeys(a.lawnRefundSeen),seenB=lawnKeys(b.lawnRefundSeen);
+ if(seenA.length||seenB.length)r.lawnRefundSeen=Object.keys(LAWN_REFUNDS).filter(k=>seenA.includes(k)||seenB.includes(k));
+ 
+ // If two offline devices already credited different items, retain both
+ // one-time credits under the existing max-balance merge. A stale subset
+ // receives no extra credit; normal max-balance semantics remain unchanged.
+ if(onlyA.length&&onlyB.length)r.coins=Math.min(1e9,Math.max(endInt(a.coins)+lawnCredit(onlyB),endInt(b.coins)+lawnCredit(onlyA)));
+ 
  // Newer deliberate exhaust equips win, independent of level progress; retain all
  // owned effects from either device, including when an older client saves.
  if(a.own?.exhaust||b.own?.exhaust||a.exhaustSeq||b.exhaustSeq){
@@ -115,7 +146,7 @@ function mergeSave(a,b){if(!b||typeof b!=='object')return a;if(!a||typeof a!=='o
  // Without this, two tabs writing in turn grew the queue without bound.
  if(Array.isArray(r.anaQ)){const seen=new Set(),q=[];for(const e of r.anaQ){if(e&&typeof e==='object'&&typeof e.u==='string'){if(seen.has(e.u))continue;seen.add(e.u)}q.push(e)}r.anaQ=q.slice(-500)}
  if(Array.isArray(r.anaSent))r.anaSent=r.anaSent.filter(x=>typeof x==='string').slice(-2000);
- return r}
+ refundRetiredLawns(r);return r}
 function readJSON(raw,tag){if(!raw)return null;try{const o=JSON.parse(raw);return o&&typeof o==='object'?o:null}catch(e){
  try{window.__p2saveBad=(window.__p2saveBad||[]).concat(tag)}catch(e2){}
  try{localStorage.setItem('parkle2.unreadable.'+tag+'.'+Date.now(),raw)}catch(e2){}return null}}
@@ -186,6 +217,7 @@ if(!(+save.pullSeq>=1)){const srt=Math.max(0,+save.ch.sort||0);if(srt>0){save.ch
  if(save.deal&&save.deal.k==='sort')save.deal.k='pull'}
 if(save.spin==='2026-12-29'&&!(+save.spinReset>=1)){save.spin='2026-12-28';save.spinReset=1}
 save.own=Object.assign({style:['classic'],hat:['none'],theme:['meadow']},save.own||{});save.eq=Object.assign({style:'classic',hat:'none',theme:'meadow'},save.eq||{});save.trip=save.trip||0;initExhaust(save);
+const lawnBootMigration=refundRetiredLawns(save);
 function momInit(){
  const oldTrip=Math.max(0,Math.min(4,+save.trip||0));
  save.mom=save.mom&&typeof save.mom==='object'&&!Array.isArray(save.mom)?save.mom:{};
@@ -238,6 +270,7 @@ function writeSave(){
   if(cur0&&cur0!==saveLastJSON){const o=readJSON(cur0,'main');if(o)save=mergeSave(save,o)}}catch(e){}
  try{if(NATIVE&&NATIVE.getSave){const nv=NATIVE.getSave();
   if(nv&&nv!==saveLastNative&&nv!==saveLastJSON){const o=readJSON(nv,'app');if(o)save=mergeSave(save,o)}}}catch(e){}
+ refundRetiredLawns(save);
  let j;try{j=JSON.stringify(save)}catch(e){return{main:false,prev:null,native:null,recovered:false}}
  const r={main:false,prev:null,native:null,recovered:false};let cur=null,curOk=false;
  try{cur=localStorage.getItem('parkle2')}catch(e){}
@@ -254,6 +287,11 @@ function writeSave(){
   try{localStorage.removeItem('parkle2.import')}catch(e){}}
  refreshPlayLabel(); // merge-on-write may have raised the frontier
  return r}
+// Reconcile the migrated local/native copies before the player can spend
+// refunded coins. A retry after storage failure still has the same ledger.
+if(lawnBootMigration.changed||lawnKeys(save.lawnRefunded).length&&(()=>{
+ try{const main=JSON.parse(saveLastJSON||'{}');return lawnKeys(main.lawnRefunded).length!==lawnKeys(save.lawnRefunded).length||main.eq?.theme!=='meadow'}catch(e){return true}
+})()){save.updatedAt=Date.now();writeSave()}
 try{window.addEventListener('storage',e=>{
  if(!e||e.key!=='parkle2'||!e.newValue||e.newValue===saveLastJSON)return;
  const o=readJSON(e.newValue,'main');if(!o)return;
