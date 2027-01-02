@@ -5487,6 +5487,7 @@ function pauseRewardsMenu(){
   +'</div></div>'+bbFoot('pback','\u2039 Back','resume','\u25B6 Resume'),
   a=>{if(a==='pback'){pauseMenu();return}if(a==='spin'){spinReturn='pause';spinMenu();return}if(a==='sup'){collectSup('pause');return}closeModal();if(a==='resume')state='play'},'pmc')}
 function pauseMenu(){
+ if(state==='paused'&&maybeLawnRefund(performance.now(),pauseMenu))return;
  if(END.on){const best=endDisplayBest();
   modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
   a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()},'pmc');return}
@@ -5655,14 +5656,14 @@ const spinReady=()=>{const u=spinUsed();return u<2&&(u===0||Date.now()-(+save.sp
 function spinGapText(){const ms=Math.max(0,+save.spinAt+SPIN_GAP-Date.now()),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return 'Next spin in '+(h?h+'h '+(m<10?'0':'')+m+'m':m+'m')}
 const giftReady=()=>supReady()||spinReady(); 
 function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Rewards, ready':'Rewards')}
-let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+let started=false;function begin(){if(started&&!END.on)return;if(state==='title'&&maybeLawnRefund(performance.now(),begin))return;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}started=false;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
  if(pending&&frontierLevel()===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}});return}
  started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;startEndless()}); 
+$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;if(maybeLawnRefund(performance.now(),()=>startEndless()))return;startEndless()}); 
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelShowAll=false;levelBrowserMenu('title',levelCurrent())});
 $('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
@@ -6464,27 +6465,32 @@ function coinSpendFx(before,cost){try{
   else setTimeout(()=>{try{c.remove()}catch(e){}},700)}
 }catch(e){}}
 function equip(cat,k,quiet){if(!lookOf(cat,k)||!owns(cat,k))return;save.eq[cat]=k;if(cat==='exhaust'){save.exhaustSeq=Math.min(Number.MAX_SAFE_INTEGER,(+save.exhaustSeq||0)+1);exhaustPreview=k;fx=fx.filter(f=>f.k!=='puff'&&!f.gold)}persist();if(cat==='hat'){attirePreview=k;buildSprites()}if(cat==='style')stylePreview=k;}
-// Show only on a safe home screen, never during a puzzle, recovery, or
-// another modal. The per-item acknowledgement follows the normal save merge.
+// Deliver pending refund notices on the first safe Home frame, or before
+// an explicit Play/Shop/Pause entry. Never interrupt a running puzzle or
+// replace a recovery notice; acknowledgements do not change the coin ledger.
 let lawnNoticeNext=0;
-function maybeLawnRefund(now=performance.now()){
- if(now<lawnNoticeNext||state!=='title'||$('title').hidden||!$('modal').hidden||document.hidden)return false;
- lawnNoticeNext=now+700;
- if(typeof recoverShown!=='undefined'&&recoverShown)return false;
+function maybeLawnRefund(now=performance.now(),after=null){
+ const entering=typeof after==='function';
+ if(document.hidden||(typeof recoverShown!=='undefined'&&recoverShown))return false;
+ if(!entering&&(now<lawnNoticeNext||state!=='title'||$('title').hidden||!$('modal').hidden))return false;
+ if(entering&&state!=='title'&&state!=='paused')return false;
+ if(entering&&!$('modal').hidden&&String($('mcard').className||'').includes('lawnrefundc'))return true;
  let pending=lawnKeys(save.lawnRefunded).filter(k=>!lawnKeys(save.lawnRefundSeen).includes(k));
  if(!pending.length)return false;
- // Only announce once the refund and its receipt can be saved together.
- const stored=writeSave();if(!stored.main&&!stored.native)return false;
+ lawnNoticeNext=now+700;
+ // The refund ledger already travels with the balance. A failed redundant
+ // local write must not suppress a valid pending receipt, e.g. on app resume.
+ try{writeSave()}catch(e){}
  pending=lawnKeys(save.lawnRefunded).filter(k=>!lawnKeys(save.lawnRefundSeen).includes(k));
  if(!pending.length)return false;
  const amt=lawnCredit(pending),labels={autumn:'Autumn',candy:'Candy',snow:'Snowfield'};
  modal(`<div class="lawnRefundTitle"><span class="coin" aria-hidden="true"></span><h2>A little thank-you!</h2></div><div class="lawnRefundAmount">+${amt} <small>coins refunded</small></div><p>We've brought new Styles, Attire and Exhausts to the Shop. Lawns has been retired, so we've refunded your previous lawn purchases.</p><p class="lawnRefundItems">${pending.map(k=>labels[k]).join(' · ')}</p><button class="big green" data-a="lawn-refund-ok">Got it!</button>`,a=>{
   if(a!=='lawn-refund-ok')return;
   save.lawnRefundSeen=Object.keys(LAWN_REFUNDS).filter(k=>pending.includes(k)||lawnKeys(save.lawnRefundSeen).includes(k));
-  persist();closeModal()
+  persist();closeModal();if(entering)after()
  },'lawnrefundc');return true
 }
-function openShop(from,tab){shopFrom=from||'hud';anaQueue(0,'shop_open',tab||shopTab,0,0,{id:1});shopMenu(tab||shopTab)}
+function openShop(from,tab){if(maybeLawnRefund(performance.now(),()=>openShop(from,tab)))return;shopFrom=from||'hud';anaQueue(0,'shop_open',tab||shopTab,0,0,{id:1});shopMenu(tab||shopTab)}
 {const sb=$('shopBtn');if(sb)sb.onclick=()=>{ensureAudio();sfx('ui');if(state!=='play')return;state='paused';openShop('hud')}} 
 
 
@@ -6498,7 +6504,7 @@ function settingsMenu(from){if(from)setFrom=from;if(state==='play')state='paused
   <div class="sgrp"><div class="setr col"><span class="st"><b>Code Redemption</b><small>Redeem a code</small></span><div class="ldform"><input id="setCode" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="characters"><button class="big blue" data-a="sredeem">Redeem</button></div><small class="cerr" id="codeMsg" hidden></small></div></div>
   <div class="sgrp links"><button data-a="spcode">🔑 Player code${pcState==='verification'?' · verify':pcState==='offline'?' · offline':''}</button><button data-a="sbak">💾 Back up progress</button><button data-a="sres">📥 Restore from a code</button></div>
   <div class="sgrp links"><button data-a="slead">🏆 Ranks</button><button data-a="snews">📝 What's new${newsBadgeHtml()}</button><button data-a="show">❓ How to Play</button></div>
-  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build 0c0dc9</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
+  <p class="fine"><button class="verbtn" data-a="sver" aria-label="Version">Parkle 2 · version ${NOTES[0].version} · build d3fcb8</button></p></div>${bbFoot('sdone','\u2039 Back','splay',setFrom==='title'?'\u25B6 Play level '+frontierLevel():'\u25B6 Resume')}`,setAct,'shopc setc');
  const n=$('setName');if(n)n.value=save.lbName||''}
 
 
@@ -7732,7 +7738,7 @@ function bannerPlates(scope){try{
   nm.style.position='relative';nm.style.zIndex='1';
  }catch(e){}})}catch(e){}}
 // ===== recovery first: stale version, crash, stuck =====
-const BUILD='0c0dc9';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
+const BUILD='d3fcb8';let newBuild=null,updForcedFor=null,recoverShown=false,blockedShownFor=null;
 let updStandDownFor=null,pendingWinRender=null; 
 const P2_HOME='https://jt-coder321.github.io/parkle-2/';
 function recBump(k){try{recInit();save.rec[k]++;persist()}catch(e){}}
@@ -7994,7 +8000,7 @@ const NOTES=[
 ];
 
 
-(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · 0c0dc9';})();
+(function(){const vl=document.getElementById('verlab');if(vl)vl.textContent='v'+NOTES[0].version+' · d3fcb8';})();
 
 function newsUnread(){return save.seenVer!==NOTES[0].version}
 function newsBadgeHtml(){return newsUnread()?'<span class="newsdot">NEW</span>':''}
@@ -23591,7 +23597,7 @@ function drawSkyThings(){const tt=trans?trans.t:0,xl=-ox/s,xr=400+ox/s;
  ctx.fillStyle='#ff6f4f';ctx.beginPath();ctx.moveTo(-3,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,-13);ctx.lineTo(6,0);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-3,1);ctx.lineTo(-10,11);ctx.lineTo(-5,11);ctx.lineTo(5,1);ctx.closePath();ctx.fill();
  ctx.beginPath();ctx.moveTo(-14,-1);ctx.lineTo(-21,-10);ctx.lineTo(-17,-10);ctx.lineTo(-10,-1);ctx.closePath();ctx.fill();
  ctx.fillStyle='#2c66e0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-4+i*5,-1,1.4,0,7);ctx.fill()}ctx.restore()}
-let last=performance.now(),nsWas=false,bootFramed=false,recoveryHomeReady=false,lawnPromptAfter=last+2400;
+let last=performance.now(),nsWas=false,bootFramed=false,recoveryHomeReady=false;
 function criticalFrameFailure(stage,e){if(typeof window.__p2recoverCritical==='function'){window.__p2recoverCritical(stage,e&&(e.message||String(e)));return}throw e}
 function frame(now){if(window.__p2fatalStop)return;
  try{const dt=Math.min(.05,(now-last)/1000);watch3d((now-last)/1000);last=now;try{stkTick()}catch(e){}
@@ -23600,7 +23606,7 @@ function frame(now){if(window.__p2fatalStop)return;
  window.__p2frame=now;
  if(!bootFramed){bootFramed=true;try{localStorage.setItem('parkle2.boot',JSON.stringify({build:__P2_BUILD,at:Date.now(),ok:1}))}catch(e){}try{if(window.__p2boot)window.__p2boot.finish()}catch(e){}}
  if(!recoveryHomeReady&&state==='title'&&$('title')&&!$('title').hidden){recoveryHomeReady=true;try{if(window.__p2healthyHome)window.__p2healthyHome(anaError)}catch(e){}}
- if(recoveryHomeReady&&now>=lawnPromptAfter)try{maybeLawnRefund(now)}catch(e){}
+ if(recoveryHomeReady)try{maybeLawnRefund(now)}catch(e){}
  requestAnimationFrame(frame);
 }
 addEventListener('resize',()=>{if(!window.__p2fatalStop)layout()});

@@ -2339,6 +2339,7 @@ function pauseRewardsMenu(){
   +'</div></div>'+bbFoot('pback','\u2039 Back','resume','\u25B6 Resume'),
   a=>{if(a==='pback'){pauseMenu();return}if(a==='spin'){spinReturn='pause';spinMenu();return}if(a==='sup'){collectSup('pause');return}closeModal();if(a==='resume')state='play'},'pmc')}
 function pauseMenu(){
+ if(state==='paused'&&maybeLawnRefund(performance.now(),pauseMenu))return;
  if(END.on){const best=endDisplayBest();
   modal(`<div class="pmhead"><h2>\u221E Endless</h2></div><p class="pmsub">\u2B50 ${END.score.toLocaleString()} \u00b7 \u{1F697} ${END.gone} \u00b7 Phase ${END.lv}${best.score?' \u00b7 Best \u2B50 '+best.score.toLocaleString():''}</p><div class="pmbody"><div class="pmsecond pause2"><button class="pmbtn ghost" data-a="restart">\u{1F501} Restart run</button><button class="pmbtn ghost" data-a="set">\u2699\uFE0F Settings${newsUnread()?' \u00b7 NEW':''}</button><button class="pmbtn ghost" data-a="leaders">\u{1F3C6} Ranks</button></div></div>${bbFoot('home','\u2302 Home','resume','\u25B6 Resume')}`,
   a=>{if(a==='set'){settingsMenu('pause');return}if(a==='leaders'){leaderMenu('pause');return}if(a==='home'){goHome();return}closeModal();if(a==='resume')state='play';else if(a==='restart')startEndless()},'pmc');return}
@@ -2507,14 +2508,14 @@ const spinReady=()=>{const u=spinUsed();return u<2&&(u===0||Date.now()-(+save.sp
 function spinGapText(){const ms=Math.max(0,+save.spinAt+SPIN_GAP-Date.now()),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return 'Next spin in '+(h?h+'h '+(m<10?'0':'')+m+'m':m+'m')}
 const giftReady=()=>supReady()||spinReady(); 
 function updateGift(){const r=giftReady(),d=$('btnPause').querySelector('.dot');if(d)d.hidden=!r;const g=$('giftReadyDot');if(g)g.hidden=!r;const b=$('btnGift');if(b)b.setAttribute('aria-label',r?'Rewards, ready':'Rewards')}
-let started=false;function begin(){if(started&&!END.on)return;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
+let started=false;function begin(){if(started&&!END.on)return;if(state==='title'&&maybeLawnRefund(performance.now(),begin))return;DROPS.length=0;END.on=false;END.over=false;$('bar').style.display='';waveChipTxt=null;END.hudKey='';
  {const w=$('wave');w.style.background='';w.hidden=true;w.textContent='';const m=$('mast');m.hidden=true;m.textContent='';const h=$('hud');if(h&&h.classList)h.classList.remove('endless')}started=false;
  try{if(freshAsk(()=>{$('title').hidden=false;begin()}))return}catch(e){}
  const pending=forkInit().pending;
  if(pending&&frontierLevel()===pending.after+1){$('title').hidden=true;forkMenu('title',()=>{started=true;startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}});return}
  started=true;$('title').hidden=true;closeModal();startLevel(frontierLevel());try{ensureAudio();sfx('ui')}catch(e){}}
 (function(){const v=$('titleLoop');if(!v||!v.play||!v.pause)return;const sync=()=>{const show=!$('title').hidden&&!document.hidden&&!reduced;if(show){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};if(reduced){v.removeAttribute('autoplay');v.pause()}if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe($('title'),{attributes:true,attributeFilter:['hidden']});if(document.addEventListener)document.addEventListener('visibilitychange',sync);sync()})();
-$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;startEndless()}); 
+$('btnPlay').onclick=begin;$('btnEndless').addEventListener('click',e=>{e.stopPropagation();if($('btnEndless').disabled)return;if(maybeLawnRefund(performance.now(),()=>startEndless()))return;startEndless()}); 
 $('btnLevels').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;levelQuery='';levelPreview=null;levelOpenStart=null;levelShowAll=false;levelBrowserMenu('title',levelCurrent())});
 $('btnGift').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;rewardsMenu('title')});
 $('btnRoute').addEventListener('click',e=>{e.stopPropagation();ensureAudio();sfx('ui');$('title').hidden=true;if(forkInit().pending)forkMenu('title');else routeMenu('title')});
